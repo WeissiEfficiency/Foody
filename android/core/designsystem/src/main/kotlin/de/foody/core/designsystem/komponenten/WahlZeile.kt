@@ -39,12 +39,20 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.anime.Anime
+import de.foody.core.designsystem.stil.anime.AnimeText
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
+import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.stil.edo.EdoText
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.grauen.Grauen
+import de.foody.core.designsystem.stil.grauen.GrauenMaschine
+import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
+import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.token.FoodyAbstaende
 
@@ -150,7 +158,7 @@ private fun zeilenAussehen(gewaehlt: Boolean): ZeilenAussehen? {
             ZeilenAussehen(
                 // Abstand außen, damit Karten in Listen nicht aneinanderstoßen
                 Modifier.padding(vertical = 3.dp).background(grund, form).border(2.dp, f.text, form),
-                Anime.text(15f, FontWeight.ExtraBold), Anime.text(11.5f), Anime.text(12.5f),
+                Anime.text(AnimeText.BETONT, FontWeight.ExtraBold), Anime.text(AnimeText.FEIN), Anime.text(AnimeText.TEXT),
                 links = 12.dp, rechts = 12.dp, hoehe = 50.dp,
             )
         }
@@ -164,7 +172,7 @@ private fun zeilenAussehen(gewaehlt: Boolean): ZeilenAussehen? {
                     }
                     drawLine(Edo.papierRand, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
                 },
-                Edo.text(16f, FontWeight.Medium), Edo.text(12f), Edo.text(13f),
+                Edo.text(EdoText.GROSS, FontWeight.Medium), Edo.text(EdoText.KLEIN), Edo.text(EdoText.TEXT),
                 links = 16.dp,
             )
         }
@@ -176,7 +184,7 @@ private fun zeilenAussehen(gewaehlt: Boolean): ZeilenAussehen? {
                     if (gewaehlt) drawRect(blau.copy(alpha = 0.08f))
                     drawLine(f.nebentext.copy(alpha = 0.45f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx(), pathEffect = strich)
                 },
-                Bayrisch.titel(16f), Bayrisch.text(12.5f), Bayrisch.text(13f, FontWeight.Bold),
+                Bayrisch.titel(BayrischTitel.KAPITEL), Bayrisch.text(BayrischText.KLEIN), Bayrisch.text(BayrischText.KLEIN, FontWeight.Bold),
                 links = 12.dp, rechts = 12.dp, hoehe = 56.dp, punkt = blau to 20.dp,
             )
         }
@@ -187,7 +195,7 @@ private fun zeilenAussehen(gewaehlt: Boolean): ZeilenAussehen? {
                     if (gewaehlt) drawRect(glut.copy(alpha = 0.08f))
                     drawLine(glut.copy(alpha = 0.3f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
                 },
-                Grauen.titel(18f, 0f), Grauen.maschine(12f), Grauen.maschine(12.5f),
+                Grauen.titel(GrauenTitel.KAPITEL, 0f), Grauen.maschine(GrauenMaschine.KLEIN), Grauen.maschine(GrauenMaschine.KLEIN),
                 hoehe = 58.dp, punkt = glut to 12.dp,
             )
         }
@@ -201,7 +209,7 @@ private fun zeilenAussehen(gewaehlt: Boolean): ZeilenAussehen? {
                     }
                     drawLine(f.nebentext.copy(alpha = 0.3f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
                 },
-                Kreuzer.titel(16f, FontWeight.SemiBold, 0f), Kreuzer.mono(12f, 0.02f), Kreuzer.mono(12.5f, 0.02f),
+                Kreuzer.titel(KreuzerTitel.ZEILE, FontWeight.SemiBold, 0f), Kreuzer.mono(KreuzerMono.KLEIN, 0.02f), Kreuzer.mono(KreuzerMono.KLEIN, 0.02f),
                 links = 10.dp, rechts = 10.dp, hoehe = 58.dp,
             )
         }

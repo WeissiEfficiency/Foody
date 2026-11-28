@@ -42,6 +42,8 @@ import de.foody.core.data.einkauf.EinkaufsArtikel
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
 import de.foody.core.designsystem.stil.kreuzer.KreuzerKnopf
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
+import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.stil.szenenWort
 import de.foody.core.designsystem.stil.titelGroesse
@@ -72,7 +74,7 @@ internal fun LazyGridScope.kreuzerPosten(ansicht: EinkaufsAnsicht?, onUmschalten
 
 /** „Hinzufügen“ im Frachtraum: „FRACHT ANFORDERN“ in Mono, jede Abteilung mit ihrem Kisten-Code („OBS · Obst & Gemüse“). */
 internal val kreuzerPillen = PillenAussehen(
-    ueberschrift = { m -> Text("FRACHT ANFORDERN", m, style = Kreuzer.mono(12.5f, 0.08f), color = FoodyTheme.farben.nebentext) },
+    ueberschrift = { m -> Text("FRACHT ANFORDERN", m, style = Kreuzer.mono(KreuzerMono.KLEIN, 0.08f), color = FoodyTheme.farben.nebentext) },
     name = { a, _ -> if (a == ZULETZT) "LOG · Zuletzt" else "${kistenCode(a)} · $a" },
 )
 
@@ -102,7 +104,7 @@ private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
             Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     szenenWort("LADELISTE · ${(ansicht?.name ?: "Einkauf").uppercase(Locale.GERMAN)}", "Diese Woche"),
-                    style = Kreuzer.mono(12.5f, 0.08f), color = f.nebentext,
+                    style = Kreuzer.mono(KreuzerMono.KLEIN, 0.08f), color = f.nebentext,
                 )
                 // Der Titel wächst mit der Systemschrift nur bis 130 %
                 Text(
@@ -122,14 +124,19 @@ private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
                         },
                         horizontalAlignment = Alignment.End,
                     ) {
-                        Text("$erledigt / $gesamt " + szenenWort("GELADEN", "erledigt"), style = Kreuzer.mono(13f), color = holo, textAlign = TextAlign.End)
+                        Text(
+                            "$erledigt / $gesamt " + szenenWort("GELADEN", "erledigt"),
+                            style = Kreuzer.mono(KreuzerMono.TEXT),
+                            color = holo,
+                            textAlign = TextAlign.End,
+                        )
                         Text(
                             when {
                                 FoodyTheme.stil.inszeniert -> if (gesamt == erledigt) "STARTKLAR" else "${gesamt - erledigt} KISTEN OFFEN"
                                 gesamt == erledigt -> "alles erledigt"
                                 else -> "noch ${gesamt - erledigt} offen"
                             },
-                            style = Kreuzer.mono(13f), color = f.nebentext, textAlign = TextAlign.End,
+                            style = Kreuzer.mono(KreuzerMono.TEXT), color = f.nebentext, textAlign = TextAlign.End,
                         )
                     }
                 }
@@ -200,7 +207,7 @@ private fun Liste(gruppen: List<PostenGruppe>, onUmschalten: (String, Boolean) -
                         heading()
                         contentDescription = g.name
                     },
-                    style = Kreuzer.mono(12.5f, 0.08f), color = f.nebentext,
+                    style = Kreuzer.mono(KreuzerMono.KLEIN, 0.08f), color = f.nebentext,
                 )
                 g.artikel.forEach { a ->
                     Row(
@@ -215,14 +222,18 @@ private fun Liste(gruppen: List<PostenGruppe>, onUmschalten: (String, Boolean) -
                                 .background(if (a.gekauft) holo else Color.Transparent),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (a.gekauft) Text("✓", style = Kreuzer.mono(12f / LocalDensity.current.fontScale, 0f), color = HAKEN)
+                            if (a.gekauft) Text("✓", style = Kreuzer.mono(KreuzerMono.KLEIN / LocalDensity.current.fontScale, 0f), color = HAKEN)
                         }
                         Text(
                             a.name, Modifier.weight(1f),
-                            style = Kreuzer.titel(15f, FontWeight.Medium, 0f).copy(textDecoration = if (a.gekauft) TextDecoration.LineThrough else null),
+                            style = Kreuzer.titel(
+                                KreuzerTitel.ZEILE,
+                                FontWeight.Medium,
+                                0f,
+                            ).copy(textDecoration = if (a.gekauft) TextDecoration.LineThrough else null),
                             color = if (a.gekauft) f.nebentext else f.text,
                         )
-                        a.menge?.let { Text(it, style = Kreuzer.mono(12.5f, 0f), color = f.nebentext) }
+                        a.menge?.let { Text(it, style = Kreuzer.mono(KreuzerMono.KLEIN, 0f), color = f.nebentext) }
                     }
                 }
             }
@@ -263,17 +274,17 @@ private fun Kiste(a: EinkaufsArtikel, nr: Int, modifier: Modifier, onUmschalten:
     ) {
         Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth()) {
-                Text(code, Modifier.weight(1f), style = Kreuzer.mono(10.5f), color = if (a.gekauft) GELADEN_TEXT else holo)
-                Text(nr.toString().padStart(2, '0'), style = Kreuzer.mono(10.5f), color = if (a.gekauft) GELADEN_TEXT else holo)
+                Text(code, Modifier.weight(1f), style = Kreuzer.mono(KreuzerMono.FEIN), color = if (a.gekauft) GELADEN_TEXT else holo)
+                Text(nr.toString().padStart(2, '0'), style = Kreuzer.mono(KreuzerMono.FEIN), color = if (a.gekauft) GELADEN_TEXT else holo)
             }
-            Text(a.name, style = Kreuzer.titel(14.5f, FontWeight.Bold, 0f), color = if (a.gekauft) GELADEN_TEXT else f.text)
-            a.menge?.let { Text(it, style = Kreuzer.mono(12f, 0f), color = if (a.gekauft) GELADEN_TEXT else MENGE) }
+            Text(a.name, style = Kreuzer.titel(KreuzerTitel.ZEILE, FontWeight.Bold, 0f), color = if (a.gekauft) GELADEN_TEXT else f.text)
+            a.menge?.let { Text(it, style = Kreuzer.mono(KreuzerMono.KLEIN, 0f), color = if (a.gekauft) GELADEN_TEXT else MENGE) }
         }
         if (a.gekauft) {
             Text(
                 "GELADEN",
                 Modifier.align(Alignment.Center).clearAndSetSemantics { }.ueberstehen(40.dp).rotate(-18f).background(amber).padding(vertical = 2.dp),
-                style = Kreuzer.mono(12f / LocalDensity.current.fontScale, 0.2f), color = Kreuzer.aufAmber, textAlign = TextAlign.Center,
+                style = Kreuzer.mono(KreuzerMono.KLEIN / LocalDensity.current.fontScale, 0.2f), color = Kreuzer.aufAmber, textAlign = TextAlign.Center,
             )
         }
     }

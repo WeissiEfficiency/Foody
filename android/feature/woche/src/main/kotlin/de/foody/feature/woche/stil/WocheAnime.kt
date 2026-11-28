@@ -46,6 +46,8 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.StilWerte
 import de.foody.core.designsystem.stil.anime.Anime
 import de.foody.core.designsystem.stil.anime.AnimeKnopf
+import de.foody.core.designsystem.stil.anime.AnimeText
+import de.foody.core.designsystem.stil.anime.AnimeTitel
 import de.foody.core.designsystem.stil.anime.animeSchatten
 import de.foody.core.designsystem.stil.anime.animeSzenenTitel
 import de.foody.core.designsystem.stil.szenenWort
@@ -64,7 +66,7 @@ internal fun WocheAnime(w: WocheDaten, aktionen: WocheSageAktionen, unten: Dp) {
     var gewaehlt by rememberGewaehlt(w)
     WocheRahmen(unten) {
         Kopf(w)
-        Blaettern(w, aktionen, Anime.text(14f, FontWeight.Bold))
+        Blaettern(w, aktionen, Anime.text(AnimeText.ZEILE, FontWeight.Bold))
         if (w.tage.size == 7) Panels(w, gewaehlt) { gewaehlt = it }
         w.tage.getOrNull(gewaehlt)?.let { Tageskarte(it, it.datum == w.heute, aktionen) }
     }
@@ -97,7 +99,7 @@ private fun Kopf(w: WocheDaten) {
                 Modifier.align(Alignment.CenterVertically).rotate(3f)
                     .semantics { contentDescription = "KW $kw, ${w.geplant} von ${w.tage.size} Tagen geplant" }
                     .background(Anime.gelb, form).border(2.5.dp, f.text, form).padding(horizontal = 10.dp, vertical = 4.dp),
-                style = Anime.text(13f, FontWeight.ExtraBold), color = f.text,
+                style = Anime.text(AnimeText.TEXT, FontWeight.ExtraBold), color = f.text,
             )
         }
     }
@@ -151,13 +153,13 @@ private fun Panel(t: WochenTag, i: Int, heute: Boolean, an: Boolean, modifier: M
     ) {
         if (heute) Speedlines()
         Column(Modifier.fillMaxHeight().padding(8.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Text(wochentagKurz(t.datum).uppercase(Locale.GERMAN), style = Anime.titel(18f, 0f), color = f.text)
+            Text(wochentagKurz(t.datum).uppercase(Locale.GERMAN), style = Anime.titel(AnimeTitel.ZEILE, 0f), color = f.text)
             Text(
                 if (leer) "?!" else t.eintraege.joinToString(" + ") { it.rezeptName },
                 style = when {
-                    leer -> Anime.titel(28f, 0f)
-                    heute -> Anime.text(18f, FontWeight.ExtraBold)
-                    else -> Anime.text(13f, FontWeight.ExtraBold)
+                    leer -> Anime.titel(AnimeTitel.SCHAU, 0f)
+                    heute -> Anime.text(AnimeText.GROSS, FontWeight.ExtraBold)
+                    else -> Anime.text(AnimeText.TEXT, FontWeight.ExtraBold)
                 },
                 color = f.text,
             )
@@ -204,19 +206,22 @@ private fun Tageskarte(t: WochenTag, heute: Boolean, aktionen: WocheSageAktionen
         Text(
             tagLangText(t.datum) + if (heute) " · heute!" else "",
             Modifier.background(f.text, Anime.pille).padding(horizontal = 10.dp, vertical = 2.dp),
-            style = Anime.text(12f, FontWeight.ExtraBold), color = Color.White,
+            style = Anime.text(AnimeText.KLEIN, FontWeight.ExtraBold), color = Color.White,
         )
         if (t.eintraege.isEmpty()) {
-            Text("Noch nichts geplant", style = Anime.titel(19f, 0f), color = f.text)
-            Text("Nächste Folge noch offen …", style = Anime.text(14f), color = f.text)
+            Text("Noch nichts geplant", style = Anime.titel(AnimeTitel.ZEILE, 0f), color = f.text)
+            Text("Nächste Folge noch offen …", style = Anime.text(AnimeText.ZEILE), color = f.text)
         } else {
             t.eintraege.forEach { e ->
                 Eintragszeile(
                     e, { aktionen.onEintrag(e) },
-                    oben = Anime.text(12f, FontWeight.ExtraBold), gericht = Anime.titel(19f, 0f), stand = Anime.text(14f, FontWeight.Bold),
+                    oben = Anime.text(
+                        AnimeText.KLEIN,
+                        FontWeight.ExtraBold,
+                    ), gericht = Anime.titel(AnimeTitel.ZEILE, 0f), stand = Anime.text(AnimeText.ZEILE, FontWeight.Bold),
                 )
             }
-            tagKcal(t)?.let { Text(it, style = Anime.text(14f, FontWeight.Bold), color = f.text) }
+            tagKcal(t)?.let { Text(it, style = Anime.text(AnimeText.ZEILE, FontWeight.Bold), color = f.text) }
         }
         Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AnimeKnopf("+ Mahlzeit", { aktionen.onPlus(t.datum) }, Modifier.weight(1f), beschreibung = "Mahlzeit hinzufügen")

@@ -26,6 +26,7 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.TitelArt
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageTitel
@@ -125,7 +126,7 @@ fun BlattTitel(titel: String, modifier: Modifier = Modifier, beschreibung: Strin
             Modifier.size(34.dp).rotate(-4f).background(edoShu(), Edo.form).clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            Text(zeichen, style = Edo.titel(18f), color = Color.White, maxLines = 1)
+            Text(zeichen, style = Edo.titel(EdoTitel.KAPITEL), color = Color.White, maxLines = 1)
         }
         text(Modifier.weight(1f))
     }

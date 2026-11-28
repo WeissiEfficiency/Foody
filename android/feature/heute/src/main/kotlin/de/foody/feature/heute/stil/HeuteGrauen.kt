@@ -92,7 +92,10 @@ import de.foody.core.designsystem.komponenten.makroSatz
 import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.grauen.Grauen
 import de.foody.core.designsystem.stil.grauen.GrauenKnopf
+import de.foody.core.designsystem.stil.grauen.GrauenMaschine
 import de.foody.core.designsystem.stil.grauen.GrauenNotizknopf
+import de.foody.core.designsystem.stil.grauen.GrauenText
+import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.grauen.TRENNER_HOEHE
 import de.foody.core.designsystem.stil.grauen.grauenFraktur
 import de.foody.core.designsystem.stil.grauen.grauenFrakturTitel
@@ -164,7 +167,7 @@ private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
     // Necronomicon wie im Entwurf: „Heute“ in Fraktur, darüber das Buch, aus dem die Seite stammt
     val buch = FoodyTheme.stil.grauenBuch
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (buch) Text("Liber I · Vom Tage", style = Grauen.titel(13f, 0.08f), color = f.nebentext)
+        if (buch) Text("Liber I · Vom Tage", style = Grauen.titel(GrauenTitel.ETIKETT, 0.08f), color = f.nebentext)
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Titel und Datum in einer Zeile wie im Entwurf; bei großer Schrift rückt das Datum unter den Titel
             FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -174,10 +177,15 @@ private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
                         heading()
                         contentDescription = "Heute"
                     },
-                    style = if (buch) grauenFrakturTitel(38f) else Grauen.titel(34f, 0.02f), color = f.text, maxLines = 1,
+                    style = if (buch) grauenFrakturTitel(38f) else Grauen.titel(GrauenTitel.ZIFFER, 0.02f), color = f.text, maxLines = 1,
                 )
                 zustand?.datum?.let {
-                    Text(grauenDatum(it), Modifier.align(Alignment.CenterVertically).padding(start = 8.dp), style = Grauen.maschine(12.5f), color = f.nebentext)
+                    Text(
+                        grauenDatum(it),
+                        Modifier.align(Alignment.CenterVertically).padding(start = 8.dp),
+                        style = Grauen.maschine(GrauenMaschine.KLEIN),
+                        color = f.nebentext,
+                    )
                 }
             }
             EinstellungenKnopf(onEinstellungen)
@@ -240,7 +248,7 @@ private fun DasAuge(t: TagebuchHeute, uebergang: AugenUebergang, onTagebuch: () 
                 withStyle(SpanStyle(fontStyle = FontStyle.Normal, fontSize = 22.sp, color = glut)) { append(zahl) }
                 append(satz.substring(i + zahl.length))
             },
-            style = Grauen.text(18f, kursiv = true), color = f.text, textAlign = TextAlign.Center,
+            style = Grauen.text(GrauenText.GROSS, kursiv = true), color = f.text, textAlign = TextAlign.Center,
         )
         Text(
             buildAnnotatedString {
@@ -254,7 +262,7 @@ private fun DasAuge(t: TagebuchHeute, uebergang: AugenUebergang, onTagebuch: () 
                     withStyle(SpanStyle(color = farbe)) { append("$gramm g") }
                 }
             },
-            style = Grauen.text(15f), color = f.nebentext, textAlign = TextAlign.Center,
+            style = Grauen.text(GrauenText.ZEILE), color = f.nebentext, textAlign = TextAlign.Center,
         )
     }
     if (ziel == null) Verweis("Tagesziel festlegen ›", "Tagesziel festlegen", onKlick = onZiel)
@@ -392,13 +400,13 @@ private fun Tafel(ueber: String, titel: String, zeile: String, onTitel: () -> Un
             Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(ueber, style = Grauen.titel(15f, 0.06f), color = glut)
+            Text(ueber, style = Grauen.titel(GrauenTitel.ZEILE, 0.06f), color = glut)
             Text(
                 grauenFraktur("$titel ›", glut, 25f),
                 Modifier.rezeptLink(titel, onTitel).padding(vertical = 4.dp),
-                style = Grauen.name(25f), color = f.text,
+                style = Grauen.name(GrauenTitel.GROSS), color = f.text,
             )
-            if (zeile.isNotEmpty()) Text(zeile, style = Grauen.maschine(13f), color = f.nebentext)
+            if (zeile.isNotEmpty()) Text(zeile, style = Grauen.maschine(GrauenMaschine.TEXT), color = f.nebentext)
             GrauenKnopf(knopf, onKnopf, Modifier.fillMaxWidth().padding(top = 6.dp), beschreibung = knopfBeschreibung)
         }
     }
@@ -438,14 +446,14 @@ private fun Abschnitt(a: MahlzeitAbschnitt, aktionen: HeuteAktionen, onFrage: (S
     val name = a.mahlzeit.anzeigename()
     a.eintraege.forEachIndexed { i, e ->
         Zeile(if (i == 0) a.mahlzeit.protokollKurz() else "", beschreibung = "$name: ${e.name}, ${kcalText(e.kcal, e.vollstaendig)}") {
-            Text(e.name, Modifier.weight(1f), style = Grauen.maschine(14f), color = FoodyTheme.farben.text)
-            Text(kcalText(e.kcal, e.vollstaendig).removeSuffix(" kcal"), style = Grauen.maschine(14f), color = FoodyTheme.farben.text)
+            Text(e.name, Modifier.weight(1f), style = Grauen.maschine(GrauenMaschine.ZEILE), color = FoodyTheme.farben.text)
+            Text(kcalText(e.kcal, e.vollstaendig).removeSuffix(" kcal"), style = Grauen.maschine(GrauenMaschine.ZEILE), color = FoodyTheme.farben.text)
         }
     }
     a.vorschlaege.forEach { v -> Vorgesehen(a.mahlzeit, v, onFrage) }
     if (a.eintraege.isEmpty() && a.vorschlaege.isEmpty()) {
         Zeile(a.mahlzeit.protokollKurz(), beschreibung = null, linie = false) {
-            Text(a.mahlzeit.fehltNoch(), Modifier.weight(1f), style = Grauen.text(16f, kursiv = true), color = FoodyTheme.farben.nebentext)
+            Text(a.mahlzeit.fehltNoch(), Modifier.weight(1f), style = Grauen.text(GrauenText.BETONT, kursiv = true), color = FoodyTheme.farben.nebentext)
             GrauenNotizknopf("+ notieren", { aktionen.onEintragen(a.mahlzeit) }, beschreibung = "$name eintragen")
         }
     }
@@ -455,7 +463,7 @@ private fun Abschnitt(a: MahlzeitAbschnitt, aktionen: HeuteAktionen, onFrage: (S
 private fun Vorgesehen(mahlzeit: Mahlzeit, v: GeplanteMahlzeit, onFrage: (String) -> Unit) {
     Zeile(mahlzeit.protokollKurz(), beschreibung = null, linie = false) {
         val satz = "„${v.titel}“ ist vorgesehen …"
-        Text(satz, Modifier.weight(1f), style = Grauen.text(16f, kursiv = true), color = FoodyTheme.farben.nebentext)
+        Text(satz, Modifier.weight(1f), style = Grauen.text(GrauenText.BETONT, kursiv = true), color = FoodyTheme.farben.nebentext)
         GrauenNotizknopf("Gegessen?", { onFrage(v.planEintragId) }, beschreibung = "${mahlzeit.anzeigename()} ${v.titel}: gegessen?")
     }
 }
@@ -476,7 +484,7 @@ private fun Zeile(kurz: String, beschreibung: String?, linie: Boolean = true, in
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(kurz, Modifier.widthIn(min = 52.dp), style = Grauen.maschine(14f), color = f.nebentext)
+        Text(kurz, Modifier.widthIn(min = 52.dp), style = Grauen.maschine(GrauenMaschine.ZEILE), color = f.nebentext)
         inhalt()
     }
 }

@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.data.rezepte.RezeptKarte
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.anime.Anime
+import de.foody.core.designsystem.stil.anime.AnimeText
+import de.foody.core.designsystem.stil.anime.AnimeTitel
 import de.foody.core.designsystem.stil.anime.animeSchatten
 import de.foody.core.designsystem.stil.anime.animeSzenenTitel
 import de.foody.core.designsystem.stil.szenenWort
@@ -71,7 +73,7 @@ internal fun AnimeKopf(n: Int, neu: @Composable () -> Unit) {
                 Text(
                     "$n", Modifier.padding(start = 8.dp).rotate(4f).background(f.text, Anime.pille).padding(horizontal = 8.dp, vertical = 2.dp)
                         .semantics { contentDescription = "$n Rezepte" },
-                    style = Anime.text(13f, FontWeight.ExtraBold), color = Color.White,
+                    style = Anime.text(AnimeText.TEXT, FontWeight.ExtraBold), color = Color.White,
                 )
             }
         }
@@ -116,16 +118,16 @@ private fun Karte(r: RezeptKarte, i: Int, modifier: Modifier, onKlick: () -> Uni
     ) {
         Box(Modifier.fillMaxWidth().height(86.dp).background(kopf)) {
             Speedlines()
-            Text(anfang(r), Modifier.align(Alignment.Center), style = Anime.titel(40f, 0f), color = f.text)
+            Text(anfang(r), Modifier.align(Alignment.Center), style = Anime.titel(AnimeTitel.RIESIG, 0f), color = f.text)
             Text(
                 animeMarke(r), Modifier.align(Alignment.TopEnd).padding(6.dp).background(f.text, Anime.pille).padding(horizontal = 7.dp, vertical = 1.dp),
-                style = Anime.text(11f, FontWeight.ExtraBold), color = Color.White,
+                style = Anime.text(AnimeText.FEIN, FontWeight.ExtraBold), color = Color.White,
             )
-            Text(animeSterne(r.gekocht), Modifier.align(Alignment.BottomStart).padding(6.dp), style = Anime.text(13f), color = f.text)
+            Text(animeSterne(r.gekocht), Modifier.align(Alignment.BottomStart).padding(6.dp), style = Anime.text(AnimeText.TEXT), color = f.text)
         }
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(r.name, style = Anime.text(15f, FontWeight.ExtraBold), color = f.text)
-            zeitUndKcal(r)?.let { Text(it, style = Anime.text(12.5f), color = f.nebentext) }
+            Text(r.name, style = Anime.text(AnimeText.BETONT, FontWeight.ExtraBold), color = f.text)
+            zeitUndKcal(r)?.let { Text(it, style = Anime.text(AnimeText.TEXT), color = f.nebentext) }
         }
     }
 }

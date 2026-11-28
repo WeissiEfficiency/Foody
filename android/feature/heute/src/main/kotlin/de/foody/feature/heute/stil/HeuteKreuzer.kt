@@ -97,6 +97,8 @@ import de.foody.core.designsystem.komponenten.kcalZahl
 import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
 import de.foody.core.designsystem.stil.kreuzer.KreuzerKnopf
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
+import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.KreuzerVerweis
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.stil.kreuzer.kreuzerForm
@@ -163,7 +165,7 @@ private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                zustand?.datum?.let { Text(szenenWort(logbuchZeile(it), langesDatum(it)), style = Kreuzer.mono(12.5f, 0.08f), color = f.nebentext) }
+                zustand?.datum?.let { Text(szenenWort(logbuchZeile(it), langesDatum(it)), style = Kreuzer.mono(KreuzerMono.KLEIN, 0.08f), color = f.nebentext) }
                 // Titel und Anteil am Ziel nebeneinander; bei großer Schrift rückt der Anteil unter den Titel
                 FlowRow(horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
@@ -172,7 +174,7 @@ private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
                             heading()
                             contentDescription = "Heute"
                         },
-                        style = Kreuzer.titel(28f), color = f.text, maxLines = 1,
+                        style = Kreuzer.titel(KreuzerTitel.GROSS), color = f.text, maxLines = 1,
                     )
                     zustand?.let { z ->
                         val s = z.tagebuch.summe
@@ -183,7 +185,7 @@ private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
                                 ruhigStatus(s.kcal, z.tagebuch.ziel, s.vollstaendig)
                             },
                             Modifier.align(Alignment.Bottom).clearAndSetSemantics { },
-                            style = Kreuzer.mono(13f, 0.04f), color = FoodyTheme.stil.zier,
+                            style = Kreuzer.mono(KreuzerMono.TEXT, 0.04f), color = FoodyTheme.stil.zier,
                         )
                     }
                 }
@@ -364,11 +366,15 @@ private fun Sonnensystem(ziel: Int?, planeten: List<Planet>, wahl: Int, onWahl: 
                     // Beschriftung der Sonne in fester Größe: Zierde, die Zahl liest TalkBack am Treibstoff
                     val oben = messer.measure(
                         "ZIEL",
-                        Kreuzer.mono(11f, 0f).copy(fontSize = (11f * px).toSp(), lineHeight = TextUnit.Unspecified, color = Kreuzer.aufAmber),
+                        Kreuzer.mono(KreuzerMono.FEIN, 0f).copy(fontSize = (11f * px).toSp(), lineHeight = TextUnit.Unspecified, color = Kreuzer.aufAmber),
                     )
                     val zahl = messer.measure(
                         ziel?.let { ganzzahlDeutsch(it) } ?: "–",
-                        Kreuzer.titel(12f, abstand = 0f).copy(fontSize = (12f * px).toSp(), lineHeight = TextUnit.Unspecified, color = Kreuzer.aufAmber),
+                        Kreuzer.titel(KreuzerTitel.ETIKETT, abstand = 0f).copy(
+                            fontSize = (12f * px).toSp(),
+                            lineHeight = TextUnit.Unspecified,
+                            color = Kreuzer.aufAmber,
+                        ),
                     )
                     onDrawBehind {
                         drawCircle(amber, 24f * px, mitte)
@@ -426,7 +432,7 @@ private fun Treibstoff(kcal: Int, ziel: Int?, vollstaendig: Boolean, modifier: M
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(kcalZahl(kcal, vollstaendig), style = Kreuzer.mono(13f, 0f), color = holo, maxLines = 1)
+        Text(kcalZahl(kcal, vollstaendig), style = Kreuzer.mono(KreuzerMono.TEXT, 0f), color = holo, maxLines = 1)
         Box(
             Modifier.width(22.dp).weight(1f).border(1.dp, f.lichtkante).drawBehind {
                 val schritt = 24.dp.toPx()
@@ -445,7 +451,7 @@ private fun Treibstoff(kcal: Int, ziel: Int?, vollstaendig: Boolean, modifier: M
                 }
             },
         )
-        Text("TREIB-\nSTOFF", style = Kreuzer.mono(10.5f, 0.08f), color = f.nebentext, textAlign = TextAlign.Center)
+        Text("TREIB-\nSTOFF", style = Kreuzer.mono(KreuzerMono.FEIN, 0.08f), color = f.nebentext, textAlign = TextAlign.Center)
     }
 }
 
@@ -462,10 +468,10 @@ private fun Tagesbilanz(t: TagebuchHeute) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(kcalZahl(s.kcal, s.vollstaendig), style = Kreuzer.titel(46f, FontWeight.ExtraBold, 0f), color = f.text)
+            Text(kcalZahl(s.kcal, s.vollstaendig), style = Kreuzer.titel(KreuzerTitel.ZIFFER, FontWeight.ExtraBold, 0f), color = f.text)
             Text(
                 if (ziel != null) "/ ${ganzzahlDeutsch(ziel)} kcal" else "kcal", Modifier.padding(bottom = 8.dp),
-                style = Kreuzer.mono(14f, 0f), color = f.nebentext,
+                style = Kreuzer.mono(KreuzerMono.ZEILE, 0f), color = f.nebentext,
             )
         }
         Box(
@@ -506,17 +512,22 @@ private fun Planetenliste(planeten: List<Planet>, aktionen: HeuteAktionen) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(p.mahlzeit.kreuzerName(), Modifier.width(88.dp * k).clearAndSetSemantics { }, style = Kreuzer.mono(12.5f, 0f), color = f.nebentext)
+                Text(
+                    p.mahlzeit.kreuzerName(),
+                    Modifier.width(88.dp * k).clearAndSetSemantics { },
+                    style = Kreuzer.mono(KreuzerMono.KLEIN, 0f),
+                    color = f.nebentext,
+                )
                 Column(Modifier.weight(1f)) {
                     Text(
                         if (frei) "noch frei" else p.gericht, Modifier.clearAndSetSemantics { },
-                        style = Kreuzer.titel(15f, FontWeight.Medium, 0f), color = if (frei) f.nebentext else f.text,
+                        style = Kreuzer.titel(KreuzerTitel.ZEILE, FontWeight.Medium, 0f), color = if (frei) f.nebentext else f.text,
                     )
                     p.vorschlag?.takeIf { p.art == Planetenart.KURS }?.let { v ->
                         KreuzerVerweis("Gegessen?", { frage = v.planEintragId }, beschreibung = "Gegessen?")
                     }
                 }
-                Text(planetKcal(p), Modifier.clearAndSetSemantics { }, style = Kreuzer.mono(13f, 0f), color = f.text, textAlign = TextAlign.End)
+                Text(planetKcal(p), Modifier.clearAndSetSemantics { }, style = Kreuzer.mono(KreuzerMono.TEXT, 0f), color = f.text, textAlign = TextAlign.End)
             }
         }
     }
@@ -541,10 +552,10 @@ private fun Planetendaten(p: Planet, aktionen: HeuteAktionen) {
         Text(
             "ORBIT ${p.bahn} · ${p.mahlzeit.kreuzerName().uppercase(Locale.GERMAN)}",
             Modifier.semantics { contentDescription = p.mahlzeit.anzeigename() },
-            style = Kreuzer.mono(12f, 0.08f), color = amber,
+            style = Kreuzer.mono(KreuzerMono.KLEIN, 0.08f), color = amber,
         )
-        Text(p.gericht, style = Kreuzer.titel(17f, FontWeight.Bold, 0f), color = f.text)
-        Text(p.info, style = Kreuzer.mono(12.5f, 0f), color = f.nebentext)
+        Text(p.gericht, style = Kreuzer.titel(KreuzerTitel.KAPITEL, FontWeight.Bold, 0f), color = f.text)
+        Text(p.info, style = Kreuzer.mono(KreuzerMono.KLEIN, 0f), color = f.nebentext)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             when (p.art) {
                 Planetenart.GELANDET -> KreuzerVerweis("BORDBUCH ÖFFNEN ›", aktionen.onAlleEintraege, beschreibung = "Tagebuch öffnen")
@@ -581,8 +592,8 @@ private fun Makros(t: TagebuchHeute) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row {
-                    Text(name, Modifier.weight(1f), style = Kreuzer.mono(12f, 0f), color = f.nebentext)
-                    Text("${werte.first} g", style = Kreuzer.mono(12f, 0f), color = f.text)
+                    Text(name, Modifier.weight(1f), style = Kreuzer.mono(KreuzerMono.KLEIN, 0f), color = f.nebentext)
+                    Text("${werte.first} g", style = Kreuzer.mono(KreuzerMono.KLEIN, 0f), color = f.text)
                 }
                 Box(
                     Modifier.fillMaxWidth().height(4.dp).background(f.lichtkante).drawBehind {
@@ -617,17 +628,17 @@ private fun Mission(zustand: HeuteZustand, aktionen: HeuteAktionen) {
             r != null -> "MISSIONSVORSCHLAG"
             else -> "KEINE MISSION GEPLANT"
         }
-        Text(kopf, style = Kreuzer.mono(12f, 0.1f), color = amber)
+        Text(kopf, style = Kreuzer.mono(KreuzerMono.KLEIN, 0.1f), color = amber)
         val g = zustand.gericht()
         if (g != null) {
             val (titel, rezeptId) = g
             Text(
                 "$titel ›",
                 Modifier.rezeptLink(titel) { aktionen.onRezept(rezeptId) }.padding(vertical = 4.dp),
-                style = Kreuzer.titel(20f, FontWeight.Bold, 0f), color = f.text,
+                style = Kreuzer.titel(KreuzerTitel.TITEL, FontWeight.Bold, 0f), color = f.text,
             )
             val zeile = g.zeile
-            if (!zeile.isNullOrEmpty()) Text(zeile, style = Kreuzer.mono(13f, 0f), color = f.nebentext)
+            if (!zeile.isNullOrEmpty()) Text(zeile, style = Kreuzer.mono(KreuzerMono.TEXT, 0f), color = f.nebentext)
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when {

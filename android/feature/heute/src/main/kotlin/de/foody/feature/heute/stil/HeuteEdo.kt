@@ -84,6 +84,8 @@ import de.foody.core.designsystem.komponenten.makroSatz
 import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.edo.Edo
 import de.foody.core.designsystem.stil.edo.EdoKnopf
+import de.foody.core.designsystem.stil.edo.EdoText
+import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.svgPfad
 import de.foody.core.designsystem.stil.titelGroesse
@@ -142,7 +144,7 @@ internal fun HeuteEdo(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier:
                         "Einkaufszettel · ${e.anzahl} offen ›",
                         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { aktionen.onEinkauf(e.listeId) }
                             .semantics { contentDescription = "Einkauf, ${e.anzahl} offen" }.padding(vertical = 12.dp),
-                        style = Edo.titel(16f), color = FoodyTheme.farben.text,
+                        style = Edo.titel(EdoTitel.ZEILE), color = FoodyTheme.farben.text,
                     )
                 }
                 Knoepfe(aktionen, zustand.fotoMoeglich)
@@ -184,7 +186,12 @@ private fun SchlichterKopf(zustand: HeuteZustand?, aktionen: HeuteAktionen) {
                 // Der Titel wächst mit der Systemschrift nur bis 130 %
                 Text("Heute", Modifier.align(Alignment.Bottom).semantics { heading() }, style = Edo.titel(titelGroesse(34f)), color = f.text)
                 zustand?.datum?.let {
-                    Text(SCHLICHT_DATUM.format(it), Modifier.align(Alignment.Bottom).padding(bottom = 4.dp), style = Edo.text(14f), color = f.nebentext)
+                    Text(
+                        SCHLICHT_DATUM.format(it),
+                        Modifier.align(Alignment.Bottom).padding(bottom = 4.dp),
+                        style = Edo.text(EdoText.ZEILE),
+                        color = f.nebentext,
+                    )
                 }
             }
             EinstellungenKnopf(aktionen.onEinstellungen, Modifier.align(Alignment.Top))
@@ -208,13 +215,13 @@ private fun SchlichteMahlzeit(zustand: HeuteZustand, aktionen: HeuteAktionen) {
     kopf?.let { Text(it, Modifier.padding(top = 6.dp), style = Edo.kopf(), color = edoShu()) }
     val g = zustand.gericht()
     if (g == null) {
-        Text("Für heute ist nichts vorgesehen.", style = Edo.text(14f), color = f.nebentext)
+        Text("Für heute ist nichts vorgesehen.", style = Edo.text(EdoText.ZEILE), color = f.nebentext)
         return
     }
     val (titel, rezeptId) = g
-    Text("$titel ›", Modifier.rezeptLink(titel) { aktionen.onRezept(rezeptId) }.padding(vertical = 2.dp), style = Edo.titel(23f), color = f.text)
+    Text("$titel ›", Modifier.rezeptLink(titel) { aktionen.onRezept(rezeptId) }.padding(vertical = 2.dp), style = Edo.titel(EdoTitel.KOPF), color = f.text)
     val zeile = g.zeile
-    if (zeile.isNotEmpty()) Text(zeile, style = Edo.text(14f), color = f.nebentext)
+    if (zeile.isNotEmpty()) Text(zeile, style = Edo.text(EdoText.ZEILE), color = f.nebentext)
     if (n != null) {
         EdoKnopf("KOCHEN", { aktionen.onKochen(n.mahlzeit.rezeptId, n.mahlzeit.portionen) }, Modifier.padding(top = 4.dp), beschreibung = "Kochen")
     } else {
@@ -291,7 +298,7 @@ private fun Landschaft(datum: LocalDate?, shu: Color) {
         }
         // Wochentag senkrecht, Buchstabe unter Buchstabe; darunter das Siegel
         var y = 10f * s
-        val stil = Edo.titel(13f).copy(fontSize = (13f * s).toSp(), lineHeight = TextUnit.Unspecified, color = tinte)
+        val stil = Edo.titel(EdoTitel.ETIKETT).copy(fontSize = (13f * s).toSp(), lineHeight = TextUnit.Unspecified, color = tinte)
         wochentag.forEach { c ->
             val m = messer.measure(c.toString(), stil)
             drawText(m, topLeft = Offset(270f * s - m.size.width / 2f, y))
@@ -322,17 +329,17 @@ private fun Papier(zustand: HeuteZustand, aktionen: HeuteAktionen) {
         Text(kopf, style = Edo.kopf(), color = shu)
         val g = zustand.gericht()
         if (g == null) {
-            Text("Für heute ist nichts vorgesehen.", style = Edo.text(14f), color = f.nebentext)
+            Text("Für heute ist nichts vorgesehen.", style = Edo.text(EdoText.ZEILE), color = f.nebentext)
             return@Column
         }
         val (titel, rezeptId) = g
         Text(
             "$titel ›",
             Modifier.rezeptLink(titel) { aktionen.onRezept(rezeptId) }.padding(vertical = 4.dp),
-            style = Edo.titel(21f), color = f.text,
+            style = Edo.titel(EdoTitel.TITEL), color = f.text,
         )
         val zeile = g.zeile
-        if (zeile.isNotEmpty()) Text(zeile, style = Edo.text(13f), color = f.nebentext)
+        if (zeile.isNotEmpty()) Text(zeile, style = Edo.text(EdoText.TEXT), color = f.nebentext)
         val breit = Modifier.fillMaxWidth().padding(top = 6.dp)
         if (n != null) {
             EdoKnopf("KOCHEN", { aktionen.onKochen(n.mahlzeit.rezeptId, n.mahlzeit.portionen) }, breit, beschreibung = "Kochen")
@@ -369,7 +376,7 @@ private fun Speisefolge(t: TagebuchHeute, aktionen: HeuteAktionen) {
                 "Speisefolge ›",
                 Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = aktionen.onAlleEintraege)
                     .semantics { contentDescription = "Tagebuch, alle Einträge" }.padding(vertical = 12.dp),
-                style = Edo.titel(18f), color = f.text,
+                style = Edo.titel(EdoTitel.KAPITEL), color = f.text,
             )
             Row(
                 Modifier.clearAndSetSemantics {
@@ -377,8 +384,13 @@ private fun Speisefolge(t: TagebuchHeute, aktionen: HeuteAktionen) {
                 },
                 verticalAlignment = Alignment.Bottom,
             ) {
-                Text(kcalZahl(s.kcal, s.vollstaendig), style = Edo.titel(20f), color = f.text)
-                Text(ziel?.let { " / ${ganzzahlDeutsch(it)} kcal" } ?: " kcal", Modifier.padding(bottom = 3.dp), style = Edo.text(13f), color = f.nebentext)
+                Text(kcalZahl(s.kcal, s.vollstaendig), style = Edo.titel(EdoTitel.TITEL), color = f.text)
+                Text(
+                    ziel?.let { " / ${ganzzahlDeutsch(it)} kcal" } ?: " kcal",
+                    Modifier.padding(bottom = 3.dp),
+                    style = Edo.text(EdoText.TEXT),
+                    color = f.nebentext,
+                )
             }
         }
         val a = balkenanteile(s.kcal, ziel, s.eiweiss, s.kohlenhydrate, s.fett)
@@ -430,9 +442,9 @@ private fun Folgezeile(a: MahlzeitAbschnitt, aktionen: HeuteAktionen, onFrage: (
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(a.mahlzeit.kurzname(), Modifier.widthIn(min = 74.dp), style = Edo.text(12.5f), color = f.nebentext)
-            Text(folgeText(a), Modifier.weight(1f), style = Edo.text(15f), color = if (gegessen) f.text else f.nebentext)
-            Text(kcal, style = Edo.text(13.5f), color = f.text)
+            Text(a.mahlzeit.kurzname(), Modifier.widthIn(min = 74.dp), style = Edo.text(EdoText.KLEIN), color = f.nebentext)
+            Text(folgeText(a), Modifier.weight(1f), style = Edo.text(EdoText.BETONT), color = if (gegessen) f.text else f.nebentext)
+            Text(kcal, style = Edo.text(EdoText.TEXT), color = f.text)
         }
         Stempel(gegessen, v?.let { { onFrage(it.planEintragId) } }, "$name: als gegessen abstempeln")
     }
@@ -470,7 +482,7 @@ private fun Stempel(gegessen: Boolean, onKlick: (() -> Unit)?, beschreibung: Str
             contentAlignment = Alignment.Center,
         ) {
             // Das Zeichen gehört zum Stempel und bleibt so groß wie er (TalkBack liest „gegessen“ an der Zeile)
-            if (gegessen) Text("済", style = Edo.titel(14f / LocalDensity.current.fontScale), color = Color.White)
+            if (gegessen) Text("済", style = Edo.titel(EdoTitel.ETIKETT / LocalDensity.current.fontScale), color = Color.White)
         }
     }
 }

@@ -38,6 +38,8 @@ import de.foody.core.data.rezepte.RezeptKarte
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
 import de.foody.core.designsystem.stil.bayrisch.BayrischKnopf
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
+import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.bayrisch.bayrischSzenenTitel
 import de.foody.core.designsystem.stil.titelGroesse
@@ -64,7 +66,7 @@ internal fun BayrischKopf(n: Int, neu: @Composable () -> Unit) {
             Text("Rezepte", Modifier.semantics { heading() }, style = bayrischSzenenTitel(titelGroesse(32f)), color = f.text)
             // Ruhig wie im Entwurf: „Kochbiachl“ statt des Lebkuchenstands
             val unter = if (!FoodyTheme.stil.inszeniert) "Kochbiachl" else if (n > 0) "Vom Lebkuchenstand · $n Herzen" else "Vom Lebkuchenstand"
-            Text(unter, style = Bayrisch.text(15f), color = f.nebentext)
+            Text(unter, style = Bayrisch.text(BayrischText.ZEILE), color = f.nebentext)
         }
         Box(Modifier.align(Alignment.Bottom)) { neu() }
     }
@@ -123,8 +125,8 @@ private fun BayrischListe(liste: List<RezeptKarte>, gewaehlt: String, onWahl: (S
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text(r.name, style = Bayrisch.titel(15f), color = f.text)
-                        zeitUndKcal(r)?.let { Text(it, style = Bayrisch.text(12.5f), color = f.nebentext) }
+                        Text(r.name, style = Bayrisch.titel(BayrischTitel.ZEILE), color = f.text)
+                        zeitUndKcal(r)?.let { Text(it, style = Bayrisch.text(BayrischText.KLEIN), color = f.nebentext) }
                     }
                 }
                 if (paar.size == 1) Spacer(Modifier.weight(1f))
@@ -161,9 +163,9 @@ private fun Herz(r: RezeptKarte, i: Int, an: Boolean, modifier: Modifier, onKlic
                 .then(if (an) Modifier.border(2.dp, band, HERZ) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            Text(anfang(r), Modifier.padding(bottom = 10.dp), style = Bayrisch.titel(26f), color = Color.White)
+            Text(anfang(r), Modifier.padding(bottom = 10.dp), style = Bayrisch.titel(BayrischTitel.SCHAU), color = Color.White)
         }
-        Text(r.name, style = Bayrisch.text(13.5f, if (an) FontWeight.Bold else FontWeight.Normal), color = f.text, textAlign = TextAlign.Center)
+        Text(r.name, style = Bayrisch.text(BayrischText.TEXT, if (an) FontWeight.Bold else FontWeight.Normal), color = f.text, textAlign = TextAlign.Center)
     }
 }
 
@@ -182,12 +184,12 @@ internal fun BayrischKarte(r: RezeptKarte, onOeffnen: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(bayrischArt(r), Modifier.weight(1f), style = Bayrisch.text(13f, FontWeight.Bold), color = f.nebentext)
-                Text(if (r.favorit) "♥" else "♡", style = Bayrisch.titel(20f), color = if (r.favorit) Color(0xFFB8322A) else f.nebentext)
+                Text(bayrischArt(r), Modifier.weight(1f), style = Bayrisch.text(BayrischText.KLEIN, FontWeight.Bold), color = f.nebentext)
+                Text(if (r.favorit) "♥" else "♡", style = Bayrisch.titel(BayrischTitel.KOPF), color = if (r.favorit) Color(0xFFB8322A) else f.nebentext)
             }
-            Text(r.name, style = Bayrisch.titel(22f), color = f.text)
-            zeitUndKcal(r)?.let { Text(if (r.kcalJePortion != null) "$it pro Portion" else it, style = Bayrisch.text(15f), color = f.nebentext) }
-            zutatenSatz(r)?.let { Text(it, style = Bayrisch.text(15f), color = f.text) }
+            Text(r.name, style = Bayrisch.titel(BayrischTitel.GROSS), color = f.text)
+            zeitUndKcal(r)?.let { Text(if (r.kcalJePortion != null) "$it pro Portion" else it, style = Bayrisch.text(BayrischText.ZEILE), color = f.nebentext) }
+            zutatenSatz(r)?.let { Text(it, style = Bayrisch.text(BayrischText.ZEILE), color = f.text) }
             BayrischKnopf("Pack ma's!", { onOeffnen(r.id) }, Modifier.fillMaxWidth().padding(top = 6.dp), beschreibung = "Öffnen: ${r.name}")
         }
     }

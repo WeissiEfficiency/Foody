@@ -29,6 +29,26 @@ import de.foody.core.designsystem.token.UMBRUCH_ZEN_KAKU
 import de.foody.core.designsystem.token.ZenKakuFamilie
 import de.foody.core.designsystem.token.mitSilbentrennung
 
+/** Schriftstufen Titel (Kaisei Decol) in sp, aus den Größen der Entwürfe zusammengefasst (Review N2, 2026-11-28). */
+object EdoTitel {
+    const val ETIKETT = 13f
+    const val ZEILE = 15f
+    const val KAPITEL = 17f
+    const val TITEL = 20f
+    const val KOPF = 22f
+    const val GROSS = 26f
+}
+
+/** Schriftstufen Text und Köpfe (Zen Kaku Gothic) in sp, aus den Größen der Entwürfe zusammengefasst (Review N2, 2026-11-28). */
+object EdoText {
+    const val FEIN = 10.5f
+    const val KLEIN = 12f
+    const val TEXT = 13f
+    const val ZEILE = 14f
+    const val BETONT = 15f
+    const val GROSS = 16.5f
+}
+
 /**
  * Bausteine des Edo-Stils (S) in Immersiv. Der Entwurf setzt Kaisei Decol (Titel) und Zen Kaku Gothic New. Das Zinnober („Shu“) ist der gewählte
  * Akzent (auch Indigo, Moos oder Ocker), Papier, Holz und Montierung kommen aus dem Entwurf.
@@ -65,7 +85,7 @@ object Edo {
             .mitSilbentrennung().copy(lineBreak = UMBRUCH_ZEN_KAKU)
 
     /** Gesperrte Kopfzeile („HEUTE ABEND · 24. OKTOBER“). */
-    fun kopf(groesse: Float = 11.5f) = text(groesse, FontWeight.Bold).copy(letterSpacing = 0.14.em)
+    fun kopf(groesse: Float = EdoText.KLEIN) = text(groesse, FontWeight.Bold).copy(letterSpacing = 0.14.em)
 
     /** Fast eckige Form (2 dp) der Knöpfe. */
     val form = RoundedCornerShape(2.dp)
@@ -99,7 +119,7 @@ fun EdoKnopf(
     ) {
         Text(
             text,
-            style = if (voll) Edo.text(14.5f, FontWeight.Bold).copy(letterSpacing = 0.12.em) else Edo.text(14.5f, FontWeight.Bold),
+            style = if (voll) Edo.text(EdoText.ZEILE, FontWeight.Bold).copy(letterSpacing = 0.12.em) else Edo.text(EdoText.ZEILE, FontWeight.Bold),
             color = if (voll) Color.White else f.text,
             textAlign = TextAlign.Center,
         )

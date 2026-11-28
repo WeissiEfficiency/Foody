@@ -210,7 +210,8 @@ Gemeinsame liegt in `:core:designsystem`.
 - Bewusst nicht gemacht (Funktion fehlt in der App): „In die Woche“ auf Rezeptkarte und Rezept, Uhrzeiten in Heute und
   Tagebuch, die Reiter „Selbst · Link · Foto · Text“ im Editor, Timer-Bogen (V), „Jetzt abgleichen“/„Trennen“ auf der
   Karte in den Einstellungen.
-- Aus dem Review offen: benannte Schriftskala je Stil (N2, Aufwand L), sechs Lint-Hinweise.
+- ✅ Benannte Schriftskala je Stil (Review N2), 2026-11-28: Stufen statt freier Größen, siehe `docs/architecture.md`.
+- Aus dem Review offen: sechs Lint-Hinweise.
 
 ### Einheitlicher Rahmen (Alltagstest 3.9.0, 2026-11-20)
 - [x] Teil A: Zahnrad, Stilkacheln, Anime-Leiste, Einkauf-Listen, Menüs und Abteilungen (Spec

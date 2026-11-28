@@ -4,10 +4,21 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.Hyphens
 import de.foody.core.designsystem.stil.anime.Anime
+import de.foody.core.designsystem.stil.anime.AnimeText
+import de.foody.core.designsystem.stil.anime.AnimeTitel
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
+import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.stil.edo.EdoText
+import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.grauen.Grauen
+import de.foody.core.designsystem.stil.grauen.GrauenMaschine
+import de.foody.core.designsystem.stil.grauen.GrauenText
+import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
+import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageText
 import de.foody.core.designsystem.stil.sage.SageTitel
@@ -20,20 +31,20 @@ import kotlin.test.assertEquals
  */
 class StilSchriftTest {
     private val schriften: Map<String, TextStyle> = mapOf(
-        "Anime.titel" to Anime.titel(20f),
-        "Anime.text" to Anime.text(14f),
-        "Bayrisch.titel" to Bayrisch.titel(20f),
+        "Anime.titel" to Anime.titel(AnimeTitel.TITEL),
+        "Anime.text" to Anime.text(AnimeText.ZEILE),
+        "Bayrisch.titel" to Bayrisch.titel(BayrischTitel.KOPF),
         "Bayrisch.fraktur" to Bayrisch.fraktur(30f),
-        "Bayrisch.text" to Bayrisch.text(14f),
-        "Edo.titel" to Edo.titel(20f),
-        "Edo.text" to Edo.text(14f),
+        "Bayrisch.text" to Bayrisch.text(BayrischText.TEXT),
+        "Edo.titel" to Edo.titel(EdoTitel.TITEL),
+        "Edo.text" to Edo.text(EdoText.ZEILE),
         "Edo.kopf" to Edo.kopf(),
-        "Grauen.titel" to Grauen.titel(20f),
+        "Grauen.titel" to Grauen.titel(GrauenTitel.TITEL),
         "Grauen.name" to Grauen.name(20f),
-        "Grauen.text" to Grauen.text(14f),
-        "Grauen.maschine" to Grauen.maschine(14f),
-        "Kreuzer.titel" to Kreuzer.titel(20f),
-        "Kreuzer.mono" to Kreuzer.mono(12f),
+        "Grauen.text" to Grauen.text(GrauenText.TEXT),
+        "Grauen.maschine" to Grauen.maschine(GrauenMaschine.ZEILE),
+        "Kreuzer.titel" to Kreuzer.titel(KreuzerTitel.TITEL),
+        "Kreuzer.mono" to Kreuzer.mono(KreuzerMono.KLEIN),
         "Sage.titel" to Sage.titel(SageTitel.TITEL, 0.1f),
         "Sage.text" to Sage.text(SageText.KLEIN),
     )

@@ -38,6 +38,8 @@ import de.foody.core.data.rezepte.RezeptKarte
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
 import de.foody.core.designsystem.stil.kreuzer.KreuzerKnopf
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
+import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.stil.kreuzer.kreuzerForm
 import de.foody.core.designsystem.stil.szenenWort
@@ -70,7 +72,7 @@ internal fun KreuzerKopf(n: Int, neu: @Composable () -> Unit) {
             } else {
                 if (n > 0) "$n Rezepte" else null
             }
-            unter?.let { Text(it, style = Kreuzer.mono(12f, 0.08f), color = f.nebentext) }
+            unter?.let { Text(it, style = Kreuzer.mono(KreuzerMono.KLEIN, 0.08f), color = f.nebentext) }
             // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text(szenenWort("Sternkarte", "Rezepte"), Modifier.semantics { heading() }, style = Kreuzer.titel(titelGroesse(28f)), color = f.text)
         }
@@ -146,12 +148,18 @@ private fun KreuzerListe(liste: List<RezeptKarte>, gewaehlt: String, onWahl: (St
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(r.name, Modifier.weight(1f), style = Kreuzer.titel(15.5f, FontWeight.Medium, 0f), color = f.text)
+                Text(r.name, Modifier.weight(1f), style = Kreuzer.titel(KreuzerTitel.ZEILE, FontWeight.Medium, 0f), color = f.text)
                 Text(
                     r.zeitMinuten?.let { "$it′" } ?: "–", Modifier.width(54.dp * k),
-                    style = Kreuzer.mono(13f, 0f), color = f.nebentext, textAlign = TextAlign.End,
+                    style = Kreuzer.mono(KreuzerMono.TEXT, 0f), color = f.nebentext, textAlign = TextAlign.End,
                 )
-                Text(r.kcalJePortion?.toString() ?: "–", Modifier.width(54.dp * k), style = Kreuzer.mono(13f, 0f), color = f.text, textAlign = TextAlign.End)
+                Text(
+                    r.kcalJePortion?.toString() ?: "–",
+                    Modifier.width(54.dp * k),
+                    style = Kreuzer.mono(KreuzerMono.TEXT, 0f),
+                    color = f.text,
+                    textAlign = TextAlign.End,
+                )
             }
         }
     }
@@ -177,7 +185,7 @@ private fun System(r: RezeptKarte, an: Boolean, onKlick: () -> Unit) {
                 )
             }
         }
-        Text(kreuzerKurz(r), style = Kreuzer.mono(10f), color = if (an) f.text else f.nebentext, textAlign = TextAlign.Center)
+        Text(kreuzerKurz(r), style = Kreuzer.mono(KreuzerMono.FEIN), color = if (an) f.text else f.nebentext, textAlign = TextAlign.Center)
     }
 }
 
@@ -200,9 +208,9 @@ internal fun KreuzerDaten(r: RezeptKarte, onOeffnen: (String) -> Unit) {
                 r.tags.firstOrNull()?.uppercase(Locale.GERMAN),
                 if (r.favorit) "FAVORIT" else null,
             ).joinToString(" · "),
-            style = Kreuzer.mono(11.5f, 0.1f), color = f.primaer,
+            style = Kreuzer.mono(KreuzerMono.KLEIN, 0.1f), color = f.primaer,
         )
-        Text(r.name, style = Kreuzer.titel(22f), color = f.text)
+        Text(r.name, style = Kreuzer.titel(KreuzerTitel.KOPF), color = f.text)
         Row(
             Modifier.fillMaxWidth().drawBehind {
                 drawLine(LINIE, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
@@ -214,7 +222,7 @@ internal fun KreuzerDaten(r: RezeptKarte, onOeffnen: (String) -> Unit) {
             Wert(szenenWort("ENERGIE", "KCAL"), r.kcalJePortion?.let { "$it KCAL" } ?: "–", Modifier.weight(1f))
             Wert(szenenWort("BESUCHE", "GEKOCHT"), "${r.gekocht}×", Modifier.weight(1f))
         }
-        zutatenSatz(r)?.let { Text(it, style = Kreuzer.titel(15f, androidx.compose.ui.text.font.FontWeight.Normal, 0f), color = f.nebentext) }
+        zutatenSatz(r)?.let { Text(it, style = Kreuzer.titel(KreuzerTitel.ZEILE, androidx.compose.ui.text.font.FontWeight.Normal, 0f), color = f.nebentext) }
         KreuzerKnopf(szenenWort("Kurs setzen", "Öffnen"), { onOeffnen(r.id) }, Modifier.fillMaxWidth().padding(top = 4.dp), beschreibung = "Öffnen: ${r.name}")
     }
 }
@@ -222,7 +230,7 @@ internal fun KreuzerDaten(r: RezeptKarte, onOeffnen: (String) -> Unit) {
 @Composable
 private fun Wert(name: String, wert: String, modifier: Modifier) {
     Column(modifier.semantics(mergeDescendants = true) { }) {
-        Text(name, style = Kreuzer.mono(10f, 0.12f), color = FoodyTheme.farben.nebentext)
-        Text(wert, style = Kreuzer.mono(14f), color = FoodyTheme.stil.zier)
+        Text(name, style = Kreuzer.mono(KreuzerMono.FEIN, 0.12f), color = FoodyTheme.farben.nebentext)
+        Text(wert, style = Kreuzer.mono(KreuzerMono.ZEILE), color = FoodyTheme.stil.zier)
     }
 }
