@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.io.File
 
 /** Zustand des Foto-Knopfs ohne Oberfläche (Phase 3 zeichnet ihn). */
 data class ErkennungZustand(
@@ -46,7 +45,7 @@ class ErkennungLauf(
     private var arbeit: Job? = null
 
     init {
-        gespeichert.get<String>(BILD)?.let { starten(it, gespeichert[LOESCHEN]) }
+        gespeichert.get<String>(BILD)?.let(::starten)
     }
 
     /** Die Kamera soll aufgehen, sobald die Seite bereit ist; übersteht Drehen und Prozessende bis dahin. */
@@ -71,12 +70,14 @@ class ErkennungLauf(
         _zustand.value = _zustand.value.copy(fotoPfad = null)
     }
 
-    /** Erkennt das Foto [bildUri]; [loeschen] (das Kamerafoto) wird danach gelöscht. Läuft schon eine, passiert nichts. */
-    fun erkennen(bildUri: String, loeschen: String? = null) {
+    /**
+     * Erkennt das Foto [bildUri]. Läuft schon eine, passiert nichts. Das Foto bleibt liegen: Ein Kamerafoto gehört danach
+     * zum Eintrag, aufgeräumt wird es mit ihm.
+     */
+    fun erkennen(bildUri: String) {
         if (arbeit?.isActive == true) return
         gespeichert[BILD] = bildUri
-        gespeichert[LOESCHEN] = loeschen
-        starten(bildUri, loeschen)
+        starten(bildUri)
     }
 
     fun abbrechen() {
@@ -85,10 +86,9 @@ class ErkennungLauf(
 
     /**
      * Startet die Erkennung als [arbeit]. Eine abgebrochene endet oft erst später (die native Seite rechnet zu Ende);
-     * läuft bis dahin schon eine neue, räumt ihr Ende nur das eigene Kamerafoto weg und lässt Bild und „läuft“ der neuen
-     * stehen. Erst zugewiesen, dann gestartet: Auf `Dispatchers.Main.immediate` liefe sie sonst schon vor der Zuweisung.
+     * läuft bis dahin schon eine neue, lässt ihr Ende Bild und „läuft“ der neuen stehen. Erst zugewiesen, dann gestartet: Auf `Dispatchers.Main.immediate` liefe sie sonst schon vor der Zuweisung.
      */
-    private fun starten(bildUri: String, loeschen: String?) {
+    private fun starten(bildUri: String) {
         meldung(null)
         _zustand.value = _zustand.value.copy(laeuft = true)
         val job = scope.launch(start = CoroutineStart.LAZY) {
@@ -98,10 +98,8 @@ class ErkennungLauf(
                     else -> meldung(ErkennungTexte.meldung(status))
                 }
             } finally {
-                loeschen?.let { File(it).delete() }
                 if (arbeit === coroutineContext[Job]) {
                     gespeichert.remove<String>(BILD)
-                    gespeichert.remove<String>(LOESCHEN)
                     _zustand.value = _zustand.value.copy(laeuft = false)
                 }
             }
@@ -117,17 +115,14 @@ class ErkennungLauf(
 
     private companion object {
         const val BILD = "fotoErkennung.bild"
-        const val LOESCHEN = "fotoErkennung.loeschen"
         const val FOTO = "fotoErkennung.kamera"
         const val MELDUNG = "fotoErkennung.meldung"
         const val ANFRAGE = "fotoErkennung.kameraAnfrage"
     }
 }
 
-/** Beschriftungen und Meldungen des Foto-Knopfs. */
+/** Beschriftungen und Meldungen der Fotoerkennung. */
 object ErkennungTexte {
-    const val KNOPF = "Foto erkennen"
-    const val KAMERA = "Foto aufnehmen"
     const val GALERIE = "Aus der Galerie"
     const val LAEUFT = "Erkennt das Foto … (meist unter einer Minute)"
     const val ABBRECHEN = "Abbrechen"

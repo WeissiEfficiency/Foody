@@ -965,14 +965,14 @@ ADR 0021; Anlass: Alltagstest von 3.9.0 auf dem Handy):
     vorher rot), 2026-11-28.
   - Bewusst gelassen (Nutzer 2026-11-28, stört nicht): Kommt die App per Widget von einer anderen Seite (etwa einem
     Rezept) nach vorne, blendet diese gut 700 ms unter der leeren Seite Eintragen aus.
-  - Reste des alten Blatts in `:core:erkennung` (die KDoc ist bereinigt): `ErkennungTexte.KNOPF` und `GALERIE` sind ungenutzt, `KAMERA` steht
-    nur noch in einem Test, `erkennen(loeschen)` rufen nur Tests. `Erfassen` schreibt „Aus der Galerie“ fest, statt die
-    Konstante zu nehmen.
-  - Testlücken: kein Seitentest, dass ein Widget-Sofort-Start nach einem Neuaufbau nicht noch einmal startet (das
-    prüft nur das ViewModel); kein automatischer Test für `verdeckt` in `MainActivity` (die Logik ließe sich als
-    kleine Composable herausziehen); kein Szenenbild ohne Fotomodell (Tablet: Bayrisch mit einem runden Knopf, Edo
-    „Scannen“ über die volle Breite); `pruefeNichtsAbgeschnitten` erkennt bei 130 % keinen Umbruch mitten im Wort.
-  - Schwache Prüfungen: `TagebuchStileTest.blaetternUndEintragen` prüft die Mahlzeit nur mit
-    `assertNotNull(start.mahlzeit)`, `HeuteScreenTest.eintragenAusZeile` wählt den Knopf über den Index `[2]`.
+  - ✅ Reste des alten Blatts in `:core:erkennung` (2026-11-28): `ErkennungTexte.KNOPF` und `KAMERA` und der nur von
+    Tests genutzte Parameter `erkennen(loeschen)` sind weg; `Erfassen` nimmt `ErkennungTexte.GALERIE`.
+  - ✅ Testlücken (2026-11-28): Seitentests `sofortFotoNachNeuaufbauNichtNochEinmal` und
+    `sofortScanNachNeuaufbauNichtNochEinmal` (ohne den Auftrags-Schutz rot); `verdeckt` als `verdecktBisGeoeffnet`
+    aus `MainActivity` gezogen, mit `VerdecktTest`; Szenenbilder `stil_bayrisch_ohne_foto_tablet` und
+    `stil_edo_ohne_foto_tablet`; `pruefeNichtsAbgeschnitten` (Heute) meldet einen Umbruch mitten im Wort ohne
+    Silbentrennung (`PruefHilfenTest`, vorher rot).
+  - ✅ Schwache Prüfungen (2026-11-28): `TagebuchStileTest.blaetternUndEintragen` tippt die Zeile des Snacks und prüft
+    den ganzen Start; `HeuteScreenTest.eintragenAusZeile` wählt den Knopf über seine Zeile statt über den Index.
   - Bewusst so: Ein Task, den „Schnell eintragen“ gestartet hat, öffnet aus „Zuletzt verwendet“ auf Heute statt in
     Erfassen. Andere Deep Links (Rezept, Kochen) öffnen ihr Ziel von dort erneut; das ist harmlos.

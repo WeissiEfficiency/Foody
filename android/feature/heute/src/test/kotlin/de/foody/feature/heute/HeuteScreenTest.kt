@@ -197,7 +197,11 @@ class HeuteScreenTest {
         runBlocking { db.bestand() }
         zeigen()
         compose.warteAufText("Noch kein Snack")
-        compose.onAllNodesWithText("Eintragen")[2].performScrollTo().performClick()
+        // Der Knopf „Eintragen“ in derselben Zeile, nicht einer der anderen (statt über seine Stelle in der Liste)
+        val zeile = compose.onNodeWithText("Noch kein Snack").performScrollTo().fetchSemanticsNode().boundsInRoot
+        val knoepfe = compose.onAllNodesWithText("Eintragen")
+        val index = knoepfe.fetchSemanticsNodes().withIndex().single { it.value.boundsInRoot.center.y in zeile.top..zeile.bottom }.index
+        knoepfe[index].performClick()
         compose.runOnIdle { assertEquals(listOf(EintragenStart(heute, Mahlzeit.SNACK)), eintragen) }
     }
 

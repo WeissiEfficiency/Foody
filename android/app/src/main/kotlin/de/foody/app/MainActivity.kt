@@ -7,9 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,13 +53,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             val nav = rememberNavController()
             // „KI-Foto“ und „Scannen“: „Heute“ (bzw. die Seite von vorher) bleibt unsichtbar, bis Eintragen obenauf liegt
-            var verdeckt by remember { mutableStateOf(widgetBeimStart?.sofort != null || links.sofortWartet()) }
-            LaunchedEffect(nav) {
-                widgetBeimStart?.let(nav::widgetStartOeffnen)
-                links.oeffnen(nav)
-                verdeckt = false
-                links.laufendOeffnen(nav)
-            }
+            val verdeckt = verdecktBisGeoeffnet(
+                anfangs = widgetBeimStart?.sofort != null || links.sofortWartet(),
+                schluessel = nav,
+                oeffnen = {
+                    widgetBeimStart?.let(nav::widgetStartOeffnen)
+                    links.oeffnen(nav)
+                },
+                danach = { links.laufendOeffnen(nav) },
+            )
             // Startwert sofort aus den Prefs: kein Aufblitzen der falschen Darstellung beim Start
             val d by remember { darstellung.darstellung() }.collectAsStateWithLifecycle(remember { darstellung.aktuell() })
             val farbwelt by remember { darstellung.farbwelt() }.collectAsStateWithLifecycle(remember { darstellung.farbweltAktuell() })
