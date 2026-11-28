@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.Density
 import androidx.room.Room
 import de.foody.core.data.bls.BlsNachschlag
@@ -92,7 +93,8 @@ fun MitSchrift(faktor: Float, inhalt: @Composable () -> Unit) {
 /**
  * Wie in :core:designsystem: zu viele Zeilen, gekürzte Zeile oder zu wenig Höhe; dazu bei Text ohne Umbruch zu wenig
  * Breite (er läuft sonst unbemerkt rechts über). Nur dort ist die Breite des Absatzes die des Textes; mit Umbruch ist
- * sie die verfügbare Breite.
+ * sie die verfügbare Breite. Außerdem ein Umbruch mitten im Wort ohne Silbentrennung (etwa „SCAN / NEN“ bei 130 %);
+ * mit [Hyphens.Auto] steht dort ein Bindestrich, das ist gewollt.
  */
 fun ComposeTestRule.pruefeNichtsAbgeschnitten() {
     val abgeschnitten = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
@@ -103,10 +105,21 @@ fun ComposeTestRule.pruefeNichtsAbgeschnitten() {
             ergebnisse.firstOrNull()?.takeIf {
                 it.multiParagraph.didExceedMaxLines || (0 until it.lineCount).any(it::isLineEllipsized) ||
                     it.multiParagraph.height > it.size.height + 0.5f ||
-                    (!it.layoutInput.softWrap && it.multiParagraph.width > it.size.width + 0.5f)
+                    (!it.layoutInput.softWrap && it.multiParagraph.width > it.size.width + 0.5f) ||
+                    it.brichtMittenImWort()
             }?.layoutInput?.text?.text
         }
     assertTrue(abgeschnitten.isEmpty(), "abgeschnitten: $abgeschnitten")
+}
+
+/** Eine Zeile endet zwischen zwei Buchstaben, ohne dass Silbentrennung einen Bindestrich setzt. */
+private fun TextLayoutResult.brichtMittenImWort(): Boolean {
+    if (layoutInput.style.hyphens == Hyphens.Auto) return false
+    val text = layoutInput.text.text
+    return (0 until lineCount - 1).any { zeile ->
+        val ende = getLineEnd(zeile)
+        ende in 1 until text.length && text[ende - 1].isLetterOrDigit() && text[ende].isLetterOrDigit()
+    }
 }
 
 /** Haferflocken je 100 g aus Open Food Facts: 1502 kJ (359 kcal), Eiweiß 13,5, KH 58,7, Zucker 1,2, Fett 7. */

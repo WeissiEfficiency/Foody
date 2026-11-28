@@ -78,6 +78,22 @@ class HeuteScreenshotTest {
         }
     }
 
+    /**
+     * Ohne Fotomodell (wie auf dem Tablet) fehlt „Foto“: Bayrisch behält einen runden Knopf „Scannen“, Edo zieht
+     * „Scannen“ über die volle Breite. Beides auf dem Tablet, wo es ohne Modell die Regel ist.
+     */
+    @Test
+    @Config(qualifiers = "w1280dp-h1200dp")
+    fun ohneFotoTablet() {
+        for (stil in listOf(FoodyStil.BAYRISCH, FoodyStil.EDO)) {
+            captureRoboImage("src/test/screenshots/stil_${stil.name.lowercase()}_ohne_foto_tablet.png", roborazziOptions = vergleich) {
+                FoodyTheme(stil = stil, variante = StilVariante.IMMERSIV, unschaerfe = false) {
+                    FoodyHintergrund { HeuteScreen(beispielZustand().copy(fotoMoeglich = false), KEINE_AKTIONEN) }
+                }
+            }
+        }
+    }
+
     private val vergleich = FoodyBildvergleich
 
     private fun alle(geraet: String) {

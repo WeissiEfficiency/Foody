@@ -211,7 +211,7 @@ class EintragenSeiteTest {
         erfassenMitFoto()
         compose.onNodeWithTag(ERFASSEN_FOTO).performClick()
         compose.runOnIdle { assertIs<ActivityResultContracts.TakePicture>(ergebnisse.gestartet.single()) }
-        assertEquals(0, anzahl(ErkennungTexte.KAMERA), "kein Menü")
+        assertEquals(0, anzahl("Foto aufnehmen"), "kein Menü")
     }
 
     /** Zwei schnelle Tipps öffnen die Kamera nur einmal; solange sie offen ist, startet auch die Galerie nicht. */
@@ -350,6 +350,40 @@ class EintragenSeiteTest {
         compose.runOnIdle {
             assertEquals(Uri.fromFile(File(pfad)).toString(), vm.zustand.value.eingaben.fotoBild)
             assertIs<ActivityResultContracts.TakePicture>(ergebnisse.gestartet.single())
+            assertEquals(0, fertig)
+        }
+    }
+
+    /**
+     * Widget „KI-Foto“ bzw. „Scannen“: Der Sofort-Start ist erledigt und Bestätigen offen; dann wird die Seite neu
+     * aufgebaut (Drehen), mit demselben ViewModel und weiter mit dem Sofort-Start in der Route. Kamera und Scanner gehen
+     * dabei nicht noch einmal auf (bisher prüfte das nur das ViewModel).
+     */
+    @Test
+    fun sofortFotoNachNeuaufbauNichtNochEinmal() {
+        val vm = vm(erkenner = { awaitCancellation() })
+        val wiederherstellen = StateRestorationTester(compose)
+        wiederherstellen.setContent { Seite(vm, SofortStart.FOTO) }
+        compose.warteAufText(ErkennungTexte.LAEUFT)
+        wiederherstellen.emulateSavedInstanceStateRestore()
+        compose.warteAufText(ErkennungTexte.LAEUFT)
+        compose.runOnIdle {
+            assertIs<ActivityResultContracts.TakePicture>(ergebnisse.gestartet.single())
+            assertEquals(0, fertig)
+        }
+    }
+
+    @Test
+    fun sofortScanNachNeuaufbauNichtNochEinmal() {
+        var gelesen = 0
+        val vm = vm(scan = testScan(packung = haferflocken(), beimLesen = { gelesen++ }))
+        val wiederherstellen = StateRestorationTester(compose)
+        wiederherstellen.setContent { Seite(vm, SofortStart.SCANNEN) }
+        compose.warteAufText("Haferflocken")
+        wiederherstellen.emulateSavedInstanceStateRestore()
+        compose.warteAufText("Haferflocken")
+        compose.runOnIdle {
+            assertEquals(1, gelesen)
             assertEquals(0, fertig)
         }
     }

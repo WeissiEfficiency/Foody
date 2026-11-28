@@ -37,16 +37,17 @@ class ErkennungLaufTest {
 
     @After fun aufraeumen() = scopes.forEach { it.cancel() }
 
-    @Test fun vorschlagGehtWeiterUndDasKamerafotoWirdGeloescht() = runTest {
+    /** Das Kamerafoto bleibt liegen: Es gehört danach zum Eintrag. */
+    @Test fun vorschlagGehtWeiterUndDasFotoBleibt() = runTest {
         val foto = tmp.newFile("kamera.jpg")
         val l = lauf(SavedStateHandle()) { ErkennungStatus.Erkannt(vorschlag, 20_000) }
-        l.erkennen("file://${foto.path}", loeschen = foto.path)
+        l.erkennen("file://${foto.path}")
         assertTrue(l.zustand.value.laeuft)
         testScheduler.advanceUntilIdle()
         assertEquals(listOf(vorschlag), vorschlaege)
         assertFalse(l.zustand.value.laeuft)
         assertNull(l.zustand.value.meldung)
-        assertFalse(foto.exists())
+        assertTrue(foto.exists())
     }
 
     /** Widget „KI-Foto“: Die Kamera-Anfrage übersteht ein Prozessende, bis der Knopf sie annimmt; danach nicht mehr. */
@@ -86,16 +87,14 @@ class ErkennungLaufTest {
     }
 
     @Test fun abbrechenOhneMeldungUndOhneVorschlag() = runTest {
-        val foto = tmp.newFile("kamera.jpg")
         val l = lauf(SavedStateHandle()) { awaitCancellation() }
-        l.erkennen("file://${foto.path}", loeschen = foto.path)
+        l.erkennen("content://foto")
         testScheduler.advanceUntilIdle()
         l.abbrechen()
         testScheduler.advanceUntilIdle()
         assertFalse(l.zustand.value.laeuft)
         assertNull(l.zustand.value.meldung)
         assertTrue(vorschlaege.isEmpty())
-        assertFalse(foto.exists())
     }
 
     @Test fun waehrendEinerErkennungKeineZweite() = runTest {
@@ -113,16 +112,15 @@ class ErkennungLaufTest {
 
     /**
      * Zurück bricht Erkennung 1 ab, ein schnelles neues Foto startet Erkennung 2, bevor 1 zu Ende ist: Das Ende von 1
-     * lässt 2 laufen und vergisst deren Bild und Kamerafoto nicht (sie starten nach einem Prozessende neu).
+     * lässt 2 laufen und vergisst deren Bild nicht (es startet nach einem Prozessende neu).
      */
     @Test fun abgebrochenesEndeLaesstDieNaechsteErkennungStehen() = runTest {
         val h = SavedStateHandle()
-        val zweites = tmp.newFile("zweites.jpg")
         val l = lauf(h) { awaitCancellation() }
         l.erkennen("content://a")
         testScheduler.advanceUntilIdle()
         l.abbrechen()
-        l.erkennen("file://${zweites.path}", loeschen = zweites.path)
+        l.erkennen("content://b")
         // Jetzt kommt das Ende von 1
         testScheduler.advanceUntilIdle()
         assertTrue(l.zustand.value.laeuft)
@@ -133,13 +131,12 @@ class ErkennungLaufTest {
             ErkennungStatus.Unlesbar
         }
         testScheduler.advanceUntilIdle()
-        assertEquals(listOf("file://${zweites.path}"), uris)
-        assertFalse(zweites.exists(), "das Kamerafoto von 2 wird nach der Erkennung gelöscht")
+        assertEquals(listOf("content://b"), uris)
     }
 
     @Test fun prozessendeMittenInDerErkennungStartetSieNeu() = runTest {
         val h = SavedStateHandle()
-        lauf(h) { awaitCancellation() }.erkennen("content://foto", loeschen = "/cache/erkennung/kamera.jpg")
+        lauf(h) { awaitCancellation() }.erkennen("content://foto")
         testScheduler.advanceUntilIdle()
 
         val uris = mutableListOf<String>()
