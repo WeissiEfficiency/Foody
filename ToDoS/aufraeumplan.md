@@ -31,7 +31,8 @@ Am selben Tag umgesetzt: S2 (#347), S1 (#348, **Server-Rebuild nötig**), S5 mit
 und S10 (#351), S9 (#352). Danach: CI-Downloads über Googles Maven-Central-Spiegel (#354, gegen „429 Too Many
 Requests“) und die liegengebliebenen Updates aus S13 in vier PRs (#355 Server, **Server-Rebuild nötig**; #356 Build;
 #357 App; #358 Tests). Offen sind S3, S4, S11 und S12 (alles 👤), bei S13 der Grund, warum Dependabot keine PRs anlegt
-(👤). Compose 1.13 (S14) folgte mit #360.
+(👤). Compose 1.13 (S14) folgte mit #360. Ein Wackler im Zwischenbild des Grauen-Auges danach: #361 (0,5 % Toleranz
+nur für diese zwei Bilder); P6 geprüft, kein Umbau nötig.
 
 Zusätzlich erledigt: **Z1** Release stürzte bei „Frei“ im Tagebuch ab – R8 entfernte die Konstruktoren der
 ML-Kit-Registrare (`firebase-components` 16.1.0 behält nur die Klasse); Keep-Regel in `proguard-rules.pro` (#139).
@@ -226,7 +227,7 @@ stichprobenartig. Nicht gelaufen: Emulator-Tests, Bildvergleich, Fotoerkennung a
 | ✅ P3 | (erledigt 2026-11-28, S5) **Doku hinkt der Fotoerkennung hinterher:** `docs/security.md:17` nennt beim FileProvider `cache/mahlzeit/` nicht (`kamera_pfade.xml` gibt es frei); „1,5 GB“ statt 2,95 GB in `ModellVerwaltung.kt:39` und `EinstellungenViewModel.kt:118`; `README.md:8` mit „Stand (2026-10-28)“ | nachziehen | 🤖 PR (mit P1) |
 | P4 | **Worktrees:** unter `.claude/worktrees` liegen sieben von gemergten PRs (#206–#213: `bls-dichte`, `foto-4b`, `foto-text`, `makro-farben`, `portionen-gebaeck`, `scan-widget`, `widget-sichtbar`) und vier ohne Branch. `bold-poincare-7e26f0` (Widget „Foto“) ist seit #214 ebenfalls in `main`; #214 kam nach dieser Prüfung und ist nicht mitgeprüft | Sitzungen archivieren, die App räumt die Worktrees mit weg (wie F8) | 👤 |
 | P5 | **Arbeiten mit Claude:** Ein Worktree hat keine `local.properties`, `JAVA_HOME` und `ANDROID_HOME` sind auf dem Rechner nicht gesetzt; die Sitzung musste beides suchen (seit dem Umzug nach `C:\Dev` war das Gedächtnis der Sitzungen leer, vgl. V6). Die Pfade stehen jetzt wieder dort | Optional: `.claude/settings.json` im Projekt mit erlaubten Gradle-Befehlen, falls nicht schon global erlaubt | 👤 |
-| P6 | Klein: `Thread.sleep` in acht Testdateien (Nebenläufigkeit; können wackeln), `SyncSpeicher.kt` mit 803 Zeilen, 13 Lint-Hinweise `UseKtx` | Beim nächsten Anfassen der Stellen | 🤖 |
+| P6 | (geprüft 2026-11-28: Die `sleep`-Stellen sind entweder Warteschleifen mit Zeitlimit oder prüfen danach, dass *nichts mehr* passiert, und können so nicht fälschlich rot werden; `UseKtx` seit #351 weg. Offen bleibt nur `SyncSpeicher.kt`) Klein: `Thread.sleep` in acht Testdateien (Nebenläufigkeit; können wackeln), `SyncSpeicher.kt` mit 803 Zeilen, 13 Lint-Hinweise `UseKtx` | Beim nächsten Anfassen der Stellen | 🤖 |
 
 **Ideen zur Optimierung** (Einschätzung, nicht gemessen; keine davon ist nötig):
 
