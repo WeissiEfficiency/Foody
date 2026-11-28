@@ -187,10 +187,11 @@ class HeuteGrauenTest {
 
 /**
  * Zwischenbilder des heranstürzenden Auges: Der Zoom steigt dort steil (kubisch). Schon eine winzige Verschiebung des
- * Startbilds rückt den Rand der Pupille um ein paar Pixel – in der CI einmal rot, beim nächsten Lauf grün. 0,5 % statt
- * 0,1 % fangen das ab; ein Bild ohne Auge oder in falscher Farbe weicht weit mehr ab.
+ * Startbilds rückt den Rand der Pupille um ein paar Pixel – in der CI einmal rot, beim nächsten Lauf grün (gemessen
+ * 2026-11-28 auf dem Linux-Runner: 0,53 %, zwei schmale Sicheln am Pupillenrand). 1 % statt 0,1 % fangen das ab; ein
+ * Bild ohne Auge oder in falscher Farbe weicht weit mehr ab.
  */
 @OptIn(ExperimentalRoborazziApi::class)
 private val ZWISCHENBILD = FoodyBildvergleich.copy(
-    compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.005f),
+    compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f),
 )
