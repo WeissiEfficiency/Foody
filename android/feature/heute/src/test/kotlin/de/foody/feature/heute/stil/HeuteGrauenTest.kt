@@ -14,6 +14,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.FoodyHintergrund
@@ -121,9 +122,9 @@ class HeuteGrauenTest {
         compose.mainClock.advanceTimeBy(BLICK_MS / 2L)
         auge.performClick()
         assertEquals(emptyList(), ausgeloest)
-        captureScreenRoboImage("src/test/screenshots/stil_grauen_blick_mitte.png", roborazziOptions = FoodyBildvergleich)
+        captureScreenRoboImage("src/test/screenshots/stil_grauen_blick_mitte.png", roborazziOptions = ZWISCHENBILD)
         compose.mainClock.advanceTimeBy(BLICK_MS * 3L / 10L)
-        captureScreenRoboImage("src/test/screenshots/stil_grauen_blick_spaet.png", roborazziOptions = FoodyBildvergleich)
+        captureScreenRoboImage("src/test/screenshots/stil_grauen_blick_spaet.png", roborazziOptions = ZWISCHENBILD)
         compose.mainClock.advanceTimeBy(BLICK_MS.toLong())
         assertEquals(listOf("alle"), ausgeloest)
     }
@@ -183,3 +184,14 @@ class HeuteGrauenTest {
         assertEquals("Die Zwischenmahlzeit fehlt noch …", Mahlzeit.SNACK.fehltNoch())
     }
 }
+
+/**
+ * Zwischenbilder des heranstürzenden Auges: Der Zoom steigt dort steil (kubisch). Schon eine winzige Verschiebung des
+ * Startbilds rückt den Rand der Pupille um ein paar Pixel – in der CI einmal rot, beim nächsten Lauf grün (gemessen
+ * 2026-11-28 auf dem Linux-Runner: 0,53 %, zwei schmale Sicheln am Pupillenrand). 1 % statt 0,1 % fangen das ab; ein
+ * Bild ohne Auge oder in falscher Farbe weicht weit mehr ab.
+ */
+@OptIn(ExperimentalRoborazziApi::class)
+private val ZWISCHENBILD = FoodyBildvergleich.copy(
+    compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f),
+)
