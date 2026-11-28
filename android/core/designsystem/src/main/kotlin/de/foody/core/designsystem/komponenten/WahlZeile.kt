@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +57,7 @@ import de.foody.core.designsystem.token.FoodyAbstaende
  *
  * In den Stilen R–V (Immersiv) wie in den Entwürfen: umrandete Karte mit Akzentfläche (Anime), Haarlinie mit
  * Zinnobermarke links (Edo), gestrichelte Linie mit Punkt rechts (Bayrisch), Linie mit Glutpunkt (Grauen), Linie mit
- * Amberleiste links (Kreuzer).
+ * Amberleiste links (Kreuzer). Knopf-Zeilen ([knopf]) haben keinen Punkt, sie wählen nichts aus.
  */
 @Composable
 fun WahlZeile(
@@ -100,15 +101,19 @@ fun WahlZeile(
         anfang?.invoke(this)
         ZeilenText(titel, info, a.titel, a.info)
         if (wert != null) Text(wert, style = a.wert, color = FoodyTheme.farben.text)
-        a.punkt?.let { (farbe, groesse) ->
+        // Der Punkt zeigt die Auswahl; vor einer Knopf-Zeile sähe er wie ein leeres Optionsfeld aus
+        a.punkt?.takeUnless { knopf }?.let { (farbe, groesse) ->
             Box(
-                Modifier.size(groesse).border(if (groesse > 14.dp) 2.dp else 1.dp, farbe, CircleShape)
+                Modifier.testTag(WAHL_PUNKT).size(groesse).border(if (groesse > 14.dp) 2.dp else 1.dp, farbe, CircleShape)
                     .background(if (gewaehlt) farbe else Color.Transparent, CircleShape),
             )
         }
         ende?.invoke(this)
     }
 }
+
+/** Test-Tag des Auswahlpunkts rechts (Bayrisch, Grauen). */
+internal const val WAHL_PUNKT = "wahl-punkt"
 
 @Composable
 private fun RowScope.ZeilenText(titel: String, info: String?, titelStil: TextStyle, infoStil: TextStyle) {

@@ -480,7 +480,7 @@ private fun Makro(name: String, gramm: Int, anteil: Float, farbe: Color, modifie
 
 /**
  * Menü „Was tun?“: ein Eintrag ist gewählt, der Hauptknopf darunter führt ihn aus. Darunter die Nebenwege: das Rezept
- * der nächsten Mahlzeit und, nur in Ruhig, „+ SCANNEN“ und (mit Modell, [foto]) „+ FOTO“, die gleich Scanner bzw.
+ * der nächsten Mahlzeit und, nur in Ruhig, „SCANNEN“ und (mit Modell, [foto]) „FOTO“, die gleich Scanner bzw.
  * Kamera starten. In Immersiv gehören Scannen und Foto zu „Mahl eintragen“ (Wunsch 2026-11-24).
  */
 @Composable
@@ -529,8 +529,8 @@ private fun WasTun(menue: List<SageEintrag>, foto: Boolean, aktionen: HeuteAktio
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         naechstes?.let { n -> NebenWeg("REZEPT ANSEHEN", "Rezept ansehen", Modifier.weight(1f)) { aktionen.onRezept(requireNotNull(n.rezeptId)) } }
         if (!FoodyTheme.stil.inszeniert) {
-            NebenWeg("+ SCANNEN", "Scannen", Modifier.weight(1f)) { aktionen.onSofort(SofortStart.SCANNEN) }
-            if (foto) NebenWeg("+ FOTO", "Foto", Modifier.weight(1f)) { aktionen.onSofort(SofortStart.FOTO) }
+            NebenWeg("SCANNEN", "Scannen", Modifier.weight(1f)) { aktionen.onSofort(SofortStart.SCANNEN) }
+            if (foto) NebenWeg("FOTO", "Foto", Modifier.weight(1f)) { aktionen.onSofort(SofortStart.FOTO) }
         }
     }
     frage?.let { id -> menue.firstOrNull { it.vorschlag?.planEintragId == id } }?.let { e ->

@@ -955,16 +955,16 @@ ADR 0021; Anlass: Alltagstest von 3.9.0 auf dem Handy):
     eintragen“ öffnet Erfassen.
   - Doppeltipp: Für Eintragen erledigt (s. o.); die übrigen `navigate`-Aufrufe der App (etwa Rezept öffnen) haben
     keinen Schutz.
-  - Sage: „+ SCANNEN“ bricht bei Schrift 130 % zwischen „+“ und dem Wort um. Ein geschütztes Leerzeichen hilft
-    nicht: Bei 360 dp ist der Knopf (einer von drei gleich breiten) 93 px breit, der Text braucht gut 100 px; dann
-    bricht es mitten im Wort („+ SCAN / NEN“). Braucht eine Gestaltungsentscheidung (Laufweite, kleinere Schrift,
-    ohne „+“, zwei Zeilen Knöpfe).
+  - ✅ Sage: „+ SCANNEN“ brach bei Schrift 130 % zwischen „+“ und dem Wort um (Knopf bei 360 dp 93 px breit).
+    Entscheidung des Nutzers 2026-11-28: ohne „+“. Jetzt „SCANNEN“ und „FOTO“; `HeuteSageTest` prüft bei 130 % und
+    360 dp eine Zeile (vorher rot).
   - `verdeckt` in `MainActivity` erst bei RESUMED zurücknehmen? Unbestätigt, hängt an der Sichtprüfung am Handy: Bei
     offener Kamera wird die Seite nie RESUMED, die Oberfläche könnte unsichtbar bleiben.
-  - Bayrisch und Grauen zeichnen auch vor Knopf-Zeilen (`WahlZeile(knopf = true)`, etwa die Treffer in Erfassen)
-    den leeren Stil-Punkt; er sieht wie ein Optionsfeld aus.
-  - Kosmetisch: Kommt die App per Widget von einer anderen Seite (etwa einem Rezept) nach vorne, blendet diese gut
-    700 ms unter der leeren Seite Eintragen aus.
+  - ✅ Bayrisch und Grauen zeichneten auch vor Knopf-Zeilen (`WahlZeile(knopf = true)`, etwa die Treffer in Erfassen)
+    den leeren Stil-Punkt; er sah wie ein Optionsfeld aus. Jetzt nur noch bei Auswahl und Haken (`WahlZeileTest`,
+    vorher rot), 2026-11-28.
+  - Bewusst gelassen (Nutzer 2026-11-28, stört nicht): Kommt die App per Widget von einer anderen Seite (etwa einem
+    Rezept) nach vorne, blendet diese gut 700 ms unter der leeren Seite Eintragen aus.
   - Reste des alten Blatts in `:core:erkennung` (die KDoc ist bereinigt): `ErkennungTexte.KNOPF` und `GALERIE` sind ungenutzt, `KAMERA` steht
     nur noch in einem Test, `erkennen(loeschen)` rufen nur Tests. `Erfassen` schreibt „Aus der Galerie“ fest, statt die
     Konstante zu nehmen.
