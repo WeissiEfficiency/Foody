@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
             val modusDunkel = istDunkel(d)
             // Stile haben einen festen Grund; die Systemleisten folgen ihm
             SystemleistenPassend(stil.dunkel(variante, modusDunkel))
+            StartbildPassend(startDunkel(stil, variante, d))
             FoodyTheme(dunkel = modusDunkel, farbwelt = Farbwelt.ausName(farbwelt), stil = stil, variante = variante, akzent = wahl.akzent) {
                 FoodyHintergrund {
                     Box(Modifier.graphicsLayer { alpha = if (verdeckt) 0f else 1f }) { Hauptgeruest(nav) }

@@ -2,6 +2,7 @@ package de.foody.app
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.res.Resources
 import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -9,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import de.foody.core.data.Darstellung
 
@@ -37,6 +39,23 @@ fun SystemleistenPassend(dunkel: Boolean) {
             navigationBarStyle = SystemBarStyle.auto(HELLER_SCHLEIER, DUNKLER_SCHLEIER) { dunkel },
         )
         onDispose {}
+    }
+}
+
+/**
+ * Startbildschirm des nächsten Kaltstarts passend zum Stil: Android zeichnet ihn aus einem Theme, bevor App-Code läuft,
+ * und merkt sich die Wahl über Neustarts und Updates. Ohne das blitzte bei dunklem Stil kurz ein heller Schirm auf.
+ */
+@Composable
+fun StartbildPassend(dunkel: Boolean?) {
+    val activity = LocalContext.current.activity() ?: return
+    LaunchedEffect(activity, dunkel) {
+        val thema = when (dunkel) {
+            null -> Resources.ID_NULL
+            true -> R.style.Theme_Foody_Dunkel
+            false -> R.style.Theme_Foody_Hell
+        }
+        activity.splashScreen.setSplashScreenTheme(thema)
     }
 }
 
