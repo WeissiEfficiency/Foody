@@ -9,6 +9,8 @@ import de.foody.core.designsystem.stil.edo.Edo
 import de.foody.core.designsystem.stil.grauen.Grauen
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
 import de.foody.core.designsystem.stil.sage.Sage
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import org.junit.Test
 import kotlin.test.assertEquals
 
@@ -32,8 +34,8 @@ class StilSchriftTest {
         "Grauen.maschine" to Grauen.maschine(14f),
         "Kreuzer.titel" to Kreuzer.titel(20f),
         "Kreuzer.mono" to Kreuzer.mono(12f),
-        "Sage.titel" to Sage.titel(20f, 0.1f),
-        "Sage.text" to Sage.text(14f),
+        "Sage.titel" to Sage.titel(SageTitel.TITEL, 0.1f),
+        "Sage.text" to Sage.text(SageText.KLEIN),
     )
 
     @Test

@@ -57,6 +57,8 @@ import de.foody.core.designsystem.komponenten.platzFuerLeiste
 import de.foody.core.designsystem.stil.StilFeld
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageHauptknopf
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
 import de.foody.core.designsystem.stil.szenenWort
 import de.foody.core.designsystem.token.FoodyAbstaende
@@ -108,7 +110,7 @@ internal fun EditorSage(
             Kopf(neu, onZurueck)
             Reiter(SageReiter.entries[reiter]) { reiter = it.ordinal }
             hinweise.forEach { (text, fehler) ->
-                Text(text, style = Sage.text(15f, kursiv = true), color = if (fehler) MaterialTheme.colorScheme.error else f.primaer)
+                Text(text, style = Sage.text(SageText.TEXT, kursiv = true), color = if (fehler) MaterialTheme.colorScheme.error else f.primaer)
             }
             if (z.geladen) {
                 when (SageReiter.entries[reiter]) {
@@ -129,7 +131,7 @@ internal fun EditorSage(
                 "Speichern",
                 onSpeichern,
                 Modifier.heightIn(min = 52.dp),
-                schrift = Sage.titel(14f, 0.16f),
+                schrift = Sage.titel(SageTitel.ZEILE, 0.16f),
                 aktiv = speichernMoeglich,
             )
         }
@@ -148,7 +150,7 @@ private fun Kopf(neu: Boolean, onZurueck: () -> Unit) {
                 heading()
                 contentDescription = if (neu) "Neues Rezept" else "Bearbeiten"
             },
-            style = Sage.titel(19f, 0.1f),
+            style = Sage.titel(SageTitel.TITEL, 0.1f),
             color = f.primaer,
             textAlign = TextAlign.Center,
         )
@@ -181,7 +183,7 @@ private fun Reiter(gewaehlt: SageReiter, onWahl: (SageReiter) -> Unit) {
                 Text(
                     szenenWort(r.titel, r.ruhig),
                     Modifier.clearAndSetSemantics {},
-                    style = Sage.titel(12f, 0.12f),
+                    style = Sage.titel(SageTitel.ETIKETT, 0.12f),
                     color = if (an) sageHell() else f.nebentext,
                     textAlign = TextAlign.Center,
                 )
@@ -223,7 +225,7 @@ private fun Zutaten(z: EditorZustand, vm: EditorViewModel) {
                 heading()
                 contentDescription = "Erkannte Zutaten"
             },
-            style = Sage.titel(10.5f, 0.18f, FontWeight.Medium),
+            style = Sage.titel(SageTitel.MARKE, 0.18f, FontWeight.Medium),
             color = FoodyTheme.farben.nebentext,
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { z.zeilen.forEach { Zeile(it) } }
@@ -243,8 +245,8 @@ private fun Zeile(s: ZeilenStatus) {
     }
     val farbe = if (fehler != null) MaterialTheme.colorScheme.error else f.nebentext
     Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(zeichen, Modifier.clearAndSetSemantics {}, style = Sage.titel(13f, 0f), color = farbe)
-        Text(text, style = Sage.text(15f, kursiv = fehler == null), color = farbe)
+        Text(zeichen, Modifier.clearAndSetSemantics {}, style = Sage.titel(SageTitel.ETIKETT, 0f), color = farbe)
+        Text(text, style = Sage.text(SageText.TEXT, kursiv = fehler == null), color = farbe)
     }
 }
 
@@ -267,5 +269,5 @@ private fun Ritual(z: EditorZustand, vm: EditorViewModel) {
 
 @Composable
 private fun Hinweis(text: String) {
-    Text(text, style = Sage.text(15f, kursiv = true), color = FoodyTheme.farben.nebentext)
+    Text(text, style = Sage.text(SageText.TEXT, kursiv = true), color = FoodyTheme.farben.nebentext)
 }

@@ -57,6 +57,8 @@ import de.foody.core.designsystem.stil.grauen.trennerMitAuge
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.stil.sage.Sage
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 
 /**
  * Eingabefeld der Stile Q–V wie in den Entwürfen: das [etikett] klein darüber (Versalien außer Bayrisch), das Feld im
@@ -147,7 +149,7 @@ private fun feldAussehen(stil: FoodyStil, fokus: Boolean): FeldAussehen {
         }
         FoodyStil.SAGE -> FeldAussehen(
             Modifier.background(Color.Black.copy(alpha = 0.28f)).border(1.dp, if (fokus) FoodyTheme.stil.zier else f.lichtkante),
-            12.dp, Sage.text(17f), Sage.titel(10.5f, 0.16f, FontWeight.Medium),
+            12.dp, Sage.text(SageText.BETONT), Sage.titel(SageTitel.MARKE, 0.16f, FontWeight.Medium),
         )
         FoodyStil.GRAUEN -> {
             val glut = FoodyTheme.stil.zier

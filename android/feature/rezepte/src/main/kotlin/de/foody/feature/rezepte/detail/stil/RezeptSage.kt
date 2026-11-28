@@ -67,6 +67,8 @@ import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageHauptknopf
 import de.foody.core.designsystem.stil.sage.SageNebenknopf
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
 import de.foody.core.designsystem.stil.sage.sageLinieUnten
 import de.foody.core.designsystem.stil.szenenWort
@@ -125,7 +127,7 @@ private fun Kopf(z: DetailZustand.Da, a: DetailAktionen) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Zeichenknopf("‹", "Zurück", a.onZurueck)
         Text(
-            szenenWort("AUS DEM GRIMOIRE", "REZEPT"), Modifier.weight(1f), style = Sage.titel(11f, 0.24f, FontWeight.Medium),
+            szenenWort("AUS DEM GRIMOIRE", "REZEPT"), Modifier.weight(1f), style = Sage.titel(SageTitel.MARKE, 0.24f, FontWeight.Medium),
             color = FoodyTheme.farben.nebentext, textAlign = TextAlign.Center,
         )
         Box {
@@ -154,7 +156,7 @@ private fun Zeichenknopf(zeichen: String, beschreibung: String, onKlick: () -> U
     Box(
         Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clickable(role = Role.Button, onClick = onKlick).semantics { contentDescription = beschreibung },
         contentAlignment = Alignment.Center,
-    ) { Text(zeichen, style = Sage.titel(22f, 0f), color = FoodyTheme.stil.zier) }
+    ) { Text(zeichen, style = Sage.titel(SageTitel.KOPF, 0f), color = FoodyTheme.stil.zier) }
 }
 
 @Composable
@@ -163,12 +165,17 @@ private fun Archiviert(onZurueckholen: () -> Unit) {
         Modifier.fillMaxWidth().border(1.dp, WARNROT.copy(alpha = 0.6f)).padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(szenenWort("Dieses Rezept ruht im Archiv.", "Dieses Rezept ist archiviert."), Modifier.weight(1f), style = Sage.text(15f), color = WARNROT)
+        Text(
+            szenenWort("Dieses Rezept ruht im Archiv.", "Dieses Rezept ist archiviert."),
+            Modifier.weight(1f),
+            style = Sage.text(SageText.TEXT),
+            color = WARNROT,
+        )
         Box(
             Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onZurueckholen)
                 .semantics { contentDescription = "Wiederherstellen" }.padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
-        ) { Text(szenenWort("ZURÜCKHOLEN", "WIEDERHERSTELLEN"), style = Sage.titel(12f, 0.1f), color = FoodyTheme.farben.primaer) }
+        ) { Text(szenenWort("ZURÜCKHOLEN", "WIEDERHERSTELLEN"), style = Sage.titel(SageTitel.ETIKETT, 0.1f), color = FoodyTheme.farben.primaer) }
     }
 }
 
@@ -180,12 +187,12 @@ private fun Titel(z: DetailZustand.Da) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.padding(12.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
             Box(Modifier.size(64.dp).rotate(45f).shadow(16.dp, RectangleShape, ambientColor = glut, spotColor = glut).background(f.grund).border(1.5.dp, glut))
-            Text(r.name.trim().firstOrNull()?.uppercase() ?: "?", style = Sage.titel(26f, 0f), color = glut)
+            Text(r.name.trim().firstOrNull()?.uppercase() ?: "?", style = Sage.titel(SageTitel.GROSS, 0f), color = glut)
         }
-        Text(r.name, style = Sage.titel(22f, 0.03f), color = sageHell(), textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+        Text(r.name, style = Sage.titel(SageTitel.KOPF, 0.03f), color = sageHell(), textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
         val angaben = listOfNotNull(zeit(r.prepMinutes, r.cookMinutes), kcalJePortion(z.voll), if (r.favorite) "♦ Favorit" else null)
-        if (angaben.isNotEmpty()) Text(angaben.joinToString(" · "), style = Sage.text(15f), color = f.nebentext, textAlign = TextAlign.Center)
-        einordnungGross(z)?.let { Text(it, style = Sage.titel(10.5f, 0.14f), color = f.nebentext, textAlign = TextAlign.Center) }
+        if (angaben.isNotEmpty()) Text(angaben.joinToString(" · "), style = Sage.text(SageText.TEXT), color = f.nebentext, textAlign = TextAlign.Center)
+        einordnungGross(z)?.let { Text(it, style = Sage.titel(SageTitel.MARKE, 0.14f), color = f.nebentext, textAlign = TextAlign.Center) }
     }
 }
 
@@ -200,13 +207,13 @@ private fun Portionen(n: Int, onSchritt: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SageNebenknopf("−", "Weniger Portionen", { onSchritt(false) }, Modifier.width(52.dp), schrift = Sage.titel(20f, 0f))
+        SageNebenknopf("−", "Weniger Portionen", { onSchritt(false) }, Modifier.width(52.dp), schrift = Sage.titel(SageTitel.TITEL, 0f))
         Text(
             portionenText(n),
             Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-            style = Sage.titel(16f, 0.08f), color = f.text, textAlign = TextAlign.Center,
+            style = Sage.titel(SageTitel.KAPITEL, 0.08f), color = f.text, textAlign = TextAlign.Center,
         )
-        SageNebenknopf("+", "Mehr Portionen", { onSchritt(true) }, Modifier.width(52.dp), schrift = Sage.titel(20f, 0f))
+        SageNebenknopf("+", "Mehr Portionen", { onSchritt(true) }, Modifier.width(52.dp), schrift = Sage.titel(SageTitel.TITEL, 0f))
     }
 }
 
@@ -225,7 +232,12 @@ private fun Reiterleiste(aktiv: Reiter, onWahl: (Reiter) -> Unit) {
                     .padding(horizontal = 4.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(szenenWort(r.wort, r.ruhig), style = Sage.titel(12f, 0.12f), color = if (an) sageHell() else f.nebentext, textAlign = TextAlign.Center)
+                Text(
+                    szenenWort(r.wort, r.ruhig),
+                    style = Sage.titel(SageTitel.ETIKETT, 0.12f),
+                    color = if (an) sageHell() else f.nebentext,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
@@ -248,14 +260,18 @@ private fun Zutaten(z: DetailZustand.Da) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(zeile.name + if (zeile.optional) " (optional)" else "", style = Sage.text(16.5f), color = f.text)
-                    zeile.hinweis?.let { Text(it, style = Sage.text(14.5f, kursiv = true), color = f.nebentext) }
+                    Text(zeile.name + if (zeile.optional) " (optional)" else "", style = Sage.text(SageText.ZEILE), color = f.text)
+                    zeile.hinweis?.let { Text(it, style = Sage.text(SageText.TEXT, kursiv = true), color = f.nebentext) }
                 }
-                Text(mengeText(z, zeile), style = Sage.text(16.5f), color = f.nebentext, textAlign = TextAlign.End)
+                Text(mengeText(z, zeile), style = Sage.text(SageText.ZEILE), color = f.nebentext, textAlign = TextAlign.End)
             }
         }
         if (z.voll.zeilen.isEmpty()) {
-            Text(szenenWort("Noch keine Zutaten verzeichnet.", "Noch keine Zutaten hinterlegt."), style = Sage.text(16f, kursiv = true), color = f.nebentext)
+            Text(
+                szenenWort("Noch keine Zutaten verzeichnet.", "Noch keine Zutaten hinterlegt."),
+                style = Sage.text(SageText.ZEILE, kursiv = true),
+                color = f.nebentext,
+            )
         }
     }
 }
@@ -268,15 +284,15 @@ private fun Ritual(schritte: List<String>) {
             Row(Modifier.semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     roemisch(i + 1), Modifier.width(34.dp).clearAndSetSemantics { contentDescription = "Schritt ${i + 1}" },
-                    style = Sage.titel(15f, 0f), color = FoodyTheme.stil.zier,
+                    style = Sage.titel(SageTitel.ZEILE, 0f), color = FoodyTheme.stil.zier,
                 )
-                Text(s, Modifier.weight(1f), style = Sage.text(16f), color = f.text)
+                Text(s, Modifier.weight(1f), style = Sage.text(SageText.ZEILE), color = f.text)
             }
         }
         if (schritte.isEmpty()) {
             Text(
                 szenenWort("Für dieses Rezept ist kein Ritual verzeichnet.", "Für dieses Rezept sind keine Schritte hinterlegt."),
-                style = Sage.text(16f, kursiv = true), color = f.nebentext,
+                style = Sage.text(SageText.ZEILE, kursiv = true), color = f.nebentext,
             )
         }
     }
@@ -290,16 +306,16 @@ private fun Werte(z: DetailZustand.Da) {
         if (zeilen.isEmpty()) {
             Text(
                 szenenWort("Für dieses Rezept sind keine Werte bekannt.", "Für dieses Rezept sind keine Nährwerte bekannt."),
-                style = Sage.text(16f, kursiv = true), color = f.nebentext,
+                style = Sage.text(SageText.ZEILE, kursiv = true), color = f.nebentext,
             )
         } else {
             WertZeile(szenenWort("WERT", "NÄHRWERT"), "JE PORTION", if (z.portionen == 1) "1 PORTION" else "${z.portionen} PORTIONEN", kopf = true)
             zeilen.forEach { WertZeile(it.name, it.jePortion, it.gesamt) }
         }
-        fehlendeWerte(z.voll)?.let { Text(it, Modifier.padding(top = 6.dp), style = Sage.text(14.5f), color = f.nebentext) }
+        fehlendeWerte(z.voll)?.let { Text(it, Modifier.padding(top = 6.dp), style = Sage.text(SageText.TEXT), color = f.nebentext) }
         val notiz = FoodyTheme.stil.inszeniert
         z.voll.rezept.notes?.let {
-            Text(if (notiz) "„$it“" else "Notiz: $it", Modifier.padding(top = 8.dp), style = Sage.text(14.5f, kursiv = true), color = f.nebentext)
+            Text(if (notiz) "„$it“" else "Notiz: $it", Modifier.padding(top = 8.dp), style = Sage.text(SageText.TEXT, kursiv = true), color = f.nebentext)
         }
         z.voll.rezept.sourceUrl?.let { Quelle(it) }
     }
@@ -308,7 +324,7 @@ private fun Werte(z: DetailZustand.Da) {
 @Composable
 private fun WertZeile(name: String, je: String, gesamt: String, kopf: Boolean = false) {
     val f = FoodyTheme.farben
-    val schrift = if (kopf) Sage.titel(10.5f, 0.14f) else Sage.text(16f)
+    val schrift = if (kopf) Sage.titel(SageTitel.MARKE, 0.14f) else Sage.text(SageText.ZEILE)
     Row(
         Modifier.fillMaxWidth().then(if (kopf) Modifier else Modifier.drawBehind { drawLine(f.balkenSpur, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) })
             .semantics(mergeDescendants = true) { }.padding(vertical = 6.dp),
@@ -331,7 +347,7 @@ private fun Quelle(url: String) {
             append("Quelle: ")
             withLink(link) { append(url) }
         },
-        Modifier.padding(top = 6.dp), style = Sage.text(14.5f), color = FoodyTheme.farben.nebentext,
+        Modifier.padding(top = 6.dp), style = Sage.text(SageText.TEXT), color = FoodyTheme.farben.nebentext,
     )
 }
 
@@ -354,15 +370,15 @@ private fun BoxScope.Knopfleiste(z: DetailZustand.Da, a: DetailAktionen) {
         ) {
             SageHauptknopf(
                 szenenWort("AM FEUER KOCHEN", "KOCHEN"), "Kochen", { a.onKochen(z.portionen) }, Modifier.weight(1.4f),
-                schrift = Sage.titel(13f, 0.12f),
+                schrift = Sage.titel(SageTitel.ETIKETT, 0.12f),
             )
             SageNebenknopf(
                 "AUF DIE LISTE", "Auf die Einkaufsliste", { a.onEinkauf(z.portionen) }, Modifier.weight(1f).heightIn(min = 52.dp),
-                schrift = Sage.titel(12f, 0.1f),
+                schrift = Sage.titel(SageTitel.ETIKETT, 0.1f),
             )
             SageNebenknopf(
                 if (fav) "♦" else "◇", if (fav) "Favorit entfernen" else "Als Favorit merken", { a.onFavorit(!fav) },
-                Modifier.sizeIn(minWidth = 52.dp, minHeight = 52.dp), akzent = fav, schrift = Sage.titel(20f, 0f),
+                Modifier.sizeIn(minWidth = 52.dp, minHeight = 52.dp), akzent = fav, schrift = Sage.titel(SageTitel.TITEL, 0f),
             )
         }
     }

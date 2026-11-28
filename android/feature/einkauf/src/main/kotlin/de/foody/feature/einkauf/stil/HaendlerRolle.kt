@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.data.einkauf.EinkaufsArtikel
 import de.foody.core.designsystem.animationenErlaubt
 import de.foody.core.designsystem.stil.sage.Sage
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.svgPfad
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -83,7 +85,7 @@ internal fun HaendlerRolle(posten: List<EinkaufsArtikel>, onUmschalten: (String,
             ) {
                 Text(
                     "VERZEICHNIS DER WAREN", Modifier.align(Alignment.CenterHorizontally).semantics { contentDescription = "Einkaufsliste" },
-                    style = Sage.titel(11f, 0.2f), color = TINTE_HELL,
+                    style = Sage.titel(SageTitel.MARKE, 0.2f), color = TINTE_HELL,
                 )
                 Schnoerkel()
                 posten.chunked(spalten).forEach { reihe ->
@@ -139,10 +141,10 @@ private fun Eintrag(a: EinkaufsArtikel, modifier: Modifier, onKlick: () -> Unit,
         Spacer(Modifier.size(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                a.name, style = Sage.text(18f).copy(textDecoration = if (a.gekauft) TextDecoration.LineThrough else null),
+                a.name, style = Sage.text(SageText.BETONT).copy(textDecoration = if (a.gekauft) TextDecoration.LineThrough else null),
                 color = if (a.gekauft) TINTE_HELL else TINTE, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
-            if (zeile.isNotEmpty()) Text(zeile, style = Sage.titel(9.5f, 0.12f), color = TINTE_HELL, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (zeile.isNotEmpty()) Text(zeile, style = Sage.titel(SageTitel.MARKE, 0.12f), color = TINTE_HELL, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

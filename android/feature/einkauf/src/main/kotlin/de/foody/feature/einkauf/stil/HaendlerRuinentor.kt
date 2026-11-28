@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.min
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.animationenErlaubt
 import de.foody.core.designsystem.stil.sage.Sage
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
 import de.foody.core.designsystem.stil.svgPfad
 import kotlin.math.sin
@@ -92,10 +94,10 @@ internal fun HaendlerRuinentor(offen: Int) {
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("WANDERNDER HÄNDLER", style = Sage.titel(10.5f, 0.22f), color = FoodyTheme.stil.zier)
+            Text("WANDERNDER HÄNDLER", style = Sage.titel(SageTitel.MARKE, 0.22f), color = FoodyTheme.stil.zier)
             Text(
                 "Was führt Euch her? ${haendlerSpruch(offen)}",
-                Modifier.padding(top = 4.dp), style = Sage.text(16f), color = sageHell(), textAlign = TextAlign.Center,
+                Modifier.padding(top = 4.dp), style = Sage.text(SageText.ZEILE), color = sageHell(), textAlign = TextAlign.Center,
             )
         }
     }

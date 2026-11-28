@@ -53,6 +53,8 @@ import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageKopf
 import de.foody.core.designsystem.stil.sage.SageNebenknopf
 import de.foody.core.designsystem.stil.sage.SageRaute
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.svgPfad
 import de.foody.core.designsystem.stil.szenenWort
 import de.foody.feature.einkauf.PillenAussehen
@@ -77,7 +79,7 @@ internal fun LazyGridScope.haendlerKopf(ansicht: EinkaufsAnsicht?, onListen: () 
                 if (gesamt > 0) {
                     Text(
                         "${gesamt - offen} / $gesamt", Modifier.padding(bottom = 10.dp),
-                        style = Sage.titel(15f, 0.04f), color = FoodyTheme.farben.text,
+                        style = Sage.titel(SageTitel.ZEILE, 0.04f), color = FoodyTheme.farben.text,
                     )
                 }
                 SageNebenknopf("LISTEN", "Einkaufslisten", onListen, akzent = true)
@@ -121,7 +123,7 @@ internal val sagePillen = PillenAussehen(
         Text(
             "DIE WAREN DES HÄNDLERS",
             m.fillMaxWidth().drawBehind { drawLine(f.lichtkante, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = 12.dp, bottom = 4.dp),
-            style = Sage.titel(12f, 0.18f), color = f.nebentext,
+            style = Sage.titel(SageTitel.ETIKETT, 0.18f), color = f.nebentext,
         )
     },
     name = { a, _ -> if (a == ZULETZT) "Zuletzt gehandelt" else a },
@@ -150,11 +152,11 @@ private fun Posten(a: EinkaufsArtikel, modifier: Modifier, onKlick: () -> Unit, 
         Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) { SageRaute(10.dp, gefuellt = a.gekauft) }
         Column(Modifier.weight(1f)) {
             Text(
-                a.name, style = Sage.text(16.5f).copy(textDecoration = if (a.gekauft) TextDecoration.LineThrough else null),
+                a.name, style = Sage.text(SageText.ZEILE).copy(textDecoration = if (a.gekauft) TextDecoration.LineThrough else null),
                 color = if (a.gekauft) f.nebentext else f.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             // Zwei Zeilen: „500 G · OBST & GEMÜSE“ passt in Großbuchstaben nicht in ein halbes Handy (Gerätetest 2026-11-16)
-            if (zeile.isNotEmpty()) Text(zeile, style = Sage.titel(10.5f, 0.1f), color = f.nebentext, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (zeile.isNotEmpty()) Text(zeile, style = Sage.titel(SageTitel.MARKE, 0.1f), color = f.nebentext, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -34,12 +34,13 @@ import de.foody.core.designsystem.stil.edo.Edo
 import de.foody.core.designsystem.stil.grauen.Grauen
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
 import de.foody.core.designsystem.stil.sage.Sage
+import de.foody.core.designsystem.stil.sage.SageTitel
 import java.util.Locale
 
 /** Schrift der Reiter je Stil (wie in den Entwürfen); Milchglas in der Schrift der Knöpfe. */
 @Composable
 private fun reiterSchrift(): TextStyle = when (FoodyTheme.stil.stil) {
-    FoodyStil.SAGE -> Sage.titel(12.5f, 0.12f)
+    FoodyStil.SAGE -> Sage.titel(SageTitel.ETIKETT, 0.12f)
     FoodyStil.ANIME -> Anime.text(14f, FontWeight.ExtraBold)
     FoodyStil.EDO -> Edo.text(14.5f, FontWeight.Medium)
     FoodyStil.BAYRISCH -> Bayrisch.text(15f, FontWeight.SemiBold)

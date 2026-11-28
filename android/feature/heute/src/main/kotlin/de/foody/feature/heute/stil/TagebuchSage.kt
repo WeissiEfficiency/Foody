@@ -59,6 +59,8 @@ import de.foody.core.designsystem.komponenten.makroSatz
 import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageNebenknopf
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
 import de.foody.core.designsystem.stil.sage.sageLinieUnten
 import de.foody.core.designsystem.stil.szenenWort
@@ -111,7 +113,7 @@ internal fun TagebuchSage(
                     if (onZurueck != null) Pfeil("‹", "Zurück", onZurueck) else Box(Modifier.size(52.dp, 48.dp))
                     Text(
                         szenenWort("CHRONIK", "TAGEBUCH"), Modifier.weight(1f).semantics { heading(); contentDescription = "Tagebuch" },
-                        style = Sage.titel(22f, 0.12f), color = FoodyTheme.farben.primaer, textAlign = TextAlign.Center,
+                        style = Sage.titel(SageTitel.KOPF, 0.12f), color = FoodyTheme.farben.primaer, textAlign = TextAlign.Center,
                     )
                     Box(Modifier.size(52.dp, 48.dp))
                 }
@@ -197,8 +199,8 @@ private fun Tageswahl(datum: LocalDate, heute: LocalDate, onDatum: (LocalDate) -
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(TAG_KOPF.format(datum).uppercase(Locale.GERMAN), style = Sage.titel(16f, 0.1f), color = sageHell(), textAlign = TextAlign.Center)
-            tagZusatz(datum, heute, !FoodyTheme.stil.inszeniert)?.let { Text(it, style = Sage.text(14f), color = f.nebentext) }
+            Text(TAG_KOPF.format(datum).uppercase(Locale.GERMAN), style = Sage.titel(SageTitel.KAPITEL, 0.1f), color = sageHell(), textAlign = TextAlign.Center)
+            tagZusatz(datum, heute, !FoodyTheme.stil.inszeniert)?.let { Text(it, style = Sage.text(SageText.KLEIN), color = f.nebentext) }
         }
         Pfeil("›", "Nächster Tag") { onDatum(datum.plusDays(1)) }
     }
@@ -209,7 +211,7 @@ private fun Pfeil(zeichen: String, beschreibung: String, onKlick: () -> Unit) {
     Box(
         Modifier.sizeIn(minWidth = 52.dp, minHeight = 48.dp).clickable(role = Role.Button, onClick = onKlick).semantics { contentDescription = beschreibung },
         contentAlignment = Alignment.Center,
-    ) { Text(zeichen, style = Sage.titel(22f, 0f), color = FoodyTheme.stil.zier) }
+    ) { Text(zeichen, style = Sage.titel(SageTitel.KOPF, 0f), color = FoodyTheme.stil.zier) }
 }
 
 /** Ring mit den kcal gegen das Ziel, daneben Eiweiß, Kohlenhydrate und Fett als Anteil an der Energie. */
@@ -237,8 +239,8 @@ private fun Bilanz(z: TagZustand) {
                 if (anteil > 0f) drawArc(glut, -90f, 360f * anteil, false, tl, Size(2 * r, 2 * r), style = Stroke(strich))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(kcalZahl(s.kcal, s.vollstaendig), style = Sage.titel(22f, 0f), color = sageHell())
-                Text(if (ziel != null) "von ${ganzzahlDeutsch(ziel)}" else "kcal", style = Sage.text(13f), color = f.nebentext)
+                Text(kcalZahl(s.kcal, s.vollstaendig), style = Sage.titel(SageTitel.KOPF, 0f), color = sageHell())
+                Text(if (ziel != null) "von ${ganzzahlDeutsch(ziel)}" else "kcal", style = Sage.text(SageText.KLEIN), color = f.nebentext)
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -253,8 +255,8 @@ private fun Bilanz(z: TagZustand) {
 private fun Makro(name: String, gramm: Int, anteil: Float, farbe: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row {
-            Text(name, Modifier.weight(1f), style = Sage.text(14.5f), color = FoodyTheme.farben.nebentext)
-            Text("$gramm g", style = Sage.text(14.5f), color = FoodyTheme.farben.text)
+            Text(name, Modifier.weight(1f), style = Sage.text(SageText.TEXT), color = FoodyTheme.farben.nebentext)
+            Text("$gramm g", style = Sage.text(SageText.TEXT), color = FoodyTheme.farben.text)
         }
         Box(
             Modifier.fillMaxWidth().height(4.dp).background(FoodyTheme.werte.glas).drawBehind {
@@ -271,8 +273,8 @@ private fun Gruppe(a: TagAbschnitt, offenId: String?, onWahl: (TagebuchEintragEn
     val vollstaendig = a.eintraege.all { it.vollstaendig && it.werte().kcal != null }
     Column(Modifier.fillMaxWidth().drawBehind { drawLine(f.lichtkante, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }.padding(vertical = 6.dp)) {
         Row(Modifier.semantics(mergeDescendants = true) { heading(); contentDescription = a.mahlzeit.anzeigename() }) {
-            Text(a.mahlzeit.chronikName(!FoodyTheme.stil.inszeniert), Modifier.weight(1f), style = Sage.titel(12f, 0.18f), color = f.nebentext)
-            Text(if (a.eintraege.isEmpty()) "–" else kcalText(summe, vollstaendig), style = Sage.text(14f), color = f.nebentext)
+            Text(a.mahlzeit.chronikName(!FoodyTheme.stil.inszeniert), Modifier.weight(1f), style = Sage.titel(SageTitel.ETIKETT, 0.18f), color = f.nebentext)
+            Text(if (a.eintraege.isEmpty()) "–" else kcalText(summe, vollstaendig), style = Sage.text(SageText.KLEIN), color = f.nebentext)
         }
         a.eintraege.forEach { e -> Eintrag(e, an = e.id == offenId) { onWahl(e) } }
         if (a.eintraege.isEmpty()) {
@@ -280,7 +282,11 @@ private fun Gruppe(a: TagAbschnitt, offenId: String?, onWahl: (TagebuchEintragEn
                 Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onEintragen)
                     .semantics { contentDescription = "Noch nichts eingetragen. ${a.mahlzeit.anzeigename()} eintragen" }.padding(horizontal = 6.dp),
                 contentAlignment = Alignment.CenterStart,
-            ) { Text(szenenWort("nichts verzeichnet", "kein Eintrag"), style = Sage.text(17f).copy(fontStyle = FontStyle.Italic), color = f.nebentext) }
+            ) { Text(
+                szenenWort("nichts verzeichnet", "kein Eintrag"),
+                style = Sage.text(SageText.BETONT).copy(fontStyle = FontStyle.Italic),
+                color = f.nebentext,
+            ) }
         }
     }
 }
@@ -303,8 +309,8 @@ private fun Eintrag(e: TagebuchEintragEntity, an: Boolean, onKlick: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(e.name, Modifier.weight(1f), style = Sage.text(17f), color = f.text)
-        if (wert.isNotEmpty()) Text(wert, style = Sage.text(14f), color = f.nebentext, textAlign = TextAlign.End)
+        Text(e.name, Modifier.weight(1f), style = Sage.text(SageText.BETONT), color = f.text)
+        if (wert.isNotEmpty()) Text(wert, style = Sage.text(SageText.KLEIN), color = f.nebentext, textAlign = TextAlign.End)
     }
 }
 
@@ -320,15 +326,15 @@ private fun Berichtigen(e: TagebuchEintragEntity, onAendern: () -> Unit, onTilge
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "EINTRAG BERICHTIGEN", Modifier.weight(1f).semantics { heading(); contentDescription = "Eintrag bearbeiten" },
-                style = Sage.titel(11f, 0.2f), color = f.primaer,
+                style = Sage.titel(SageTitel.MARKE, 0.2f), color = f.primaer,
             )
             Box(
                 Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clickable(role = Role.Button, onClick = onSchliessen)
                     .semantics { contentDescription = "Schließen" },
                 contentAlignment = Alignment.Center,
-            ) { Text("✕", style = Sage.text(18f), color = f.nebentext) }
+            ) { Text("✕", style = Sage.text(SageText.BETONT), color = f.nebentext) }
         }
-        Text(listOfNotNull(e.name, eintragMenge(e)).joinToString(" · "), style = Sage.text(18f), color = f.text)
+        Text(listOfNotNull(e.name, eintragMenge(e)).joinToString(" · "), style = Sage.text(SageText.BETONT), color = f.text)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SageNebenknopf("ÄNDERN", "${e.name} ändern", onAendern, Modifier.weight(1f))
             SageNebenknopf(szenenWort("TILGEN", "LÖSCHEN"), "${e.name} löschen", onTilgen, Modifier.weight(1f), farbe = TILGEN)
@@ -348,7 +354,7 @@ private fun Eintragsraute(onKlick: () -> Unit, modifier: Modifier) {
             Modifier.size(46.dp).rotate(45f).shadow(12.dp, RectangleShape, ambientColor = glut, spotColor = glut)
                 .background(FoodyTheme.farben.grund).border(1.5.dp, glut),
         )
-        Text("+", style = Sage.titel(26f, 0f), color = glut)
+        Text("+", style = Sage.titel(SageTitel.GROSS, 0f), color = glut)
     }
 }
 
