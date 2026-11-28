@@ -32,6 +32,15 @@ jobs:
       # verifyRoborazzi-Schritt ließe alle Robolectric-Tests ein zweites Mal laufen (E1)
       - name: Unit-Tests mit Bildvergleich, Lint, Debug-Build
         run: ./gradlew check :app:assembleDebug :katalog:assembleDebug -Proborazzi.test.verify=true
+      # Weicht ein Referenzbild ab, liegt das Vergleichsbild (alt | Unterschied | neu) nur auf dem Runner – ohne Upload
+      # lässt sich ein Fehlschlag, der nur hier auftritt, nicht ansehen
+      - name: Vergleichsbilder hochladen
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: roborazzi-vergleich
+          path: android/**/build/outputs/roborazzi/*_compare.png
+          if-no-files-found: ignore
       # R8 entfernt nur im Release-Build Code – Fehler in Keep-Regeln fallen sonst erst beim Veröffentlichen auf
       - name: Release-Build (R8)
         run: ./gradlew :app:assembleRelease
