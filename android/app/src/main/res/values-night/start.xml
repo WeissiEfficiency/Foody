@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dunkles System: Theme.Foody startet dunkel (values/start.xml) -->
+<resources>
+    <style name="Theme.Foody" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/start_grund_dunkel</item>
+        <item name="android:windowSplashScreenBackground">@color/start_grund_dunkel</item>
+    </style>
+</resources>

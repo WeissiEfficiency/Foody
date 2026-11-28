@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Startbildschirm und Fenstergrund, bis Compose das erste Bild zeichnet (Aufräumplan S4). Android zeichnet beides aus dem
+  Theme, noch bevor App-Code läuft. Theme.Foody folgt dem System (values-night); Hell und Dunkel setzt MainActivity
+  per setSplashScreenTheme für den nächsten Start, wenn der gewählte Stil einen festen Grund hat. Die Namen der Styles
+  müssen stabil bleiben: Android speichert sie über Updates hinweg.
+-->
+<resources>
+    <!-- Grund von Milchglas (Farbwelt Mango, Farbwelt.kt) -->
+    <color name="start_grund_hell">#FBF4F6</color>
+    <color name="start_grund_dunkel">#181113</color>
+
+    <style name="Theme.Foody" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/start_grund_hell</item>
+        <item name="android:windowSplashScreenBackground">@color/start_grund_hell</item>
+    </style>
+
+    <style name="Theme.Foody.Hell" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/start_grund_hell</item>
+        <item name="android:windowSplashScreenBackground">@color/start_grund_hell</item>
+    </style>
+
+    <style name="Theme.Foody.Dunkel" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/start_grund_dunkel</item>
+        <item name="android:windowSplashScreenBackground">@color/start_grund_dunkel</item>
+    </style>
+</resources>
