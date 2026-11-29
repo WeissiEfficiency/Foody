@@ -1,7 +1,11 @@
 package de.foody.feature.heute
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -105,7 +109,10 @@ class HeuteScreenTest {
         }
         zeigen()
         compose.warteAufText("Linsensuppe")
-        compose.onNodeWithText("12:40").assertExists()
+        // TalkBack: erst der Name, dann „um 12:40“
+        compose.onNodeWithText("12:40", useUnmergedTree = true)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.TraversalIndex, 1f))
+            .assert(hasContentDescription("um 12:40"))
         compose.onNodeWithText("20:00").assertDoesNotExist()
     }
 
