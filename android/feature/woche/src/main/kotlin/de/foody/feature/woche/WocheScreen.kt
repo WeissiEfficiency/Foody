@@ -103,7 +103,15 @@ fun WocheRoute(
         mutableStateOf(planenMit?.let { PlanenStart(PlanenReiter.SELBST, vm.heuteDatum, Mahlzeit.ABENDESSEN.name, it).alsText() })
     }
     val start = planen?.let(PlanenStart::ausText)?.takeIf { planenSeite || planenMit != null }
-    val planenZu = { planen = null; vm.fuellenSchliessen(); if (planenMit != null) onPlanenFertig() }
+    // Nur einmal: Zurück während des Speicherns und das Ende des Speicherns dürfen nicht beide zum Rezept zurück
+    val planenZu = {
+        if (planen != null) {
+            planen = null
+            vm.fuellenSchliessen()
+            if (planenMit != null) onPlanenFertig()
+        }
+    }
+    val einmal = remember(bereich) { EinmalSpeichern(bereich) }
     LaunchedEffect(planen) { if (start?.reiter == PlanenReiter.VORSCHLAG && vm.fuellen.value == null) vm.fuellenOeffnen() }
     val montag = woche?.montag ?: montagVon(vm.heuteDatum)
     val plus = { d: LocalDate ->
@@ -144,7 +152,7 @@ fun WocheRoute(
                 PlanenAktionen(
                     onReiter = { planen = start.copy(reiter = it).alsText() },
                     // Erst gespeichert, dann zurück zum Rezept: sonst endet das ViewModel mitten im Schreiben
-                    onEinplanen = { d, m, id, n -> bereich.launch { vm.hinzufuegen(d, m, id, n).join(); planenZu() } },
+                    onEinplanen = { d, m, id, n -> einmal.starten({ vm.hinzufuegen(d, m, id, n) }, planenZu) },
                     onZurueck = planenZu,
                     fuellen = fuellenAktionen,
                 ),
@@ -240,7 +248,8 @@ fun WocheRoute(
     umbenennen?.let { id ->
         MahlzeitWahl("Umbenennen", onWahl = { m -> vm.umbenennen(id, m); umbenennen = null }, onAbbrechen = { umbenennen = null })
     }
-    if (!planenSeite) {
+    // Aus dem Rezept zeigt auch Milchglas die Planen-Seite; dann kein Blatt darüber
+    if (!planenSeite && start == null) {
         fuellen?.let { z -> FuellenBlatt(z, karten.associate { it.id to it.name }, fuellenAktionen, onSchliessen = vm::fuellenSchliessen) }
     }
 }
