@@ -51,14 +51,18 @@ internal enum class PlanenReiter { SELBST, VORSCHLAG }
 /** Höchstlänge eines eigenen Mahlzeitnamens (wie in [MahlzeitWahl]). */
 private const val MAX_NAME = 30
 
-/** Start der Planen-Seite: [reiter] offen, [datum] und [mahlzeit] vorgewählt. Als Text, damit er Drehen übersteht. */
-internal data class PlanenStart(val reiter: PlanenReiter, val datum: LocalDate, val mahlzeit: String) {
-    fun alsText(): String = "${reiter.name}|$datum|$mahlzeit"
+/**
+ * Start der Planen-Seite: [reiter] offen, [datum], [mahlzeit] und ggf. das Rezept [rezeptId] („In die Woche“ aus dem
+ * Rezept) vorgewählt. Als Text, damit er Drehen übersteht.
+ */
+internal data class PlanenStart(val reiter: PlanenReiter, val datum: LocalDate, val mahlzeit: String, val rezeptId: String? = null) {
+    /** Als Text für den gespeicherten Zustand; die Mahlzeit steht hinten, weil ein eigener Name „|“ enthalten darf. */
+    fun alsText(): String = "${reiter.name}|$datum|${rezeptId.orEmpty()}|$mahlzeit"
 
     companion object {
         fun ausText(text: String): PlanenStart {
-            val (reiter, datum, mahlzeit) = text.split("|", limit = 3)
-            return PlanenStart(PlanenReiter.valueOf(reiter), LocalDate.parse(datum), mahlzeit)
+            val (reiter, datum, rezeptId, mahlzeit) = text.split("|", limit = 4)
+            return PlanenStart(PlanenReiter.valueOf(reiter), LocalDate.parse(datum), mahlzeit, rezeptId.ifEmpty { null })
         }
     }
 }
@@ -97,7 +101,7 @@ internal fun PlanenSeite(start: PlanenStart, karten: List<RezeptKarte>, fuellen:
     var datum by rememberSaveable { mutableStateOf(start.datum.toString()) }
     var mahlzeit by rememberSaveable { mutableStateOf((bekannt ?: Mahlzeit.ABENDESSEN).name) }
     var eigener by rememberSaveable { mutableStateOf(if (bekannt == null) start.mahlzeit else "") }
-    var rezeptId by rememberSaveable { mutableStateOf<String?>(null) }
+    var rezeptId by rememberSaveable { mutableStateOf(start.rezeptId) }
     var portionen by rememberSaveable { mutableStateOf<Int?>(null) }
     val rezept = karten.firstOrNull { it.id == rezeptId }
     val tag = LocalDate.parse(datum)

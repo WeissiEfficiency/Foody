@@ -93,6 +93,18 @@ class NavigationTest {
         tab("Heute").assertIsSelected()
     }
 
+    /** „In die Woche“ aus dem Rezept: Planen mit dem Rezept, Einplanen führt zum Rezept zurück. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun inDieWocheUndZurueckZumRezept() {
+        starten()
+        compose.runOnUiThread { nav.navigate(RezeptDetail("r1")) }
+        compose.runOnUiThread { nav.navigate(WochePlanen("r1")) }
+        compose.onNodeWithText("Planen mit Rezept r1").assertExists()
+        compose.onNodeWithText(Platzhalter.EINPLANEN).performClick()
+        compose.onNodeWithText("Rezept r1").assertExists()
+    }
+
     @Test
     @Config(qualifiers = "w411dp-h891dp")
     fun heuteNachDetailUndTabwechselFuehrtNachHeute() {

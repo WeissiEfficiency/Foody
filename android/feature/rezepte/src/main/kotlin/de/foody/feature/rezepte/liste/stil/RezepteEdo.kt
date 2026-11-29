@@ -169,9 +169,9 @@ private fun Blatt(r: RezeptKarte, i: Int, an: Boolean, drehung: Float, modifier:
 /** Die Art wie im Entwurf: erster Tag, sonst „AUS DER KÜCHE“. */
 internal fun edoArt(r: RezeptKarte): String = (r.tags.firstOrNull() ?: "Aus der Küche").uppercase(java.util.Locale.GERMAN)
 
-/** Das gewählte Rezept als Papierkarte mit „Öffnen“. */
+/** Das gewählte Rezept als Papierkarte mit „In die Woche“ und „Öffnen“. */
 @Composable
-internal fun EdoBlatt(r: RezeptKarte, onOeffnen: (String) -> Unit) {
+internal fun EdoBlatt(r: RezeptKarte, onOeffnen: (String) -> Unit, onWoche: (String) -> Unit = {}) {
     val f = FoodyTheme.farben
     val shu = edoShu()
     Column(
@@ -192,6 +192,9 @@ internal fun EdoBlatt(r: RezeptKarte, onOeffnen: (String) -> Unit) {
         zutatenSatz(r)?.let {
             Text(it, Modifier.padding(top = 2.dp), style = Edo.text(EdoText.BETONT), color = f.text, textAlign = TextAlign.Start)
         }
-        EdoKnopf("Öffnen", { onOeffnen(r.id) }, Modifier.fillMaxWidth().padding(top = 6.dp), beschreibung = "Öffnen: ${r.name}")
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            EdoKnopf("In die Woche", { onWoche(r.id) }, Modifier.weight(1f), voll = false, beschreibung = "In die Woche: ${r.name}")
+            EdoKnopf("Öffnen", { onOeffnen(r.id) }, Modifier.weight(1f), beschreibung = "Öffnen: ${r.name}")
+        }
     }
 }

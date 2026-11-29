@@ -73,9 +73,18 @@ private val LISTE_UNTEN = 104.dp
  * Mahlzeiten geplant“ und „Leere Tage füllen“. „+ Mahlzeit“ führt über die Mahlzeitwahl, ein Platz direkt zur
  * Rezeptwahl; je Eintrag das Mahlzeit-Blatt. Die Düstere Sage zeigt in Immersiv die Karte der Woche
  * (`stil/WocheSage.kt`), die Stile R–V ihre eigene Szene (`stil/Woche*.kt`), alle mit denselben Blättern.
+ *
+ * Mit [planenMit] („In die Woche“ aus dem Rezept) öffnet gleich die Planen-Seite mit diesem Rezept, heute Abend
+ * vorgegeben, in jedem Stil; Einplanen und Zurück rufen dann [onPlanenFertig] (zurück zum Rezept).
  */
 @Composable
-fun WocheRoute(onKochen: (String, Int) -> Unit, onRezept: (String) -> Unit, vm: WocheViewModel = hiltViewModel()) {
+fun WocheRoute(
+    onKochen: (String, Int) -> Unit,
+    onRezept: (String) -> Unit,
+    planenMit: String? = null,
+    onPlanenFertig: () -> Unit = {},
+    vm: WocheViewModel = hiltViewModel(),
+) {
     val woche by vm.woche.collectAsStateWithLifecycle()
     val ziel by vm.tagesziel.collectAsStateWithLifecycle()
     val zeigtHeute by vm.zeigtHeute.collectAsStateWithLifecycle()
@@ -90,8 +99,11 @@ fun WocheRoute(onKochen: (String, Int) -> Unit, onRezept: (String) -> Unit, vm: 
     val bereich = rememberCoroutineScope()
     // Stile Q–V: Planen als eigene Seite mit Reitern wie in den Entwürfen; Milchglas behält die Blätter
     val planenSeite = FoodyTheme.stil.stil != FoodyStil.MILCHGLAS
-    var planen by rememberSaveable { mutableStateOf<String?>(null) }
-    val start = planen?.takeIf { planenSeite }?.let(PlanenStart::ausText)
+    var planen by rememberSaveable {
+        mutableStateOf(planenMit?.let { PlanenStart(PlanenReiter.SELBST, vm.heuteDatum, Mahlzeit.ABENDESSEN.name, it).alsText() })
+    }
+    val start = planen?.let(PlanenStart::ausText)?.takeIf { planenSeite || planenMit != null }
+    val planenZu = { planen = null; vm.fuellenSchliessen(); if (planenMit != null) onPlanenFertig() }
     LaunchedEffect(planen) { if (start?.reiter == PlanenReiter.VORSCHLAG && vm.fuellen.value == null) vm.fuellenOeffnen() }
     val montag = woche?.montag ?: montagVon(vm.heuteDatum)
     val plus = { d: LocalDate ->
@@ -106,7 +118,14 @@ fun WocheRoute(onKochen: (String, Int) -> Unit, onRezept: (String) -> Unit, vm: 
         onAbwaehlen = vm::abwaehlen,
         onTagNeu = { vm.tagNeu(it) },
         onNeuMischen = { vm.neuMischen() },
-        onUebernehmen = { bereich.launch { if (vm.uebernehmen() != null) planen = null } },
+        onUebernehmen = {
+            bereich.launch {
+                if (vm.uebernehmen() != null) {
+                    planen = null
+                    if (planenMit != null) onPlanenFertig()
+                }
+            }
+        },
     )
 
     val scroll = rememberScrollState()
@@ -124,8 +143,9 @@ fun WocheRoute(onKochen: (String, Int) -> Unit, onRezept: (String) -> Unit, vm: 
                 start, karten, fuellen,
                 PlanenAktionen(
                     onReiter = { planen = start.copy(reiter = it).alsText() },
-                    onEinplanen = { d, m, id, n -> vm.hinzufuegen(d, m, id, n); planen = null; vm.fuellenSchliessen() },
-                    onZurueck = { planen = null; vm.fuellenSchliessen() },
+                    // Erst gespeichert, dann zurück zum Rezept: sonst endet das ViewModel mitten im Schreiben
+                    onEinplanen = { d, m, id, n -> bereich.launch { vm.hinzufuegen(d, m, id, n).join(); planenZu() } },
+                    onZurueck = planenZu,
                     fuellen = fuellenAktionen,
                 ),
             )

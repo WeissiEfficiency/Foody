@@ -43,17 +43,19 @@ fun RezeptListeRoute(
     onNeu: () -> Unit,
     ausgewaehlt: String? = null,
     nebenDetail: Boolean = false,
+    /** „In die Woche“ auf der Karte des gewählten Rezepts (Szenen). */
+    onWoche: (String) -> Unit = {},
     vm: RezeptListeViewModel = hiltViewModel(),
 ) {
     val z by vm.zustand.collectAsStateWithLifecycle()
     // Düstere Sage in Immersiv: das Grimoire mit derselben Liste und denselben Filtern
     if (FoodyTheme.stil.szene(FoodyStil.SAGE)) {
-        RezepteSage(z, vm::filter, vm::zuruecksetzen, onOeffnen, onNeu)
+        RezepteSage(z, vm::filter, vm::zuruecksetzen, onOeffnen, onNeu, onWoche)
         return
     }
     // Stile R–V in Immersiv: ihre Szene mit derselben Liste, denselben Filtern und Zielen
     RezepteSzene.aktuell()?.let { stil ->
-        RezepteStil(stil, z, vm::filter, vm::zuruecksetzen, onOeffnen, onNeu, offen = ausgewaehlt, nebenDetail = nebenDetail)
+        RezepteStil(stil, z, vm::filter, vm::zuruecksetzen, onOeffnen, onNeu, offen = ausgewaehlt, nebenDetail = nebenDetail, onWoche = onWoche)
         return
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {

@@ -172,9 +172,9 @@ private fun Herz(r: RezeptKarte, i: Int, an: Boolean, modifier: Modifier, onKlic
 /** Die Art in Mundart wie im Entwurf: erster Tag, sonst „AUS DA KUCHL“. */
 internal fun bayrischArt(r: RezeptKarte): String = (r.tags.firstOrNull() ?: "Aus da Kuchl").uppercase(java.util.Locale.GERMAN)
 
-/** Das gewählte Rezept als Karte mit doppeltem Rahmen und „Pack ma's!“. */
+/** Das gewählte Rezept als Karte mit doppeltem Rahmen, „In d’Wochn“ und „Pack ma's!“. */
 @Composable
-internal fun BayrischKarte(r: RezeptKarte, onOeffnen: (String) -> Unit) {
+internal fun BayrischKarte(r: RezeptKarte, onOeffnen: (String) -> Unit, onWoche: (String) -> Unit = {}) {
     val f = FoodyTheme.farben
     val blau = bayrischBlau()
     val form = Bayrisch.kartenForm
@@ -190,7 +190,10 @@ internal fun BayrischKarte(r: RezeptKarte, onOeffnen: (String) -> Unit) {
             Text(r.name, style = Bayrisch.titel(BayrischTitel.GROSS), color = f.text)
             zeitUndKcal(r)?.let { Text(if (r.kcalJePortion != null) "$it pro Portion" else it, style = Bayrisch.text(BayrischText.ZEILE), color = f.nebentext) }
             zutatenSatz(r)?.let { Text(it, style = Bayrisch.text(BayrischText.ZEILE), color = f.text) }
-            BayrischKnopf("Pack ma's!", { onOeffnen(r.id) }, Modifier.fillMaxWidth().padding(top = 6.dp), beschreibung = "Öffnen: ${r.name}")
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BayrischKnopf("In d’Wochn", { onWoche(r.id) }, Modifier.weight(1f), voll = false, beschreibung = "In die Woche: ${r.name}")
+                BayrischKnopf("Pack ma's!", { onOeffnen(r.id) }, Modifier.weight(1f), beschreibung = "Öffnen: ${r.name}")
+            }
         }
     }
 }
