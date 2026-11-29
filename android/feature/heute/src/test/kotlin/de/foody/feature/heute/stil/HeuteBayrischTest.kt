@@ -135,11 +135,11 @@ class HeuteBayrischTest {
         assertEquals("Heid auf d'Nacht", essenKopf("ABENDESSEN", morgen = false))
         assertEquals("Morgn in da Friah", essenKopf("FRUEHSTUECK", morgen = true))
         val t = beispielZustand().tagebuch
-        assertEquals("Haferflocken mit Apfel · 380", schildText(t.mahlzeiten[0]))
+        assertEquals("7:30 · Haferflocken mit Apfel · 380", schildText(t.mahlzeiten[0]))
         assertEquals("no nix", schildText(MahlzeitAbschnitt(Mahlzeit.SNACK, emptyList(), emptyList())))
         assertEquals("Ofengemüse mit Feta und Kräuterquark · 540", schildText(t.mahlzeiten[3]))
         assertEquals(
-            "860 von 2.000 kcal. Frühstück: Haferflocken mit Apfel, 380 kcal. Mittagessen: Linsensuppe, 480 kcal. " +
+            "860 von 2.000 kcal. Frühstück: Haferflocken mit Apfel, um 7:30, 380 kcal. Mittagessen: Linsensuppe, um 12:40, 480 kcal. " +
                 "Snack: noch nichts. Abendessen: Ofengemüse mit Feta und Kräuterquark, geplant",
             maibaumBeschreibung(t),
         )

@@ -82,6 +82,8 @@ import de.foody.feature.heute.TAGEBUCH_INHALT
 import de.foody.feature.heute.tagebuch.TagAbschnitt
 import de.foody.feature.heute.tagebuch.TagZustand
 import de.foody.feature.heute.tagebuch.werte
+import de.foody.feature.heute.uhrzeit
+import de.foody.feature.heute.uhrzeitText
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -502,13 +504,14 @@ private fun Eintrag(art: TagebuchArt, e: TagebuchEintragEntity, an: Boolean, onK
     val akzent = FoodyTheme.stil.zier
     val kcal = e.werte().kcal?.let { if (e.vollstaendig) ganzzahlDeutsch(it) else "≥ ${ganzzahlDeutsch(it)}" }
     val wert = listOfNotNull(eintragMenge(e), kcal).joinToString(" · ")
+    val zeit = e.uhrzeit()?.let(::uhrzeitText)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .background(if (an) akzent.copy(alpha = 0.14f) else Color.Transparent, FoodyTheme.formen.klein)
             .drawBehind { drawLine(f.balkenSpur, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
             .clickable(onClickLabel = "Eintrag bearbeiten", onClick = onKlick)
             .semantics(mergeDescendants = true) {
-                contentDescription = listOfNotNull(e.name, eintragMenge(e), kcalText(e.werte().kcal, e.vollstaendig)).joinToString(", ")
+                contentDescription = listOfNotNull(e.name, zeit?.let { "um $it" }, eintragMenge(e), kcalText(e.werte().kcal, e.vollstaendig)).joinToString(", ")
                 stateDescription = if (an) "geöffnet" else ""
                 onClick("ändern oder löschen") { onKlick(); true }
             }
@@ -516,6 +519,7 @@ private fun Eintrag(art: TagebuchArt, e: TagebuchEintragEntity, an: Boolean, onK
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        zeit?.let { Text(it, style = art.klein(13.5f), color = f.nebentext) }
         Text(e.name, Modifier.weight(1f), style = art.text(16f), color = f.text)
         if (wert.isNotEmpty()) Text(wert, style = art.klein(13.5f), color = f.nebentext, textAlign = TextAlign.End)
     }

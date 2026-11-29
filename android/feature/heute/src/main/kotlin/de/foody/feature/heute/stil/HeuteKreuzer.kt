@@ -117,6 +117,7 @@ import de.foody.feature.heute.gericht
 import de.foody.feature.heute.kcalZahl
 import de.foody.feature.heute.meta
 import de.foody.feature.heute.rezeptLink
+import de.foody.feature.heute.uhrzeitText
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.max
@@ -268,7 +269,7 @@ internal fun planeten(t: TagebuchHeute): List<Planet> = t.mahlzeiten.map { a ->
         a.eintraege.isNotEmpty() -> {
             Planet(
                 a.mahlzeit, a.mahlzeit.bahn(), Planetenart.GELANDET, a.eintraege.joinToString(", ") { it.name },
-                "${a.kcalZahl()} kcal · gelandet", null,
+                "${a.kcalZahl()} kcal · gelandet" + a.uhrzeit?.let { " ${uhrzeitText(it)}" }.orEmpty(), null,
             )
         }
         v != null -> Planet(

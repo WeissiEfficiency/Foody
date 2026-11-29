@@ -19,6 +19,7 @@ import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.PlanEintragEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
+import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.erkennung.ErkennungEinstellung
@@ -35,10 +36,13 @@ import de.foody.core.scan.ZutatTreffer
 import de.foody.domain.MeasureUnit
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
+import de.foody.domain.TagebuchArt
 import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.assertTrue
 
@@ -180,3 +184,9 @@ fun testGedaechtnis(): FotoGedaechtnis =
 
 /** BLS-Auszug aus [zeilen] (Format von `bls_4_0.tsv`: Code, Name, kJ, Eiweiß, KH, Zucker, Fett, Ballaststoffe, Salz). */
 fun testBls(vararg zeilen: String) = BlsNachschlag({ zeilen.asSequence() }, EmptyCoroutineContext)
+
+/** Ein freier Tagebuch-Eintrag, angelegt zur Ortszeit [angelegt] (für Uhrzeiten). */
+fun tagebuchEintrag(id: String, name: String, datum: LocalDate, angelegt: LocalDateTime, mahlzeit: String = "MITTAGESSEN") = TagebuchEintragEntity(
+    id = id, datum = datum, mahlzeit = mahlzeit, art = TagebuchArt.FREI, name = name, energieKj = BigDecimal("2000"),
+    createdAt = angelegt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), updatedAt = 1,
+)

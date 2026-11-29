@@ -5,6 +5,7 @@ import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.domain.Mahlzeit
 import de.foody.feature.heute.HeuteZustand
+import de.foody.feature.heute.uhrzeitText
 import java.util.Locale
 
 /** Wohin ein Eintrag im Menü „Was tun?“ führt. */
@@ -106,7 +107,9 @@ internal fun sageMenue(z: HeuteZustand): List<SageEintrag> = buildList {
             zeile = if (eintraege.isEmpty()) {
                 "Noch nichts verzeichnet."
             } else {
-                eintraege.take(MAX_CHRONIK).joinToString(" · ") { e -> listOfNotNull(e.name, e.kcal?.let(::ganzzahlDeutsch)).joinToString(" ") } +
+                eintraege.take(MAX_CHRONIK).joinToString(" · ") { e ->
+                    listOfNotNull(e.uhrzeit?.let(::uhrzeitText), e.name, e.kcal?.let(::ganzzahlDeutsch)).joinToString(" ")
+                } +
                     if (eintraege.size > MAX_CHRONIK) " · …" else ""
             },
             aktion = "CHRONIK ÖFFNEN",

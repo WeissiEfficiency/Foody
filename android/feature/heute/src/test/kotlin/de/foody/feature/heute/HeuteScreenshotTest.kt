@@ -26,6 +26,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.math.BigDecimal
+import java.time.LocalTime
+import java.time.ZoneId
 
 /**
  * Referenzbilder von „Heute“ und „Alle Einträge“ mit erfundenen Daten: hell/dunkel × Handy/Tablet. Robolectric rendert
@@ -162,11 +164,11 @@ class HeuteScreenshotTest {
         }
     }
 
-    private fun eintrag(id: String, m: Mahlzeit, name: String, kj: String, art: TagebuchArt = TagebuchArt.FREI) = TagebuchEintragEntity(
+    private fun eintrag(id: String, m: Mahlzeit, name: String, kj: String, art: TagebuchArt = TagebuchArt.FREI, um: LocalTime) = TagebuchEintragEntity(
         id = id, datum = BEISPIEL_TAG, mahlzeit = m.name, art = art, name = name, energieKj = BigDecimal(kj),
         portionen = if (art == TagebuchArt.REZEPT) BigDecimal.ONE else null,
         menge = if (art == TagebuchArt.ZUTAT) BigDecimal("150") else null, einheit = if (art == TagebuchArt.ZUTAT) MeasureUnit.GRAM else null,
-        createdAt = 1, updatedAt = 1,
+        createdAt = BEISPIEL_TAG.atTime(um).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), updatedAt = 1,
     )
 
     private fun beispielTag() = TagZustand(
@@ -174,9 +176,9 @@ class HeuteScreenshotTest {
         summe = Summe(kcal = 1_420, eiweiss = 68, kohlenhydrate = 160, fett = 52, vollstaendig = false),
         ziel = 2000,
         abschnitte = listOf(
-            TagAbschnitt(Mahlzeit.FRUEHSTUECK, listOf(eintrag("e1", Mahlzeit.FRUEHSTUECK, "Haferflocken mit Apfel und Zimt", "1590"))),
-            TagAbschnitt(Mahlzeit.MITTAGESSEN, listOf(eintrag("e2", Mahlzeit.MITTAGESSEN, "Linsensuppe", "2008", TagebuchArt.REZEPT))),
-            TagAbschnitt(Mahlzeit.SNACK, listOf(eintrag("e3", Mahlzeit.SNACK, "Walnüsse", "1300", TagebuchArt.ZUTAT))),
+            TagAbschnitt(Mahlzeit.FRUEHSTUECK, listOf(eintrag("e1", Mahlzeit.FRUEHSTUECK, "Haferflocken mit Apfel und Zimt", "1590", um = LocalTime.of(7, 30)))),
+            TagAbschnitt(Mahlzeit.MITTAGESSEN, listOf(eintrag("e2", Mahlzeit.MITTAGESSEN, "Linsensuppe", "2008", TagebuchArt.REZEPT, LocalTime.of(12, 40)))),
+            TagAbschnitt(Mahlzeit.SNACK, listOf(eintrag("e3", Mahlzeit.SNACK, "Walnüsse", "1300", TagebuchArt.ZUTAT, LocalTime.of(16, 5)))),
             TagAbschnitt(Mahlzeit.ABENDESSEN, emptyList()),
         ),
     )

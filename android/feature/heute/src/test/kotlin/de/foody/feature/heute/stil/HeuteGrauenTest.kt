@@ -159,7 +159,7 @@ class HeuteGrauenTest {
     @Test
     fun eintragLiestMahlzeitUndKcal() {
         zeigen()
-        compose.onNodeWithContentDescription("Frühstück: Haferflocken mit Apfel, 380 kcal").assertExists()
+        compose.onNodeWithContentDescription("Frühstück: Haferflocken mit Apfel, um 7:30, 380 kcal").assertExists()
     }
 
     @Test

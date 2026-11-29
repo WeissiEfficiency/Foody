@@ -26,6 +26,7 @@ import de.foody.core.testing.ViewModelHalter
 import de.foody.domain.Mahlzeit
 import de.foody.feature.heute.bestand
 import de.foody.feature.heute.pruefeNichtsAbgeschnitten
+import de.foody.feature.heute.tagebuchEintrag
 import de.foody.feature.heute.testDatenbank
 import de.foody.feature.heute.warteAufText
 import kotlinx.coroutines.runBlocking
@@ -39,7 +40,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(AndroidJUnit4::class)
@@ -83,6 +87,25 @@ class TagebuchTagScreenTest {
             }
         }
     }
+
+    /** Je Eintrag die Uhrzeit des Eintragens; nachgetragen (am Folgetag angelegt) ohne Uhrzeit. */
+    private fun uhrzeiten(stil: FoodyStil) {
+        runBlocking {
+            db.tagebuchDao().upsert(tagebuchEintrag("e1", "Linsensuppe", heute, angelegt = LocalDateTime.of(heute, LocalTime.of(12, 40))))
+            db.tagebuchDao().upsert(tagebuchEintrag("e2", "Apfel", heute, angelegt = LocalDateTime.of(heute.plusDays(1), LocalTime.of(9, 15)), mahlzeit = "SNACK"))
+        }
+        zeigen(stil)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("12:40", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodes(hasText("9:15", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun uhrzeitMilchglas() = uhrzeiten(FoodyStil.MILCHGLAS)
+
+    @Test fun uhrzeitSage() = uhrzeiten(FoodyStil.SAGE)
+
+    @Test fun uhrzeitEdo() = uhrzeiten(FoodyStil.EDO)
+
+    @Test fun uhrzeitKreuzer() = uhrzeiten(FoodyStil.KREUZER)
 
     @Test
     fun blaetternVorUndZurueck() {

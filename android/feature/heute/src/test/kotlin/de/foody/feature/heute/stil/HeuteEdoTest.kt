@@ -76,7 +76,7 @@ class HeuteEdoTest {
         compose.onNodeWithContentDescription("Heute").assertExists()
         compose.onNodeWithText("HEUTE ABEND · 24. OKTOBER").assertExists()
         compose.onNodeWithText("Speisefolge ›").assertExists()
-        compose.onNodeWithContentDescription("Frühstück: Haferflocken mit Apfel, 380 kcal, gegessen").assertExists()
+        compose.onNodeWithContentDescription("Frühstück: Haferflocken mit Apfel, um 7:30, 380 kcal, gegessen").assertExists()
     }
 
     @Test
@@ -143,7 +143,7 @@ class HeuteEdoTest {
         assertEquals("HEUTE ABEND · 24. OKTOBER", edoKopf("ABENDESSEN", morgen = false, datum = tag))
         assertEquals("MORGEN FRÜH · 25. OKTOBER", edoKopf("FRUEHSTUECK", morgen = true, datum = tag.plusDays(1)))
         val t = beispielZustand().tagebuch
-        assertEquals("Haferflocken mit Apfel", folgeText(t.mahlzeiten[0]))
+        assertEquals("7:30 · Haferflocken mit Apfel", folgeText(t.mahlzeiten[0]))
         assertEquals("Ofengemüse, geplant", folgeText(t.mahlzeiten[3]))
         assertEquals("＋ Eintragen", folgeText(MahlzeitAbschnitt(Mahlzeit.SNACK, emptyList(), emptyList())))
     }
