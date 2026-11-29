@@ -358,7 +358,8 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   dafür eigene Knöpfe „Scannen“ und „Foto“ (`HeuteAktionen.onSofort`, „Foto“ nur mit `fotoMoeglich`; Sage nur in Ruhig). Tagebuch in
   `tagebuch/`: die Seite Eintragen, Ändern-Dialog, „Alle Einträge“ (`TagebuchTagRoute`, Blättern,
   Datumsauswahl, Löschen mit „Rückgängig“). Fotos per Coil (`file:`-Links), sonst Platzhalter. Inhalte höchstens
-  720 dp breit, mittig.
+  720 dp breit, mittig. Uhrzeiten (Regel 35): Heute zeigt je Mahlzeit die des ersten Eintrags (`gegessenText`,
+  TalkBack „um 12:40“), „Alle Einträge“ je Eintrag (`eintragsUhrzeit` in `:domain`).
 - **`:feature:einstellungen`**: „Server verbinden“ über `KontoZugriff` (Anmelden; mit lokalen Daten Wahl
   „Zusammenführen/Ersetzen“, bei bestehender Verbindung sofort aktivieren; verbunden: Adresse, „zuletzt
   synchronisiert“, letzter Fehler als Klartext, „Jetzt synchronisieren“, „Neu anmelden“ nach abgelaufener Anmeldung,
@@ -492,6 +493,8 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase6a-rezepte-design.md`.
   „Änderungen verwerfen?“ beim Zurück), Import-Blatt (`importieren/`; geöffnet aus den Einstellungen, Abschnitt
   „Rezepte“ – `:app` zeigt das Blatt, weil sich die Features nicht kennen). `RezepteBereich` zeigt ab 840 dp Liste und
   Detail nebeneinander; ein Tipp links fragt erst, wenn rechts ein Editor ungespeicherte Änderungen hat. Inhalte höchstens 720 dp breit.
+  „In die Woche“ auf Rezept und Karte (`onWoche`) führt über `WochePlanen(rezeptId)` in `:app` zur Planen-Seite der
+  Woche, das Rezept ist gewählt; nach dem Einplanen (erst gespeichert, dann zurück) steht man wieder beim Rezept.
 - **Tests:** Repository- und Importtests (Room im Speicher), Filter- und Zeilentests, Bildschirmtests mit echtem
   ViewModel (Doppeltipp auf Speichern, gelöschtes Rezept im Editor, Zustand nach Drehen),
   Navigationstests in `:app`. Roborazzi-Bilder von Liste, Detail und Editor (hell/dunkel × Handy/Tablet) in
@@ -520,7 +523,8 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6b-kochen-design.md`. 
   leise, `kochen_ende` mit Alarmton; Tipp öffnet `foody://kochen/{id}?portionen={n}`). Gestartet beim ersten Timer
   und in `MainActivity.onStart` (`wennNoetigStarten`), weil ein Vordergrunddienst nicht aus dem Hintergrund starten
   darf. Benachrichtigungs-Freigabe beim ersten Timer; abgelehnt meldet der offene Kochmodus selbst (Ton, Vibration)
-  und sagt das einmal.
+  und sagt das einmal. Im Kreuzer zeigt `TimerBoegen` die laufenden Timer als Bögen, die sich leeren
+  (`LaufenderTimer.dauerMs`; alte Einträge ohne Dauer zeigen einen vollen Bogen).
 - **Tests:** Repository, Schritte, Sitzung, Timer-Speicher und Zeitplan, ViewModel (Doppeltipp „Fertig“, Sync-
   Änderung, gelöschtes Rezept, Portionen 0/500), Bildschirm (Drehen, Tablet), Navigation in `:app`.
   Roborazzi-Bilder in `android/feature/kochen/src/test/screenshots/`, Vergleich in der CI.
@@ -625,7 +629,7 @@ sechs Stile in einer Reihe. Beim Umschalten ändern die Kacheln weder Spalten no
   (Konto, Darstellung, Tagesziel, Sicherung, Daten, Hinweise; Dateidialoge über SAF in der Route, für Tests als
   `Dateiwahl` austauschbar). Wiederherstellen und Löschen fragen nach und sind bei verbundenem Sync gesperrt.
   Unter „Konto“ stehen die Einträge aus `sync_problem` mit Namen und Grund (`SyncDao.problemeMitNamen`, höchstens 5
-  einzeln).
+  einzeln). Bei Verbindung trägt die Konto-Karte „Jetzt abgleichen“ und „Trennen“ (mit Rückfrage) selbst.
 - **`:app`:** `MainActivity` zeichnet nach `DarstellungSpeicher` (`istDunkel`), Änderungen wirken sofort;
   `SystemleistenPassend` richtet die Symbole von Status- und Navigationsleiste nach der gewählten Darstellung (wie v1).
 - **Tests:** Speicher, Löschen (Fotoindex, Sync-Sperre, Startkatalog), ViewModel (Doppeltipp per Mutation geprüft),

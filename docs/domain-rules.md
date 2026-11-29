@@ -101,6 +101,10 @@
     (`StueckSchaetzung`, Teil vor dem ersten Komma, längstes Stichwort; Döner 350 g). Das Gewicht je Stück steht änderbar
     unter der Menge; ohne Gewicht ist Eintragen gesperrt, nie 0 kcal. Beim Speichern merkt sich die Zutat den Wert.
     Zur Wahl stehen nur Einheiten, in denen sich die Zutat rechnen lässt (ml, EL, TL nur mit Basis je 100 ml oder Dichte).
+35. Uhrzeit eines Tagebucheintrags = Zeit des Eintragens (`createdAt`, Zeitzone des Geräts, auf die Minute). Sie wird
+    nur gezeigt, wenn der Eintrag an seinem Tag angelegt wurde; nachgetragene Einträge zeigen keine. Heute zeigt je
+    Mahlzeit die früheste Uhrzeit, „Alle Einträge“ je Eintrag. Ein vom anderen Gerät empfangener Eintrag trägt die
+    Zeit seiner letzten Änderung dort (`createdAt = updatedAt` beim ersten Empfang, kein eigenes Protokollfeld).
 
 ## Tests je Regel
 
@@ -142,3 +146,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 32 | `BlsSucheTest`, `BlsNachschlagTest.suchtImEchtenAuszug`, `EintragenViewModelTest.blsTrefferWirdZutatUndStueckZaehlt`, `EintragenViewModelTest.blsTrefferMitVorhandenemNamenNimmtDieZutat` |
 | 33 | `BlsDichteTest`, `BlsDichteNachtragenTest`, `EintragenViewModelTest.blsGetraenkRechnetInMilliliter` |
 | 34 | `StueckSchaetzungTest`, `EintragenViewModelTest.stueckOhneGewichtWirdGeschaetzt`, `EintragenViewModelTest.stueckgewichtAenderbar`, `EintragenViewModelTest.stueckOhneGewichtNichtSpeicherbar`, `EintragenViewModelTest.nurRechenbareEinheiten` |
+| 35 | `EintragsUhrzeitTest`, `UhrzeitTexteTest`, `HeuteScreenTest.uhrzeitAmEintrag`, `TagebuchTagScreenTest.uhrzeitMilchglas`, `TagebuchTagScreenTest.uhrzeitSage`, `TagebuchTagScreenTest.uhrzeitEdo`, `TagebuchTagScreenTest.uhrzeitKreuzer` |
