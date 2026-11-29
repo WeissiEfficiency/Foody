@@ -58,6 +58,8 @@ class Bildschirme(
     /** Kochmodus: Rezept-ID, Portionen (`null` = die des Rezepts). */
     val kochen: @Composable (String, Int?, NavHostController) -> Unit,
     val woche: @Composable (NavHostController) -> Unit,
+    /** Planen mit einem Rezept („In die Woche“). */
+    val wochePlanen: @Composable (String, NavHostController) -> Unit,
     /** Einkauf; Liste `null` = die aktuelle. */
     val einkauf: @Composable (String?, NavHostController) -> Unit,
 ) {
@@ -102,6 +104,7 @@ class Bildschirme(
                     onNeu = { nav.navigate(RezeptNeu) },
                     onKochen = { id, portionen -> nav.navigate(Kochen(id, portionen)) },
                     onEinkauf = { nav.zumEinkauf() },
+                    onWoche = { nav.navigate(WochePlanen(it)) },
                 )
             },
             rezeptDetail = { id, nav ->
@@ -113,6 +116,7 @@ class Bildschirme(
                     onDupliziert = { kopie -> nav.navigate(RezeptDetail(kopie)) { popUpTo<RezeptDetail> { inclusive = true } } },
                     onZurueck = { nav.popBackStack() },
                     onEinkauf = { nav.zumEinkauf() },
+                    onWoche = { nav.navigate(WochePlanen(it)) },
                 )
             },
             editor = { id, gekochtMit, nav ->
@@ -137,6 +141,15 @@ class Bildschirme(
                 WocheRoute(
                     onKochen = { r, p -> nav.navigate(Kochen(r, p)) },
                     onRezept = { nav.navigate(RezeptDetail(it)) },
+                )
+            },
+            // „In die Woche“: Planen mit dem Rezept; Einplanen und Zurück führen zum Rezept zurück
+            wochePlanen = { rezeptId, nav ->
+                WocheRoute(
+                    onKochen = { r, p -> nav.navigate(Kochen(r, p)) },
+                    onRezept = { nav.navigate(RezeptDetail(it)) },
+                    planenMit = rezeptId,
+                    onPlanenFertig = { nav.popBackStack() },
                 )
             },
             einkauf = { listeId, nav ->
@@ -182,6 +195,7 @@ fun FoodyNavHost(nav: NavHostController, bildschirme: Bildschirme, modifier: Mod
         }
         composable<Rezepte> { bildschirme.rezepte(nav) }
         composable<Woche>(deepLinks = listOf(navDeepLink<Woche>(basePath = "${SCHEMA}woche"))) { bildschirme.woche(nav) }
+        composable<WochePlanen> { bildschirme.wochePlanen(it.toRoute<WochePlanen>().rezeptId, nav) }
         composable<Einkauf> { bildschirme.einkauf(null, nav) }
         composable<Einstellungen> { bildschirme.einstellungen(nav) }
         composable<ServerVerbinden> { bildschirme.serverVerbinden(nav) }

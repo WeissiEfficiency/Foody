@@ -102,12 +102,14 @@ class RezepteStileTest {
         }
     }
 
+    private val woche = mutableListOf<String>()
+
     private fun zeigen(stil: FoodyStil, hintergrund: Boolean = false) {
         val vm = halter.behalten(RezeptListeViewModel(RezeptRepository(db, FotoAblage(RuntimeEnvironment.getApplication()), EmptyCoroutineContext) { 1L }))
         compose.setContent {
             FoodyTheme(stil = stil, variante = StilVariante.IMMERSIV, unschaerfe = false) {
                 val inhalt = @Composable {
-                    RezeptListeRoute(onOeffnen = { geoeffnet += it }, onNeu = { neu++ }, vm = vm)
+                    RezeptListeRoute(onOeffnen = { geoeffnet += it }, onNeu = { neu++ }, onWoche = { woche += it }, vm = vm)
                 }
                 if (hintergrund) FoodyHintergrund { inhalt() } else inhalt()
             }
@@ -194,6 +196,21 @@ class RezepteStileTest {
         compose.onNode(hasContentDescription("Shakshuka", substring = true) and tab).performClick()
         compose.waitForIdle()
         compose.onAllNodes(hasContentDescription("Öffnen: Shakshuka", substring = true)).onFirst().assertIsDisplayed()
+        // „In die Woche“ auf der Karte wie im Entwurf: dasselbe Rezept wie „Öffnen“
+        compose.onNodeWithContentDescription("In die Woche: Shakshuka").assertIsDisplayed().performClick()
+        compose.onAllNodes(hasContentDescription("Öffnen: Shakshuka", substring = true)).onFirst().performClick()
+        assertEquals(1, woche.size)
+        assertEquals(geoeffnet, woche)
+    }
+
+    /** Grimoire der Sage: unter „Aufschlagen“ „Auf die Karte setzen“ (in die Woche). */
+    @Test
+    fun sageInDieWoche() {
+        rezepte(3)
+        zeigen(FoodyStil.SAGE)
+        warteAufBeschreibung("In die Woche:")
+        compose.onAllNodes(hasContentDescription("In die Woche:", substring = true)).onFirst().assertIsDisplayed().performClick()
+        assertEquals(1, woche.size)
     }
 
     @Config(qualifiers = "w360dp-h640dp")

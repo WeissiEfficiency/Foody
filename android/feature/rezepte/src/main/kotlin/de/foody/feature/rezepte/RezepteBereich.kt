@@ -48,6 +48,8 @@ fun RezepteBereich(
     onKochen: (String, Int) -> Unit,
     /** „Ansehen“ nach „Auf die Einkaufsliste“ im rechts eingebetteten Detail (Tablet). */
     onEinkauf: () -> Unit = {},
+    /** „In die Woche“ aus Rezeptkarte und Rezept: Planen mit diesem Rezept. */
+    onWoche: (String) -> Unit = {},
     listeVm: RezeptListeViewModel = hiltViewModel(),
     detailVm: RezeptDetailViewModel = hiltViewModel(),
     /** Nur für Tests: der Editor ohne Hilt. */
@@ -62,7 +64,7 @@ fun RezepteBereich(
     var wartenderWechsel by remember { mutableStateOf<(() -> Unit)?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth < FoodyBreiten.zweispaltig) {
-            RezeptListeRoute(onOeffnen, onNeu, vm = listeVm)
+            RezeptListeRoute(onOeffnen, onNeu, onWoche = onWoche, vm = listeVm)
         } else {
             val editor = if (rechts == Rechts.DETAIL) {
                 null
@@ -76,7 +78,7 @@ fun RezepteBereich(
                     RezeptListeRoute(
                         onOeffnen = { neu -> wechseln { ausgewaehlt = neu; rechts = Rechts.DETAIL } },
                         onNeu = { wechseln { auftrag++; rechts = Rechts.NEU } },
-                        ausgewaehlt = ausgewaehlt, nebenDetail = true, vm = listeVm,
+                        ausgewaehlt = ausgewaehlt, nebenDetail = true, onWoche = onWoche, vm = listeVm,
                     )
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -91,7 +93,8 @@ fun RezepteBereich(
                         )
                         id != null -> RezeptDetailRoute(
                             id, onKochen, onBearbeiten = { auftrag++; rechts = Rechts.BEARBEITEN },
-                            onDupliziert = { ausgewaehlt = it }, onZurueck = { ausgewaehlt = null }, onEinkauf = onEinkauf, vm = detailVm,
+                            onDupliziert = { ausgewaehlt = it }, onZurueck = { ausgewaehlt = null }, onEinkauf = onEinkauf, onWoche = onWoche,
+                            vm = detailVm,
                         )
                         else -> Box(Modifier.fillMaxSize().safeDrawingPadding().padding(FoodyAbstaende.s6), contentAlignment = Alignment.Center) {
                             LeererZustandFlaeche(

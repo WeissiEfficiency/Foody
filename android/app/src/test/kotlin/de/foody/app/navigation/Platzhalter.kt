@@ -55,12 +55,15 @@ object Platzhalter {
     /** Knopf im Eintragen-Platzhalter: meldet zweimal hintereinander fertig (wie Speichern und Zurück fast zugleich). */
     const val ZWEIMAL_FERTIG = "Zweimal fertig"
 
+    /** Knopf im Platzhalter „Woche planen“: plant ein und führt zurück. */
+    const val EINPLANEN = "Einplanen"
+
     val TAG: LocalDate = LocalDate.of(2026, 10, 24)
 }
 
 /** Dieselben Bildschirme mit einem anderen „Heute“. */
 fun Bildschirme.mitHeute(heute: @Composable (NavHostController) -> Unit) = Bildschirme(
-    heute, tagebuch, eintragen, einstellungen, serverVerbinden, zutaten, zutat, rezepte, rezeptDetail, editor, kochen, woche, einkauf,
+    heute, tagebuch, eintragen, einstellungen, serverVerbinden, zutaten, zutat, rezepte, rezeptDetail, editor, kochen, woche, wochePlanen, einkauf,
 )
 
 /** Alle Bereiche als [Platzhalter] – für Navigationstests ohne ViewModels. */
@@ -105,5 +108,7 @@ val Bildschirme.Companion.platzhalter: Bildschirme
             Platzhalter("Kochen", "Rezept $id" + portionen?.let { n -> " · $n ${if (n == 1) "Portion" else "Portionen"}" }.orEmpty())
         },
         woche = { Platzhalter("Woche", "Wochenplan") },
+        // Wie WocheRoute mit planenMit in Bildschirme.echt: Einplanen führt zum Rezept zurück
+        wochePlanen = { id, nav -> Platzhalter("Woche planen", "Planen mit Rezept $id", aktionText = Platzhalter.EINPLANEN, onAktion = { nav.popBackStack() }) },
         einkauf = { listeId, _ -> Platzhalter("Einkauf", listeId?.let { "Liste $it" } ?: "Einkaufsliste") },
     )

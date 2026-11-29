@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -54,6 +55,7 @@ import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageHauptknopf
 import de.foody.core.designsystem.stil.sage.SageKopf
+import de.foody.core.designsystem.stil.sage.SageNebenknopf
 import de.foody.core.designsystem.stil.sage.SageRaute
 import de.foody.core.designsystem.stil.sage.SageText
 import de.foody.core.designsystem.stil.sage.SageTitel
@@ -80,10 +82,11 @@ internal fun RezepteSage(
     zuruecksetzen: () -> Unit,
     onOeffnen: (String) -> Unit,
     onNeu: () -> Unit,
+    onWoche: (String) -> Unit = {},
 ) {
     // Immersiv: das Grimoire als Inventar; Ruhig blättert weiter Seite für Seite
     if (FoodyTheme.stil.inszeniert) {
-        GrimoireInventar(z, aendern, zuruecksetzen, onOeffnen, onNeu)
+        GrimoireInventar(z, aendern, zuruecksetzen, onOeffnen, onNeu, onWoche)
         return
     }
     // Blättern beginnt bei jeder neuen Suche oder jedem Filter wieder vorn
@@ -130,6 +133,7 @@ internal fun RezepteSage(
                 SageHauptknopf("AUFSCHLAGEN", "Öffnen: ${r.name}", { onOeffnen(r.id) }, Modifier.weight(1f))
                 Blaettern("›", "Nächstes Rezept", n > 1) { i = (index + 1) % n }
             }
+            SageNebenknopf("IN DIE WOCHE", "In die Woche: ${r.name}", { onWoche(r.id) }, rand.fillMaxWidth().heightIn(min = 48.dp))
             if (n in 2..MAX_RAUTEN) {
                 Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
                     repeat(n) { k -> SageRaute(8.dp, gefuellt = k == index) }

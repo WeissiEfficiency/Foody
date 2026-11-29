@@ -51,6 +51,8 @@ internal class DetailAktionen(
     val onFavorit: (Boolean) -> Unit,
     val onPortionen: (Boolean) -> Unit,
     val onZurueck: () -> Unit,
+    /** „In die Woche“: Planen mit diesem Rezept. */
+    val onWoche: () -> Unit = {},
 )
 
 /**
@@ -65,6 +67,7 @@ fun RezeptDetailRoute(
     onDupliziert: (String) -> Unit,
     onZurueck: () -> Unit,
     onEinkauf: () -> Unit = {},
+    onWoche: (String) -> Unit = {},
     vm: RezeptDetailViewModel = hiltViewModel(),
 ) {
     // Portionen im Dialog „Auf die Einkaufsliste“; null = zu
@@ -90,6 +93,7 @@ fun RezeptDetailRoute(
         onFavorit = vm::favorit,
         onPortionen = vm::portionenSchritt,
         onZurueck = onZurueck,
+        onWoche = { onWoche(id) },
     )
     val sage = FoodyTheme.stil.szene(FoodyStil.SAGE)
     val szene = RezeptSzene.aktuell()

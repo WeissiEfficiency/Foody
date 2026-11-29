@@ -174,5 +174,42 @@ class PlanenSeiteTest {
     fun startAlsText() {
         val s = PlanenStart(PlanenReiter.SELBST, MONTAG, "Essen | bei Mia")
         assertEquals(s, PlanenStart.ausText(s.alsText()))
+        val mitRezept = s.copy(rezeptId = "h1")
+        assertEquals(mitRezept, PlanenStart.ausText(mitRezept.alsText()))
+    }
+
+    /** „In die Woche“ aus dem Rezept: die Seite öffnet sofort, das Rezept ist gewählt, heute Abend vorgegeben. */
+    private fun ausDemRezept(stil: FoodyStil) {
+        vm = u.vm()
+        var fertig = 0
+        compose.setContent {
+            FoodyTheme(stil = stil, unschaerfe = false) { WocheRoute({ _, _ -> }, {}, planenMit = "h1", onPlanenFertig = { fertig++ }, vm = vm) }
+        }
+        compose.waitUntil(5_000) { seiteDa() }
+        reiter("Selbst wählen").assertIsSelected()
+        compose.onNode(hasText("Gemüsecurry") and isSelectable()).performScrollTo().assertIsSelected()
+        compose.onNodeWithTag(PLANEN_EINPLANEN).performClick()
+        compose.waitUntil(5_000) { eintraege().isNotEmpty() }
+        val e = eintraege().single()
+        assertEquals(vm.heuteDatum, e.date)
+        assertEquals("ABENDESSEN", e.slotType)
+        assertEquals("h1", e.recipeId)
+        compose.waitUntil(5_000) { fertig == 1 }
+    }
+
+    @Test fun ausDemRezeptMilchglas() = ausDemRezept(FoodyStil.MILCHGLAS)
+
+    @Test fun ausDemRezeptEdo() = ausDemRezept(FoodyStil.EDO)
+
+    /** Zurück aus der Seite plant nichts und führt zum Rezept zurück. */
+    @Test
+    fun ausDemRezeptZurueck() {
+        vm = u.vm()
+        var fertig = 0
+        compose.setContent { FoodyTheme(unschaerfe = false) { WocheRoute({ _, _ -> }, {}, planenMit = "h1", onPlanenFertig = { fertig++ }, vm = vm) } }
+        compose.waitUntil(5_000) { seiteDa() }
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        compose.waitUntil(5_000) { fertig == 1 }
+        assertTrue(eintraege().isEmpty())
     }
 }

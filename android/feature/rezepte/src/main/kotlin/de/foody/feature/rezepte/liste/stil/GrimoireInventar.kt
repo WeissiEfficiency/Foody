@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -56,6 +57,7 @@ import de.foody.core.designsystem.komponenten.rezeptBild
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageHauptknopf
 import de.foody.core.designsystem.stil.sage.SageKopf
+import de.foody.core.designsystem.stil.sage.SageNebenknopf
 import de.foody.core.designsystem.stil.sage.SageText
 import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
@@ -84,6 +86,7 @@ internal fun GrimoireInventar(
     zuruecksetzen: () -> Unit,
     onOeffnen: (String) -> Unit,
     onNeu: () -> Unit,
+    onWoche: (String) -> Unit = {},
 ) {
     // Die Wahl beginnt bei jeder neuen Suche oder jedem Filter wieder beim ersten Rezept
     var gewaehlt by rememberSaveable(z.filter) { mutableStateOf<String?>(null) }
@@ -135,7 +138,7 @@ internal fun GrimoireInventar(
                     Fach(k, an) { if (an) onOeffnen(k.id) else gewaehlt = k.id }
                 }
             }
-            r?.let { Beschreibung(it, { onOeffnen(it.id) }, rand) }
+            r?.let { Beschreibung(it, { onOeffnen(it.id) }, { onWoche(it.id) }, rand) }
             Spacer(Modifier.height(platzFuerLeiste() + 12.dp))
         }
     }
@@ -186,10 +189,10 @@ private fun Fach(r: RezeptKarte, an: Boolean, onKlick: () -> Unit) {
 
 /**
  * Beschreibung des gewählten Gegenstands wie im Inventar eines Spiels: Rune bzw. Bild, Art, Name, Werte (Zeit, kcal,
- * gekocht), der Satz aus den Zutaten und „Aufschlagen“.
+ * gekocht), der Satz aus den Zutaten, „Aufschlagen“ und „Auf die Karte setzen“ (in die Woche).
  */
 @Composable
-private fun Beschreibung(r: RezeptKarte, onOeffnen: () -> Unit, modifier: Modifier) {
+private fun Beschreibung(r: RezeptKarte, onOeffnen: () -> Unit, onWoche: () -> Unit, modifier: Modifier) {
     val f = FoodyTheme.farben
     val glut = FoodyTheme.stil.zier
     Column(
@@ -234,6 +237,7 @@ private fun Beschreibung(r: RezeptKarte, onOeffnen: () -> Unit, modifier: Modifi
             )
         }
         SageHauptknopf("AUFSCHLAGEN", "Öffnen: ${r.name}", onOeffnen, Modifier.fillMaxWidth())
+        SageNebenknopf("AUF DIE KARTE SETZEN", "In die Woche: ${r.name}", onWoche, Modifier.fillMaxWidth().heightIn(min = 48.dp))
     }
 }
 

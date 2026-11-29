@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -65,6 +66,7 @@ class RezeptStileTest {
     private lateinit var db: FoodyDatenbank
     private val gekocht = mutableListOf<Pair<String, Int>>()
     private val bearbeitet = mutableListOf<String>()
+    private val woche = mutableListOf<String>()
     private var zurueck = 0
 
     @Before
@@ -91,7 +93,7 @@ class RezeptStileTest {
                 val inhalt = @Composable {
                     RezeptDetailRoute(
                         "r1", onKochen = { r, p -> gekocht += r to p }, onBearbeiten = { bearbeitet += it },
-                        onDupliziert = {}, onZurueck = { zurueck++ }, vm = vm,
+                        onDupliziert = {}, onZurueck = { zurueck++ }, onWoche = { woche += it }, vm = vm,
                     )
                 }
                 if (hintergrund) FoodyHintergrund { inhalt() } else inhalt()
@@ -118,6 +120,9 @@ class RezeptStileTest {
 
     private fun aktionen(stil: FoodyStil) {
         zeigen(stil)
+        // „In die Woche“ wie im Entwurf: öffnet Planen mit diesem Rezept
+        compose.onNodeWithContentDescription("In die Woche").performScrollTo().performClick()
+        assertEquals(listOf("r1"), woche)
         compose.onNodeWithContentDescription("Kochen").performClick()
         assertEquals(listOf("r1" to 2), gekocht)
         compose.onNodeWithContentDescription("Als Favorit merken").performClick()
@@ -184,6 +189,13 @@ class RezeptStileTest {
     }
 
     @Test fun kreuzerReiter() = reiter(FoodyStil.KREUZER)
+
+    @Test
+    fun sageInDieWoche() {
+        zeigen(FoodyStil.SAGE)
+        compose.onNodeWithContentDescription("In die Woche").performScrollTo().performClick()
+        assertEquals(listOf("r1"), woche)
+    }
 
     @Test fun animeAktionen() = aktionen(FoodyStil.ANIME)
 
