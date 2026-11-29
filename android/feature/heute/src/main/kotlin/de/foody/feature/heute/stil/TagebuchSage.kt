@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -102,7 +103,7 @@ internal fun TagebuchSage(
     onEintragen: (Mahlzeit?) -> Unit,
     onZurueck: (() -> Unit)? = null,
 ) {
-    var offenId by rememberSaveable(datum) { mutableStateOf<String?>(null) }
+    val offen = rememberSaveable(datum) { mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(
@@ -122,18 +123,7 @@ internal fun TagebuchSage(
                 Tageswahl(datum, heute, onDatum, onWahl)
                 val z = zustand?.takeIf { it.datum == datum } ?: return@Column
                 Bilanz(z)
-                Column {
-                    z.abschnitte.forEach { a ->
-                        Gruppe(a, offenId, onWahl = { e -> offenId = if (offenId == e.id) null else e.id }, onEintragen = { onEintragen(a.mahlzeit) })
-                    }
-                }
-                val offen = offenId?.let { id -> z.abschnitte.firstNotNullOfOrNull { a -> a.eintraege.firstOrNull { it.id == id } } }
-                offen?.let { e ->
-                    Berichtigen(
-                        e, onAendern = { offenId = null; onAendern(e) }, onTilgen = { offenId = null; onLoeschen(e) },
-                        onSchliessen = { offenId = null },
-                    )
-                }
+                TagebuchSageGruppen(z, onAendern, onLoeschen, onEintragen = { onEintragen(it) }, offen = offen)
             }
         }
         Eintragsraute(
@@ -266,6 +256,34 @@ private fun Makro(name: String, gramm: Int, anteil: Float, farbe: Color) {
             },
         )
     }
+}
+
+/**
+ * Die Chronik eines Tages, gemeinsam für „Alle Einträge“ und die rechte Spalte von Heute auf dem Tablet: je Mahlzeit
+ * eine Gruppe, [unter] darunter (auf Heute die geplanten mit „Gegessen?“); ein angetippter Eintrag ([offen], übersteht
+ * Drehen) öffnet darunter „Eintrag berichtigen“ mit Ändern und Tilgen.
+ */
+@Composable
+internal fun TagebuchSageGruppen(
+    z: TagZustand,
+    onAendern: (TagebuchEintragEntity) -> Unit,
+    onLoeschen: (TagebuchEintragEntity) -> Unit,
+    onEintragen: (Mahlzeit) -> Unit,
+    unter: @Composable (Mahlzeit) -> Unit = {},
+    offen: MutableState<String?> = rememberSaveable(z.datum) { mutableStateOf(null) },
+) {
+    var offenId by offen
+    Column {
+        z.abschnitte.forEach { a ->
+            Gruppe(a, offenId, onWahl = { e -> offenId = if (offenId == e.id) null else e.id }, onEintragen = { onEintragen(a.mahlzeit) })
+            unter(a.mahlzeit)
+        }
+    }
+    val e = offenId?.let { id -> z.abschnitte.firstNotNullOfOrNull { a -> a.eintraege.firstOrNull { it.id == id } } } ?: return
+    Berichtigen(
+        e, onAendern = { offenId = null; onAendern(e) }, onTilgen = { offenId = null; onLoeschen(e) },
+        onSchliessen = { offenId = null },
+    )
 }
 
 @Composable

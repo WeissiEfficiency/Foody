@@ -98,6 +98,7 @@ import de.foody.core.designsystem.stil.sage.SageText
 import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
 import de.foody.core.designsystem.stil.svgPfad
+import de.foody.core.designsystem.stil.szenenWort
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.zielAnteil
 import de.foody.feature.heute.DatenbankLeerHinweis
@@ -105,7 +106,10 @@ import de.foody.feature.heute.GegessenFrage
 import de.foody.feature.heute.HEUTE_INHALT
 import de.foody.feature.heute.HeuteAktionen
 import de.foody.feature.heute.HeuteRahmen
+import de.foody.feature.heute.HeuteTag
+import de.foody.feature.heute.HeuteTagListe
 import de.foody.feature.heute.HeuteZustand
+import de.foody.feature.heute.HeuteZweiSpalten
 import de.foody.feature.heute.TagebuchHeute
 import de.foody.feature.heute.tagebuch.SofortStart
 import java.time.LocalDate
@@ -121,7 +125,8 @@ private val DATUM = DateTimeFormatter.ofPattern("EEEE · d. MMMM", Locale.GERMAN
  * Aktionen sind dieselben wie in der normalen Ansicht; Flamme und Glut ruhen, wenn Animationen aus sind.
  */
 @Composable
-internal fun HeuteSage(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier) {
+internal fun HeuteSage(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier, tag: HeuteTag? = null) {
+    if (tag != null) return HeuteSageBreit(zustand, aktionen, tag, modifier)
     HeuteRahmen(modifier, statusLeiste = false) { rahmen ->
         Column(rahmen) {
             // Ruhig: die Szene schlicht, ohne Lagerfeuer (Entwurf `Q-Heute`, Ruhig)
@@ -138,6 +143,46 @@ internal fun HeuteSage(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier
             }
         }
     }
+}
+
+/**
+ * Sage auf dem Tablet: links das Feuer (bzw. der schlichte Kopf), die Vitalität und aus „Was tun?“ das Kochen; rechts
+ * die Chronik des Tages wie in „Alle Einträge“ (geplante mit „Verzehrt?“), darunter Eintragen und Händler.
+ */
+@Composable
+private fun HeuteSageBreit(zustand: HeuteZustand?, aktionen: HeuteAktionen, tag: HeuteTag, modifier: Modifier) {
+    val menue = zustand?.let(::sageMenue).orEmpty()
+    HeuteZweiSpalten(
+        modifier,
+        statusLeiste = false,
+        links = { m ->
+            Column(m) {
+                if (FoodyTheme.stil.inszeniert) {
+                    RastAmFeuer(zustand?.datum, zustand?.sync, aktionen.onEinstellungen)
+                } else {
+                    SchlichterKopf(zustand?.datum, zustand?.sync, aktionen.onEinstellungen)
+                }
+                if (zustand == null) return@Column
+                Column(Modifier.padding(horizontal = 20.dp).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
+                    Vitalitaet(zustand.tagebuch, aktionen.onAlleEintraege, aktionen.onEinstellungen)
+                    val kochen = menue.filter { it.ziel == SageZiel.KOCHEN || it.ziel == SageZiel.REZEPT }
+                    if (kochen.isNotEmpty()) WasTun(kochen, zustand.fotoMoeglich, aktionen, sofort = false)
+                }
+            }
+        },
+        rechts = { m ->
+            Column(m.statusBarsPadding().padding(horizontal = 20.dp).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(
+                    szenenWort("CHRONIK DES TAGES", "TAGEBUCH"), Modifier.semantics { heading(); contentDescription = "Tagebuch" },
+                    style = Sage.titel(SageTitel.KOPF, 0.12f), color = FoodyTheme.farben.primaer,
+                )
+                HeuteTagListe(tag, zustand?.tagebuch, aktionen)
+                if (zustand == null) return@Column
+                WasTun(menue.filter { it.ziel == SageZiel.EINTRAGEN || it.ziel == SageZiel.EINKAUF }, zustand.fotoMoeglich, aktionen)
+            }
+        },
+    )
 }
 
 /**
@@ -488,10 +533,11 @@ private fun Makro(name: String, gramm: Int, anteil: Float, farbe: Color, modifie
 /**
  * Menü „Was tun?“: ein Eintrag ist gewählt, der Hauptknopf darunter führt ihn aus. Darunter die Nebenwege: das Rezept
  * der nächsten Mahlzeit und, nur in Ruhig, „SCANNEN“ und (mit Modell, [foto]) „FOTO“, die gleich Scanner bzw.
- * Kamera starten. In Immersiv gehören Scannen und Foto zu „Mahl eintragen“ (Wunsch 2026-11-24).
+ * Kamera starten. In Immersiv gehören Scannen und Foto zu „Mahl eintragen“ (Wunsch 2026-11-24). Ohne [sofort] (links
+ * auf dem Tablet, wo Eintragen rechts steht) fehlen Scannen und Foto.
  */
 @Composable
-private fun WasTun(menue: List<SageEintrag>, foto: Boolean, aktionen: HeuteAktionen) {
+private fun WasTun(menue: List<SageEintrag>, foto: Boolean, aktionen: HeuteAktionen, sofort: Boolean = true) {
     val f = FoodyTheme.farben
     val glut = FoodyTheme.stil.zier
     var gewaehlt by rememberSaveable { mutableIntStateOf(0) }
@@ -535,7 +581,7 @@ private fun WasTun(menue: List<SageEintrag>, foto: Boolean, aktionen: HeuteAktio
     val naechstes = menue.firstOrNull { it.ziel == SageZiel.KOCHEN }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         naechstes?.let { n -> NebenWeg("REZEPT ANSEHEN", "Rezept ansehen", Modifier.weight(1f)) { aktionen.onRezept(requireNotNull(n.rezeptId)) } }
-        if (!FoodyTheme.stil.inszeniert) {
+        if (sofort && !FoodyTheme.stil.inszeniert) {
             NebenWeg("SCANNEN", "Scannen", Modifier.weight(1f)) { aktionen.onSofort(SofortStart.SCANNEN) }
             if (foto) NebenWeg("FOTO", "Foto", Modifier.weight(1f)) { aktionen.onSofort(SofortStart.FOTO) }
         }

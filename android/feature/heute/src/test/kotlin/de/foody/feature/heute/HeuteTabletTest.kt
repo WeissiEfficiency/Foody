@@ -2,6 +2,7 @@ package de.foody.feature.heute
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -166,4 +167,56 @@ class HeuteTabletTest {
     }
 
     @Test fun schrift130Milchglas() = schrift130(FoodyStil.MILCHGLAS)
+
+    /** In den Stilen öffnet Antippen den Eintrag wie in „Alle Einträge“, dort führt „Ändern“ weiter. */
+    private fun aendernImStil(stil: FoodyStil, variante: StilVariante = StilVariante.IMMERSIV) {
+        zweiSpalten(stil, variante)
+        compose.onNodeWithText("Linsensuppe").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Linsensuppe ändern").performScrollTo().performClick()
+        assertEquals(listOf("e2"), geaendert)
+    }
+
+    /** Gegessen? steht rechts unter der Mahlzeit und fragt nach. */
+    private fun gegessenImStil(stil: FoodyStil) {
+        zeigen(stil)
+        compose.onNode(hasContentDescription("Gegessen?", substring = true) and rechts).performScrollTo().performClick()
+        compose.onNodeWithText("Ja").performClick()
+        assertEquals(listOf("p1"), gegessen)
+    }
+
+    @Test fun edoZweiSpalten() = aendernImStil(FoodyStil.EDO)
+
+    @Test fun edoRuhigZweiSpalten() = aendernImStil(FoodyStil.EDO, StilVariante.RUHIG)
+
+    @Test fun animeZweiSpalten() = aendernImStil(FoodyStil.ANIME)
+
+    @Test fun sageZweiSpalten() = aendernImStil(FoodyStil.SAGE)
+
+    @Test fun sageRuhigZweiSpalten() = aendernImStil(FoodyStil.SAGE, StilVariante.RUHIG)
+
+    @Test fun edoGegessen() = gegessenImStil(FoodyStil.EDO)
+
+    @Test fun animeGegessen() = gegessenImStil(FoodyStil.ANIME)
+
+    @Test fun sageGegessen() = gegessenImStil(FoodyStil.SAGE)
+
+    /** Einkauf und Eintragen stehen rechts. */
+    @Test
+    fun edoEinkaufRechts() {
+        zeigen(FoodyStil.EDO)
+        compose.onAllNodes(hasText("Einkaufszettel · 9 offen ›") and rechts, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun sageHaendlerRechts() {
+        zeigen(FoodyStil.SAGE)
+        compose.onAllNodes(hasText("BEIM HÄNDLER") and rechts, useUnmergedTree = true).assertCountEquals(1)
+        compose.onAllNodes(hasText("CHRONIK DES TAGES"), useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test fun schrift130Edo() = schrift130(FoodyStil.EDO)
+
+    @Test fun schrift130Anime() = schrift130(FoodyStil.ANIME)
+
+    @Test fun schrift130Sage() = schrift130(FoodyStil.SAGE)
 }

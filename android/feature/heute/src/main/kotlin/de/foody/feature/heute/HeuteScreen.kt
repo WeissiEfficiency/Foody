@@ -120,12 +120,12 @@ fun HeuteScreen(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modif
         val breit = tag?.takeIf { maxWidth >= FoodyBreiten.zweispaltig }
         // Szenen der Stile in Immersiv; sonst die normale Ansicht
         when {
-            FoodyTheme.stil.szene(FoodyStil.SAGE) -> HeuteSage(zustand, aktionen)
+            FoodyTheme.stil.szene(FoodyStil.SAGE) -> HeuteSage(zustand, aktionen, tag = breit)
             FoodyTheme.stil.szene(FoodyStil.GRAUEN) -> HeuteGrauen(zustand, aktionen)
             FoodyTheme.stil.szene(FoodyStil.KREUZER) -> HeuteKreuzer(zustand, aktionen)
             FoodyTheme.stil.szene(FoodyStil.BAYRISCH) -> HeuteBayrisch(zustand, aktionen)
-            FoodyTheme.stil.szene(FoodyStil.ANIME) -> HeuteAnime(zustand, aktionen)
-            FoodyTheme.stil.szene(FoodyStil.EDO) -> HeuteEdo(zustand, aktionen)
+            FoodyTheme.stil.szene(FoodyStil.ANIME) -> HeuteAnime(zustand, aktionen, tag = breit)
+            FoodyTheme.stil.szene(FoodyStil.EDO) -> HeuteEdo(zustand, aktionen, tag = breit)
             breit != null -> HeuteBreit(zustand, aktionen, breit)
             else -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
                 HeuteInhalt(zustand, aktionen)
