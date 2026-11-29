@@ -31,9 +31,27 @@ class KochTimerSpeicherTest {
         val s = speicher(1_000L)
         val id = s.starten("r1", 2, "Reistopf", "20 Minuten", Duration.ofMinutes(20))
         val t = s.timer.value.single()
-        assertEquals(LaufenderTimer(id, "r1", 2, "Reistopf", "20 Minuten", 1_000L + 1_200_000L), t)
+        assertEquals(LaufenderTimer(id, "r1", 2, "Reistopf", "20 Minuten", 1_000L + 1_200_000L, dauerMs = 1_200_000L), t)
         s.entfernen(id)
         assertTrue(s.timer.value.isEmpty())
+    }
+
+    @Test
+    fun dauerUeberstehtNeustart() {
+        speicher(0L).starten("r1", 2, "Reistopf", "5 Min.", Duration.ofMinutes(5))
+        assertEquals(300_000L, speicher(10_000L).timer.value.single().dauerMs)
+    }
+
+    /** Vor dem Timer-Bogen gestartete Timer haben keine Dauer im Speicher; sie lesen sich mit `null`. */
+    @Test
+    fun alterEintragOhneDauer() {
+        prefs.edit().putString(
+            "timer",
+            """[{"id":"t1","rezeptId":"r1","portionen":2,"rezeptName":"Reistopf","label":"5 Min.","endeUm":300000,"gemeldet":false}]""",
+        ).commit()
+        val t = speicher(10_000L).timer.value.single()
+        assertEquals("t1", t.id)
+        assertEquals(null, t.dauerMs)
     }
 
     @Test

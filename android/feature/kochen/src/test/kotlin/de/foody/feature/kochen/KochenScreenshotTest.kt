@@ -83,6 +83,19 @@ class KochenScreenshotTest {
         KochTestUmgebung.leeren()
     }
 
+    /** Kreuzer, Immersiv: laufende Timer als Bögen (Entwurf `V-Kochen`), einer davon aus einem anderen Rezept. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun kreuzerTimerBoegen() {
+        val schritt = u.vm().apply { starten("r1", null); abhaken(0); seiteWaehlen(2) }
+        val a = u.timer.starten("r1", 2, "Reistopf", "20 Minuten", Duration.ofMinutes(20))
+        val b = u.timer.starten("r2", 4, "Ofengemüse", "Ofen", Duration.ofMinutes(45))
+        bild("stil_kreuzer_timer_handy", dunkel = false, stil = FoodyStil.KREUZER) { KochenRoute("r1", null, { _, _ -> }, {}, vm = schritt) }
+        u.timer.entfernen(a)
+        u.timer.entfernen(b)
+        KochTestUmgebung.leeren()
+    }
+
     /** Die Stile R–V, Immersiv: Bereitlegen und ein Schritt mit Timer. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")

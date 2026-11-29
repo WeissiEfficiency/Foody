@@ -31,7 +31,8 @@ class KochTimerSpeicher @Inject constructor(
 
     /** Startet einen Timer und liefert seine ID; derselbe Timer zweimal läuft zweimal (z. B. zwei Bleche). */
     fun starten(rezeptId: String, portionen: Int, rezeptName: String, label: String, dauer: Duration): String {
-        val neu = LaufenderTimer(UUID.randomUUID().toString(), rezeptId, portionen, rezeptName, label, clock.millis() + dauer.toMillis())
+        val ms = dauer.toMillis()
+        val neu = LaufenderTimer(UUID.randomUUID().toString(), rezeptId, portionen, rezeptName, label, clock.millis() + ms, dauerMs = ms)
         aendern { it + neu }
         return neu.id
     }
@@ -68,11 +69,11 @@ class KochTimerSpeicher @Inject constructor(
 
     private fun alsJson(t: LaufenderTimer) = JSONObject()
         .put("id", t.id).put("rezeptId", t.rezeptId).put("portionen", t.portionen).put("rezeptName", t.rezeptName)
-        .put("label", t.label).put("endeUm", t.endeUm).put("gemeldet", t.gemeldet)
+        .put("label", t.label).put("endeUm", t.endeUm).put("gemeldet", t.gemeldet).apply { t.dauerMs?.let { put("dauerMs", it) } }
 
     private fun ausJson(o: JSONObject) = LaufenderTimer(
         o.getString("id"), o.getString("rezeptId"), o.getInt("portionen"), o.getString("rezeptName"), o.getString("label"),
-        o.getLong("endeUm"), o.optBoolean("gemeldet"),
+        o.getLong("endeUm"), o.optBoolean("gemeldet"), dauerMs = if (o.has("dauerMs")) o.getLong("dauerMs") else null,
     )
 
     private companion object {

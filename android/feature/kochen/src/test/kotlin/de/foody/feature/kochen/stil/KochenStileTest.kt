@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +19,7 @@ import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.feature.kochen.KochTestUmgebung
 import de.foody.feature.kochen.KochenRoute
+import de.foody.feature.kochen.TIMER_BOGEN
 import de.foody.feature.kochen.pruefeNichtsAbgeschnitten
 import de.foody.feature.kochen.reistopf
 import de.foody.feature.kochen.testDatenbank
@@ -96,6 +98,11 @@ class KochenStileTest {
         warteAufTitel("Schritt 2 von 3")
         compose.onAllNodesWithContentDescription("Timer 20 Minuten starten", substring = true).onFirst().performScrollTo().performClick()
         compose.waitUntil(5_000) { u.timer.timer.value.isNotEmpty() }
+        // Kreuzer: der laufende Timer als Bogen (Entwurf), sonst die Leiste; das Kreuz beendet ihn in beiden
+        val bogen = compose.onAllNodesWithTag(TIMER_BOGEN, useUnmergedTree = true).fetchSemanticsNodes().size
+        assertEquals(if (stil == FoodyStil.KREUZER) 1 else 0, bogen)
+        compose.onNodeWithContentDescription("Timer 20 Minuten beenden").performClick()
+        compose.waitUntil(5_000) { u.timer.timer.value.isEmpty() }
     }
 
     @Test fun anime() = ablauf(FoodyStil.ANIME)
