@@ -111,7 +111,14 @@ fun WocheRoute(
             if (planenMit != null) onPlanenFertig()
         }
     }
-    val einmal = remember(bereich) { EinmalSpeichern(bereich) }
+    val eingeplant by vm.eingeplant.collectAsStateWithLifecycle()
+    // Gespeichert (auch nach einem Drehen mitten im Speichern): Seite zu, aus dem Rezept zurück dorthin
+    LaunchedEffect(eingeplant) {
+        if (eingeplant) {
+            vm.eingeplantErledigt()
+            planenZu()
+        }
+    }
     LaunchedEffect(planen) { if (start?.reiter == PlanenReiter.VORSCHLAG && vm.fuellen.value == null) vm.fuellenOeffnen() }
     val montag = woche?.montag ?: montagVon(vm.heuteDatum)
     val plus = { d: LocalDate ->
@@ -151,8 +158,8 @@ fun WocheRoute(
                 start, karten, fuellen,
                 PlanenAktionen(
                     onReiter = { planen = start.copy(reiter = it).alsText() },
-                    // Erst gespeichert, dann zurück zum Rezept: sonst endet das ViewModel mitten im Schreiben
-                    onEinplanen = { d, m, id, n -> einmal.starten({ vm.hinzufuegen(d, m, id, n) }, planenZu) },
+                    // Erst gespeichert, dann zurück zum Rezept: `eingeplant` oben schließt die Seite
+                    onEinplanen = { d, m, id, n -> vm.einplanen(d, m, id, n) },
                     onZurueck = planenZu,
                     fuellen = fuellenAktionen,
                 ),

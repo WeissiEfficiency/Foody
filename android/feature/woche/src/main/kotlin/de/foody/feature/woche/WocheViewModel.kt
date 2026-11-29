@@ -84,6 +84,32 @@ class WocheViewModel @Inject constructor(
     fun hinzufuegen(datum: LocalDate, mahlzeit: String, rezeptId: String, portionen: Int? = null) =
         viewModelScope.launch { repo.hinzufuegen(datum, mahlzeit, rezeptId, portionen) }
 
+    private val einplanenLaeuft = MutableStateFlow(false)
+    private val eingeplantStand = MutableStateFlow(false)
+
+    /** Die Planen-Seite hat gespeichert und darf schließen (aus dem Rezept: zurück dorthin); siehe [eingeplantErledigt]. */
+    val eingeplant: StateFlow<Boolean> = eingeplantStand.asStateFlow()
+
+    /**
+     * Einplanen von der Planen-Seite: im ViewModel, damit das Speichern ein Drehen übersteht; höchstens eines zur Zeit
+     * (Doppeltipp, auch von der neu aufgebauten Seite). Danach wird [eingeplant] wahr.
+     */
+    fun einplanen(datum: LocalDate, mahlzeit: String, rezeptId: String, portionen: Int?) {
+        if (!einplanenLaeuft.compareAndSet(expect = false, update = true)) return
+        viewModelScope.launch {
+            try {
+                repo.hinzufuegen(datum, mahlzeit, rezeptId, portionen)
+            } finally {
+                einplanenLaeuft.value = false
+            }
+            eingeplantStand.value = true
+        }
+    }
+
+    fun eingeplantErledigt() {
+        eingeplantStand.value = false
+    }
+
     fun portionen(id: String, n: Int) = viewModelScope.launch { repo.portionen(id, n) }
 
     fun verschieben(id: String, datum: LocalDate) = viewModelScope.launch { repo.verschieben(id, datum) }
