@@ -86,7 +86,8 @@ internal fun DetailInhalt(z: DetailZustand.Da, a: DetailAktionen) {
             }
         }
         FoodyKnopf("Kochen", { a.onKochen(z.portionen) }, Modifier.fillMaxWidth())
-        FoodyKnopf("In die Woche", a.onWoche, Modifier.fillMaxWidth(), art = KnopfArt.UMRISS)
+        // Archivierte Rezepte zeigt die Planen-Seite nicht: kein „In die Woche“
+        if (r.archivedAt == null) FoodyKnopf("In die Woche", a.onWoche, Modifier.fillMaxWidth(), art = KnopfArt.UMRISS)
         Karte {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Zutaten", Modifier.weight(1f).ueberschrift(), style = MaterialTheme.typography.titleLarge, color = FoodyTheme.farben.text)

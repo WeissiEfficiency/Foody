@@ -200,6 +200,7 @@ class RezeptDetailScreenTest {
         runBlocking { db.rezeptDao().archivSetzen("r1", 5, 5) }
         zeigen()
         compose.warteAufText("Dieses Rezept ist archiviert.")
+        assertTrue(compose.onAllNodesWithText("In die Woche").fetchSemanticsNodes().isEmpty())
         compose.onNodeWithText("Wiederherstellen").performScrollTo().performClick()
         compose.waitUntil(5_000) { runBlocking { db.rezeptDao().nachId("r1")?.archivedAt == null } }
         assertNull(runBlocking { db.rezeptDao().nachId("r1")?.archivedAt })

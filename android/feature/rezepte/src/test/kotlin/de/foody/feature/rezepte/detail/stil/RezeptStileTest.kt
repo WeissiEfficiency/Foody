@@ -49,6 +49,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Die Rezept-Szenen der Stile R–V in Immersiv: Name als Überschrift, Portionen skalieren, die drei Reiter, Kochen,
@@ -142,8 +143,11 @@ class RezeptStileTest {
         compose.onNodeWithContentDescription("Weitere Aktionen").performClick()
         compose.onNodeWithContentDescription("Archivieren").performClick()
         warteAufBeschreibung("Wiederherstellen")
+        // Archivierte Rezepte lassen sich nicht einplanen (die Planen-Seite zeigt sie nicht)
+        assertTrue(compose.onAllNodesWithContentDescription("In die Woche").fetchSemanticsNodes().isEmpty())
         compose.onNodeWithContentDescription("Wiederherstellen").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Wiederherstellen").fetchSemanticsNodes().isEmpty() }
+        warteAufBeschreibung("In die Woche")
     }
 
     @Test fun animeReiter() = reiter(FoodyStil.ANIME)
@@ -189,6 +193,14 @@ class RezeptStileTest {
     }
 
     @Test fun kreuzerReiter() = reiter(FoodyStil.KREUZER)
+
+    @Test
+    fun sageArchiviertOhneWoche() {
+        runBlocking { db.rezeptDao().archivSetzen("r1", 5, 5) }
+        zeigen(FoodyStil.SAGE)
+        warteAufBeschreibung("Wiederherstellen")
+        assertTrue(compose.onAllNodesWithContentDescription("In die Woche").fetchSemanticsNodes().isEmpty())
+    }
 
     @Test
     fun sageInDieWoche() {

@@ -108,10 +108,12 @@ internal fun RezeptSage(z: DetailZustand.Da, a: DetailAktionen) {
                 if (z.voll.rezept.archivedAt != null) Archiviert { a.onArchivieren(false) }
                 Titel(z)
                 Portionen(z.portionen, a.onPortionen)
-                SageNebenknopf(
-                    szenenWort("AUF DIE KARTE SETZEN", "IN DIE WOCHE"), "In die Woche", a.onWoche, Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    schrift = Sage.titel(SageTitel.ETIKETT, 0.1f),
-                )
+                if (z.voll.rezept.archivedAt == null) {
+                    SageNebenknopf(
+                        szenenWort("AUF DIE KARTE SETZEN", "IN DIE WOCHE"), "In die Woche", a.onWoche, Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        schrift = Sage.titel(SageTitel.ETIKETT, 0.1f),
+                    )
+                }
                 Reiterleiste(Reiter.entries[reiter]) { reiter = it.ordinal }
                 when (Reiter.entries[reiter]) {
                     Reiter.ZUTATEN -> Zutaten(z)

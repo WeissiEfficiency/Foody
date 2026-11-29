@@ -191,7 +191,7 @@ internal fun BayrischKarte(r: RezeptKarte, onOeffnen: (String) -> Unit, onWoche:
             zeitUndKcal(r)?.let { Text(if (r.kcalJePortion != null) "$it pro Portion" else it, style = Bayrisch.text(BayrischText.ZEILE), color = f.nebentext) }
             zutatenSatz(r)?.let { Text(it, style = Bayrisch.text(BayrischText.ZEILE), color = f.text) }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BayrischKnopf("In d’Wochn", { onWoche(r.id) }, Modifier.weight(1f), voll = false, beschreibung = "In die Woche: ${r.name}")
+                if (!r.archiviert) BayrischKnopf("In d’Wochn", { onWoche(r.id) }, Modifier.weight(1f), voll = false, beschreibung = "In die Woche: ${r.name}")
                 BayrischKnopf("Pack ma's!", { onOeffnen(r.id) }, Modifier.weight(1f), beschreibung = "Öffnen: ${r.name}")
             }
         }

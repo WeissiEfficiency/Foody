@@ -224,9 +224,11 @@ internal fun KreuzerDaten(r: RezeptKarte, onOeffnen: (String) -> Unit, onWoche: 
         }
         zutatenSatz(r)?.let { Text(it, style = Kreuzer.titel(KreuzerTitel.ZEILE, androidx.compose.ui.text.font.FontWeight.Normal, 0f), color = f.nebentext) }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KreuzerKnopf(
-                szenenWort("Kurs plotten", "In die Woche"), { onWoche(r.id) }, Modifier.weight(1f), voll = false, beschreibung = "In die Woche: ${r.name}",
-            )
+            if (!r.archiviert) {
+                KreuzerKnopf(
+                    szenenWort("Kurs plotten", "In die Woche"), { onWoche(r.id) }, Modifier.weight(1f), voll = false, beschreibung = "In die Woche: ${r.name}",
+                )
+            }
             KreuzerKnopf(szenenWort("Kurs setzen", "Öffnen"), { onOeffnen(r.id) }, Modifier.weight(1f), beschreibung = "Öffnen: ${r.name}")
         }
     }

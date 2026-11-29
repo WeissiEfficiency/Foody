@@ -1,6 +1,7 @@
 package de.foody.feature.rezepte.liste.stil
 
 import android.provider.Settings
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -331,16 +332,34 @@ class RezepteStileTest {
         assertEquals("AUS DA KUCHL", bayrischArt(r))
     }
 
+    /** Archivierte Rezepte (Filter „Archiv“) lassen sich nicht einplanen: kein „In die Woche“ auf der Karte. */
+    @Test
+    fun archiviertOhneWocheKnopf() {
+        val r = karte(archiviert = true)
+        compose.setContent {
+            FoodyTheme(stil = FoodyStil.EDO) {
+                Column {
+                    EdoBlatt(r, {})
+                    BayrischKarte(r, {})
+                    KreuzerDaten(r, {})
+                }
+            }
+        }
+        compose.onAllNodesWithContentDescription("Öffnen: Reispfanne").assertCountEquals(3)
+        compose.onAllNodesWithContentDescription("In die Woche: Reispfanne").assertCountEquals(0)
+    }
+
     private fun karte(
         name: String = "Reispfanne",
         zeit: Int? = 30,
         kcal: Int? = 717,
         favorit: Boolean = true,
         tags: List<String> = emptyList(),
+        archiviert: Boolean = false,
     ) = RezeptKarte(
         id = "r", name = name, bild = null, kcalJePortion = kcal, eiweissJePortion = null, zeitMinuten = zeit,
         favorit = favorit, gekocht = 0, diaeten = emptySet(), einordnung = Einordnung(emptySet(), emptySet(), true, true),
-        tags = tags, zutatNamen = emptyList(), archiviert = false, angelegt = 0,
+        tags = tags, zutatNamen = emptyList(), archiviert = archiviert, angelegt = 0,
     )
 
     private companion object {

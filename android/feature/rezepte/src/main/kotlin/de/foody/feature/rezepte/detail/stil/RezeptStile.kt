@@ -215,7 +215,9 @@ internal fun RezeptStil(stil: FoodyStil, z: DetailZustand.Da, a: DetailAktionen)
                 }
                 Portionen(art, z.portionen, a.onPortionen)
                 // „In die Woche“ wie im Entwurf: gleich unter den Portionen, über den Reitern
-                StilAktion(art.woche, a.onWoche, Modifier.fillMaxWidth().heightIn(min = 48.dp), beschreibung = "In die Woche")
+                if (z.voll.rezept.archivedAt == null) {
+                    StilAktion(art.woche, a.onWoche, Modifier.fillMaxWidth().heightIn(min = 48.dp), beschreibung = "In die Woche")
+                }
                 Reiterleiste(art, reiter) { reiter = it }
                 if (stil == FoodyStil.GRAUEN) {
                     Buch(art, z, reiter) { reiter = it }

@@ -193,7 +193,7 @@ internal fun EdoBlatt(r: RezeptKarte, onOeffnen: (String) -> Unit, onWoche: (Str
             Text(it, Modifier.padding(top = 2.dp), style = Edo.text(EdoText.BETONT), color = f.text, textAlign = TextAlign.Start)
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            EdoKnopf("In die Woche", { onWoche(r.id) }, Modifier.weight(1f), voll = false, beschreibung = "In die Woche: ${r.name}")
+            if (!r.archiviert) EdoKnopf("In die Woche", { onWoche(r.id) }, Modifier.weight(1f), voll = false, beschreibung = "In die Woche: ${r.name}")
             EdoKnopf("Öffnen", { onOeffnen(r.id) }, Modifier.weight(1f), beschreibung = "Öffnen: ${r.name}")
         }
     }
