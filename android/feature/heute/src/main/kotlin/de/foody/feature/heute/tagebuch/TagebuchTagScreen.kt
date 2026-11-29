@@ -20,17 +20,14 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,7 +56,6 @@ import de.foody.feature.heute.TAGEBUCH_INHALT
 import de.foody.feature.heute.stil.TagebuchSage
 import de.foody.feature.heute.stil.TagebuchStil
 import de.foody.feature.heute.stil.TagebuchSzene
-import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -89,18 +85,8 @@ fun TagebuchTagRoute(
     LaunchedEffect(datum) { vm.zeigen(datum) }
     val zustand by vm.zustand.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val bereich = rememberCoroutineScope()
-    // Gespeichert, damit der Dialog Drehen und Dunkelmodus übersteht
-    var bearbeitenId by rememberSaveable { mutableStateOf<String?>(null) }
+    val steuerung = rememberTagSteuerung(vm, snackbar)
     var datumWahl by rememberSaveable { mutableStateOf(false) }
-
-    val loeschen: (TagebuchEintragEntity) -> Unit = { e ->
-        bereich.launch {
-            val weg = vm.loeschen(e.id) ?: return@launch
-            val antwort = snackbar.showSnackbar("Eintrag gelöscht", actionLabel = "Rückgängig", duration = SnackbarDuration.Long)
-            if (antwort == SnackbarResult.ActionPerformed) vm.wiederherstellen(weg)
-        }
-    }
 
     Box(Modifier.fillMaxSize()) {
         val szene = TagebuchSzene.aktuell()
@@ -108,17 +94,17 @@ fun TagebuchTagRoute(
         val eintragen = { m: Mahlzeit? -> onEintragen(EintragenStart(datum, m)) }
         if (FoodyTheme.stil.szene(FoodyStil.SAGE)) {
             TagebuchSage(
-                datum, LocalDate.now(), zustand, onDatum, onWahl = { datumWahl = true }, onAendern = { bearbeitenId = it.id },
-                onLoeschen = loeschen, onEintragen = eintragen, onZurueck = zurueck,
+                datum, LocalDate.now(), zustand, onDatum, onWahl = { datumWahl = true }, onAendern = steuerung.onAendern,
+                onLoeschen = steuerung.onLoeschen, onEintragen = eintragen, onZurueck = zurueck,
             )
         } else if (szene != null) {
             TagebuchStil(
-                szene, datum, LocalDate.now(), zustand, onDatum, onWahl = { datumWahl = true }, onAendern = { bearbeitenId = it.id },
-                onLoeschen = loeschen, onEintragen = eintragen, onZurueck = zurueck,
+                szene, datum, LocalDate.now(), zustand, onDatum, onWahl = { datumWahl = true }, onAendern = steuerung.onAendern,
+                onLoeschen = steuerung.onLoeschen, onEintragen = eintragen, onZurueck = zurueck,
             )
         } else {
             TagebuchTagInhalt(
-                datum, zustand, onDatum, onWahl = { datumWahl = true }, onAendern = { bearbeitenId = it.id }, onLoeschen = loeschen,
+                datum, zustand, onDatum, onWahl = { datumWahl = true }, onAendern = steuerung.onAendern, onLoeschen = steuerung.onLoeschen,
                 onEintragen = eintragen, onZurueck = zurueck,
             )
             Fab { eintragen(null) }
@@ -126,13 +112,7 @@ fun TagebuchTagRoute(
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = ueberLeiste(160.dp)))
     }
 
-    val bearbeiten = bearbeitenId?.let { id -> zustand?.abschnitte?.firstNotNullOfOrNull { a -> a.eintraege.firstOrNull { it.id == id } } }
-    bearbeiten?.let { e ->
-        EintragBearbeiten(e, onSpeichern = { menge, m, tag, werte ->
-            vm.aendern(e.id, menge, m, tag, werte)
-            bearbeitenId = null
-        }, onAbbrechen = { bearbeitenId = null })
-    }
+    steuerung.Dialog(zustand)
     if (datumWahl) DatumWahl(datum, onDatum = { datumWahl = false; onDatum(it) }, onAbbrechen = { datumWahl = false })
 }
 
@@ -187,7 +167,25 @@ private fun TagInhalt(
     )
     val z = zustand?.takeIf { it.datum == datum } ?: return
     TagBilanz(z.summe.kcal, z.ziel, z.summe.eiweiss, z.summe.kohlenhydrate, z.summe.fett, z.summe.vollstaendig)
-    z.abschnitte.forEach { a -> MahlzeitKarte(a, onAendern, onLoeschen) { onEintragen(a.mahlzeit) } }
+    TagebuchMahlzeiten(z, onAendern, onLoeschen, onEintragen)
+}
+
+/**
+ * Die Mahlzeiten eines Tages als Karten (Milchglas), gemeinsam für „Alle Einträge“ und die rechte Spalte von Heute auf
+ * dem Tablet; [unter] steht unter jeder Mahlzeit (dort die geplanten mit „Gegessen?“).
+ */
+@Composable
+internal fun TagebuchMahlzeiten(
+    z: TagZustand,
+    onAendern: (TagebuchEintragEntity) -> Unit,
+    onLoeschen: (TagebuchEintragEntity) -> Unit,
+    onEintragen: (Mahlzeit) -> Unit,
+    unter: @Composable (Mahlzeit) -> Unit = {},
+) {
+    z.abschnitte.forEach { a ->
+        MahlzeitKarte(a, onAendern, onLoeschen) { onEintragen(a.mahlzeit) }
+        unter(a.mahlzeit)
+    }
 }
 
 /** Kopf wie im Entwurf: Datum als Überzeile, Titel „Tagebuch“, rechts runde Knöpfe für Vortag, Kalender und Folgetag. */

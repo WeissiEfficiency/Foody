@@ -5,29 +5,19 @@ import androidx.compose.runtime.Composable
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
-import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.FoodyHintergrund
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.testing.FoodyBildvergleich
-import de.foody.domain.Mahlzeit
-import de.foody.domain.MeasureUnit
-import de.foody.domain.Summe
-import de.foody.domain.TagebuchArt
 import de.foody.feature.heute.stil.TagebuchSage
 import de.foody.feature.heute.stil.TagebuchStil
-import de.foody.feature.heute.tagebuch.TagAbschnitt
-import de.foody.feature.heute.tagebuch.TagZustand
 import de.foody.feature.heute.tagebuch.TagebuchTagInhalt
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.math.BigDecimal
-import java.time.LocalTime
-import java.time.ZoneId
 
 /**
  * Referenzbilder von „Heute“ und „Alle Einträge“ mit erfundenen Daten: hell/dunkel × Handy/Tablet. Robolectric rendert
@@ -50,7 +40,7 @@ class HeuteScreenshotTest {
 
     @Test
     @Config(qualifiers = "w1280dp-h1200dp")
-    fun tablet() = alle("tablet")
+    fun tablet() = alle("tablet", beispielHeuteTag())
 
     /** „Heute“ in jedem Stil und jeder Variante (nur Handy), damit Farben, Formen und Muster sichtbar geprüft werden. */
     @Test
@@ -98,12 +88,12 @@ class HeuteScreenshotTest {
 
     private val vergleich = FoodyBildvergleich
 
-    private fun alle(geraet: String) {
+    private fun alle(geraet: String, tag: HeuteTag? = null) {
         for (dunkel in listOf(false, true)) {
             val modus = if (dunkel) "dunkel" else "hell"
-            bild("heute_${modus}_$geraet", dunkel) { HeuteScreen(beispielZustand(), KEINE_AKTIONEN) }
+            bild("heute_${modus}_$geraet", dunkel) { HeuteScreen(beispielZustand(), KEINE_AKTIONEN, tag = tag) }
             bild("tagebuch_${modus}_$geraet", dunkel) {
-                TagebuchTagInhalt(BEISPIEL_TAG, beispielTag(), {}, {}, {}, {}, {})
+                TagebuchTagInhalt(BEISPIEL_TAG, beispielTagZustand(), {}, {}, {}, {}, {})
             }
         }
     }
@@ -114,7 +104,7 @@ class HeuteScreenshotTest {
     fun sageChronik() {
         captureRoboImage("src/test/screenshots/sage_tagebuch_handy.png", roborazziOptions = vergleich) {
             FoodyTheme(stil = FoodyStil.SAGE, unschaerfe = false) {
-                FoodyHintergrund { TagebuchSage(BEISPIEL_TAG, BEISPIEL_TAG, beispielTag(), {}, {}, {}, {}, {}, onZurueck = {}) }
+                FoodyHintergrund { TagebuchSage(BEISPIEL_TAG, BEISPIEL_TAG, beispielTagZustand(), {}, {}, {}, {}, {}, onZurueck = {}) }
             }
         }
     }
@@ -126,7 +116,7 @@ class HeuteScreenshotTest {
         for (stil in listOf(FoodyStil.ANIME, FoodyStil.EDO, FoodyStil.BAYRISCH, FoodyStil.GRAUEN, FoodyStil.KREUZER)) {
             captureRoboImage("src/test/screenshots/stil_${stil.name.lowercase()}_tagebuch_handy.png", roborazziOptions = vergleich) {
                 FoodyTheme(stil = stil, variante = StilVariante.IMMERSIV, unschaerfe = false) {
-                    FoodyHintergrund { TagebuchStil(stil, BEISPIEL_TAG, BEISPIEL_TAG, beispielTag(), {}, {}, {}, {}, {}, onZurueck = {}) }
+                    FoodyHintergrund { TagebuchStil(stil, BEISPIEL_TAG, BEISPIEL_TAG, beispielTagZustand(), {}, {}, {}, {}, {}, onZurueck = {}) }
                 }
             }
         }
@@ -138,7 +128,7 @@ class HeuteScreenshotTest {
     fun grauenBuchTablet() {
         buch("stil_grauen_buch_heute_tablet") { HeuteScreen(beispielZustand(), KEINE_AKTIONEN) }
         buch("stil_grauen_buch_logbuch_tablet") {
-            TagebuchStil(FoodyStil.GRAUEN, BEISPIEL_TAG, BEISPIEL_TAG, beispielTag(), {}, {}, {}, {}, {}, onZurueck = {})
+            TagebuchStil(FoodyStil.GRAUEN, BEISPIEL_TAG, BEISPIEL_TAG, beispielTagZustand(), {}, {}, {}, {}, {}, onZurueck = {})
         }
     }
 
@@ -148,7 +138,7 @@ class HeuteScreenshotTest {
     fun grauenBuch130() {
         buch("stil_grauen_buch_heute_130") { MitSchrift(1.3f) { HeuteScreen(beispielZustand(), KEINE_AKTIONEN) } }
         buch("stil_grauen_buch_logbuch_130") {
-            MitSchrift(1.3f) { TagebuchStil(FoodyStil.GRAUEN, BEISPIEL_TAG, BEISPIEL_TAG, beispielTag(), {}, {}, {}, {}, {}, onZurueck = {}) }
+            MitSchrift(1.3f) { TagebuchStil(FoodyStil.GRAUEN, BEISPIEL_TAG, BEISPIEL_TAG, beispielTagZustand(), {}, {}, {}, {}, {}, onZurueck = {}) }
         }
     }
 
@@ -163,23 +153,4 @@ class HeuteScreenshotTest {
             FoodyTheme(dunkel = dunkel, unschaerfe = false) { FoodyHintergrund { inhalt() } }
         }
     }
-
-    private fun eintrag(id: String, m: Mahlzeit, name: String, kj: String, art: TagebuchArt = TagebuchArt.FREI, um: LocalTime) = TagebuchEintragEntity(
-        id = id, datum = BEISPIEL_TAG, mahlzeit = m.name, art = art, name = name, energieKj = BigDecimal(kj),
-        portionen = if (art == TagebuchArt.REZEPT) BigDecimal.ONE else null,
-        menge = if (art == TagebuchArt.ZUTAT) BigDecimal("150") else null, einheit = if (art == TagebuchArt.ZUTAT) MeasureUnit.GRAM else null,
-        createdAt = BEISPIEL_TAG.atTime(um).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), updatedAt = 1,
-    )
-
-    private fun beispielTag() = TagZustand(
-        datum = BEISPIEL_TAG,
-        summe = Summe(kcal = 1_420, eiweiss = 68, kohlenhydrate = 160, fett = 52, vollstaendig = false),
-        ziel = 2000,
-        abschnitte = listOf(
-            TagAbschnitt(Mahlzeit.FRUEHSTUECK, listOf(eintrag("e1", Mahlzeit.FRUEHSTUECK, "Haferflocken mit Apfel und Zimt", "1590", um = LocalTime.of(7, 30)))),
-            TagAbschnitt(Mahlzeit.MITTAGESSEN, listOf(eintrag("e2", Mahlzeit.MITTAGESSEN, "Linsensuppe", "2008", TagebuchArt.REZEPT, LocalTime.of(12, 40)))),
-            TagAbschnitt(Mahlzeit.SNACK, listOf(eintrag("e3", Mahlzeit.SNACK, "Walnüsse", "1300", TagebuchArt.ZUTAT, LocalTime.of(16, 5)))),
-            TagAbschnitt(Mahlzeit.ABENDESSEN, emptyList()),
-        ),
-    )
 }
