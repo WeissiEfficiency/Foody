@@ -117,7 +117,7 @@ fun EinstellungenRoute(
                 )
                 // Milchglas: Konto zuerst; die Stile Q–V wie in den Entwürfen nach Darstellung, Tagesziel und Daten
                 val kontoOben = FoodyTheme.stil.stil == FoodyStil.MILCHGLAS
-                if (kontoOben) KontoAbschnitt(z.konto, System.currentTimeMillis(), onServer)
+                if (kontoOben) KontoAbschnitt(z.konto, System.currentTimeMillis(), onServer, vm::jetztAbgleichen, vm::trennen)
                 DarstellungAbschnitt(
                     z, vm::darstellungSetzen, vm::farbweltSetzen, vm::stilSetzen, vm::stilVarianteSetzen, vm::stilAkzentSetzen,
                 )
@@ -134,7 +134,7 @@ fun EinstellungenRoute(
                 }
                 ZutatenAbschnitt(z.zutaten, z.onlineSuche, onZutaten, vm::onlineSucheSetzen)
                 FotoErkennungAbschnitt(z, vm::fotoErkennungSetzen, onInstallieren = modellDialog, onEntfernen = { modellEntfernen = true })
-                if (!kontoOben) KontoAbschnitt(z.konto, System.currentTimeMillis(), onServer)
+                if (!kontoOben) KontoAbschnitt(z.konto, System.currentTimeMillis(), onServer, vm::jetztAbgleichen, vm::trennen)
                 RezepteAbschnitt(onRezepteImport)
                 SicherungAbschnitt(z, onErstellen = dateien.erstellen, onWiederherstellen = dateien.oeffnen)
                 DatenAbschnitt(z, onLoeschen = { loeschen = true })

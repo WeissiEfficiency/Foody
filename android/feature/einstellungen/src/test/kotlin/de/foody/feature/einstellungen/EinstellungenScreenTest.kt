@@ -159,6 +159,37 @@ class EinstellungenScreenTest {
     }
 
     @Test
+    fun kontoNichtVerbundenOhneKnoepfe() {
+        zeigen()
+        compose.warteAufText("Nicht verbunden")
+        compose.onNodeWithText(Konto.JETZT).assertDoesNotExist()
+        compose.onNodeWithText(Konto.TRENNEN).assertDoesNotExist()
+    }
+
+    @Test
+    fun kontoVerbundenJetztAbgleichen() {
+        u.verbinden()
+        zeigen()
+        compose.warteAufText("Verbunden mit http://10.0.2.2:8081")
+        knopf(Konto.JETZT).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("jetzt"), u.konto.aufrufe)
+    }
+
+    @Test
+    fun kontoTrennenFragtErst() {
+        u.verbinden()
+        zeigen()
+        compose.warteAufText("Verbunden mit http://10.0.2.2:8081")
+        knopf(Konto.TRENNEN).performClick()
+        compose.onNodeWithText("Sync trennen?").assertExists()
+        assertEquals(emptyList<String>(), u.konto.aufrufe)
+        compose.onNodeWithText(Verbinden.TRENNEN_BESTAETIGEN).performClick()
+        compose.waitUntil(5_000) { u.konto.aufrufe == listOf("trennen") }
+        compose.warteAufText("Nicht verbunden")
+    }
+
+    @Test
     fun kontoZeigtNichtUebertragene() {
         u.konto.stand.value = VerbindungsZustand(
             verbunden = true, adresse = "http://10.0.2.2:8081", letzterSync = null, letzterFehler = null,
