@@ -207,9 +207,9 @@ Gemeinsame liegt in `:core:designsystem`.
 - [x] Tablet ansehen (zweispaltiges Layout mit Farben, Schrift und Formen des Stils), 2026-11-17, siehe „Ergebnis“.
 - [x] Tablet: Rezeptliste der Szenen R–V öffnet das Rezept rechts; Knopfleisten von Editor und Rezept unten am Rand.
 - [x] Widgets auf einem zweiten Launcher (Pixel-Launcher im Emulator), 2026-11-17, siehe „Ergebnis“.
-- Bewusst nicht gemacht (Funktion fehlt in der App): „In die Woche“ auf Rezeptkarte und Rezept, Uhrzeiten in Heute und
-  Tagebuch, die Reiter „Selbst · Link · Foto · Text“ im Editor, Timer-Bogen (V), „Jetzt abgleichen“/„Trennen“ auf der
-  Karte in den Einstellungen.
+- ✅ Entwurfsreste, 2026-11-29 (#368–#370 und Uhrzeiten), siehe „Ergebnis“: „In die Woche“ auf Rezeptkarte und
+  Rezept, Uhrzeiten in Heute und Tagebuch, Timer-Bogen (V), „Jetzt abgleichen“/„Trennen“ auf der Konto-Karte.
+- Noch offen, eigenes Projekt nach Tablet-Heute: die Reiter „Selbst · Link · Foto · Text“ im Editor.
 - ✅ Benannte Schriftskala je Stil (Review N2), 2026-11-28: Stufen statt freier Größen, siehe `docs/architecture.md`.
 - Aus dem Review offen: sechs Lint-Hinweise.
 
@@ -977,3 +977,16 @@ ADR 0021; Anlass: Alltagstest von 3.9.0 auf dem Handy):
     den ganzen Start; `HeuteScreenTest.eintragenAusZeile` wählt den Knopf über seine Zeile statt über den Index.
   - Bewusst so: Ein Task, den „Schnell eintragen“ gestartet hat, öffnet aus „Zuletzt verwendet“ auf Heute statt in
     Erfassen. Andere Deep Links (Rezept, Kochen) öffnen ihr Ziel von dort erneut; das ist harmlos.
+
+**2026-11-29 – Entwurfsreste** (Spec `docs/superpowers/specs/2026-11-29-entwurfsreste-design.md`, Plan
+`docs/superpowers/plans/2026-11-29-entwurfsreste.md`; vier kleine PRs):
+- Abgleich-Karte (#368): „Jetzt abgleichen“ und „Trennen“ (mit Rückfrage) direkt auf der Konto-Karte der
+  Einstellungen, in allen Stilen.
+- Timer-Bogen (#369): Im Kreuzer laufen die Timer des Kochmodus als Bögen in Holo-Blau, die sich leeren; die Dauer
+  wird jetzt mitgespeichert, alte Timer ohne Dauer zeigen einen vollen Bogen.
+- „In die Woche“ (#370): auf dem Rezept (unter den Portionen) und auf den Karten von Bayrisch, Edo, Kreuzer und Sage,
+  mit den Wörtern des Stils. Öffnet die Planen-Seite der Woche mit dem Rezept, danach zurück zum Rezept. Anime und
+  Grauen haben keinen Knopf auf der Karte, nur im Rezept.
+- Uhrzeiten (Nutzerentscheidung: Zeit des Eintragens): Heute zeigt je Mahlzeit die Uhrzeit des ersten Eintrags,
+  „Alle Einträge“ je Eintrag; nachgetragene Einträge (anderer Tag) zeigen keine. Regel 35 in `docs/domain-rules.md`.
+- Die Wörter je Stil und die Platzierungen sind eigene Entscheidungen (der Q–V-Canvas war nicht lesbar).

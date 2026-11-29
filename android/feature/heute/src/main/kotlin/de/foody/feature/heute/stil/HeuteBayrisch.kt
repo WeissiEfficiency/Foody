@@ -90,6 +90,8 @@ import de.foody.feature.heute.HeuteRahmen
 import de.foody.feature.heute.HeuteZustand
 import de.foody.feature.heute.MahlzeitAbschnitt
 import de.foody.feature.heute.TagebuchHeute
+import de.foody.feature.heute.gegessenSprache
+import de.foody.feature.heute.gegessenText
 import de.foody.feature.heute.gericht
 import de.foody.feature.heute.kcal
 import de.foody.feature.heute.kcalVollstaendig
@@ -194,7 +196,7 @@ internal fun bilanzSatz(kcal: Int, ziel: Int?, vollstaendig: Boolean = true): St
 internal fun schildText(a: MahlzeitAbschnitt): String {
     val v = a.vorschlaege.firstOrNull()
     return when {
-        a.eintraege.isNotEmpty() -> a.eintraege.joinToString(", ") { it.name } + " · " + a.kcalZahl()
+        a.eintraege.isNotEmpty() -> a.gegessenText() + " · " + a.kcalZahl()
         v != null -> v.titel + (v.kcalJePortion?.let { " · ${ganzzahlDeutsch(it)}" } ?: "")
         else -> "no nix"
     }
@@ -207,7 +209,7 @@ internal fun maibaumBeschreibung(t: TagebuchHeute): String {
     val mahlzeiten = t.mahlzeiten.joinToString(". ") { a ->
         val v = a.vorschlaege.firstOrNull()
         "${a.mahlzeit.anzeigename()}: " + when {
-            a.eintraege.isNotEmpty() -> a.eintraege.joinToString(", ") { it.name } + ", " + kcalText(a.kcal, a.kcalVollstaendig)
+            a.eintraege.isNotEmpty() -> a.gegessenSprache() + ", " + kcalText(a.kcal, a.kcalVollstaendig)
             v != null -> "${v.titel}, geplant"
             else -> "noch nichts"
         }

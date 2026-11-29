@@ -96,6 +96,19 @@ class HeuteScreenTest {
         compose.warteAufText("Heute")
     }
 
+    /** Uhrzeit des Eintragens an der Zeile; ein am Vortag angelegter Eintrag für heute zeigt keine. */
+    @Test
+    fun uhrzeitAmEintrag() {
+        runBlocking {
+            db.tagebuchDao().upsert(tagebuchEintrag("e1", "Linsensuppe", heute, angelegt = LocalDateTime.of(heute, LocalTime.of(12, 40))))
+            db.tagebuchDao().upsert(tagebuchEintrag("e2", "Apfel", heute, angelegt = LocalDateTime.of(heute.minusDays(1), LocalTime.of(20, 0)), mahlzeit = "SNACK"))
+        }
+        zeigen()
+        compose.warteAufText("Linsensuppe")
+        compose.onNodeWithText("12:40").assertExists()
+        compose.onNodeWithText("20:00").assertDoesNotExist()
+    }
+
     @Test
     fun geplantZeigtKarteUndKochen() {
         runBlocking { db.bestand(); db.planen("p1", heute, "ABENDESSEN") }

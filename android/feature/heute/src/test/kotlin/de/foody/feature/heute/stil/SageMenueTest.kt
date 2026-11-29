@@ -34,7 +34,7 @@ class SageMenueTest {
     @Test
     fun chronikZeigtEintraegeMitKcal() {
         val c = sageMenue(beispielZustand()).first { it.ziel == SageZiel.CHRONIK }
-        assertEquals("Haferflocken mit Apfel 380 · Linsensuppe 480", c.zeile)
+        assertEquals("7:30 Haferflocken mit Apfel 380 · 12:40 Linsensuppe 480", c.zeile)
     }
 
     @Test

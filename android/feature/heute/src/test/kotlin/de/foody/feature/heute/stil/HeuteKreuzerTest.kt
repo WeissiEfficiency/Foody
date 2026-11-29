@@ -103,7 +103,7 @@ class HeuteKreuzerTest {
         zeigen()
         compose.onNodeWithContentDescription("Frühstück: Haferflocken mit Apfel, gegessen").performClick()
         compose.onNodeWithText("ORBIT 1 · FRÜHSTÜCK").assertExists()
-        compose.onNodeWithText("380 kcal · gelandet").assertExists()
+        compose.onNodeWithText("380 kcal · gelandet 7:30").assertExists()
         compose.onNodeWithContentDescription("Tagebuch öffnen").performScrollTo().performClick()
         assertEquals(listOf("alle"), ausgeloest)
     }

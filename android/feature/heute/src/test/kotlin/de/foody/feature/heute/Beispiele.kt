@@ -7,6 +7,7 @@ import de.foody.core.designsystem.komponenten.SyncAnzeige
 import de.foody.domain.Mahlzeit
 import de.foody.domain.Summe
 import java.time.LocalDate
+import java.time.LocalTime
 
 /** Erfundene Daten für Bild- und Screenshot-Tests (keine echten Rezepte). */
 val BEISPIEL_TAG: LocalDate = LocalDate.of(2026, 10, 24)
@@ -24,8 +25,8 @@ fun beispielZustand(bild: String? = null) = HeuteZustand(
         summe = Summe(kcal = 860, eiweiss = 42, kohlenhydrate = 96, fett = 31, vollstaendig = true),
         ziel = 2000,
         mahlzeiten = listOf(
-            MahlzeitAbschnitt(Mahlzeit.FRUEHSTUECK, listOf(EintragKurz("e1", "Haferflocken mit Apfel", 380, true)), emptyList()),
-            MahlzeitAbschnitt(Mahlzeit.MITTAGESSEN, listOf(EintragKurz("e2", "Linsensuppe", 480, true)), emptyList()),
+            MahlzeitAbschnitt(Mahlzeit.FRUEHSTUECK, listOf(EintragKurz("e1", "Haferflocken mit Apfel", 380, true, uhrzeit = LocalTime.of(7, 30))), emptyList()),
+            MahlzeitAbschnitt(Mahlzeit.MITTAGESSEN, listOf(EintragKurz("e2", "Linsensuppe", 480, true, uhrzeit = LocalTime.of(12, 40))), emptyList()),
             MahlzeitAbschnitt(Mahlzeit.SNACK, emptyList(), emptyList()),
             MahlzeitAbschnitt(Mahlzeit.ABENDESSEN, emptyList(), listOf(beispielGeplant(bild))),
         ),

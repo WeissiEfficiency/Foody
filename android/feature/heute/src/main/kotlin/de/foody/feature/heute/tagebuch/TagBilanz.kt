@@ -45,6 +45,8 @@ import de.foody.core.designsystem.komponenten.ueberschrift
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.GlasStufe
 import de.foody.domain.zielAnteil
+import de.foody.feature.heute.uhrzeit
+import de.foody.feature.heute.uhrzeitText
 
 /**
  * Tagesbilanz wie im Entwurf: Ring mit den kcal (mit Tagesziel als Anteil, sonst voll), daneben Eiweiß, KH und Fett
@@ -139,11 +141,15 @@ internal fun MahlzeitKarte(
 /** Zeile in der Mahlzeitkarte: Name, darunter die Menge, rechts die kcal und der Papierkorb. */
 @Composable
 internal fun EintragKartenZeile(e: TagebuchEintragEntity, onAendern: () -> Unit, onLoeschen: () -> Unit) {
+    val zeit = e.uhrzeit()?.let(::uhrzeitText)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "ändern", onClick = onAendern)
-            .semantics(mergeDescendants = true) { contentDescription = "${e.name} ändern" },
+            .semantics(mergeDescendants = true) { contentDescription = "${e.name}${zeit?.let { ", um $it" }.orEmpty()} ändern" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        zeit?.let {
+            Text(it, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext)
+        }
         Text(e.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
         Text(kcalText(e.werte().kcal, e.vollstaendig), style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text)
         IconButton(onClick = onLoeschen) {

@@ -115,6 +115,7 @@ import de.foody.feature.heute.MahlzeitAbschnitt
 import de.foody.feature.heute.TagebuchHeute
 import de.foody.feature.heute.meta
 import de.foody.feature.heute.rezeptLink
+import de.foody.feature.heute.uhrzeitText
 import java.time.LocalDate
 import java.util.Locale
 import java.time.format.TextStyle as Wochentagform
@@ -445,7 +446,10 @@ private fun Protokoll(t: TagebuchHeute, aktionen: HeuteAktionen) {
 private fun Abschnitt(a: MahlzeitAbschnitt, aktionen: HeuteAktionen, onFrage: (String) -> Unit) {
     val name = a.mahlzeit.anzeigename()
     a.eintraege.forEachIndexed { i, e ->
-        Zeile(if (i == 0) a.mahlzeit.protokollKurz() else "", beschreibung = "$name: ${e.name}, ${kcalText(e.kcal, e.vollstaendig)}") {
+        val zeit = e.uhrzeit?.let(::uhrzeitText)
+        val beschreibung = "$name: ${e.name}${zeit?.let { ", um $it" }.orEmpty()}, ${kcalText(e.kcal, e.vollstaendig)}"
+        Zeile(if (i == 0) a.mahlzeit.protokollKurz() else "", beschreibung = beschreibung) {
+            zeit?.let { Text(it, style = Grauen.maschine(GrauenMaschine.ZEILE), color = FoodyTheme.farben.nebentext) }
             Text(e.name, Modifier.weight(1f), style = Grauen.maschine(GrauenMaschine.ZEILE), color = FoodyTheme.farben.text)
             Text(kcalText(e.kcal, e.vollstaendig).removeSuffix(" kcal"), style = Grauen.maschine(GrauenMaschine.ZEILE), color = FoodyTheme.farben.text)
         }
