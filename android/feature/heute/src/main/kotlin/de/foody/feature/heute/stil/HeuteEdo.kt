@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,6 +69,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import de.foody.core.data.heute.GeplanteMahlzeit
+import de.foody.core.data.heute.OffenerEinkauf
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.EinstellungenKnopf
 import de.foody.core.designsystem.komponenten.FoodyFrage
@@ -82,6 +84,7 @@ import de.foody.core.designsystem.komponenten.kcalZahl
 import de.foody.core.designsystem.komponenten.kurzname
 import de.foody.core.designsystem.komponenten.makroSatz
 import de.foody.core.designsystem.komponenten.ueberLeiste
+import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.edo.Edo
 import de.foody.core.designsystem.stil.edo.EdoKnopf
 import de.foody.core.designsystem.stil.edo.EdoText
@@ -96,7 +99,10 @@ import de.foody.feature.heute.GegessenFrage
 import de.foody.feature.heute.HEUTE_INHALT
 import de.foody.feature.heute.HeuteAktionen
 import de.foody.feature.heute.HeuteRahmen
+import de.foody.feature.heute.HeuteTag
+import de.foody.feature.heute.HeuteTagListe
 import de.foody.feature.heute.HeuteZustand
+import de.foody.feature.heute.HeuteZweiSpalten
 import de.foody.feature.heute.MahlzeitAbschnitt
 import de.foody.feature.heute.TagebuchHeute
 import de.foody.feature.heute.gegessenSprache
@@ -121,38 +127,87 @@ private val TAG_MONAT = DateTimeFormatter.ofPattern("d. MMMM", Locale.GERMAN)
  * den Stempel einer geplanten Mahlzeit antippen fragt „Gegessen?“. TalkBack hört die normalen Begriffe.
  */
 @Composable
-internal fun HeuteEdo(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier) {
+internal fun HeuteEdo(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier, tag: HeuteTag? = null) {
+    if (tag != null) return HeuteEdoBreit(zustand, aktionen, tag, modifier)
     HeuteRahmen(modifier, innen = PaddingValues(top = 14.dp)) { rahmen ->
         Column(rahmen, horizontalAlignment = Alignment.CenterHorizontally) {
-            val inszeniert = FoodyTheme.stil.inszeniert
-            if (inszeniert) {
-                Row(Modifier.fillMaxWidth().padding(end = 12.dp), horizontalArrangement = Arrangement.End) {
-                    EinstellungenKnopf(aktionen.onEinstellungen)
-                }
-                Rollbild(zustand, aktionen)
-            } else {
-                SchlichterKopf(zustand, aktionen)
-            }
+            EdoKopf(zustand, aktionen)
             if (zustand == null) return@Column
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = if (inszeniert) 34.dp else 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            EdoPapier {
                 zustand.sync?.let { SyncStatus(it) }
                 if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
                 Speisefolge(zustand.tagebuch, aktionen)
-                zustand.einkauf?.let { e ->
-                    Text(
-                        "Einkaufszettel · ${e.anzahl} offen ›",
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { aktionen.onEinkauf(e.listeId) }
-                            .semantics { contentDescription = "Einkauf, ${e.anzahl} offen" }.padding(vertical = 12.dp),
-                        style = Edo.titel(EdoTitel.ZEILE), color = FoodyTheme.farben.text,
-                    )
-                }
+                zustand.einkauf?.let { EinkaufZeile(it, aktionen) }
                 Knoepfe(aktionen, zustand.fotoMoeglich)
             }
         }
     }
+}
+
+/**
+ * Edo auf dem Tablet: links Rollbild bzw. Kopf, Sync und die Bilanz (Kopf der Speisefolge mit kcal und Balken),
+ * rechts die „Speisefolge“ wie in „Alle Einträge“, darunter Einkaufszettel und Eintragen.
+ */
+@Composable
+private fun HeuteEdoBreit(zustand: HeuteZustand?, aktionen: HeuteAktionen, tag: HeuteTag, modifier: Modifier) {
+    HeuteZweiSpalten(
+        modifier,
+        innen = PaddingValues(top = 14.dp),
+        links = { m ->
+            Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
+                EdoKopf(zustand, aktionen)
+                if (zustand == null) return@Column
+                EdoPapier {
+                    zustand.sync?.let { SyncStatus(it) }
+                    if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
+                    Speisefolge(zustand.tagebuch, aktionen, titel = "Bilanz ›", mitZeilen = false)
+                }
+            }
+        },
+        rechts = { m ->
+            Column(m.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TagSpaltenTitel(FoodyStil.EDO, "Speisefolge")
+                HeuteTagListe(tag, zustand?.tagebuch, aktionen)
+                if (zustand == null) return@Column
+                zustand.einkauf?.let { EinkaufZeile(it, aktionen) }
+                Knoepfe(aktionen, zustand.fotoMoeglich)
+            }
+        },
+    )
+}
+
+/** Oben: in Immersiv Zahnrad und Rollbild, in Ruhig der schlichte Kopf. */
+@Composable
+private fun EdoKopf(zustand: HeuteZustand?, aktionen: HeuteAktionen) {
+    if (FoodyTheme.stil.inszeniert) {
+        Row(Modifier.fillMaxWidth().padding(end = 12.dp), horizontalArrangement = Arrangement.End) {
+            EinstellungenKnopf(aktionen.onEinstellungen)
+        }
+        Rollbild(zustand, aktionen)
+    } else {
+        SchlichterKopf(zustand, aktionen)
+    }
+}
+
+/** Die Spalte unter Rollbild bzw. Kopf, mit dem Rand des Entwurfs. */
+@Composable
+private fun EdoPapier(inhalt: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = if (FoodyTheme.stil.inszeniert) 34.dp else 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = inhalt,
+    )
+}
+
+/** „Einkaufszettel · 9 offen ›“ öffnet die Liste. */
+@Composable
+private fun EinkaufZeile(e: OffenerEinkauf, aktionen: HeuteAktionen) {
+    Text(
+        "Einkaufszettel · ${e.anzahl} offen ›",
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { aktionen.onEinkauf(e.listeId) }
+            .semantics { contentDescription = "Einkauf, ${e.anzahl} offen" }.padding(vertical = 12.dp),
+        style = Edo.titel(EdoTitel.ZEILE), color = FoodyTheme.farben.text,
+    )
 }
 
 /** Kopfzeile auf dem Papier: „HEUTE ABEND · 24. OKTOBER“, morgen „MORGEN FRÜH · …“. */
@@ -363,7 +418,7 @@ internal fun folgeText(a: MahlzeitAbschnitt): String {
 
 /** „Speisefolge ›“ mit kcal gegen das Ziel, Nährwertbalken und je Mahlzeit eine Zeile mit Stempel. */
 @Composable
-private fun Speisefolge(t: TagebuchHeute, aktionen: HeuteAktionen) {
+private fun Speisefolge(t: TagebuchHeute, aktionen: HeuteAktionen, titel: String = "Speisefolge ›", mitZeilen: Boolean = true) {
     val f = FoodyTheme.farben
     val s = t.summe
     val ziel = t.ziel?.takeIf { it > 0 }
@@ -375,7 +430,7 @@ private fun Speisefolge(t: TagebuchHeute, aktionen: HeuteAktionen) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Speisefolge ›",
+                titel,
                 Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = aktionen.onAlleEintraege)
                     .semantics { contentDescription = "Tagebuch, alle Einträge" }.padding(vertical = 12.dp),
                 style = Edo.titel(EdoTitel.KAPITEL), color = f.text,
@@ -407,7 +462,7 @@ private fun Speisefolge(t: TagebuchHeute, aktionen: HeuteAktionen) {
             val rest = 1f - a.eiweiss - a.kh - a.fett
             if (rest > 0.001f) Spacer(Modifier.weight(rest))
         }
-        t.mahlzeiten.forEach { abschnitt -> Folgezeile(abschnitt, aktionen) { frage = it } }
+        if (mitZeilen) t.mahlzeiten.forEach { abschnitt -> Folgezeile(abschnitt, aktionen) { frage = it } }
     }
     val offen = t.mahlzeiten.flatMap { m -> m.vorschlaege.map { m.mahlzeit to it } }.firstOrNull { it.second.planEintragId == frage }
     offen?.let { (mahlzeit, v) -> GegessenFrage(mahlzeit, v, aktionen) { frage = null } }

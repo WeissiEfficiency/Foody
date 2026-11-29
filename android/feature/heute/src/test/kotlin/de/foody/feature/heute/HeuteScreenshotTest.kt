@@ -80,7 +80,25 @@ class HeuteScreenshotTest {
         for (stil in listOf(FoodyStil.BAYRISCH, FoodyStil.EDO)) {
             captureRoboImage("src/test/screenshots/stil_${stil.name.lowercase()}_ohne_foto_tablet.png", roborazziOptions = vergleich) {
                 FoodyTheme(stil = stil, variante = StilVariante.IMMERSIV, unschaerfe = false) {
-                    FoodyHintergrund { HeuteScreen(beispielZustand().copy(fotoMoeglich = false), KEINE_AKTIONEN) }
+                    FoodyHintergrund { HeuteScreen(beispielZustand().copy(fotoMoeglich = false), KEINE_AKTIONEN, tag = beispielHeuteTag()) }
+                }
+            }
+        }
+    }
+
+    /** Heute auf dem Tablet quer in den Stilen: links die Szene, rechts der Tag. */
+    @Test
+    @Config(qualifiers = "w1170dp-h1000dp")
+    fun stileTablet() {
+        val stile = listOf(
+            FoodyStil.EDO to StilVariante.IMMERSIV, FoodyStil.EDO to StilVariante.RUHIG,
+            FoodyStil.ANIME to StilVariante.IMMERSIV, FoodyStil.SAGE to StilVariante.IMMERSIV,
+        )
+        for ((stil, variante) in stile) {
+            val ruhig = if (variante == StilVariante.RUHIG) "_ruhig" else ""
+            captureRoboImage("src/test/screenshots/stil_${stil.name.lowercase()}${ruhig}_tablet.png", roborazziOptions = vergleich) {
+                FoodyTheme(stil = stil, variante = variante, unschaerfe = false) {
+                    FoodyHintergrund { HeuteScreen(beispielZustand(), KEINE_AKTIONEN, tag = beispielHeuteTag()) }
                 }
             }
         }

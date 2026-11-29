@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import de.foody.core.data.heute.OffenerEinkauf
 import de.foody.core.data.wochentagKurz
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.animationenErlaubt
@@ -83,6 +84,7 @@ import de.foody.core.designsystem.komponenten.kcalStand
 import de.foody.core.designsystem.komponenten.kcalText
 import de.foody.core.designsystem.komponenten.kcalZahl
 import de.foody.core.designsystem.komponenten.ueberLeiste
+import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.anime.Anime
 import de.foody.core.designsystem.stil.anime.AnimeKnopf
 import de.foody.core.designsystem.stil.anime.AnimePille
@@ -99,7 +101,10 @@ import de.foody.feature.heute.DatenbankLeerHinweis
 import de.foody.feature.heute.HEUTE_INHALT
 import de.foody.feature.heute.HeuteAktionen
 import de.foody.feature.heute.HeuteRahmen
+import de.foody.feature.heute.HeuteTag
+import de.foody.feature.heute.HeuteTagListe
 import de.foody.feature.heute.HeuteZustand
+import de.foody.feature.heute.HeuteZweiSpalten
 import de.foody.feature.heute.MahlzeitAbschnitt
 import de.foody.feature.heute.TagebuchHeute
 import de.foody.feature.heute.gegessenSprache
@@ -120,27 +125,57 @@ import kotlin.math.min
  * schief geklebte Zettel neben „+ Eintragen“. TalkBack hört die normalen Begriffe.
  */
 @Composable
-internal fun HeuteAnime(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier) {
-    HeuteRahmen(modifier, innen = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp)) { rahmen ->
-        Column(rahmen, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Kopf(zustand, aktionen.onEinstellungen)
-            if (zustand == null) return@Column
-            if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
-            // Ruhig wie im Entwurf ohne Foody das Reisbällchen
-            if (FoodyTheme.stil.inszeniert) Reisbaellchen(sprechblase(zustand))
-            Mahlzeitkarte(zustand, aktionen)
-            Energie(zustand.tagebuch, aktionen.onAlleEintraege, aktionen.onEinstellungen)
-            Zettel(zustand.tagebuch, aktionen)
-            zustand.einkauf?.let { e ->
-                Box(
-                    Modifier.heightIn(min = 48.dp).clip(Anime.pille).clickable(role = Role.Button) { aktionen.onEinkauf(e.listeId) }
-                        .semantics { contentDescription = "Einkauf, ${e.anzahl} offen" },
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    AnimePille("QUEST · ${e.anzahl} offen ▸", grund = Anime.gelb)
+internal fun HeuteAnime(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier, tag: HeuteTag? = null) {
+    val innen = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp)
+    val abstand = Arrangement.spacedBy(14.dp)
+    if (tag != null) {
+        // Tablet: links die Szene bis zur Energie, rechts der Tag mit Eintragen und Quest
+        return HeuteZweiSpalten(
+            modifier,
+            innen = innen,
+            links = { m -> Column(m, verticalArrangement = abstand) { AnimeSzene(zustand, aktionen) } },
+            rechts = { m ->
+                Column(m, verticalArrangement = abstand) {
+                    TagSpaltenTitel(FoodyStil.ANIME, szenenWort("TAGEBUCH!", "Tagebuch"))
+                    HeuteTagListe(tag, zustand?.tagebuch, aktionen)
+                    if (zustand == null) return@Column
+                    EintragenKachel({ aktionen.onEintragen(null) }, Modifier.fillMaxWidth())
+                    zustand.einkauf?.let { QuestPille(it, aktionen) }
                 }
-            }
+            },
+        )
+    }
+    HeuteRahmen(modifier, innen = innen) { rahmen ->
+        Column(rahmen, verticalArrangement = abstand) {
+            AnimeSzene(zustand, aktionen)
+            if (zustand == null) return@Column
+            Zettel(zustand.tagebuch, aktionen)
+            zustand.einkauf?.let { QuestPille(it, aktionen) }
         }
+    }
+}
+
+/** Kopf, Reisbällchen (nur Immersiv), die nächste Mahlzeit und die Energie. */
+@Composable
+private fun AnimeSzene(zustand: HeuteZustand?, aktionen: HeuteAktionen) {
+    Kopf(zustand, aktionen.onEinstellungen)
+    if (zustand == null) return
+    if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
+    // Ruhig wie im Entwurf ohne Foody das Reisbällchen
+    if (FoodyTheme.stil.inszeniert) Reisbaellchen(sprechblase(zustand))
+    Mahlzeitkarte(zustand, aktionen)
+    Energie(zustand.tagebuch, aktionen.onAlleEintraege, aktionen.onEinstellungen)
+}
+
+/** „QUEST · 9 offen ▸“ öffnet die Einkaufsliste. */
+@Composable
+private fun QuestPille(e: OffenerEinkauf, aktionen: HeuteAktionen) {
+    Box(
+        Modifier.heightIn(min = 48.dp).clip(Anime.pille).clickable(role = Role.Button) { aktionen.onEinkauf(e.listeId) }
+            .semantics { contentDescription = "Einkauf, ${e.anzahl} offen" },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        AnimePille("QUEST · ${e.anzahl} offen ▸", grund = Anime.gelb)
     }
 }
 

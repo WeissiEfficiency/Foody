@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -247,7 +248,7 @@ internal fun TagebuchStil(
     onZurueck: (() -> Unit)? = null,
 ) {
     val art = tagebuchArt(stil, FoodyTheme.stil.inszeniert)
-    var offenId by rememberSaveable(datum) { mutableStateOf<String?>(null) }
+    val offen = rememberSaveable(datum) { mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(
@@ -271,15 +272,7 @@ internal fun TagebuchStil(
                         )
                         else -> Unit
                     }
-                    gruppenFolge(stil, z.abschnitte).forEach { a ->
-                        Gruppe(
-                            stil, art, a, offenId,
-                            onWahl = { e -> offenId = if (offenId == e.id) null else e.id },
-                            onEintragen = { onEintragen(a.mahlzeit) },
-                            onAendern = { e -> offenId = null; onAendern(e) },
-                            onLoeschen = { e -> offenId = null; onLoeschen(e) },
-                        )
-                    }
+                    TagebuchStilGruppen(stil, z, onAendern, onLoeschen, onEintragen = { onEintragen(it) }, offen = offen)
                 }
                 if (stil == FoodyStil.GRAUEN) {
                     // Grauen: jeder Tag ein Blatt im Logbuch
@@ -307,6 +300,26 @@ private fun Kopf(stil: FoodyStil, art: TagebuchArt, onZurueck: (() -> Unit)?) {
         }
         KopfText(stil, art)
     }
+}
+
+/**
+ * Überschrift der rechten Spalte von Heute auf dem Tablet ([text], etwa „Speisefolge“) in der Titelschrift des Stils,
+ * kleiner als der Seitentitel; für TalkBack eine Überschrift.
+ */
+@Composable
+internal fun TagSpaltenTitel(stil: FoodyStil, text: String) {
+    val art = tagebuchArt(stil, FoodyTheme.stil.inszeniert)
+    val groesse = titelGroesse(24f)
+    Text(
+        text,
+        Modifier.semantics { heading() },
+        style = when {
+            stil == FoodyStil.ANIME -> animeSzenenTitel(groesse)
+            FoodyTheme.stil.grauenBuch -> grauenFrakturTitel(groesse + 4f)
+            else -> art.titelSchrift(groesse)
+        },
+        color = FoodyTheme.farben.text,
+    )
 }
 
 @Composable
@@ -444,6 +457,35 @@ private fun Balken(art: TagebuchArt, z: TagZustand) {
             repeat(20) { i -> Box(Modifier.weight(1f).height(14.dp).background(if (i < voll) holo else f.balkenSpur)) }
         }
         Makros(art, z, Modifier.fillMaxWidth())
+    }
+}
+
+/**
+ * Die Mahlzeiten eines Tages in den Gruppen des Stils, gemeinsam für „Alle Einträge“ und die rechte Spalte von Heute
+ * auf dem Tablet: Antippen öffnet einen Eintrag ([offen], übersteht Drehen) mit „Ändern“ und „Löschen“, eine leere
+ * Mahlzeit trägt ein. [unter] steht unter jeder Gruppe (auf Heute die geplanten mit „Gegessen?“).
+ */
+@Composable
+internal fun TagebuchStilGruppen(
+    stil: FoodyStil,
+    z: TagZustand,
+    onAendern: (TagebuchEintragEntity) -> Unit,
+    onLoeschen: (TagebuchEintragEntity) -> Unit,
+    onEintragen: (Mahlzeit) -> Unit,
+    unter: @Composable (Mahlzeit) -> Unit = {},
+    offen: MutableState<String?> = rememberSaveable(z.datum) { mutableStateOf(null) },
+) {
+    val art = tagebuchArt(stil, FoodyTheme.stil.inszeniert)
+    var offenId by offen
+    gruppenFolge(stil, z.abschnitte).forEach { a ->
+        Gruppe(
+            stil, art, a, offenId,
+            onWahl = { e -> offenId = if (offenId == e.id) null else e.id },
+            onEintragen = { onEintragen(a.mahlzeit) },
+            onAendern = { e -> offenId = null; onAendern(e) },
+            onLoeschen = { e -> offenId = null; onLoeschen(e) },
+        )
+        unter(a.mahlzeit)
     }
 }
 
