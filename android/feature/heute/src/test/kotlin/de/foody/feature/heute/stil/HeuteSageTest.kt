@@ -4,12 +4,14 @@ import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.designsystem.FoodyTheme
@@ -29,6 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** „Heute“ in der Düsteren Sage (Immersiv): Szene statt normaler Ansicht, Menü und Hauptknopf lösen dieselben Aktionen aus. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -123,7 +126,7 @@ class HeuteSageTest {
     }
 
     /**
-     * Ruhig: „+ SCANNEN“ und „+ FOTO“ starten Eintragen gleich mit Scanner bzw. Kamera; „+ FOTO“ nur mit Modell auf dem
+     * Ruhig: „SCANNEN“ und „FOTO“ starten Eintragen gleich mit Scanner bzw. Kamera; „FOTO“ nur mit Modell auf dem
      * Gerät. In Immersiv gehören beide zu „Mahl eintragen“ und fehlen auf der Startseite.
      */
     @Test
@@ -132,12 +135,30 @@ class HeuteSageTest {
         compose.onNodeWithContentDescription("Scannen").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Foto").performScrollTo().performClick()
         assertEquals(listOf("sofort ${SofortStart.SCANNEN}", "sofort ${SofortStart.FOTO}"), ausgeloest)
-        compose.onNodeWithText("+ SCANNEN").assertExists()
-        compose.onNodeWithText("+ FOTO").assertExists()
+        compose.onNodeWithText("SCANNEN").assertExists()
+        compose.onNodeWithText("FOTO").assertExists()
         zustand = zustand.copy(fotoMoeglich = false)
         compose.onNodeWithContentDescription("Scannen").performScrollTo().assertExists()
         compose.onNodeWithContentDescription("Foto").assertDoesNotExist()
-        compose.onNodeWithText("+ FOTO").assertDoesNotExist()
+        compose.onNodeWithText("FOTO").assertDoesNotExist()
+    }
+
+    /**
+     * Bei 130 % Schrift und 360 dp ist jeder der drei Nebenwege 93 px breit. „SCANNEN“ passt ohne „+“ in eine Zeile;
+     * mit „+ “ brach es zwischen Zeichen und Wort oder mitten im Wort um (Gerätetest, Nutzer 2026-11-28: „+“ weg).
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h1600dp")
+    fun nebenwegeBeiGrosserSchriftEinzeilig() {
+        zeigen(StilVariante.RUHIG, schrift = 1.3f)
+        for (text in listOf("SCANNEN", "FOTO")) {
+            compose.onNodeWithContentDescription(text.lowercase().replaceFirstChar { it.titlecase() }).performScrollTo()
+            val knoten = compose.onNodeWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNode()
+            val layouts = mutableListOf<TextLayoutResult>()
+            knoten.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val zeilen = layouts.single().lineCount
+            assertTrue(zeilen == 1, "$text bricht in $zeilen Zeilen um")
+        }
     }
 
     @Test

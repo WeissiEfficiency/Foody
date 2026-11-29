@@ -22,6 +22,7 @@ import de.foody.core.data.TageszielSpeicher
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.designsystem.FoodyTheme
+import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.kurzname
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
@@ -47,8 +48,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 /**
  * Tagebuch-Szenen der Stile R–V in Immersiv: Titel für TalkBack „Tagebuch“, Tag blättern, Eintrag öffnen und
@@ -113,14 +112,10 @@ class TagebuchStileTest {
         zeigen(stil)
         compose.onNodeWithContentDescription("Vorheriger Tag").performClick()
         compose.waitUntil(5_000) { aktuell == heute.minusDays(1) }
-        compose.onAllNodesWithContentDescription("Noch nichts eingetragen", substring = true).onFirst().performScrollTo().performClick()
+        // Die Stile ordnen die Mahlzeiten verschieden (Bayrisch: Brotzeit oben); gewählt wird die Zeile des Snacks
+        compose.onNodeWithContentDescription("Noch nichts eingetragen. ${Mahlzeit.SNACK.anzeigename()} eintragen").performScrollTo().performClick()
         // Für den gezeigten Tag, mit der Mahlzeit der Zeile
-        compose.runOnIdle {
-            val start = eintragen.single()
-            assertEquals(heute.minusDays(1), start.datum)
-            assertNotNull(start.mahlzeit)
-            assertNull(start.sofort)
-        }
+        compose.runOnIdle { assertEquals(listOf(EintragenStart(heute.minusDays(1), Mahlzeit.SNACK)), eintragen) }
     }
 
     private fun plus(stil: FoodyStil) {
