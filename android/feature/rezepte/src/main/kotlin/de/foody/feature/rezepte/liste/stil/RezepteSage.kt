@@ -133,7 +133,7 @@ internal fun RezepteSage(
                 SageHauptknopf("AUFSCHLAGEN", "Öffnen: ${r.name}", { onOeffnen(r.id) }, Modifier.weight(1f))
                 Blaettern("›", "Nächstes Rezept", n > 1) { i = (index + 1) % n }
             }
-            SageNebenknopf("IN DIE WOCHE", "In die Woche: ${r.name}", { onWoche(r.id) }, rand.fillMaxWidth().heightIn(min = 48.dp))
+            if (!r.archiviert) SageNebenknopf("IN DIE WOCHE", "In die Woche: ${r.name}", { onWoche(r.id) }, rand.fillMaxWidth().heightIn(min = 48.dp))
             if (n in 2..MAX_RAUTEN) {
                 Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
                     repeat(n) { k -> SageRaute(8.dp, gefuellt = k == index) }

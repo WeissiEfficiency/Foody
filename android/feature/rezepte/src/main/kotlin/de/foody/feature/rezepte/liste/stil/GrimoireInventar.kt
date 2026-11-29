@@ -237,7 +237,7 @@ private fun Beschreibung(r: RezeptKarte, onOeffnen: () -> Unit, onWoche: () -> U
             )
         }
         SageHauptknopf("AUFSCHLAGEN", "Öffnen: ${r.name}", onOeffnen, Modifier.fillMaxWidth())
-        SageNebenknopf("AUF DIE KARTE SETZEN", "In die Woche: ${r.name}", onWoche, Modifier.fillMaxWidth().heightIn(min = 48.dp))
+        if (!r.archiviert) SageNebenknopf("AUF DIE KARTE SETZEN", "In die Woche: ${r.name}", onWoche, Modifier.fillMaxWidth().heightIn(min = 48.dp))
     }
 }
 

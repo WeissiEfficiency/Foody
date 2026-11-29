@@ -34,5 +34,5 @@ class UhrzeitTexteTest {
 
     @Test fun bayrischSchild() = assertEquals("12:40 · Linsensuppe · 480", schildText(abschnitt(suppe)))
 
-    @Test fun kreuzerPlanet() = assertEquals("480 kcal · gelandet 12:40", planeten(TagebuchHeute(Summe(480, 0, 0, 0, true), null, listOf(abschnitt(suppe)))).single().info)
+    @Test fun kreuzerPlanet() = assertEquals("480 kcal · gelandet · 12:40", planeten(TagebuchHeute(Summe(480, 0, 0, 0, true), null, listOf(abschnitt(suppe)))).single().info)
 }

@@ -269,7 +269,7 @@ internal fun planeten(t: TagebuchHeute): List<Planet> = t.mahlzeiten.map { a ->
         a.eintraege.isNotEmpty() -> {
             Planet(
                 a.mahlzeit, a.mahlzeit.bahn(), Planetenart.GELANDET, a.eintraege.joinToString(", ") { it.name },
-                "${a.kcalZahl()} kcal · gelandet" + a.uhrzeit?.let { " ${uhrzeitText(it)}" }.orEmpty(), null,
+                "${a.kcalZahl()} kcal · gelandet" + a.uhrzeit?.let { " · ${uhrzeitText(it)}" }.orEmpty(), null,
             )
         }
         v != null -> Planet(

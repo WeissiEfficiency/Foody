@@ -19,7 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import de.foody.core.data.heute.OffenerEinkauf
 import de.foody.core.data.heute.RezeptKurz
 import de.foody.core.designsystem.FoodyTheme
@@ -131,11 +133,17 @@ private fun MahlzeitZeilen(a: MahlzeitAbschnitt, aktionen: HeuteAktionen) {
     Column(verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s1)) {
         if (a.eintraege.isNotEmpty() || a.vorschlaege.isEmpty()) Augenbraue(name)
         a.eintraege.forEach { e ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // TalkBack liest erst den Namen, dann „um 12:40“ (wie in den Stilen), obwohl die Uhrzeit vorne steht
+            Row(Modifier.semantics { isTraversalGroup = true }, verticalAlignment = Alignment.CenterVertically) {
                 e.uhrzeit?.let {
+                    val zeit = uhrzeitText(it)
                     Text(
-                        uhrzeitText(it), Modifier.padding(end = FoodyAbstaende.s2), style = MaterialTheme.typography.bodyMedium,
-                        color = FoodyTheme.farben.nebentext,
+                        zeit,
+                        Modifier.padding(end = FoodyAbstaende.s2).semantics {
+                            traversalIndex = 1f
+                            contentDescription = "um $zeit"
+                        },
+                        style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext,
                     )
                 }
                 Text(e.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)

@@ -990,3 +990,6 @@ ADR 0021; Anlass: Alltagstest von 3.9.0 auf dem Handy):
 - Uhrzeiten (Nutzerentscheidung: Zeit des Eintragens): Heute zeigt je Mahlzeit die Uhrzeit des ersten Eintrags,
   „Alle Einträge“ je Eintrag; nachgetragene Einträge (anderer Tag) zeigen keine. Regel 35 in `docs/domain-rules.md`.
 - Die Wörter je Stil und die Platzierungen sind eigene Entscheidungen (der Q–V-Canvas war nicht lesbar).
+- Abschluss-Review: Einplanen aus dem Rezept speichert im ViewModel (Doppeltipp, Drehen, Zurück während des
+  Speicherns, #372 und Folge-PR); Milchglas ohne Füllen-Blatt über der Seite; archivierte Rezepte ohne „In die
+  Woche“; TalkBack liest in Milchglas-Heute die Uhrzeit nach dem Namen; Kreuzer „gelandet · 12:40“.

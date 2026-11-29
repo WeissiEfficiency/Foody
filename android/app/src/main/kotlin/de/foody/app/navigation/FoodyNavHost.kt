@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -58,8 +59,8 @@ class Bildschirme(
     /** Kochmodus: Rezept-ID, Portionen (`null` = die des Rezepts). */
     val kochen: @Composable (String, Int?, NavHostController) -> Unit,
     val woche: @Composable (NavHostController) -> Unit,
-    /** Planen mit einem Rezept („In die Woche“). */
-    val wochePlanen: @Composable (String, NavHostController) -> Unit,
+    /** Planen mit einem Rezept („In die Woche“); der letzte Wert führt zum Rezept zurück, höchstens einmal. */
+    val wochePlanen: @Composable (String, NavHostController, () -> Unit) -> Unit,
     /** Einkauf; Liste `null` = die aktuelle. */
     val einkauf: @Composable (String?, NavHostController) -> Unit,
 ) {
@@ -144,12 +145,12 @@ class Bildschirme(
                 )
             },
             // „In die Woche“: Planen mit dem Rezept; Einplanen und Zurück führen zum Rezept zurück
-            wochePlanen = { rezeptId, nav ->
+            wochePlanen = { rezeptId, nav, fertig ->
                 WocheRoute(
                     onKochen = { r, p -> nav.navigate(Kochen(r, p)) },
                     onRezept = { nav.navigate(RezeptDetail(it)) },
                     planenMit = rezeptId,
-                    onPlanenFertig = { nav.popBackStack() },
+                    onPlanenFertig = fertig,
                 )
             },
             einkauf = { listeId, nav ->
@@ -195,7 +196,12 @@ fun FoodyNavHost(nav: NavHostController, bildschirme: Bildschirme, modifier: Mod
         }
         composable<Rezepte> { bildschirme.rezepte(nav) }
         composable<Woche>(deepLinks = listOf(navDeepLink<Woche>(basePath = "${SCHEMA}woche"))) { bildschirme.woche(nav) }
-        composable<WochePlanen> { bildschirme.wochePlanen(it.toRoute<WochePlanen>().rezeptId, nav) }
+        composable<WochePlanen> { eintrag ->
+            // Nur solange die Seite vorne ist (wie dropUnlessResumed): ein zweites „fertig“ nähme sonst das Rezept mit
+            bildschirme.wochePlanen(eintrag.toRoute<WochePlanen>().rezeptId, nav) {
+                if (eintrag.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) nav.popBackStack()
+            }
+        }
         composable<Einkauf> { bildschirme.einkauf(null, nav) }
         composable<Einstellungen> { bildschirme.einstellungen(nav) }
         composable<ServerVerbinden> { bildschirme.serverVerbinden(nav) }

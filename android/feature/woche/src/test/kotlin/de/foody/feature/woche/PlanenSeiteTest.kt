@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -223,5 +224,20 @@ class PlanenSeiteTest {
         compose.waitUntil(5_000) { vm.fuellen.value != null }
         compose.waitForIdle()
         assertTrue(compose.onAllNodes(hasContentDescription("Leere Tage füllen") and isHeading()).fetchSemanticsNodes().isEmpty())
+    }
+
+    /** Neuaufbau (Drehen, Prozessende) auf der Planen-Seite aus dem Rezept: Seite, Reiter und Vorauswahl bleiben. */
+    @Test
+    fun ausDemRezeptUeberstehtNeuaufbau() {
+        vm = u.vm()
+        val neu = StateRestorationTester(compose)
+        neu.setContent { FoodyTheme(stil = FoodyStil.EDO, unschaerfe = false) { WocheRoute({ _, _ -> }, {}, planenMit = "h1", vm = vm) } }
+        compose.waitUntil(5_000) { seiteDa() }
+        reiter("Vorschlagen lassen").performClick()
+        neu.emulateSavedInstanceStateRestore()
+        compose.waitUntil(5_000) { seiteDa() }
+        reiter("Vorschlagen lassen").assertIsSelected()
+        reiter("Selbst wählen").performClick()
+        compose.onNode(hasText("Gemüsecurry") and isSelectable()).performScrollTo().assertIsSelected()
     }
 }
