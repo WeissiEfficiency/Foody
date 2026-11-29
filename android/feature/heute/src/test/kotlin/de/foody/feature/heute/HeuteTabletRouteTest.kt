@@ -1,8 +1,10 @@
 package de.foody.feature.heute
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -62,7 +64,7 @@ class HeuteTabletRouteTest {
         db.close()
     }
 
-    private fun zeigen() {
+    private fun zeigen(wiederherstellen: StateRestorationTester? = null) {
         val kontext = RuntimeEnvironment.getApplication()
         val tagebuch = TagebuchRepository(db) { 1L }
         val vm = halter.behalten(
@@ -72,7 +74,7 @@ class HeuteTabletRouteTest {
             ),
         )
         val tagVm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(kontext)))
-        compose.setContent {
+        val inhalt: @Composable () -> Unit = {
             FoodyTheme {
                 HeuteRoute(
                     onKochen = { _, _ -> }, onRezept = {}, onEinkauf = {}, onAlleEintraege = {}, onEinstellungen = {}, onEintragen = {},
@@ -80,6 +82,7 @@ class HeuteTabletRouteTest {
                 )
             }
         }
+        if (wiederherstellen == null) compose.setContent(inhalt) else wiederherstellen.setContent(inhalt)
         compose.waitUntil(5_000) { rechtsGibt("Linsensuppe") }
     }
 
@@ -101,6 +104,17 @@ class HeuteTabletRouteTest {
     fun aendernOeffnetDialog() {
         zeigen()
         compose.onNodeWithText("Linsensuppe").performScrollTo().performClick()
+        compose.warteAufText("Speichern")
+    }
+
+    /** Der Ändern-Dialog rechts übersteht einen Neuaufbau bei gleicher Breite. */
+    @Test
+    fun aendernUeberstehtNeuaufbau() {
+        val wiederherstellen = StateRestorationTester(compose)
+        zeigen(wiederherstellen)
+        compose.onNodeWithText("Linsensuppe").performScrollTo().performClick()
+        compose.warteAufText("Speichern")
+        wiederherstellen.emulateSavedInstanceStateRestore()
         compose.warteAufText("Speichern")
     }
 

@@ -1,10 +1,12 @@
 package de.foody.feature.heute
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -62,12 +64,14 @@ class HeuteTabletTest {
         zustand: HeuteZustand? = beispielZustand(),
         tag: HeuteTag = tag(),
         schrift: Float = 1f,
+        wiederherstellen: StateRestorationTester? = null,
     ) {
-        compose.setContent {
+        val inhalt: @Composable () -> Unit = {
             FoodyTheme(stil = stil, variante = variante, dunkel = false, unschaerfe = false) {
                 MitSchrift(schrift) { HeuteScreen(zustand, aktionen, tag = tag) }
             }
         }
+        if (wiederherstellen == null) compose.setContent(inhalt) else wiederherstellen.setContent(inhalt)
         compose.waitForIdle()
     }
 
@@ -185,6 +189,32 @@ class HeuteTabletTest {
         compose.onNodeWithText("Ja").performClick()
         assertEquals(listOf("p1"), gegessen)
     }
+
+    /** Die offene Gruppe (Edo) übersteht einen Neuaufbau bei gleicher Breite. */
+    @Test
+    fun offeneGruppeUeberstehtNeuaufbau() {
+        val wiederherstellen = StateRestorationTester(compose)
+        zeigen(FoodyStil.EDO, wiederherstellen = wiederherstellen)
+        compose.onNode(hasText("Linsensuppe") and rechts).performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Linsensuppe ändern").assertExists()
+        wiederherstellen.emulateSavedInstanceStateRestore()
+        compose.onNodeWithContentDescription("Linsensuppe ändern").assertExists()
+    }
+
+    /** Die Rückfrage „Gegessen?“ rechts übersteht einen Neuaufbau, in Milchglas und im Stil. */
+    private fun gegessenFrageUebersteht(stil: FoodyStil) {
+        val wiederherstellen = StateRestorationTester(compose)
+        zeigen(stil, wiederherstellen = wiederherstellen)
+        val knopf = (hasText("Gegessen?") or hasContentDescription("Gegessen?", substring = true)) and rechts
+        compose.onNode(knopf).performScrollTo().performClick()
+        compose.onNodeWithText("Ja").assertExists()
+        wiederherstellen.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Ja").assertExists()
+    }
+
+    @Test fun gegessenFrageUeberstehtNeuaufbau() = gegessenFrageUebersteht(FoodyStil.MILCHGLAS)
+
+    @Test fun kreuzerGegessenFrageUeberstehtNeuaufbau() = gegessenFrageUebersteht(FoodyStil.KREUZER)
 
     @Test fun edoZweiSpalten() = aendernImStil(FoodyStil.EDO)
 
