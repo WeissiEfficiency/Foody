@@ -189,9 +189,9 @@ private fun System(r: RezeptKarte, an: Boolean, onKlick: () -> Unit) {
     }
 }
 
-/** Die Karte des gewählten Systems mit abgeschnittenen Ecken und „Kurs setzen“. */
+/** Die Karte des gewählten Systems mit abgeschnittenen Ecken, „Kurs plotten“ (in die Woche) und „Kurs setzen“. */
 @Composable
-internal fun KreuzerDaten(r: RezeptKarte, onOeffnen: (String) -> Unit) {
+internal fun KreuzerDaten(r: RezeptKarte, onOeffnen: (String) -> Unit, onWoche: (String) -> Unit = {}) {
     val f = FoodyTheme.farben
     val holo = FoodyTheme.stil.zier
     val form = kreuzerForm()
@@ -223,7 +223,12 @@ internal fun KreuzerDaten(r: RezeptKarte, onOeffnen: (String) -> Unit) {
             Wert(szenenWort("BESUCHE", "GEKOCHT"), "${r.gekocht}×", Modifier.weight(1f))
         }
         zutatenSatz(r)?.let { Text(it, style = Kreuzer.titel(KreuzerTitel.ZEILE, androidx.compose.ui.text.font.FontWeight.Normal, 0f), color = f.nebentext) }
-        KreuzerKnopf(szenenWort("Kurs setzen", "Öffnen"), { onOeffnen(r.id) }, Modifier.fillMaxWidth().padding(top = 4.dp), beschreibung = "Öffnen: ${r.name}")
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KreuzerKnopf(
+                szenenWort("Kurs plotten", "In die Woche"), { onWoche(r.id) }, Modifier.weight(1f), voll = false, beschreibung = "In die Woche: ${r.name}",
+            )
+            KreuzerKnopf(szenenWort("Kurs setzen", "Öffnen"), { onOeffnen(r.id) }, Modifier.weight(1f), beschreibung = "Öffnen: ${r.name}")
+        }
     }
 }
 

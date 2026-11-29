@@ -59,6 +59,7 @@ class RezeptDetailScreenTest {
     private val dupliziert = mutableListOf<String>()
     private var zurueck = 0
     private var einkauf = 0
+    private val woche = mutableListOf<String>()
 
     @Before
     fun setUp() {
@@ -82,12 +83,21 @@ class RezeptDetailScreenTest {
                 val inhalt = @androidx.compose.runtime.Composable {
                     RezeptDetailRoute(
                         id, onKochen = { r, p -> gekocht += r to p }, onBearbeiten = { bearbeitet += it },
-                        onDupliziert = { dupliziert += it }, onZurueck = { zurueck++ }, onEinkauf = { einkauf++ }, vm = vm,
+                        onDupliziert = { dupliziert += it }, onZurueck = { zurueck++ }, onEinkauf = { einkauf++ },
+                        onWoche = { woche += it }, vm = vm,
                     )
                 }
                 inhalt()
             }
         }
+    }
+
+    @Test
+    fun inDieWoche() {
+        zeigen()
+        compose.warteAufText("Reispfanne")
+        compose.onNodeWithText("In die Woche").performScrollTo().performClick()
+        assertEquals(listOf("r1"), woche)
     }
 
     @Test

@@ -103,6 +103,7 @@ internal fun RezepteStil(
     onNeu: () -> Unit,
     offen: String? = null,
     nebenDetail: Boolean = false,
+    onWoche: (String) -> Unit = {},
 ) {
     if (stil == FoodyStil.ANIME) {
         EndlosListe(stil, z, aendern, zuruecksetzen, onNeu, 2, Arrangement.spacedBy(14.dp)) { paar, i, m -> AnimeReihe(paar, i, onOeffnen, m) }
@@ -171,9 +172,9 @@ internal fun RezepteStil(
             }
             Box(rand.bringIntoViewRequester(karte).onSizeChanged { kartenGroesse = it }) {
                 when (stil) {
-                    FoodyStil.EDO -> EdoBlatt(r, onOeffnen)
-                    FoodyStil.BAYRISCH -> BayrischKarte(r, onOeffnen)
-                    else -> KreuzerDaten(r, onOeffnen)
+                    FoodyStil.EDO -> EdoBlatt(r, onOeffnen, onWoche)
+                    FoodyStil.BAYRISCH -> BayrischKarte(r, onOeffnen, onWoche)
+                    else -> KreuzerDaten(r, onOeffnen, onWoche)
                 }
             }
         }

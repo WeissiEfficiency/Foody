@@ -108,6 +108,8 @@ internal class RezeptArt(
     val reiter: List<String>,
     val kochen: String,
     val liste: String,
+    /** „In die Woche“: öffnet die Planen-Seite mit diesem Rezept. */
+    val woche: String,
     val duplizieren: String,
     val archiviert: String,
     val zurueckholen: String,
@@ -128,7 +130,7 @@ private val REITER = listOf("Zutaten", "Zubereitung", "Nährwerte")
 /** Wörter und Schriften des Rezepts; Bayrisch in Ruhig ([inszeniert] = false) mit Reitern und Portionen wie im Entwurf. */
 internal fun rezeptArt(stil: FoodyStil, inszeniert: Boolean = true): RezeptArt = when (stil) {
     FoodyStil.BAYRISCH if !inszeniert -> RezeptArt(
-        kopf = "", reiter = REITER, kochen = "Pack ma's!", liste = "Eikaufn",
+        kopf = "", reiter = REITER, kochen = "Pack ma's!", liste = "Eikaufn", woche = "In d’Wochn",
         duplizieren = "Duplizieren", archiviert = "archiviert", zurueckholen = "zruckholn",
         portionen = ::portionenText, nummer = { "$it." },
         werteKopf = listOf("Nährwert", "Portion", "Gesamt"),
@@ -136,20 +138,20 @@ internal fun rezeptArt(stil: FoodyStil, inszeniert: Boolean = true): RezeptArt =
         pillen = true, favorit = "♥" to "♡",
     )
     FoodyStil.ANIME -> RezeptArt(
-        kopf = "", reiter = listOf("Zutaten", "Schritte", "Nährwerte"), kochen = "KOCHEN ▶", liste = "Einkaufen",
+        kopf = "", reiter = listOf("Zutaten", "Schritte", "Nährwerte"), kochen = "KOCHEN ▶", liste = "Einkaufen", woche = "In die Woche! ▶",
         duplizieren = "Duplizieren", archiviert = "Dieses Rezept ist archiviert.", zurueckholen = "Zurückholen",
         portionen = { "$it PORT." }, nummer = { "$it" }, werteKopf = listOf("NÄHRWERT", "PORTION", "GESAMT"),
         titel = { Anime.titel(it, 0f) }, text = { Anime.text(it, FontWeight.Medium) }, klein = { Anime.text(it, FontWeight.ExtraBold) },
         pillen = true,
     )
     FoodyStil.EDO -> RezeptArt(
-        kopf = "", reiter = REITER, kochen = "KOCHEN", liste = "Einkaufen", duplizieren = "Duplizieren",
+        kopf = "", reiter = REITER, kochen = "KOCHEN", liste = "Einkaufen", woche = "In die Woche", duplizieren = "Duplizieren",
         archiviert = "archiviert", zurueckholen = "zurückholen", portionen = ::portionenText, nummer = { "$it" },
         werteKopf = listOf("NÄHRWERT", "PORTION", "GESAMT"),
         titel = { Edo.titel(it) }, text = { Edo.text(it) }, klein = { Edo.kopf(it) }, favorit = "●" to "○",
     )
     FoodyStil.BAYRISCH -> RezeptArt(
-        kopf = "", reiter = listOf("Zuadaten", "So geht's", "Nährwerte"), kochen = "Pack ma's!", liste = "Eikaufn",
+        kopf = "", reiter = listOf("Zuadaten", "So geht's", "Nährwerte"), kochen = "Pack ma's!", liste = "Eikaufn", woche = "In d’Wochn",
         duplizieren = "Duplizieren", archiviert = "archiviert", zurueckholen = "zruckholn",
         portionen = { if (it == 1) "1 Portion" else "$it Portiona" }, nummer = { "$it." },
         werteKopf = listOf("Nährwert", "Portion", "Gesamt"),
@@ -157,19 +159,19 @@ internal fun rezeptArt(stil: FoodyStil, inszeniert: Boolean = true): RezeptArt =
         pillen = true, favorit = "♥" to "♡",
     )
     FoodyStil.GRAUEN -> RezeptArt(
-        kopf = "Aus der Bibliothek", reiter = REITER, kochen = "Das Ritual beginnen", liste = "Liste",
+        kopf = "Aus der Bibliothek", reiter = REITER, kochen = "Das Ritual beginnen", liste = "Liste", woche = "In den Kalender",
         duplizieren = "Abschrift anfertigen", archiviert = "VERSIEGELT", zurueckholen = "öffnen", portionen = ::portionenText,
         nummer = { roemisch(it) + "." }, werteKopf = listOf("Nährwert", "Portion", "Gesamt"),
         titel = { Grauen.titel(it) }, text = { Grauen.text(it) }, klein = { Grauen.titel(it, 0.1f) }, favorit = "♦" to "◇",
     )
     FoodyStil.KREUZER if !inszeniert -> RezeptArt(
-        kopf = "REZEPT", reiter = REITER, kochen = "Kochen", liste = "Einkaufen",
+        kopf = "REZEPT", reiter = REITER, kochen = "Kochen", liste = "Einkaufen", woche = "In die Woche",
         duplizieren = "Duplizieren", archiviert = "ARCHIVIERT", zurueckholen = "ZURÜCKHOLEN", portionen = ::portionenText,
         nummer = { it.toString().padStart(2, '0') }, werteKopf = listOf("WERT", "PORTION", "GESAMT"),
         titel = { Kreuzer.titel(it) }, text = { Kreuzer.titel(it, FontWeight.Normal, 0f) }, klein = { Kreuzer.mono(it) },
     )
     else -> RezeptArt(
-        kopf = "SYSTEMDATEN", reiter = listOf("Zutaten", "Ablauf", "Nährwerte"), kochen = "Kurs setzen", liste = "Ladeliste",
+        kopf = "SYSTEMDATEN", reiter = listOf("Zutaten", "Ablauf", "Nährwerte"), kochen = "Kurs setzen", liste = "Ladeliste", woche = "Kurs plotten",
         duplizieren = "Duplizieren", archiviert = "ARCHIVIERT", zurueckholen = "ZURÜCKHOLEN", portionen = { "CREW $it" },
         nummer = { it.toString().padStart(2, '0') }, werteKopf = listOf("WERT", "PORTION", "GESAMT"),
         titel = { Kreuzer.titel(it) }, text = { Kreuzer.titel(it, FontWeight.Normal, 0f) }, klein = { Kreuzer.mono(it) },
@@ -212,6 +214,8 @@ internal fun RezeptStil(stil: FoodyStil, z: DetailZustand.Da, a: DetailAktionen)
                     else -> KreuzerHeld(z)
                 }
                 Portionen(art, z.portionen, a.onPortionen)
+                // „In die Woche“ wie im Entwurf: gleich unter den Portionen, über den Reitern
+                StilAktion(art.woche, a.onWoche, Modifier.fillMaxWidth().heightIn(min = 48.dp), beschreibung = "In die Woche")
                 Reiterleiste(art, reiter) { reiter = it }
                 if (stil == FoodyStil.GRAUEN) {
                     Buch(art, z, reiter) { reiter = it }
