@@ -212,4 +212,16 @@ class PlanenSeiteTest {
         compose.waitUntil(5_000) { fertig == 1 }
         assertTrue(eintraege().isEmpty())
     }
+
+    /** Milchglas aus dem Rezept: „Vorschlagen lassen“ zeigt die Vorschläge auf der Seite, kein Füllen-Blatt darüber. */
+    @Test
+    fun ausDemRezeptVorschlagMilchglasOhneBlatt() {
+        vm = u.vm()
+        compose.setContent { FoodyTheme(unschaerfe = false) { WocheRoute({ _, _ -> }, {}, planenMit = "h1", vm = vm) } }
+        compose.waitUntil(5_000) { seiteDa() }
+        reiter("Vorschlagen lassen").performClick()
+        compose.waitUntil(5_000) { vm.fuellen.value != null }
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodes(hasContentDescription("Leere Tage füllen") and isHeading()).fetchSemanticsNodes().isEmpty())
+    }
 }
