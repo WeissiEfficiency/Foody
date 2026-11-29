@@ -360,6 +360,26 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   Datumsauswahl, Löschen mit „Rückgängig“). Fotos per Coil (`file:`-Links), sonst Platzhalter. Inhalte höchstens
   720 dp breit, mittig. Uhrzeiten (Regel 35): Heute zeigt je Mahlzeit die des ersten Eintrags (`gegessenText`,
   TalkBack „um 12:40“), „Alle Einträge“ je Eintrag (`eintragsUhrzeit` in `:domain`).
+- **Tablet-Heute** (Spec `docs/superpowers/specs/2026-11-29-tablet-heute-design.md`): Ab 840 dp
+  (`FoodyBreiten.zweispaltig`) zeigt „Heute“ in jedem Stil zwei Spalten: links die Szene, rechts den Tag wie in
+  „Alle Einträge“ mit den Vorschlägen „Gegessen?“ und dem Einkauf.
+  - `HeuteTag` (Zustand von „Alle Einträge“ für heute, `onAendern`, `onLoeschen`) bekommt der Bildschirm nur auf dem
+    Tablet: `HeuteRoute` holt dann ein `TagebuchTagViewModel`, stellt es auf das Datum von „Heute“ und reicht den
+    Zustand nur durch, wenn er zu diesem Datum gehört. Auf dem Handy gibt es kein zweites ViewModel; die Szenen bekommen
+    `tag = null` und bleiben wie bisher.
+  - `HeuteZweiSpalten` legt die Spalten an: bis 1100 dp breit, mittig, jede mit eigenem Scrollen, Abstand zu Status-
+    und Navigationsleiste und Platz für die schwebende Leiste; Testmarken `heute-links` und `heute-rechts`.
+  - `HeuteTagListe` zeigt den Tag so wie „Alle Einträge“ im aktiven Stil (Sage `TagebuchSageGruppen`, Szenen R–V
+    `TagebuchStilGruppen`, sonst `TagebuchMahlzeiten`) und hängt je Mahlzeit `GeplantZeilen` an: den Vorschlag mit
+    „Gegessen?“ im Stil, mit derselben Rückfrage wie auf dem Handy.
+  - Schnitt je Stil (Tabelle in der Spec): Milchglas links Kopf, nächste Mahlzeit, Inspiration und Bilanz, rechts
+    Tagebuch und Einkauf; Edo, Anime, Sage, Bayrisch, Grauen und Kreuzer behalten links ihr Bild (Rollbild,
+    Energie, Feuer, Maibaum, Auge, Tagessystem) und setzen rechts den Tag mit einem Titel im Stil (`TagSpaltenTitel`).
+    Bayrisch und Kreuzer zeigen die Mahlzeiten links im Bild und rechts in der Liste, bewusst doppelt.
+  - `TagSteuerung` (`tagebuch/`, `rememberTagSteuerung`) bündelt Ändern (Dialog, ID im `rememberSaveable`) und Löschen
+    mit „Rückgängig“; „Alle Einträge“ und Tablet-Heute nutzen sie gemeinsam.
+  - Tests: `HeuteTabletTest` (zwei Spalten, Ändern, „Gegessen?“, Einkauf rechts und 130 % je Stil),
+    `HeuteTabletRouteTest` (Route mit ViewModel), Referenzbilder `stil_*_tablet` und `heute_*_tablet`.
 - **`:feature:einstellungen`**: „Server verbinden“ über `KontoZugriff` (Anmelden; mit lokalen Daten Wahl
   „Zusammenführen/Ersetzen“, bei bestehender Verbindung sofort aktivieren; verbunden: Adresse, „zuletzt
   synchronisiert“, letzter Fehler als Klartext, „Jetzt synchronisieren“, „Neu anmelden“ nach abgelaufener Anmeldung,
