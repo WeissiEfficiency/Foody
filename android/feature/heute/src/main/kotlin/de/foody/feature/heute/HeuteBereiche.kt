@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import de.foody.core.data.heute.GeplanteMahlzeit
 import de.foody.core.data.heute.OffenerEinkauf
 import de.foody.core.data.heute.RezeptKurz
 import de.foody.core.designsystem.FoodyTheme
@@ -117,11 +118,45 @@ internal fun meta(portionen: Int?, kcal: Int?, minuten: Int?): String = listOfNo
 internal fun TagebuchBereich(t: TagebuchHeute, aktionen: HeuteAktionen) {
     GlasFlaeche(GlasStufe.DICHT, Modifier.fillMaxWidth()) {
         Column(Modifier.padding(FoodyAbstaende.s4), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
-            Abschnittskopf("Tagebuch", linkText = "Alle Einträge", onLink = aktionen.onAlleEintraege)
-            Naehrwertbalken(t.summe.kcal, t.ziel, t.summe.eiweiss, t.summe.kohlenhydrate, t.summe.fett, vollstaendig = t.summe.vollstaendig)
+            TagebuchBilanz(t, "Tagebuch", aktionen)
             t.mahlzeiten.forEach { MahlzeitZeilen(it, aktionen) }
             FoodyKnopf("+ Eintragen", { aktionen.onEintragen(null) }, art = KnopfArt.TEXT)
         }
+    }
+}
+
+/**
+ * Bilanz des Tages für Heute auf dem Tablet (links): eigene Karte mit „Bilanz“ und „Alle Einträge“; die Mahlzeiten
+ * stehen dort rechts.
+ */
+@Composable
+internal fun TagebuchBilanzKarte(t: TagebuchHeute, aktionen: HeuteAktionen) {
+    GlasFlaeche(GlasStufe.DICHT, Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(FoodyAbstaende.s4), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
+            TagebuchBilanz(t, "Bilanz", aktionen)
+        }
+    }
+}
+
+@Composable
+private fun TagebuchBilanz(t: TagebuchHeute, titel: String, aktionen: HeuteAktionen) {
+    Abschnittskopf(titel, linkText = "Alle Einträge", onLink = aktionen.onAlleEintraege)
+    Naehrwertbalken(t.summe.kcal, t.ziel, t.summe.eiweiss, t.summe.kohlenhydrate, t.summe.fett, vollstaendig = t.summe.vollstaendig)
+}
+
+/** Geplant, noch nicht eingetragen: hervorgehoben mit „Gegessen?“ wie im Entwurf ([name] ist die Mahlzeit). */
+@Composable
+internal fun VorschlagZeile(name: String, v: GeplanteMahlzeit, onGegessen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(FoodyTheme.formen.mittel).background(FoodyTheme.farben.primaerBehaelter.copy(alpha = 0.6f))
+            .padding(horizontal = FoodyAbstaende.s3, vertical = FoodyAbstaende.s2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Augenbraue("$name · geplant", farbe = FoodyTheme.farben.aufPrimaerBehaelter)
+            Text(v.titel, style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.aufPrimaerBehaelter)
+        }
+        FoodyKnopf("Gegessen?", onGegessen)
     }
 }
 
@@ -151,20 +186,7 @@ private fun MahlzeitZeilen(a: MahlzeitAbschnitt, aktionen: HeuteAktionen) {
                 Text(kcalText(e.kcal, e.vollstaendig), style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text)
             }
         }
-        a.vorschlaege.forEach { v ->
-            // Geplant, noch nicht eingetragen: hervorgehoben mit „Gegessen?“ wie im Entwurf
-            Row(
-                Modifier.fillMaxWidth().clip(FoodyTheme.formen.mittel).background(FoodyTheme.farben.primaerBehaelter.copy(alpha = 0.6f))
-                    .padding(horizontal = FoodyAbstaende.s3, vertical = FoodyAbstaende.s2),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Augenbraue("$name · geplant", farbe = FoodyTheme.farben.aufPrimaerBehaelter)
-                    Text(v.titel, style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.aufPrimaerBehaelter)
-                }
-                FoodyKnopf("Gegessen?", { frage = v.planEintragId })
-            }
-        }
+        a.vorschlaege.forEach { v -> VorschlagZeile(name, v) { frage = v.planEintragId } }
         a.vorschlaege.firstOrNull { it.planEintragId == frage }?.let { v -> GegessenFrage(a.mahlzeit, v, aktionen) { frage = null } }
         if (a.eintraege.isEmpty() && a.vorschlaege.isEmpty()) {
             LeererZustandZeile("Noch kein $name", "Eintragen", { aktionen.onEintragen(a.mahlzeit) })

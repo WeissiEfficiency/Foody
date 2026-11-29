@@ -1,13 +1,20 @@
 package de.foody.feature.heute
 
+import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.heute.ArtikelKurz
 import de.foody.core.data.heute.GeplanteMahlzeit
 import de.foody.core.data.heute.OffenerEinkauf
 import de.foody.core.designsystem.komponenten.SyncAnzeige
 import de.foody.domain.Mahlzeit
+import de.foody.domain.MeasureUnit
 import de.foody.domain.Summe
+import de.foody.domain.TagebuchArt
+import de.foody.feature.heute.tagebuch.TagAbschnitt
+import de.foody.feature.heute.tagebuch.TagZustand
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 
 /** Erfundene Daten für Bild- und Screenshot-Tests (keine echten Rezepte). */
 val BEISPIEL_TAG: LocalDate = LocalDate.of(2026, 10, 24)
@@ -45,3 +52,29 @@ fun beispielZustand(bild: String? = null) = HeuteZustand(
 )
 
 val KEINE_AKTIONEN = HeuteAktionen({ _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {})
+
+private fun eintrag(id: String, m: Mahlzeit, name: String, kj: String, art: TagebuchArt = TagebuchArt.FREI, um: LocalTime) = TagebuchEintragEntity(
+    id = id, datum = BEISPIEL_TAG, mahlzeit = m.name, art = art, name = name, energieKj = BigDecimal(kj),
+    portionen = if (art == TagebuchArt.REZEPT) BigDecimal.ONE else null,
+    menge = if (art == TagebuchArt.ZUTAT) BigDecimal("150") else null, einheit = if (art == TagebuchArt.ZUTAT) MeasureUnit.GRAM else null,
+    createdAt = BEISPIEL_TAG.atTime(um).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), updatedAt = 1,
+)
+
+/** Der Beispieltag aus „Alle Einträge“: Einträge um 7:30, 12:40 und 16:05, Abendessen leer. */
+fun beispielTagZustand() = TagZustand(
+    datum = BEISPIEL_TAG,
+    summe = Summe(kcal = 1_420, eiweiss = 68, kohlenhydrate = 160, fett = 52, vollstaendig = false),
+    ziel = 2000,
+    abschnitte = listOf(
+        TagAbschnitt(Mahlzeit.FRUEHSTUECK, listOf(eintrag("e1", Mahlzeit.FRUEHSTUECK, "Haferflocken mit Apfel und Zimt", "1590", um = LocalTime.of(7, 30)))),
+        TagAbschnitt(Mahlzeit.MITTAGESSEN, listOf(eintrag("e2", Mahlzeit.MITTAGESSEN, "Linsensuppe", "2008", TagebuchArt.REZEPT, LocalTime.of(12, 40)))),
+        TagAbschnitt(Mahlzeit.SNACK, listOf(eintrag("e3", Mahlzeit.SNACK, "Walnüsse", "1300", TagebuchArt.ZUTAT, LocalTime.of(16, 5)))),
+        TagAbschnitt(Mahlzeit.ABENDESSEN, emptyList()),
+    ),
+)
+
+/** Der Beispieltag für die rechte Spalte auf dem Tablet. */
+fun beispielHeuteTag(
+    onAendern: (TagebuchEintragEntity) -> Unit = {},
+    onLoeschen: (TagebuchEintragEntity) -> Unit = {},
+) = HeuteTag(beispielTagZustand(), onAendern, onLoeschen)
