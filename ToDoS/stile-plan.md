@@ -209,7 +209,9 @@ Gemeinsame liegt in `:core:designsystem`.
 - [x] Widgets auf einem zweiten Launcher (Pixel-Launcher im Emulator), 2026-11-17, siehe „Ergebnis“.
 - ✅ Entwurfsreste, 2026-11-29 (#368–#370 und Uhrzeiten), siehe „Ergebnis“: „In die Woche“ auf Rezeptkarte und
   Rezept, Uhrzeiten in Heute und Tagebuch, Timer-Bogen (V), „Jetzt abgleichen“/„Trennen“ auf der Konto-Karte.
-- Noch offen, eigenes Projekt nach Tablet-Heute: die Reiter „Selbst · Link · Foto · Text“ im Editor.
+- ✅ Tablet-Heute, 2026-11-29 (#374–#376), siehe „Ergebnis“: zwei Spalten in allen Stilen, links die Szene, rechts
+  der Tag mit „Gegessen?“ und Einkauf. Abnahme auf dem Tablet macht der Nutzer.
+- Noch offen, eigenes Projekt: die Reiter „Selbst · Link · Foto · Text“ im Editor.
 - ✅ Benannte Schriftskala je Stil (Review N2), 2026-11-28: Stufen statt freier Größen, siehe `docs/architecture.md`.
 - Aus dem Review offen: sechs Lint-Hinweise.
 
@@ -993,3 +995,13 @@ ADR 0021; Anlass: Alltagstest von 3.9.0 auf dem Handy):
 - Abschluss-Review: Einplanen aus dem Rezept speichert im ViewModel (Doppeltipp, Drehen, Zurück während des
   Speicherns, #372 und Folge-PR); Milchglas ohne Füllen-Blatt über der Seite; archivierte Rezepte ohne „In die
   Woche“; TalkBack liest in Milchglas-Heute die Uhrzeit nach dem Namen; Kreuzer „gelandet · 12:40“.
+
+**2026-11-29 – Tablet-Heute** (Spec `docs/superpowers/specs/2026-11-29-tablet-heute-design.md`, Plan
+`docs/superpowers/plans/2026-11-29-tablet-heute.md`; vier kleine PRs):
+- Grundgerüst und Milchglas (#374): `HeuteTag`, `HeuteZweiSpalten`, `HeuteTagListe`, `GeplantZeilen`; `TagSteuerung`
+  gemeinsam mit „Alle Einträge“. Ab 840 dp links Kopf, nächste Mahlzeit, Inspiration und Bilanz, rechts Tagebuch und
+  Einkauf.
+- Edo, Anime, Sage (#375) und Bayrisch, Grauen, Kreuzer (#376): links das Bild des Stils, rechts der Tag im Stil mit
+  Titel, „Gegessen?“, Eintragen und Einkauf. Bayrisch und Kreuzer zeigen die Mahlzeiten bewusst links im Bild und
+  rechts in der Liste; das Auge von Grauen bleibt links und führt zu allen Einträgen.
+- Auf dem Handy bleibt alles wie bisher (kein zweites ViewModel).
