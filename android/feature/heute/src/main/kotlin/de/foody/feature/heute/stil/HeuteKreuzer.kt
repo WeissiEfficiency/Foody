@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.foody.core.data.heute.GeplanteMahlzeit
+import de.foody.core.data.heute.OffenerEinkauf
 import de.foody.core.data.wochentagKurz
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.animationenErlaubt
@@ -95,6 +96,7 @@ import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.komponenten.kcalStand
 import de.foody.core.designsystem.komponenten.kcalZahl
 import de.foody.core.designsystem.komponenten.ueberLeiste
+import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
 import de.foody.core.designsystem.stil.kreuzer.KreuzerKnopf
 import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
@@ -111,7 +113,10 @@ import de.foody.feature.heute.GegessenFrage
 import de.foody.feature.heute.HEUTE_INHALT
 import de.foody.feature.heute.HeuteAktionen
 import de.foody.feature.heute.HeuteRahmen
+import de.foody.feature.heute.HeuteTag
+import de.foody.feature.heute.HeuteTagListe
 import de.foody.feature.heute.HeuteZustand
+import de.foody.feature.heute.HeuteZweiSpalten
 import de.foody.feature.heute.TagebuchHeute
 import de.foody.feature.heute.gericht
 import de.foody.feature.heute.kcalZahl
@@ -132,31 +137,66 @@ import kotlin.math.roundToInt
  * als Liste, die Karte ohne abgeschnittene Ecken mit „Abendessen“ und „Kochen“.
  */
 @Composable
-internal fun HeuteKreuzer(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier) {
-    HeuteRahmen(modifier, innen = PaddingValues(start = 18.dp, end = 6.dp, top = 12.dp)) { rahmen ->
-        Column(rahmen, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Kopf(zustand, aktionen.onEinstellungen)
-            if (zustand == null) return@Column
-            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
-                val planeten = planeten(zustand.tagebuch)
-                var wahl by rememberSaveable { mutableIntStateOf(startWahl(planeten)) }
-                if (FoodyTheme.stil.inszeniert) {
-                    Tagessystem(zustand.tagebuch, planeten, wahl.coerceIn(planeten.indices)) { wahl = it }
-                    planeten.getOrNull(wahl)?.let { Planetendaten(it, aktionen) }
-                } else {
-                    Tagesbilanz(zustand.tagebuch)
-                    Planetenliste(planeten, aktionen)
+internal fun HeuteKreuzer(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier, tag: HeuteTag? = null) {
+    val innen = PaddingValues(start = 18.dp, end = 6.dp, top = 12.dp)
+    if (tag != null) {
+        // Tablet: links System bzw. Bilanz, Makros und Mission, rechts das Bordbuch des Tages und der Frachtraum
+        return HeuteZweiSpalten(
+            modifier,
+            innen = innen,
+            links = { m -> KreuzerSzene(zustand, aktionen, m, mitListe = false) },
+            rechts = { m ->
+                Column(m.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TagSpaltenTitel(FoodyStil.KREUZER, tagebuchArt(FoodyStil.KREUZER, FoodyTheme.stil.inszeniert).titel)
+                    HeuteTagListe(tag, zustand?.tagebuch, aktionen)
+                    zustand?.einkauf?.let { Frachtraum(it, aktionen) }
                 }
-                Makros(zustand.tagebuch)
-                Mission(zustand, aktionen)
-                zustand.einkauf?.let { e ->
-                    val text = szenenWort("FRACHTRAUM · ${e.anzahl} OFFEN ›", "EINKAUF · ${e.anzahl} OFFEN ›")
-                    KreuzerVerweis(text, { aktionen.onEinkauf(e.listeId) }, beschreibung = "Einkauf, ${e.anzahl} offen")
-                }
+            },
+        )
+    }
+    HeuteRahmen(modifier, innen = innen) { rahmen ->
+        KreuzerSzene(zustand, aktionen, rahmen, mitListe = true) { z -> z.einkauf?.let { Frachtraum(it, aktionen) } }
+    }
+}
+
+/**
+ * Kopf, dann Tagessystem mit Planetendaten (Ruhig: Tagesbilanz und, mit [mitListe], die Planetenliste), Makros und
+ * Mission; [danach] folgt darunter.
+ */
+@Composable
+private fun KreuzerSzene(
+    zustand: HeuteZustand?,
+    aktionen: HeuteAktionen,
+    modifier: Modifier,
+    mitListe: Boolean,
+    danach: @Composable (HeuteZustand) -> Unit = {},
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Kopf(zustand, aktionen.onEinstellungen)
+        if (zustand == null) return@Column
+        Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
+            val planeten = planeten(zustand.tagebuch)
+            var wahl by rememberSaveable { mutableIntStateOf(startWahl(planeten)) }
+            if (FoodyTheme.stil.inszeniert) {
+                Tagessystem(zustand.tagebuch, planeten, wahl.coerceIn(planeten.indices)) { wahl = it }
+                planeten.getOrNull(wahl)?.let { Planetendaten(it, aktionen) }
+            } else {
+                Tagesbilanz(zustand.tagebuch)
+                if (mitListe) Planetenliste(planeten, aktionen)
             }
+            Makros(zustand.tagebuch)
+            Mission(zustand, aktionen)
+            danach(zustand)
         }
     }
+}
+
+/** „FRACHTRAUM · 9 OFFEN ›“ (Ruhig „EINKAUF …“) öffnet den Einkauf. */
+@Composable
+private fun Frachtraum(e: OffenerEinkauf, aktionen: HeuteAktionen) {
+    val text = szenenWort("FRACHTRAUM · ${e.anzahl} OFFEN ›", "EINKAUF · ${e.anzahl} OFFEN ›")
+    KreuzerVerweis(text, { aktionen.onEinkauf(e.listeId) }, beschreibung = "Einkauf, ${e.anzahl} offen")
 }
 
 @OptIn(ExperimentalLayoutApi::class)

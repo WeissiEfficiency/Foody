@@ -93,6 +93,8 @@ class HeuteScreenshotTest {
         val stile = listOf(
             FoodyStil.EDO to StilVariante.IMMERSIV, FoodyStil.EDO to StilVariante.RUHIG,
             FoodyStil.ANIME to StilVariante.IMMERSIV, FoodyStil.SAGE to StilVariante.IMMERSIV,
+            FoodyStil.BAYRISCH to StilVariante.IMMERSIV, FoodyStil.GRAUEN to StilVariante.IMMERSIV,
+            FoodyStil.KREUZER to StilVariante.IMMERSIV, FoodyStil.KREUZER to StilVariante.RUHIG,
         )
         for ((stil, variante) in stile) {
             val ruhig = if (variante == StilVariante.RUHIG) "_ruhig" else ""
@@ -144,7 +146,7 @@ class HeuteScreenshotTest {
     @Test
     @Config(qualifiers = "w1280dp-h1200dp")
     fun grauenBuchTablet() {
-        buch("stil_grauen_buch_heute_tablet") { HeuteScreen(beispielZustand(), KEINE_AKTIONEN) }
+        buch("stil_grauen_buch_heute_tablet") { HeuteScreen(beispielZustand(), KEINE_AKTIONEN, tag = beispielHeuteTag()) }
         buch("stil_grauen_buch_logbuch_tablet") {
             TagebuchStil(FoodyStil.GRAUEN, BEISPIEL_TAG, BEISPIEL_TAG, beispielTagZustand(), {}, {}, {}, {}, {}, onZurueck = {})
         }

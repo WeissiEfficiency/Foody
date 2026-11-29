@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -76,6 +77,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.foody.core.data.heute.GeplanteMahlzeit
+import de.foody.core.data.heute.OffenerEinkauf
 import de.foody.core.data.wochentagKurz
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.animationenErlaubt
@@ -90,6 +92,7 @@ import de.foody.core.designsystem.komponenten.kcalText
 import de.foody.core.designsystem.komponenten.kcalZahl
 import de.foody.core.designsystem.komponenten.makroSatz
 import de.foody.core.designsystem.komponenten.ueberLeiste
+import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.grauen.Grauen
 import de.foody.core.designsystem.stil.grauen.GrauenKnopf
 import de.foody.core.designsystem.stil.grauen.GrauenMaschine
@@ -110,7 +113,10 @@ import de.foody.feature.heute.GegessenFrage
 import de.foody.feature.heute.HEUTE_INHALT
 import de.foody.feature.heute.HeuteAktionen
 import de.foody.feature.heute.HeuteRahmen
+import de.foody.feature.heute.HeuteTag
+import de.foody.feature.heute.HeuteTagListe
 import de.foody.feature.heute.HeuteZustand
+import de.foody.feature.heute.HeuteZweiSpalten
 import de.foody.feature.heute.MahlzeitAbschnitt
 import de.foody.feature.heute.TagebuchHeute
 import de.foody.feature.heute.meta
@@ -128,25 +134,47 @@ import java.time.format.TextStyle as Wochentagform
  * So in beiden Gesichtern (ADR 0022); das Necronomicon zeichnet das Auge mit der Feder und hat keine Fangarme.
  */
 @Composable
-internal fun HeuteGrauen(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier) {
+internal fun HeuteGrauen(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier, tag: HeuteTag? = null) {
     val uebergang = rememberAugenUebergang()
     // Lage der Seite im Fenster, für die Ebene des Übergangs (gelesen erst beim Zeichnen)
     val wurzel = remember { mutableStateOf(Offset.Zero) }
     Box(modifier.fillMaxSize().onGloballyPositioned { wurzel.value = it.positionInRoot() }) {
         // Die Fangarme aus der Tiefe nur in Ominös; das Necronomicon hat seine Ranke im Wasserzeichen
         if (!FoodyTheme.stil.grauenBuch) Tiefe(Modifier.matchParentSize())
-        HeuteRahmen(innen = PaddingValues(start = 22.dp, end = 10.dp, top = 14.dp)) { rahmen ->
-            Column(rahmen, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Kopf(zustand, aktionen.onEinstellungen)
-                if (zustand == null) return@Column
-                Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
-                    DasAuge(zustand.tagebuch, uebergang, { uebergang.oeffnen(aktionen.onAlleEintraege) }, aktionen.onEinstellungen)
-                    Ritual(zustand, aktionen)
-                    Protokoll(zustand.tagebuch, aktionen)
-                    zustand.einkauf?.let { e ->
-                        val text = "Expeditionsliste" + " · ${e.anzahl} offen ›"
-                        Verweis(text, "Einkauf, ${e.anzahl} offen") { aktionen.onEinkauf(e.listeId) }
+        val innen = PaddingValues(start = 22.dp, end = 10.dp, top = 14.dp)
+        val szene: @Composable ColumnScope.(HeuteZustand) -> Unit = { z ->
+            if (z.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
+            DasAuge(z.tagebuch, uebergang, { uebergang.oeffnen(aktionen.onAlleEintraege) }, aktionen.onEinstellungen)
+            Ritual(z, aktionen)
+        }
+        if (tag != null) {
+            // Tablet: links Kopf, Auge und Ritual, rechts was bisher dargebracht wurde und die Expeditionsliste
+            HeuteZweiSpalten(
+                innen = innen,
+                links = { m ->
+                    Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Kopf(zustand, aktionen.onEinstellungen)
+                        if (zustand == null) return@Column
+                        Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { szene(zustand) }
+                    }
+                },
+                rechts = { m ->
+                    Column(m.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        TagSpaltenTitel(FoodyStil.GRAUEN, "Was bisher dargebracht wurde")
+                        HeuteTagListe(tag, zustand?.tagebuch, aktionen)
+                        zustand?.einkauf?.let { Expeditionsliste(it, aktionen) }
+                    }
+                },
+            )
+        } else {
+            HeuteRahmen(innen = innen) { rahmen ->
+                Column(rahmen, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Kopf(zustand, aktionen.onEinstellungen)
+                    if (zustand == null) return@Column
+                    Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        szene(zustand)
+                        Protokoll(zustand.tagebuch, aktionen)
+                        zustand.einkauf?.let { Expeditionsliste(it, aktionen) }
                     }
                 }
             }
@@ -491,6 +519,12 @@ private fun Zeile(kurz: String, beschreibung: String?, linie: Boolean = true, in
         Text(kurz, Modifier.widthIn(min = 52.dp), style = Grauen.maschine(GrauenMaschine.ZEILE), color = f.nebentext)
         inhalt()
     }
+}
+
+/** „Expeditionsliste · 9 offen ›“ öffnet den Einkauf. */
+@Composable
+private fun Expeditionsliste(e: OffenerEinkauf, aktionen: HeuteAktionen) {
+    Verweis("Expeditionsliste · ${e.anzahl} offen ›", "Einkauf, ${e.anzahl} offen") { aktionen.onEinkauf(e.listeId) }
 }
 
 /** Unterstrichener Verweis in Buchschrift (Protokoll, Expeditionsliste). */
