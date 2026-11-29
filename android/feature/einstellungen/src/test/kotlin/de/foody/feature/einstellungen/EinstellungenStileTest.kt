@@ -101,6 +101,10 @@ class EinstellungenStileTest {
         val verbunden = if (stil == FoodyStil.KREUZER) "VERBUNDEN · HTTP://10.0.2.2:8081" else "Verbunden mit http://10.0.2.2:8081"
         compose.onNodeWithText(verbunden).performScrollTo().performClick()
         assertEquals(1, server)
+        // Wie im Entwurf: „Jetzt abgleichen“ und „Trennen“ direkt auf der Karte
+        compose.onNodeWithText(Konto.JETZT).performScrollTo().performClick()
+        compose.waitUntil(5_000) { u.konto.aufrufe == listOf("jetzt") }
+        compose.onNodeWithText(Konto.TRENNEN).performScrollTo().assertExists()
         // Variante und Farbe als Optionsfelder; das Grauen hat keine Farbe zur Wahl und nennt Ruhig „Ominös“ (ADR 0022)
         if (stil == FoodyStil.GRAUEN) {
             compose.onAllNodes(hasText("Farbe")).assertCountEquals(0)

@@ -20,6 +20,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -38,11 +42,13 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.GlasFlaeche
 import de.foody.core.designsystem.komponenten.Augenbraue
 import de.foody.core.designsystem.komponenten.FoodyChip
+import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.komponenten.zeilenImStil
 import de.foody.core.designsystem.stil.FoodyStil
+import de.foody.core.designsystem.stil.StilAktion
 import de.foody.core.designsystem.stil.StilAkzent
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.stilText
@@ -119,12 +125,27 @@ private fun Schalter(titel: String, info: String, an: Boolean, onWechsel: (Boole
     }
 }
 
+/** Knöpfe der Karte „Konto“, wenn die App verbunden ist (wie im Entwurf). */
+object Konto {
+    const val JETZT = "Jetzt abgleichen"
+    const val TRENNEN = "Trennen"
+}
+
 /** Höchstens so viele nicht übertragene Einträge zeigt „Konto“ einzeln. */
 private const val MAX_PROBLEME = 5
 
-/** Konto: Status, Tipp öffnet „Server verbinden“; darunter, was nicht vollständig übertragen wurde. */
+/**
+ * Konto: Status, Tipp öffnet „Server verbinden“; verbunden darunter „Jetzt abgleichen“ und „Trennen“ (mit derselben
+ * Rückfrage wie in „Server verbinden“), danach, was nicht vollständig übertragen wurde.
+ */
 @Composable
-internal fun KontoAbschnitt(konto: VerbindungsZustand?, jetzt: Long, onServer: () -> Unit) = Abschnitt(
+internal fun KontoAbschnitt(
+    konto: VerbindungsZustand?,
+    jetzt: Long,
+    onServer: () -> Unit,
+    onJetzt: () -> Unit,
+    onTrennen: () -> Unit,
+) = Abschnitt(
     "Konto", sage = "Botendienst", anime = "Sync", edo = "Abgleich mit dem Server", bayrisch = "Mit’m Server abgleicha",
     grauen = "Verbindung zum fernen Archiv", kreuzer = "Verbindung zur Basis", sync = true,
 ) {
@@ -155,11 +176,33 @@ internal fun KontoAbschnitt(konto: VerbindungsZustand?, jetzt: Long, onServer: (
         }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = FoodyTheme.farben.text)
     }
+    if (verbunden != null) KontoKnoepfe(onJetzt, onTrennen)
     val probleme = verbunden?.nichtUebertragen.orEmpty()
     if (probleme.isNotEmpty()) {
         Satz(nichtUebertragenTitel(probleme.size), MaterialTheme.colorScheme.error)
         probleme.take(MAX_PROBLEME).forEach { Klein(problemText(it.typ, it.name, it.code)) }
         if (probleme.size > MAX_PROBLEME) Klein("… und ${probleme.size - MAX_PROBLEME} weitere")
+    }
+}
+
+/** „Jetzt abgleichen“ und „Trennen“ nebeneinander; „Trennen“ fragt erst nach. */
+@Composable
+private fun KontoKnoepfe(onJetzt: () -> Unit, onTrennen: () -> Unit) {
+    var fragen by rememberSaveable { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+        if (zeilenImStil()) {
+            StilAktion(Konto.JETZT, onJetzt, Modifier.weight(1f).heightIn(min = 48.dp), voll = true)
+            StilAktion(Konto.TRENNEN, { fragen = true }, Modifier.weight(1f).heightIn(min = 48.dp))
+        } else {
+            FoodyKnopf(Konto.JETZT, onJetzt, Modifier.weight(1f))
+            FoodyKnopf(Konto.TRENNEN, { fragen = true }, Modifier.weight(1f), art = KnopfArt.UMRISS)
+        }
+    }
+    if (fragen) {
+        FoodyFrage(
+            "Sync trennen?", "Dieses Gerät wird beim Server abgemeldet. Die Daten auf dem Gerät bleiben erhalten.",
+            Verbinden.TRENNEN_BESTAETIGEN, onJa = { fragen = false; onTrennen() }, onNein = { fragen = false },
+        )
     }
 }
 

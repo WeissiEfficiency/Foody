@@ -87,7 +87,7 @@ class EinstellungenViewModel @Inject constructor(
     private val ziel: TageszielSpeicher,
     private val sicherung: Sicherung,
     zutaten: ZutatenRepository,
-    konto: KontoZugriff,
+    private val konto: KontoZugriff,
     private val scan: ScanEinstellung,
     private val modell: ModellVerwaltung,
     private val erkennung: ErkennungEinstellung,
@@ -116,6 +116,14 @@ class EinstellungenViewModel @Inject constructor(
 
     private val kanal = Channel<String>(Channel.BUFFERED)
     val meldungen: Flow<String> = kanal.receiveAsFlow()
+
+    /** Abgleich sofort anstoßen (Karte „Konto“). */
+    fun jetztAbgleichen() = konto.jetztSynchronisieren()
+
+    /** Vom Server abmelden; die Daten auf dem Gerät bleiben (nach der Rückfrage auf der Karte). */
+    fun trennen() {
+        viewModelScope.launch { konto.trennen() }
+    }
 
     fun darstellungSetzen(d: Darstellung) = darstellungen.setzen(d)
 
