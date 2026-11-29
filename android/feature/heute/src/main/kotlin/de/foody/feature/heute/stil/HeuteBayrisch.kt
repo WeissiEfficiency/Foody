@@ -72,6 +72,7 @@ import de.foody.core.designsystem.komponenten.kcalStand
 import de.foody.core.designsystem.komponenten.kcalText
 import de.foody.core.designsystem.komponenten.kcalZahl
 import de.foody.core.designsystem.komponenten.ueberLeiste
+import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
 import de.foody.core.designsystem.stil.bayrisch.BayrischKnopf
 import de.foody.core.designsystem.stil.bayrisch.BayrischText
@@ -87,7 +88,10 @@ import de.foody.feature.heute.DatenbankLeerHinweis
 import de.foody.feature.heute.HEUTE_INHALT
 import de.foody.feature.heute.HeuteAktionen
 import de.foody.feature.heute.HeuteRahmen
+import de.foody.feature.heute.HeuteTag
+import de.foody.feature.heute.HeuteTagListe
 import de.foody.feature.heute.HeuteZustand
+import de.foody.feature.heute.HeuteZweiSpalten
 import de.foody.feature.heute.MahlzeitAbschnitt
 import de.foody.feature.heute.TagebuchHeute
 import de.foody.feature.heute.gegessenSprache
@@ -115,31 +119,60 @@ private val DATUM = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)
  * normalen Begriffe.
  */
 @Composable
-internal fun HeuteBayrisch(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier) {
-    val k = LocalDensity.current.fontScale
+internal fun HeuteBayrisch(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier, tag: HeuteTag? = null) {
     Box(modifier.fillMaxSize()) {
         // Himmel, Berge und Kirchturm nur in Immersiv; Ruhig zeigt den Maibaum auf dem schlichten Grund
         if (FoodyTheme.stil.inszeniert) Landschaft(Modifier.matchParentSize())
-        HeuteRahmen { rahmen ->
-            Row(rahmen) {
-                // Bei großer Schrift wird der Baum etwas breiter, damit die Schilder lesbar bleiben
-                zustand?.let { Maibaum(it.tagebuch, Modifier.padding(start = 14.dp).width(104.dp * min(max(k, 1f), 1.5f))) }
-                Column(
-                    Modifier.weight(1f).padding(start = 14.dp, end = 18.dp, top = 22.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Kopf(zustand, aktionen.onEinstellungen)
-                    if (zustand == null) return@Column
-                    if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
-                    Essen(zustand, aktionen)
-                    Bilanz(zustand.tagebuch, aktionen.onAlleEintraege)
-                    Eintragen(zustand.tagebuch, zustand.fotoMoeglich, aktionen)
-                    zustand.einkauf?.let { e ->
-                        Verweis("Eikaufszettl · no ${e.anzahl} offn ›", "Einkauf, ${e.anzahl} offen") { aktionen.onEinkauf(e.listeId) }
+        if (tag != null) {
+            // Tablet: links Maibaum, Essen und Bilanz, rechts der Tag mit Eintragen und Einkaufszettl
+            HeuteZweiSpalten(
+                links = { m -> MaibaumUndEssen(zustand, aktionen, m) },
+                rechts = { m ->
+                    Column(m.padding(start = 14.dp, end = 18.dp, top = 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TagSpaltenTitel(FoodyStil.BAYRISCH, tagebuchArt(FoodyStil.BAYRISCH, FoodyTheme.stil.inszeniert).titel)
+                        HeuteTagListe(tag, zustand?.tagebuch, aktionen)
+                        if (zustand == null) return@Column
+                        EintragenUndEinkauf(zustand, aktionen)
                     }
-                }
+                },
+            )
+            return@Box
+        }
+        HeuteRahmen { rahmen ->
+            MaibaumUndEssen(zustand, aktionen, rahmen) { z ->
+                EintragenUndEinkauf(z, aktionen)
             }
         }
+    }
+}
+
+/** Links der Maibaum, rechts daneben Kopf, das nächste Essen und die Bilanz; [danach] folgt darunter. */
+@Composable
+private fun MaibaumUndEssen(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier, danach: @Composable (HeuteZustand) -> Unit = {}) {
+    val k = LocalDensity.current.fontScale
+    Row(modifier) {
+        // Bei großer Schrift wird der Baum etwas breiter, damit die Schilder lesbar bleiben
+        zustand?.let { Maibaum(it.tagebuch, Modifier.padding(start = 14.dp).width(104.dp * min(max(k, 1f), 1.5f))) }
+        Column(
+            Modifier.weight(1f).padding(start = 14.dp, end = 18.dp, top = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Kopf(zustand, aktionen.onEinstellungen)
+            if (zustand == null) return@Column
+            if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
+            Essen(zustand, aktionen)
+            Bilanz(zustand.tagebuch, aktionen.onAlleEintraege)
+            danach(zustand)
+        }
+    }
+}
+
+/** „+ … eitragn“ mit Scannen und Foto, darunter der Einkaufszettl. */
+@Composable
+private fun EintragenUndEinkauf(zustand: HeuteZustand, aktionen: HeuteAktionen) {
+    Eintragen(zustand.tagebuch, zustand.fotoMoeglich, aktionen)
+    zustand.einkauf?.let { e ->
+        Verweis("Eikaufszettl · no ${e.anzahl} offn ›", "Einkauf, ${e.anzahl} offen") { aktionen.onEinkauf(e.listeId) }
     }
 }
 

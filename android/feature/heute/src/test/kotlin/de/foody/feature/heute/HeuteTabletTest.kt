@@ -78,7 +78,9 @@ class HeuteTabletTest {
         zeigen(stil, variante)
         compose.onNodeWithTag(HEUTE_LINKS).assertExists()
         compose.onNodeWithTag(HEUTE_RECHTS).assertExists()
-        compose.onAllNodes(hasText("Linsensuppe", substring = true), useUnmergedTree = true).assertCountEquals(1)
+        // Bayrisch hängt die Mahlzeiten links als Schilder an den Maibaum (gewollt doppelt: Bild und Liste)
+        val imBild = if (stil == FoodyStil.BAYRISCH) 1 else 0
+        compose.onAllNodes(hasText("Linsensuppe", substring = true), useUnmergedTree = true).assertCountEquals(1 + imBild)
         compose.onAllNodes(hasText("Linsensuppe", substring = true) and rechts, useUnmergedTree = true).assertCountEquals(1)
         compose.onAllNodes(hasText("12:40", substring = true) and rechts, useUnmergedTree = true).assertCountEquals(1)
     }
@@ -171,7 +173,7 @@ class HeuteTabletTest {
     /** In den Stilen öffnet Antippen den Eintrag wie in „Alle Einträge“, dort führt „Ändern“ weiter. */
     private fun aendernImStil(stil: FoodyStil, variante: StilVariante = StilVariante.IMMERSIV) {
         zweiSpalten(stil, variante)
-        compose.onNodeWithText("Linsensuppe").performScrollTo().performClick()
+        compose.onNode(hasText("Linsensuppe") and rechts).performScrollTo().performClick()
         compose.onNodeWithContentDescription("Linsensuppe ändern").performScrollTo().performClick()
         assertEquals(listOf("e2"), geaendert)
     }
@@ -219,4 +221,55 @@ class HeuteTabletTest {
     @Test fun schrift130Anime() = schrift130(FoodyStil.ANIME)
 
     @Test fun schrift130Sage() = schrift130(FoodyStil.SAGE)
+
+    @Test fun bayrischZweiSpalten() = aendernImStil(FoodyStil.BAYRISCH)
+
+    @Test fun bayrischRuhigZweiSpalten() = aendernImStil(FoodyStil.BAYRISCH, StilVariante.RUHIG)
+
+    @Test fun grauenZweiSpalten() = aendernImStil(FoodyStil.GRAUEN)
+
+    @Test fun grauenRuhigZweiSpalten() = aendernImStil(FoodyStil.GRAUEN, StilVariante.RUHIG)
+
+    @Test fun kreuzerZweiSpalten() = aendernImStil(FoodyStil.KREUZER)
+
+    @Test fun kreuzerRuhigZweiSpalten() = aendernImStil(FoodyStil.KREUZER, StilVariante.RUHIG)
+
+    @Test fun bayrischGegessen() = gegessenImStil(FoodyStil.BAYRISCH)
+
+    @Test fun grauenGegessen() = gegessenImStil(FoodyStil.GRAUEN)
+
+    @Test fun kreuzerGegessen() = gegessenImStil(FoodyStil.KREUZER)
+
+    @Test
+    fun bayrischEinkaufRechts() {
+        zeigen(FoodyStil.BAYRISCH)
+        compose.onAllNodes(hasText("Eikaufszettl · no 9 offn ›") and rechts, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun grauenExpeditionRechts() {
+        zeigen(FoodyStil.GRAUEN)
+        compose.onAllNodes(hasText("Expeditionsliste · 9 offen ›") and rechts, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun kreuzerFrachtraumRechts() {
+        zeigen(FoodyStil.KREUZER)
+        compose.onAllNodes(hasText("FRACHTRAUM · 9 OFFEN ›") and rechts, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    /** Das Auge bleibt links und öffnet „Alle Einträge“ (mit dem Übergang). */
+    @Test
+    fun grauenAugeBleibtLinks() {
+        zeigen(FoodyStil.GRAUEN)
+        compose.onNode(hasContentDescription("860 von 2.000 kcal", substring = true) and hasAnyAncestor(hasTestTag(HEUTE_LINKS)))
+            .performScrollTo().performClick()
+        compose.waitUntil(5_000) { alleEintraege == 1 }
+    }
+
+    @Test fun schrift130Bayrisch() = schrift130(FoodyStil.BAYRISCH)
+
+    @Test fun schrift130Grauen() = schrift130(FoodyStil.GRAUEN)
+
+    @Test fun schrift130Kreuzer() = schrift130(FoodyStil.KREUZER)
 }
