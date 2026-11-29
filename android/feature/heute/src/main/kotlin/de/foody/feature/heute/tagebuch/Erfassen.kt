@@ -41,6 +41,7 @@ import de.foody.core.designsystem.komponenten.WahlZeile
 import de.foody.core.designsystem.komponenten.slotName
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.erkennung.ErkennungTexte
 import de.foody.core.scan.ScanTexte
 import de.foody.feature.heute.stil.SageAbschnitt
 import de.foody.feature.heute.stil.SageTreffer
@@ -86,7 +87,7 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
                     null -> null
                 },
                 Werkzeug("Scannen", "Scannen", Icons.Outlined.DocumentScanner, aufnahme.scannen, scannenMoeglich, scan.laeuft, ERFASSEN_SCANNEN),
-                Werkzeug("Aus der Galerie", "Galerie", Icons.Outlined.PhotoLibrary, aufnahme.galerie).takeIf { fotoKnopf == true },
+                Werkzeug(ErkennungTexte.GALERIE, "Galerie", Icons.Outlined.PhotoLibrary, aufnahme.galerie).takeIf { fotoKnopf == true },
                 Werkzeug("Nährwerttabelle", "Tabelle", Icons.Outlined.TableChart, tabelle, scannenMoeglich).takeIf { fotoKnopf != null },
             ),
         )
@@ -105,7 +106,7 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
         }
         if (fotoKnopf != null) {
             Reihe { knopf ->
-                if (fotoKnopf) GrosserKnopf("Aus der Galerie", Icons.Outlined.PhotoLibrary, aufnahme.galerie, knopf)
+                if (fotoKnopf) GrosserKnopf(ErkennungTexte.GALERIE, Icons.Outlined.PhotoLibrary, aufnahme.galerie, knopf)
                 GrosserKnopf("Nährwerttabelle", Icons.Outlined.TableChart, tabelle, knopf, aktiv = scannenMoeglich)
                 if (!fotoKnopf) Box(knopf)
             }

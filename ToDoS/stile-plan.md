@@ -955,24 +955,24 @@ ADR 0021; Anlass: Alltagstest von 3.9.0 auf dem Handy):
     eintragen“ öffnet Erfassen.
   - Doppeltipp: Für Eintragen erledigt (s. o.); die übrigen `navigate`-Aufrufe der App (etwa Rezept öffnen) haben
     keinen Schutz.
-  - Sage: „+ SCANNEN“ bricht bei Schrift 130 % zwischen „+“ und dem Wort um. Ein geschütztes Leerzeichen hilft
-    nicht: Bei 360 dp ist der Knopf (einer von drei gleich breiten) 93 px breit, der Text braucht gut 100 px; dann
-    bricht es mitten im Wort („+ SCAN / NEN“). Braucht eine Gestaltungsentscheidung (Laufweite, kleinere Schrift,
-    ohne „+“, zwei Zeilen Knöpfe).
+  - ✅ Sage: „+ SCANNEN“ brach bei Schrift 130 % zwischen „+“ und dem Wort um (Knopf bei 360 dp 93 px breit).
+    Entscheidung des Nutzers 2026-11-28: ohne „+“. Jetzt „SCANNEN“ und „FOTO“; `HeuteSageTest` prüft bei 130 % und
+    360 dp eine Zeile (vorher rot).
   - `verdeckt` in `MainActivity` erst bei RESUMED zurücknehmen? Unbestätigt, hängt an der Sichtprüfung am Handy: Bei
     offener Kamera wird die Seite nie RESUMED, die Oberfläche könnte unsichtbar bleiben.
-  - Bayrisch und Grauen zeichnen auch vor Knopf-Zeilen (`WahlZeile(knopf = true)`, etwa die Treffer in Erfassen)
-    den leeren Stil-Punkt; er sieht wie ein Optionsfeld aus.
-  - Kosmetisch: Kommt die App per Widget von einer anderen Seite (etwa einem Rezept) nach vorne, blendet diese gut
-    700 ms unter der leeren Seite Eintragen aus.
-  - Reste des alten Blatts in `:core:erkennung` (die KDoc ist bereinigt): `ErkennungTexte.KNOPF` und `GALERIE` sind ungenutzt, `KAMERA` steht
-    nur noch in einem Test, `erkennen(loeschen)` rufen nur Tests. `Erfassen` schreibt „Aus der Galerie“ fest, statt die
-    Konstante zu nehmen.
-  - Testlücken: kein Seitentest, dass ein Widget-Sofort-Start nach einem Neuaufbau nicht noch einmal startet (das
-    prüft nur das ViewModel); kein automatischer Test für `verdeckt` in `MainActivity` (die Logik ließe sich als
-    kleine Composable herausziehen); kein Szenenbild ohne Fotomodell (Tablet: Bayrisch mit einem runden Knopf, Edo
-    „Scannen“ über die volle Breite); `pruefeNichtsAbgeschnitten` erkennt bei 130 % keinen Umbruch mitten im Wort.
-  - Schwache Prüfungen: `TagebuchStileTest.blaetternUndEintragen` prüft die Mahlzeit nur mit
-    `assertNotNull(start.mahlzeit)`, `HeuteScreenTest.eintragenAusZeile` wählt den Knopf über den Index `[2]`.
+  - ✅ Bayrisch und Grauen zeichneten auch vor Knopf-Zeilen (`WahlZeile(knopf = true)`, etwa die Treffer in Erfassen)
+    den leeren Stil-Punkt; er sah wie ein Optionsfeld aus. Jetzt nur noch bei Auswahl und Haken (`WahlZeileTest`,
+    vorher rot), 2026-11-28.
+  - Bewusst gelassen (Nutzer 2026-11-28, stört nicht): Kommt die App per Widget von einer anderen Seite (etwa einem
+    Rezept) nach vorne, blendet diese gut 700 ms unter der leeren Seite Eintragen aus.
+  - ✅ Reste des alten Blatts in `:core:erkennung` (2026-11-28): `ErkennungTexte.KNOPF` und `KAMERA` und der nur von
+    Tests genutzte Parameter `erkennen(loeschen)` sind weg; `Erfassen` nimmt `ErkennungTexte.GALERIE`.
+  - ✅ Testlücken (2026-11-28): Seitentests `sofortFotoNachNeuaufbauNichtNochEinmal` und
+    `sofortScanNachNeuaufbauNichtNochEinmal` (ohne den Auftrags-Schutz rot); `verdeckt` als `verdecktBisGeoeffnet`
+    aus `MainActivity` gezogen, mit `VerdecktTest`; Szenenbilder `stil_bayrisch_ohne_foto_tablet` und
+    `stil_edo_ohne_foto_tablet`; `pruefeNichtsAbgeschnitten` (Heute) meldet einen Umbruch mitten im Wort ohne
+    Silbentrennung (`PruefHilfenTest`, vorher rot).
+  - ✅ Schwache Prüfungen (2026-11-28): `TagebuchStileTest.blaetternUndEintragen` tippt die Zeile des Snacks und prüft
+    den ganzen Start; `HeuteScreenTest.eintragenAusZeile` wählt den Knopf über seine Zeile statt über den Index.
   - Bewusst so: Ein Task, den „Schnell eintragen“ gestartet hat, öffnet aus „Zuletzt verwendet“ auf Heute statt in
     Erfassen. Andere Deep Links (Rezept, Kochen) öffnen ihr Ziel von dort erneut; das ist harmlos.
