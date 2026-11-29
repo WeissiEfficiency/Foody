@@ -57,12 +57,19 @@ import de.foody.core.designsystem.stil.StilFeld
 import de.foody.core.designsystem.stil.StilKarte
 import de.foody.core.designsystem.stil.TitelArt
 import de.foody.core.designsystem.stil.anime.Anime
+import de.foody.core.designsystem.stil.anime.AnimeText
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.stil.edo.EdoText
+import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.grauen.Grauen
+import de.foody.core.designsystem.stil.grauen.GrauenMaschine
 import de.foody.core.designsystem.stil.grauen.GrauenRunderKnopf
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
+import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.stilTitel
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
@@ -91,28 +98,38 @@ internal class EditorArt(
 internal fun editorArt(stil: FoodyStil, inszeniert: Boolean = true): EditorArt = when (stil) {
     FoodyStil.BAYRISCH if !inszeniert -> EditorArt(
         "Neues Rezept", "Bearbeiten", "Rezept", "Zutaten", "Zubereitung", "Portionen", "Speichern",
-        Bayrisch.text(15.5f), Bayrisch.text(12.5f),
+        Bayrisch.text(BayrischText.ZEILE), Bayrisch.text(BayrischText.KLEIN),
     )
     FoodyStil.ANIME -> EditorArt(
         "Rezept-Edit!", "Rezept-Edit!", "Rezept", "Zutaten", "Schritte", "Portionen", "Speichern ✓",
-        Anime.text(15f), Anime.text(12f),
+        Anime.text(AnimeText.BETONT), Anime.text(AnimeText.KLEIN),
     )
-    FoodyStil.EDO -> EditorArt("Neues Rezept", "Bearbeiten", "Rezept", "Zutaten", "Zubereitung", "Portionen", "SPEICHERN", Edo.text(15.5f), Edo.text(12f))
+    FoodyStil.EDO -> EditorArt(
+        "Neues Rezept",
+        "Bearbeiten",
+        "Rezept",
+        "Zutaten",
+        "Zubereitung",
+        "Portionen",
+        "SPEICHERN",
+        Edo.text(EdoText.BETONT),
+        Edo.text(EdoText.KLEIN),
+    )
     FoodyStil.BAYRISCH -> EditorArt(
         "Neis Rezept", "Bearbeiten", "Rezept", "Zuadaten", "So geht’s", "Portiona", "Obacht, speichern!",
-        Bayrisch.text(15.5f), Bayrisch.text(12.5f),
+        Bayrisch.text(BayrischText.ZEILE), Bayrisch.text(BayrischText.KLEIN),
     )
     FoodyStil.GRAUEN -> EditorArt(
         "Neue Abschrift", "Abschrift berichtigen", "Ein neuer Band für die Bibliothek", "Zutaten", "Zubereitung", "Portionen",
-        "In die Bibliothek stellen", Grauen.maschine(14f), Grauen.maschine(11.5f),
+        "In die Bibliothek stellen", Grauen.maschine(GrauenMaschine.ZEILE), Grauen.maschine(GrauenMaschine.KLEIN),
     )
     FoodyStil.KREUZER if !inszeniert -> EditorArt(
         "Neues Rezept", "Rezept bearbeiten", "Selbst anlegen oder einlesen", "ZUTATEN", "ZUBEREITUNG", "PORTIONEN", "Speichern",
-        Kreuzer.titel(15f, FontWeight.Medium, 0f), Kreuzer.mono(11.5f, 0.02f),
+        Kreuzer.titel(KreuzerTitel.ZEILE, FontWeight.Medium, 0f), Kreuzer.mono(KreuzerMono.KLEIN, 0.02f),
     )
     else -> EditorArt(
         "Rezept anlegen", "Rezept bearbeiten", "NEUES SYSTEM KARTIEREN", "Ressourcen", "Missionsablauf", "Crew", "Ins Archiv speichern",
-        Kreuzer.titel(15f, FontWeight.Medium, 0f), Kreuzer.mono(11.5f, 0.02f),
+        Kreuzer.titel(KreuzerTitel.ZEILE, FontWeight.Medium, 0f), Kreuzer.mono(KreuzerMono.KLEIN, 0.02f),
     )
 }
 
@@ -194,7 +211,7 @@ private fun Kopf(neu: Boolean, a: EditorArt, onZurueck: () -> Unit) {
         }
         if (neu && stil == FoodyStil.EDO && FoodyTheme.stil.inszeniert) {
             Box(Modifier.size(34.dp).rotate(-6f).background(edoShu(), Edo.form).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                Text("新", style = Edo.titel(17f), color = Color.White)
+                Text("新", style = Edo.titel(EdoTitel.KAPITEL), color = Color.White)
             }
         }
     }

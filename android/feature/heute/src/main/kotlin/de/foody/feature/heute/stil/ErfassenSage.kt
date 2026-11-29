@@ -39,6 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.sage.Sage
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
 import java.util.Locale
 
@@ -111,7 +113,7 @@ private fun Gegenstand(w: Werkzeug, modifier: Modifier) {
             }
         }
         Text(
-            w.kurz, Modifier.clearAndSetSemantics { }, style = Sage.titel(10.5f, 0.12f), color = f.text,
+            w.kurz, Modifier.clearAndSetSemantics { }, style = Sage.titel(SageTitel.MARKE, 0.12f), color = f.text,
             textAlign = TextAlign.Center, maxLines = 2,
         )
     }
@@ -143,7 +145,7 @@ internal fun SageAbschnitt(text: String) {
         Linie(kante, Modifier.weight(1f))
         Text(
             text, Modifier.semantics { heading() },
-            style = Sage.titel(11f, 0.22f), color = glut, textAlign = TextAlign.Center,
+            style = Sage.titel(SageTitel.MARKE, 0.22f), color = glut, textAlign = TextAlign.Center,
         )
         Linie(kante, Modifier.weight(1f))
     }
@@ -184,13 +186,13 @@ internal fun SageTreffer(titel: String, info: String?, onWahl: () -> Unit) {
                 .border(1.dp, glut.copy(alpha = 0.6f)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(rune(titel), style = Sage.titel(17f, 0f), color = glut)
+            Text(rune(titel), style = Sage.titel(SageTitel.KAPITEL, 0f), color = glut)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(titel, style = Sage.text(17f), color = sageHell(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            info?.let { Text(it, style = Sage.text(13.5f), color = f.nebentext, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            Text(titel, style = Sage.text(SageText.BETONT), color = sageHell(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            info?.let { Text(it, style = Sage.text(SageText.KLEIN), color = f.nebentext, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         }
-        Text("›", Modifier.clearAndSetSemantics { }, style = Sage.titel(20f, 0f), color = glut)
+        Text("›", Modifier.clearAndSetSemantics { }, style = Sage.titel(SageTitel.TITEL, 0f), color = glut)
     }
 }
 

@@ -10,6 +10,7 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.stil.edo.EdoText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,7 +58,7 @@ class KurzeWoerterTest {
 
     @Test fun anime() = pruefen(FoodyStil.ANIME)
 
-    @Test fun edo() = pruefen(FoodyStil.EDO, extra = listOf("Edo.text" to Edo.text(14f), "Edo.text fett" to Edo.text(15f, androidx.compose.ui.text.font.FontWeight.Bold)))
+    @Test fun edo() = pruefen(FoodyStil.EDO, extra = listOf("Edo.text" to Edo.text(EdoText.ZEILE), "Edo.text fett" to Edo.text(EdoText.BETONT, androidx.compose.ui.text.font.FontWeight.Bold)))
 
     @Test fun edoImmersiv() = pruefen(FoodyStil.EDO, StilVariante.IMMERSIV)
 

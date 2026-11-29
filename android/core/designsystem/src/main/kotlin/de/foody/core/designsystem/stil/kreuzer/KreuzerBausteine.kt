@@ -35,6 +35,25 @@ import de.foody.core.designsystem.token.Exo2Familie
 import de.foody.core.designsystem.token.ShareTechMonoFamilie
 import de.foody.core.designsystem.token.mitSilbentrennung
 
+/** Schriftstufen Titel (Exo 2) in sp, aus den Größen der Entwürfe zusammengefasst (Review N2, 2026-11-28). */
+object KreuzerTitel {
+    const val ETIKETT = 13f
+    const val ZEILE = 15f
+    const val KAPITEL = 17f
+    const val TITEL = 20f
+    const val KOPF = 22f
+    const val GROSS = 28f
+    const val ZIFFER = 46f
+}
+
+/** Schriftstufen Anzeigen (Share Tech Mono) in sp, aus den Größen der Entwürfe zusammengefasst (Review N2, 2026-11-28). */
+object KreuzerMono {
+    const val FEIN = 10.5f
+    const val KLEIN = 12f
+    const val TEXT = 13f
+    const val ZEILE = 14f
+}
+
 /**
  * Bausteine des Sternenkreuzers (Stil V) in Immersiv. Der Entwurf setzt Exo 2 und Share Tech Mono. Zwei Farben: Amber (der gewählte
  * Akzent) für Handlungen, Holo-Blau (`FoodyTheme.stil.zier`) für Anzeigen.
@@ -115,7 +134,7 @@ fun KreuzerKnopf(
     ) {
         Text(
             text,
-            style = Kreuzer.titel(15f, if (voll) FontWeight.ExtraBold else FontWeight.SemiBold, 0.04f),
+            style = Kreuzer.titel(KreuzerTitel.ZEILE, if (voll) FontWeight.ExtraBold else FontWeight.SemiBold, 0.04f),
             color = if (voll) Kreuzer.aufAmber else FoodyTheme.farben.text,
             textAlign = TextAlign.Center,
         )
@@ -131,6 +150,6 @@ fun KreuzerVerweis(text: String, onKlick: () -> Unit, modifier: Modifier = Modif
             .padding(end = 8.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(text, style = Kreuzer.mono(12.5f), color = FoodyTheme.stil.zier)
+        Text(text, style = Kreuzer.mono(KreuzerMono.KLEIN), color = FoodyTheme.stil.zier)
     }
 }

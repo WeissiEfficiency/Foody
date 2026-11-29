@@ -59,6 +59,8 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.animationenErlaubt
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
 import de.foody.core.designsystem.stil.kreuzer.KreuzerKnopf
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
+import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.stil.kreuzer.kreuzerForm
 import de.foody.core.designsystem.stil.szenenWort
@@ -81,7 +83,7 @@ internal fun WocheKreuzer(w: WocheDaten, aktionen: WocheSageAktionen, unten: Dp)
     var gewaehlt by rememberGewaehlt(w)
     WocheRahmen(unten) {
         Kopf(w, aktionen.onFuellen)
-        Blaettern(w, aktionen, Kreuzer.mono(12.5f))
+        Blaettern(w, aktionen, Kreuzer.mono(KreuzerMono.KLEIN))
         if (w.tage.size == 7) {
             if (FoodyTheme.stil.inszeniert) Route(w, gewaehlt) { gewaehlt = it } else TagChips(w, gewaehlt) { gewaehlt = it }
         }
@@ -121,7 +123,7 @@ private fun Kopf(w: WocheDaten, onFuellen: () -> Unit) {
     val holo = FoodyTheme.stil.zier
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            w.woche?.let { Text(wochenTitel(it.montag), style = Kreuzer.mono(12.5f, 0.08f), color = f.nebentext) }
+            w.woche?.let { Text(wochenTitel(it.montag), style = Kreuzer.mono(KreuzerMono.KLEIN, 0.08f), color = f.nebentext) }
             // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text(
                 szenenWort("Flugplan", "Woche"),
@@ -142,8 +144,8 @@ private fun Kopf(w: WocheDaten, onFuellen: () -> Unit) {
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.End,
             ) {
-                Text("${w.geplant} / ${w.tage.size} " + szenenWort("SPRÜNGE", "geplant"), style = Kreuzer.mono(13f), color = holo)
-                Text(szenenWort("KURS PLOTTEN ›", "planen ›"), style = Kreuzer.mono(11f), color = f.primaer)
+                Text("${w.geplant} / ${w.tage.size} " + szenenWort("SPRÜNGE", "geplant"), style = Kreuzer.mono(KreuzerMono.TEXT), color = holo)
+                Text(szenenWort("KURS PLOTTEN ›", "planen ›"), style = Kreuzer.mono(KreuzerMono.FEIN), color = f.primaer)
             }
         }
     }
@@ -189,7 +191,7 @@ private fun TagChips(w: WocheDaten, gewaehlt: Int, onWahl: (Int) -> Unit) {
                     .border(1.dp, if (an) amber else f.lichtkante).tagWahl(t, heute, an) { onWahl(i) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(wochentagKurz(t.datum), style = Kreuzer.titel(14f, FontWeight.SemiBold, 0f), color = if (heute) amber else f.text)
+                Text(wochentagKurz(t.datum), style = Kreuzer.titel(KreuzerTitel.ZEILE, FontWeight.SemiBold, 0f), color = if (heute) amber else f.text)
             }
         }
     }
@@ -257,19 +259,23 @@ private fun Sprungkarte(t: WochenTag, nr: Int, heute: Boolean, aktionen: WocheSa
         Text(
             (if (inszeniert) "SPRUNG ${nr + 1} · " else "") +
                 (wochentagLang(t.datum) + if (heute) " · heute" else ", ${t.datum.dayOfMonth}.").uppercase(Locale.GERMAN),
-            style = Kreuzer.mono(12f, 0.1f), color = f.primaer,
+            style = Kreuzer.mono(KreuzerMono.KLEIN, 0.1f), color = f.primaer,
         )
         if (t.eintraege.isEmpty()) {
-            Text(szenenWort("Kein Kurs gesetzt", "Noch nichts geplant"), style = Kreuzer.titel(20f, FontWeight.Bold, 0f), color = f.text)
-            if (inszeniert) Text("Navigationscomputer wartet auf Kurs.", style = Kreuzer.mono(13f, 0f), color = f.nebentext)
+            Text(szenenWort("Kein Kurs gesetzt", "Noch nichts geplant"), style = Kreuzer.titel(KreuzerTitel.TITEL, FontWeight.Bold, 0f), color = f.text)
+            if (inszeniert) Text("Navigationscomputer wartet auf Kurs.", style = Kreuzer.mono(KreuzerMono.TEXT, 0f), color = f.nebentext)
         } else {
             t.eintraege.forEach { e ->
                 Eintragszeile(
                     e, { aktionen.onEintrag(e) },
-                    oben = Kreuzer.mono(11f), gericht = Kreuzer.titel(20f, FontWeight.Bold, 0f), stand = Kreuzer.mono(13f, 0f),
+                    oben = Kreuzer.mono(KreuzerMono.FEIN), gericht = Kreuzer.titel(
+                        KreuzerTitel.TITEL,
+                        FontWeight.Bold,
+                        0f,
+                    ), stand = Kreuzer.mono(KreuzerMono.TEXT, 0f),
                 )
             }
-            tagKcal(t)?.let { Text(it, style = Kreuzer.mono(13f, 0f), color = f.nebentext) }
+            tagKcal(t)?.let { Text(it, style = Kreuzer.mono(KreuzerMono.TEXT, 0f), color = f.nebentext) }
         }
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             KreuzerKnopf(szenenWort("+ Kurs setzen", "+ Mahlzeit"), { aktionen.onPlus(t.datum) }, Modifier.weight(1f), beschreibung = "Mahlzeit hinzufügen")
@@ -311,12 +317,12 @@ private fun Zeile(t: WochenTag, heute: LocalDate, an: Boolean, onKlick: () -> Un
     ) {
         Text(
             "${wochentagKurz(t.datum)} ${t.datum.dayOfMonth}.", Modifier.width(52.dp * k),
-            style = Kreuzer.mono(13f, 0f), color = if (istHeute) f.primaer else if (inszeniert) holo else f.nebentext,
+            style = Kreuzer.mono(KreuzerMono.TEXT, 0f), color = if (istHeute) f.primaer else if (inszeniert) holo else f.nebentext,
         )
         Text(
             if (leer) szenenWort("Kein Kurs gesetzt", "Noch nichts geplant") else t.eintraege.joinToString(", ") { it.rezeptName },
-            Modifier.weight(1f), style = Kreuzer.titel(14.5f, FontWeight.Medium, 0f), color = if (leer) f.nebentext else f.text,
+            Modifier.weight(1f), style = Kreuzer.titel(KreuzerTitel.ZEILE, FontWeight.Medium, 0f), color = if (leer) f.nebentext else f.text,
         )
-        Text(status, style = Kreuzer.mono(12f, 0.04f), color = if (istHeute) f.primaer else f.nebentext, textAlign = TextAlign.End)
+        Text(status, style = Kreuzer.mono(KreuzerMono.KLEIN, 0.04f), color = if (istHeute) f.primaer else f.nebentext, textAlign = TextAlign.End)
     }
 }

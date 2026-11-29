@@ -43,20 +43,77 @@ import de.foody.core.designsystem.token.EbGaramondFamilie
 import de.foody.core.designsystem.token.mitSilbentrennung
 
 /**
+ * Schriftstufen der Titel (Cinzel, meist Versalien) in sp. Die Entwürfe nutzten 20 Größen in halben Schritten; die Skala
+ * fasst sie zu Stufen zusammen, keine Größe weicht um mehr als 1 sp ab (Review N2, 2026-11-28).
+ */
+enum class SageTitel(val sp: Float) {
+    /** Kleine Versalien: Marken, Untertitel, Zählungen. */
+    MARKE(10.5f),
+
+    /** Beschriftungen von Knöpfen, Reitern und Feldern. */
+    ETIKETT(12f),
+
+    /** Namen in Zeilen und Menüs, Hauptknöpfe. */
+    ZEILE(15f),
+
+    /** Kopf eines Abschnitts oder einer Karte. */
+    KAPITEL(16f),
+
+    /** Titel einer Seite oder eines Blatts. */
+    TITEL(20f),
+
+    /** Seitenkopf. */
+    KOPF(22f),
+
+    /** Große Namen (Rezept, Szene). */
+    GROSS(26f),
+
+    /** Größter Schmucktitel. */
+    SCHAU(30f),
+
+    /** Schrittzahl im Kochmodus. */
+    ZIFFER(64f),
+}
+
+/** Schriftstufen des Fließtexts (EB Garamond) in sp; wie [SageTitel] aus den 14 Größen der Entwürfe zusammengefasst. */
+enum class SageText(val sp: Float) {
+    /** Winzige Zeichen in Kacheln (Raute, Zahl). */
+    FEIN(11f),
+
+    /** Nebenzeilen und Hinweise. */
+    KLEIN(14f),
+
+    /** Fließtext. */
+    TEXT(15f),
+
+    /** Text in Zeilen und Feldern. */
+    ZEILE(16f),
+
+    /** Hervorgehobene Zeilen (Posten, Einträge). */
+    BETONT(17f),
+
+    /** Große Werte. */
+    GROSS(20f),
+
+    /** Text eines Kochschritts. */
+    SCHRITT(26f),
+}
+
+/**
  * Bausteine der Düsteren Sage (Stil Q), die mehrere Screens in Immersiv teilen: Schriften in den Größen des Entwurfs,
  * der helle Titelton, Seitenkopf, Hauptknopf mit Goldschimmer, Nebenknopf und die Raute als Markierung. Alle Farben
  * kommen aus dem Theme (Akzent = `FoodyTheme.stil.zier`), damit die vier Akzente und der Kontrast-Test gelten.
  */
 object Sage {
-    /** Cinzel in [groesse] sp mit Laufweite [abstand] (em), wie im Entwurf. */
-    fun titel(groesse: Float, abstand: Float, gewicht: FontWeight = FontWeight.SemiBold) =
-        TextStyle(fontFamily = CinzelFamilie, fontWeight = gewicht, fontSize = groesse.sp, letterSpacing = abstand.em).mitSilbentrennung()
+    /** Cinzel in der Stufe [groesse] mit Laufweite [abstand] (em), wie im Entwurf. */
+    fun titel(groesse: SageTitel, abstand: Float, gewicht: FontWeight = FontWeight.SemiBold) =
+        TextStyle(fontFamily = CinzelFamilie, fontWeight = gewicht, fontSize = groesse.sp.sp, letterSpacing = abstand.em).mitSilbentrennung()
 
-    /** EB Garamond in [groesse] sp. */
-    fun text(groesse: Float, kursiv: Boolean = false) = TextStyle(
+    /** EB Garamond in der Stufe [groesse]. */
+    fun text(groesse: SageText, kursiv: Boolean = false) = TextStyle(
         fontFamily = EbGaramondFamilie,
-        fontSize = groesse.sp,
-        lineHeight = (groesse * 1.3f).sp,
+        fontSize = groesse.sp.sp,
+        lineHeight = (groesse.sp * 1.3f).sp,
         fontStyle = if (kursiv) FontStyle.Italic else FontStyle.Normal,
     ).mitSilbentrennung()
 
@@ -82,14 +139,14 @@ fun SageKopf(unter: String, titel: String, beschreibung: String, modifier: Modif
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(unter, style = Sage.titel(11f, 0.26f, FontWeight.Medium), color = f.nebentext)
+            Text(unter, style = Sage.titel(SageTitel.MARKE, 0.26f, FontWeight.Medium), color = f.nebentext)
             Text(
                 titel,
                 Modifier.semantics {
                     heading()
                     contentDescription = beschreibung
                 },
-                style = Sage.titel(30f, 0.1f),
+                style = Sage.titel(SageTitel.SCHAU, 0.1f),
                 color = FoodyTheme.farben.primaer,
             )
         }
@@ -104,7 +161,7 @@ fun SageHauptknopf(
     beschreibung: String,
     onKlick: () -> Unit,
     modifier: Modifier = Modifier,
-    schrift: TextStyle = Sage.titel(15f, 0.18f),
+    schrift: TextStyle = Sage.titel(SageTitel.ZEILE, 0.18f),
     aktiv: Boolean = true,
 ) {
     val glut = if (aktiv) FoodyTheme.stil.zier else FoodyTheme.farben.lichtkante
@@ -128,7 +185,7 @@ fun SageNebenknopf(
     onKlick: () -> Unit,
     modifier: Modifier = Modifier,
     akzent: Boolean = false,
-    schrift: TextStyle = Sage.titel(11.5f, 0.12f),
+    schrift: TextStyle = Sage.titel(SageTitel.ETIKETT, 0.12f),
     farbe: Color? = null,
 ) {
     val f = FoodyTheme.farben
@@ -185,7 +242,7 @@ internal fun SageKnopf(text: String, onKlick: () -> Unit, modifier: Modifier, ar
     ) {
         Text(
             text,
-            style = Sage.titel(if (primaer) 14f else 12.5f, 0.12f),
+            style = Sage.titel(if (primaer) SageTitel.ZEILE else SageTitel.ETIKETT, 0.12f),
             color = when {
                 !aktiv -> f.nebentext
                 primaer -> sageHell()

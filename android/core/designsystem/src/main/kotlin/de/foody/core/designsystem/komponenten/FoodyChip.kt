@@ -24,6 +24,7 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.grauen.GrauenWahlwort
 import de.foody.core.designsystem.stil.sage.Sage
+import de.foody.core.designsystem.stil.sage.SageText
 import de.foody.core.designsystem.stil.sage.sageHell
 import de.foody.core.designsystem.stil.stilChip
 import de.foody.core.designsystem.token.FoodyAbstaende
@@ -83,7 +84,7 @@ fun FoodyChip(text: String, ausgewaehlt: Boolean, onKlick: () -> Unit, modifier:
         ) {
             Text(
                 text,
-                style = eigen?.schrift ?: if (sage) Sage.text(15.5f) else MaterialTheme.typography.labelLarge,
+                style = eigen?.schrift ?: if (sage) Sage.text(SageText.TEXT) else MaterialTheme.typography.labelLarge,
                 color = when {
                     eigen != null -> eigen.schriftFarbe
                     sage && ausgewaehlt -> sageHell()

@@ -54,10 +54,15 @@ import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilAktion
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.anime.Anime
+import de.foody.core.designsystem.stil.anime.AnimeText
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.stil.edo.EdoText
 import de.foody.core.designsystem.stil.grauen.Grauen
+import de.foody.core.designsystem.stil.grauen.GrauenText
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
 import de.foody.core.designsystem.stil.szenenStil
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.feature.rezepte.liste.FilterChips
@@ -268,11 +273,11 @@ private fun suchText(stil: FoodyStil, inszeniert: Boolean) = when (stil) {
 /** Kleine Schrift des Stils für Seitenzahl und Nebenzeilen. */
 @Composable
 internal fun schrift(stil: FoodyStil): TextStyle = when (stil) {
-    FoodyStil.ANIME -> Anime.text(14f)
-    FoodyStil.EDO -> Edo.kopf(12.5f)
-    FoodyStil.BAYRISCH -> Bayrisch.text(15f)
-    FoodyStil.GRAUEN -> Grauen.text(15f, kursiv = true)
-    else -> Kreuzer.mono(12.5f)
+    FoodyStil.ANIME -> Anime.text(AnimeText.ZEILE)
+    FoodyStil.EDO -> Edo.kopf(EdoText.KLEIN)
+    FoodyStil.BAYRISCH -> Bayrisch.text(BayrischText.ZEILE)
+    FoodyStil.GRAUEN -> Grauen.text(GrauenText.ZEILE, kursiv = true)
+    else -> Kreuzer.mono(KreuzerMono.KLEIN)
 }
 
 /** ‹ Seite 1 / 3 ›; die Pfeile sind mindestens 48 dp groß. */

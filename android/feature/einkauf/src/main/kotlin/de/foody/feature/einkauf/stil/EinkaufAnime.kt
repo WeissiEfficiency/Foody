@@ -34,6 +34,8 @@ import de.foody.core.data.einkauf.ZuletztArtikel
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.RunderKnopf
 import de.foody.core.designsystem.stil.anime.Anime
+import de.foody.core.designsystem.stil.anime.AnimeText
+import de.foody.core.designsystem.stil.anime.AnimeTitel
 import de.foody.core.designsystem.stil.anime.animeSzenenTitel
 import de.foody.core.designsystem.stil.szenenWort
 import de.foody.core.designsystem.stil.titelGroesse
@@ -70,7 +72,7 @@ internal fun LazyGridScope.animePosten(ansicht: EinkaufsAnsicht?, onUmschalten: 
 
 /** „Hinzufügen“ in Anime: Überschrift in der Titelschrift, kleine Pillen mit Emoji, gewählt in Gelb. */
 internal val animePillen = PillenAussehen(
-    ueberschrift = { m -> Text("Hinzufügen", m, style = Anime.titel(18f, 0f), color = FoodyTheme.farben.text) },
+    ueberschrift = { m -> Text("Hinzufügen", m, style = Anime.titel(AnimeTitel.ZEILE, 0f), color = FoodyTheme.farben.text) },
     name = { a, e -> "$e " + if (a == ZULETZT) "Zuletzt" else a },
     pille = { t, g, k -> Pille(t, g, k) },
 )
@@ -101,7 +103,7 @@ private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
                     "$erledigt/$gesamt",
                     Modifier.background(Color.White, Anime.pille).border(2.dp, f.text, Anime.pille).padding(horizontal = 10.dp, vertical = 4.dp)
                         .clearAndSetSemantics { contentDescription = "$erledigt von $gesamt erledigt" },
-                    style = Anime.text(14f, FontWeight.ExtraBold),
+                    style = Anime.text(AnimeText.ZEILE, FontWeight.ExtraBold),
                     color = f.text,
                 )
             }
@@ -120,7 +122,7 @@ private fun Abzeichen(text: String, farbe: Color) {
             text,
             Modifier.background(farbe, Anime.pille).border(2.dp, f.text, Anime.pille).padding(horizontal = 10.dp, vertical = 2.dp)
                 .semantics { heading() },
-            style = Anime.text(13f, FontWeight.ExtraBold),
+            style = Anime.text(AnimeText.TEXT, FontWeight.ExtraBold),
             color = f.text,
         )
     }
@@ -135,7 +137,7 @@ private fun Pille(text: String, gewaehlt: Boolean, onKlick: () -> Unit) {
             text,
             Modifier.background(if (gewaehlt) Anime.gelb else Color.White, Anime.pille).border(2.dp, f.text, Anime.pille)
                 .padding(horizontal = 10.dp, vertical = 3.dp),
-            style = Anime.text(13f, FontWeight.ExtraBold),
+            style = Anime.text(AnimeText.TEXT, FontWeight.ExtraBold),
             color = f.text,
         )
     }

@@ -56,6 +56,8 @@ import de.foody.core.designsystem.komponenten.rezeptBild
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageHauptknopf
 import de.foody.core.designsystem.stil.sage.SageKopf
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.feature.rezepte.liste.FilterChips
@@ -96,7 +98,7 @@ internal fun GrimoireInventar(
                     if (n > 0) {
                         Text(
                             if (n == 1) "1 Rezept" else "$n Rezepte", Modifier.padding(bottom = 12.dp, end = 10.dp),
-                            style = Sage.text(15f), color = FoodyTheme.farben.nebentext,
+                            style = Sage.text(SageText.TEXT), color = FoodyTheme.farben.nebentext,
                         )
                     }
                     InventarNeu(onNeu)
@@ -167,11 +169,17 @@ private fun Fach(r: RezeptKarte, an: Boolean, onKlick: () -> Unit) {
             Box(Modifier.fillMaxSize().clip(RectangleShape)) { bild() }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f)))))
         } else {
-            Text(anfang(r), style = Sage.titel(26f, 0f), color = if (an) glut else sageHell().copy(alpha = 0.75f))
+            Text(anfang(r), style = Sage.titel(SageTitel.GROSS, 0f), color = if (an) glut else sageHell().copy(alpha = 0.75f))
         }
-        if (r.favorit) Text("♦", Modifier.align(Alignment.TopStart).padding(start = 3.dp), style = Sage.text(11f), color = glut)
+        if (r.favorit) Text("♦", Modifier.align(Alignment.TopStart).padding(start = 3.dp), style = Sage.text(SageText.FEIN), color = glut)
         r.kcalJePortion?.let {
-            Text("$it", Modifier.align(Alignment.BottomEnd).padding(end = 3.dp), style = Sage.text(11f), color = f.text.copy(alpha = 0.85f), maxLines = 1)
+            Text(
+                "$it",
+                Modifier.align(Alignment.BottomEnd).padding(end = 3.dp),
+                style = Sage.text(SageText.FEIN),
+                color = f.text.copy(alpha = 0.85f),
+                maxLines = 1,
+            )
         }
     }
 }
@@ -204,19 +212,26 @@ private fun Beschreibung(r: RezeptKarte, onOeffnen: () -> Unit, modifier: Modifi
                 if (bild != null) {
                     Box(Modifier.fillMaxSize().padding(2.dp).clip(RectangleShape)) { bild() }
                 } else {
-                    Text(anfang(r), style = Sage.titel(24f, 0f), color = glut)
+                    Text(anfang(r), style = Sage.titel(SageTitel.GROSS, 0f), color = glut)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 rezeptArt(r).takeIf { it.isNotEmpty() }?.let {
-                    Text(it, style = Sage.titel(10f, 0.2f, FontWeight.Medium), color = f.nebentext, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it, style = Sage.titel(SageTitel.MARKE, 0.2f, FontWeight.Medium), color = f.nebentext, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(r.name, style = Sage.titel(17f, 0.03f), color = sageHell(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(inventarWerte(r), style = Sage.text(14f), color = f.text)
+                Text(r.name, style = Sage.titel(SageTitel.KAPITEL, 0.03f), color = sageHell(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(inventarWerte(r), style = Sage.text(SageText.KLEIN), color = f.text)
             }
         }
         zutatenSatz(r)?.let {
-            Text(it, style = Sage.text(14f, kursiv = true), color = f.nebentext, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start)
+            Text(
+                it,
+                style = Sage.text(SageText.KLEIN, kursiv = true),
+                color = f.nebentext,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Start,
+            )
         }
         SageHauptknopf("AUFSCHLAGEN", "Öffnen: ${r.name}", onOeffnen, Modifier.fillMaxWidth())
     }
@@ -234,5 +249,5 @@ private fun InventarNeu(onNeu: () -> Unit) {
             .clickable(role = Role.Button, onClick = onNeu)
             .semantics { contentDescription = "Neues Rezept" },
         contentAlignment = Alignment.Center,
-    ) { Text("+", style = Sage.titel(22f, 0f), color = FoodyTheme.farben.primaer) }
+    ) { Text("+", style = Sage.titel(SageTitel.KOPF, 0f), color = FoodyTheme.farben.primaer) }
 }

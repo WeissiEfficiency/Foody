@@ -64,7 +64,10 @@ import de.foody.core.designsystem.animationenErlaubt
 import de.foody.core.designsystem.komponenten.roemischVoll
 import de.foody.core.designsystem.stil.grauen.Grauen
 import de.foody.core.designsystem.stil.grauen.GrauenKnopf
+import de.foody.core.designsystem.stil.grauen.GrauenMaschine
 import de.foody.core.designsystem.stil.grauen.GrauenSeite
+import de.foody.core.designsystem.stil.grauen.GrauenText
+import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.grauen.grauenFrakturTitel
 import de.foody.core.designsystem.stil.grauen.umblaettern
 import de.foody.core.designsystem.stil.szenenWort
@@ -183,7 +186,7 @@ private fun MondKopf(w: WocheDaten, onHeute: () -> Unit) {
     val f = FoodyTheme.farben
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            w.woche?.let { Text(kwText(it.montag), style = Grauen.maschine(12.5f), color = f.nebentext) }
+            w.woche?.let { Text(kwText(it.montag), style = Grauen.maschine(GrauenMaschine.KLEIN), color = f.nebentext) }
             // Der Titel wächst mit der Systemschrift nur bis 130 %
             // Im Necronomicon in Fraktur wie „Heute“
             val buch = FoodyTheme.stil.grauenBuch
@@ -195,7 +198,7 @@ private fun MondKopf(w: WocheDaten, onHeute: () -> Unit) {
                 },
                 style = if (buch) grauenFrakturTitel(titelGroesse(36f)) else Grauen.titel(titelGroesse(34f), 0.02f), color = f.text,
             )
-            w.schnitt?.let { Text(it, style = Grauen.maschine(12.5f), color = f.nebentext) }
+            w.schnitt?.let { Text(it, style = Grauen.maschine(GrauenMaschine.KLEIN), color = f.nebentext) }
         }
         if (!w.zeigtHeute) {
             Box(
@@ -203,7 +206,7 @@ private fun MondKopf(w: WocheDaten, onHeute: () -> Unit) {
                     .semantics { contentDescription = "Heute" }.padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Heute ›", style = Grauen.maschine(13f), color = f.primaer)
+                Text("Heute ›", style = Grauen.maschine(GrauenMaschine.TEXT), color = f.primaer)
             }
         }
     }
@@ -258,7 +261,7 @@ private fun Pfeil(zeichen: String, beschreibung: String, modifier: Modifier, onK
         modifier.size(48.dp).clickable(role = Role.Button, onClick = onKlick).semantics { contentDescription = beschreibung },
         contentAlignment = Alignment.Center,
     ) {
-        Text(zeichen, style = Grauen.titel(22f), color = FoodyTheme.farben.nebentext.copy(alpha = 0.7f))
+        Text(zeichen, style = Grauen.titel(GrauenTitel.KOPF), color = FoodyTheme.farben.nebentext.copy(alpha = 0.7f))
     }
 }
 
@@ -282,13 +285,19 @@ private fun TagEintraege(t: WochenTag, heute: Boolean, aktionen: WocheSageAktion
     val f = FoodyTheme.farben
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (t.eintraege.isEmpty()) {
-            Text("Neumond. Nichts ist geplant.", style = Grauen.text(22f), color = f.text)
+            Text("Neumond. Nichts ist geplant.", style = Grauen.text(GrauenText.RIESIG), color = f.text)
         } else {
             t.eintraege.forEach { e ->
-                Eintragszeile(e, { aktionen.onEintrag(e) }, oben = Grauen.maschine(12f), gericht = Grauen.text(20f), stand = Grauen.maschine(13f))
+                Eintragszeile(
+                    e,
+                    { aktionen.onEintrag(e) },
+                    oben = Grauen.maschine(GrauenMaschine.KLEIN),
+                    gericht = Grauen.text(GrauenText.SCHAU),
+                    stand = Grauen.maschine(GrauenMaschine.TEXT),
+                )
             }
-            tagKcal(t)?.let { Text(it, style = Grauen.maschine(13f), color = f.nebentext) }
-            Text(mondNotiz(t, heute), style = Grauen.text(15.5f, kursiv = true), color = f.nebentext)
+            tagKcal(t)?.let { Text(it, style = Grauen.maschine(GrauenMaschine.TEXT), color = f.nebentext) }
+            Text(mondNotiz(t, heute), style = Grauen.text(GrauenText.ZEILE, kursiv = true), color = f.nebentext)
         }
         GrauenKnopf(
             "+ Mahlzeit", { aktionen.onPlus(t.datum) }, Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -316,8 +325,13 @@ private fun Ritual(w: WocheDaten, onKlick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text("Die dunklen Nächte füllen", style = Grauen.maschine(14f), color = f.text, textAlign = TextAlign.Center)
-        if (w.tage.isNotEmpty()) Text(naechteStand(w.geplant, w.tage.size), style = Grauen.maschine(12f), color = glut, textAlign = TextAlign.Center)
+        Text("Die dunklen Nächte füllen", style = Grauen.maschine(GrauenMaschine.ZEILE), color = f.text, textAlign = TextAlign.Center)
+        if (w.tage.isNotEmpty()) Text(
+            naechteStand(w.geplant, w.tage.size),
+            style = Grauen.maschine(GrauenMaschine.KLEIN),
+            color = glut,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
