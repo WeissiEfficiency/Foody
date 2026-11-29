@@ -493,8 +493,10 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase6a-rezepte-design.md`.
   „Änderungen verwerfen?“ beim Zurück), Import-Blatt (`importieren/`; geöffnet aus den Einstellungen, Abschnitt
   „Rezepte“ – `:app` zeigt das Blatt, weil sich die Features nicht kennen). `RezepteBereich` zeigt ab 840 dp Liste und
   Detail nebeneinander; ein Tipp links fragt erst, wenn rechts ein Editor ungespeicherte Änderungen hat. Inhalte höchstens 720 dp breit.
-  „In die Woche“ auf Rezept und Karte (`onWoche`) führt über `WochePlanen(rezeptId)` in `:app` zur Planen-Seite der
-  Woche, das Rezept ist gewählt; nach dem Einplanen (erst gespeichert, dann zurück) steht man wieder beim Rezept.
+  „In die Woche“ auf Rezept und Karte (`onWoche`, nicht bei archivierten Rezepten) führt über `WochePlanen(rezeptId)`
+  in `:app` zur Planen-Seite der Woche, das Rezept ist gewählt. `WocheViewModel.einplanen` speichert (eines zur Zeit,
+  übersteht Drehen) und meldet `eingeplant`; erst dann schließt die Seite und führt zum Rezept zurück, in `:app` nur
+  solange der Eintrag vorne ist (ein zweites „fertig“ nimmt das Rezept nicht mit).
 - **Tests:** Repository- und Importtests (Room im Speicher), Filter- und Zeilentests, Bildschirmtests mit echtem
   ViewModel (Doppeltipp auf Speichern, gelöschtes Rezept im Editor, Zustand nach Drehen),
   Navigationstests in `:app`. Roborazzi-Bilder von Liste, Detail und Editor (hell/dunkel × Handy/Tablet) in

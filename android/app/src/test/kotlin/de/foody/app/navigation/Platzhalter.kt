@@ -109,6 +109,9 @@ val Bildschirme.Companion.platzhalter: Bildschirme
         },
         woche = { Platzhalter("Woche", "Wochenplan") },
         // Wie WocheRoute mit planenMit in Bildschirme.echt: Einplanen führt zum Rezept zurück
-        wochePlanen = { id, nav -> Platzhalter("Woche planen", "Planen mit Rezept $id", aktionText = Platzhalter.EINPLANEN, onAktion = { nav.popBackStack() }) },
+        // Einplanen meldet „fertig“ zweimal, wie Zurück während des Speicherns und danach das Ende des Speicherns
+        wochePlanen = { id, _, fertig ->
+            Platzhalter("Woche planen", "Planen mit Rezept $id", aktionText = Platzhalter.EINPLANEN, onAktion = { fertig(); fertig() })
+        },
         einkauf = { listeId, _ -> Platzhalter("Einkauf", listeId?.let { "Liste $it" } ?: "Einkaufsliste") },
     )
