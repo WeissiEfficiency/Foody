@@ -99,6 +99,8 @@ import de.foody.feature.heute.HeuteRahmen
 import de.foody.feature.heute.HeuteZustand
 import de.foody.feature.heute.MahlzeitAbschnitt
 import de.foody.feature.heute.TagebuchHeute
+import de.foody.feature.heute.gegessenSprache
+import de.foody.feature.heute.gegessenText
 import de.foody.feature.heute.gericht
 import de.foody.feature.heute.kcal
 import de.foody.feature.heute.kcalVollstaendig
@@ -353,7 +355,7 @@ private fun Papier(zustand: HeuteZustand, aktionen: HeuteAktionen) {
 internal fun folgeText(a: MahlzeitAbschnitt): String {
     val v = a.vorschlaege.firstOrNull()
     return when {
-        a.eintraege.isNotEmpty() -> a.eintraege.joinToString(", ") { it.name }
+        a.eintraege.isNotEmpty() -> a.gegessenText()
         v != null -> "${kurzname(v.titel)}, geplant"
         else -> "＋ Eintragen"
     }
@@ -426,7 +428,7 @@ private fun Folgezeile(a: MahlzeitAbschnitt, aktionen: HeuteAktionen, onFrage: (
     val name = a.mahlzeit.anzeigename()
     val kcal = folgeKcal(a)
     val (beschreibung, onKlick) = when {
-        gegessen -> "$name: ${a.eintraege.joinToString(", ") { it.name }}, " +
+        gegessen -> "$name: ${a.gegessenSprache()}, " +
             kcalText(a.kcal, a.kcalVollstaendig) + ", gegessen" to aktionen.onAlleEintraege
         v != null -> "$name: ${v.titel}, geplant, Rezept öffnen" to { aktionen.onRezept(v.rezeptId) }
         else -> "$name eintragen" to { aktionen.onEintragen(a.mahlzeit) }

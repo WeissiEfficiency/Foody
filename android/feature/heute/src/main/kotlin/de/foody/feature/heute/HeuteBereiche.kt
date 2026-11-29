@@ -132,6 +132,12 @@ private fun MahlzeitZeilen(a: MahlzeitAbschnitt, aktionen: HeuteAktionen) {
         if (a.eintraege.isNotEmpty() || a.vorschlaege.isEmpty()) Augenbraue(name)
         a.eintraege.forEach { e ->
             Row(verticalAlignment = Alignment.CenterVertically) {
+                e.uhrzeit?.let {
+                    Text(
+                        uhrzeitText(it), Modifier.padding(end = FoodyAbstaende.s2), style = MaterialTheme.typography.bodyMedium,
+                        color = FoodyTheme.farben.nebentext,
+                    )
+                }
                 Text(e.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
                 Spacer(Modifier.padding(FoodyAbstaende.s1))
                 Text(kcalText(e.kcal, e.vollstaendig), style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text)

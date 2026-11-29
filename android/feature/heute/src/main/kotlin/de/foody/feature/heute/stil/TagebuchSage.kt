@@ -74,6 +74,8 @@ import de.foody.feature.heute.TAGEBUCH_INHALT
 import de.foody.feature.heute.tagebuch.TagAbschnitt
 import de.foody.feature.heute.tagebuch.TagZustand
 import de.foody.feature.heute.tagebuch.werte
+import de.foody.feature.heute.uhrzeit
+import de.foody.feature.heute.uhrzeitText
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -297,11 +299,12 @@ private fun Eintrag(e: TagebuchEintragEntity, an: Boolean, onKlick: () -> Unit) 
     val glut = FoodyTheme.stil.zier
     val kcal = e.werte().kcal?.let { if (e.vollstaendig) ganzzahlDeutsch(it) else "≥ ${ganzzahlDeutsch(it)}" }
     val wert = listOfNotNull(eintragMenge(e), kcal).joinToString(" · ")
+    val zeit = e.uhrzeit()?.let(::uhrzeitText)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).background(if (an) glut.copy(alpha = 0.12f) else Color.Transparent)
             .clickable(onClickLabel = "Eintrag berichtigen", onClick = onKlick)
             .semantics(mergeDescendants = true) {
-                contentDescription = listOfNotNull(e.name, eintragMenge(e), kcalText(e.werte().kcal, e.vollstaendig)).joinToString(", ")
+                contentDescription = listOfNotNull(e.name, zeit?.let { "um $it" }, eintragMenge(e), kcalText(e.werte().kcal, e.vollstaendig)).joinToString(", ")
                 stateDescription = if (an) "geöffnet" else ""
                 onClick("ändern oder löschen") { onKlick(); true }
             }
@@ -309,6 +312,7 @@ private fun Eintrag(e: TagebuchEintragEntity, an: Boolean, onKlick: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        zeit?.let { Text(it, style = Sage.text(SageText.KLEIN), color = f.nebentext) }
         Text(e.name, Modifier.weight(1f), style = Sage.text(SageText.BETONT), color = f.text)
         if (wert.isNotEmpty()) Text(wert, style = Sage.text(SageText.KLEIN), color = f.nebentext, textAlign = TextAlign.End)
     }

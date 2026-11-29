@@ -76,7 +76,7 @@ class HeuteAnimeTest {
         compose.onNodeWithContentDescription("Heute").assertExists()
         compose.onNodeWithText("Heute Abend gibt's Ofengemüse! Noch 1.140 kcal frei – das passt perfekt.").assertExists()
         compose.onNodeWithContentDescription("860 von 2.000 kcal").assertExists()
-        compose.onNodeWithContentDescription("Frühstück: Haferflocken mit Apfel, 380 kcal").assertExists()
+        compose.onNodeWithContentDescription("Frühstück: Haferflocken mit Apfel, um 7:30, 380 kcal").assertExists()
     }
 
     @Test
@@ -87,7 +87,7 @@ class HeuteAnimeTest {
         compose.onNodeWithText("Heute").assertExists()
         compose.onNodeWithText("Heute Abend gibt's Ofengemüse! Noch 1.140 kcal frei – das passt perfekt.").assertDoesNotExist()
         compose.onNodeWithContentDescription("860 von 2.000 kcal").assertExists()
-        compose.onNodeWithContentDescription("Frühstück: Haferflocken mit Apfel, 380 kcal").assertExists()
+        compose.onNodeWithContentDescription("Frühstück: Haferflocken mit Apfel, um 7:30, 380 kcal").assertExists()
     }
 
     @Test

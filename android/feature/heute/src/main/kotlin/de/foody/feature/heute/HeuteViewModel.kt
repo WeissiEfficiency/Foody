@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import javax.inject.Inject
 
 data class HeuteZustand(
@@ -52,9 +53,13 @@ data class HeuteZustand(
 /** Tagebuch des Tages: Summe gegen das Ziel und die vier Mahlzeiten mit Einträgen und offenen Plan-Vorschlägen. */
 data class TagebuchHeute(val summe: Summe, val ziel: Int?, val mahlzeiten: List<MahlzeitAbschnitt>)
 
-data class MahlzeitAbschnitt(val mahlzeit: Mahlzeit, val eintraege: List<EintragKurz>, val vorschlaege: List<GeplanteMahlzeit>)
+data class MahlzeitAbschnitt(val mahlzeit: Mahlzeit, val eintraege: List<EintragKurz>, val vorschlaege: List<GeplanteMahlzeit>) {
+    /** Uhrzeit des ersten Eintrags der Mahlzeit; `null`, wenn keiner eine hat. */
+    val uhrzeit: LocalTime? get() = eintraege.mapNotNull { it.uhrzeit }.minOrNull()
+}
 
-data class EintragKurz(val id: String, val name: String, val kcal: Int?, val vollstaendig: Boolean)
+/** Ein Eintrag in Heute; [uhrzeit] = Zeit des Eintragens, nur wenn am selben Tag angelegt. */
+data class EintragKurz(val id: String, val name: String, val kcal: Int?, val vollstaendig: Boolean, val uhrzeit: LocalTime? = null)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -131,7 +136,7 @@ private fun tagebuchHeute(
         mahlzeiten = MAHLZEITEN.map { m ->
             MahlzeitAbschnitt(
                 mahlzeit = m,
-                eintraege = eintraege.filter { it.eintragMahlzeit() == m }.map { EintragKurz(it.id, it.name, it.werte().kcal, it.vollstaendig) },
+                eintraege = eintraege.filter { it.eintragMahlzeit() == m }.map { EintragKurz(it.id, it.name, it.werte().kcal, it.vollstaendig, it.uhrzeit()) },
                 vorschlaege = offen.filter { (Mahlzeit.ausText(it.slot) ?: Mahlzeit.ABENDESSEN) == m },
             )
         },

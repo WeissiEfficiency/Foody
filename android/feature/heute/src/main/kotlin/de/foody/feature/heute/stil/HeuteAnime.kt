@@ -102,6 +102,8 @@ import de.foody.feature.heute.HeuteRahmen
 import de.foody.feature.heute.HeuteZustand
 import de.foody.feature.heute.MahlzeitAbschnitt
 import de.foody.feature.heute.TagebuchHeute
+import de.foody.feature.heute.gegessenSprache
+import de.foody.feature.heute.gegessenText
 import de.foody.feature.heute.gericht
 import de.foody.feature.heute.kcal
 import de.foody.feature.heute.kcalVollstaendig
@@ -525,12 +527,12 @@ private fun MahlzeitZettel(a: MahlzeitAbschnitt, modifier: Modifier) {
     val name = a.mahlzeit.anzeigename()
     Column(
         modifier.background(Color.White, RoundedCornerShape(4.dp)).border(2.5.dp, f.text, RoundedCornerShape(4.dp))
-            .clearAndSetSemantics { contentDescription = "$name: ${a.eintraege.joinToString(", ") { it.name }}, ${kcalText(a.kcal, a.kcalVollstaendig)}" }
+            .clearAndSetSemantics { contentDescription = "$name: ${a.gegessenSprache()}, ${kcalText(a.kcal, a.kcalVollstaendig)}" }
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text("${animeKurz(a.mahlzeit)} ✓", style = Anime.text(AnimeText.FEIN, FontWeight.ExtraBold), color = f.primaer)
-        Text(a.eintraege.joinToString(", ") { it.name }, style = Anime.text(AnimeText.TEXT), color = f.text)
+        Text(a.gegessenText(), style = Anime.text(AnimeText.TEXT), color = f.text)
         Text(a.kcalZahl(), style = Anime.text(AnimeText.KLEIN), color = f.text)
     }
 }
