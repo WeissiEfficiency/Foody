@@ -44,6 +44,9 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.animationenErlaubt
 import de.foody.core.designsystem.stil.grauen.Grauen
 import de.foody.core.designsystem.stil.grauen.GrauenKnopf
+import de.foody.core.designsystem.stil.grauen.GrauenMaschine
+import de.foody.core.designsystem.stil.grauen.GrauenText
+import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.grauen.grauenFrakturTitel
 import de.foody.core.designsystem.stil.szenenWort
 import de.foody.core.designsystem.stil.titelGroesse
@@ -72,7 +75,7 @@ internal fun LazyGridScope.grauenPosten(ansicht: EinkaufsAnsicht?, onUmschalten:
 
 /** „Hinzufügen“ der Expedition: „Was die Expedition noch braucht“, die Abteilungen mit ihren düsteren Namen. */
 internal val grauenPillen = PillenAussehen(
-    ueberschrift = { m -> Text("Was die Expedition noch braucht", m, style = Grauen.titel(15f, 0.06f), color = FoodyTheme.farben.primaer) },
+    ueberschrift = { m -> Text("Was die Expedition noch braucht", m, style = Grauen.titel(GrauenTitel.ZEILE, 0.06f), color = FoodyTheme.farben.primaer) },
     name = { a, _ -> if (a == ZULETZT) "Zuletzt gesehen" else grauenAbteilung(a) },
 )
 
@@ -110,7 +113,7 @@ private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
     val erledigt = ansicht.erledigt
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Vor dem Aufbruch zu besorgen", style = Grauen.maschine(12.5f), color = f.nebentext)
+            Text("Vor dem Aufbruch zu besorgen", style = Grauen.maschine(GrauenMaschine.KLEIN), color = f.nebentext)
             // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text(
                 "Expeditionsliste",
@@ -131,10 +134,10 @@ private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
                     },
                     horizontalAlignment = Alignment.End,
                 ) {
-                    Text("$erledigt / $gesamt", style = Grauen.maschine(14f), color = f.text, textAlign = TextAlign.End)
+                    Text("$erledigt / $gesamt", style = Grauen.maschine(GrauenMaschine.ZEILE), color = f.text, textAlign = TextAlign.End)
                     Text(
                         if (gesamt == erledigt) "vollständig" else "noch ${gesamt - erledigt} offen",
-                        style = Grauen.maschine(12f), color = f.nebentext, textAlign = TextAlign.End,
+                        style = Grauen.maschine(GrauenMaschine.KLEIN), color = f.nebentext, textAlign = TextAlign.End,
                     )
                 }
             }
@@ -159,8 +162,8 @@ private fun Pergament(ansicht: EinkaufsAnsicht?, gruppen: List<PostenGruppe>, on
                 .drawBehind { drawLine(TINTE.copy(alpha = 0.35f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
                 .padding(bottom = 6.dp),
         ) {
-            Text("EXPEDITIONSKÜCHE · AUSRÜSTUNG", Modifier.weight(1f), style = Grauen.maschine(12f), color = TINTE_BLASS)
-            if (nummer != null) Text("Nr. $nummer", style = Grauen.maschine(12f), color = TINTE_BLASS)
+            Text("EXPEDITIONSKÜCHE · AUSRÜSTUNG", Modifier.weight(1f), style = Grauen.maschine(GrauenMaschine.KLEIN), color = TINTE_BLASS)
+            if (nummer != null) Text("Nr. $nummer", style = Grauen.maschine(GrauenMaschine.KLEIN), color = TINTE_BLASS)
         }
         gruppen.forEach { g ->
             Column {
@@ -170,7 +173,7 @@ private fun Pergament(ansicht: EinkaufsAnsicht?, gruppen: List<PostenGruppe>, on
                         heading()
                         contentDescription = g.name
                     },
-                    style = Grauen.titel(15f, 0.06f), color = MOOS,
+                    style = Grauen.titel(GrauenTitel.ZEILE, 0.06f), color = MOOS,
                 )
                 g.artikel.forEach { a ->
                     nr++
@@ -180,7 +183,7 @@ private fun Pergament(ansicht: EinkaufsAnsicht?, gruppen: List<PostenGruppe>, on
         }
         Text(
             grauenFluestern(gesamtOffen(ansicht)), Modifier.padding(top = 6.dp),
-            style = Grauen.text(14.5f, kursiv = true), color = TINTE_BLASS,
+            style = Grauen.text(GrauenText.TEXT, kursiv = true), color = TINTE_BLASS,
         )
     }
 }
@@ -208,12 +211,17 @@ private fun Zeile(a: EinkaufsArtikel, nr: Int, onUmschalten: (String, Boolean) -
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(nr.toString().padStart(2, '0'), Modifier.width(22.dp * LocalDensity.current.fontScale), style = Grauen.maschine(15f), color = TINTE_BLASS)
             Text(
-                a.name, Modifier.weight(1f), style = Grauen.maschine(15f),
+                nr.toString().padStart(2, '0'),
+                Modifier.width(22.dp * LocalDensity.current.fontScale),
+                style = Grauen.maschine(GrauenMaschine.ZEILE),
+                color = TINTE_BLASS,
+            )
+            Text(
+                a.name, Modifier.weight(1f), style = Grauen.maschine(GrauenMaschine.ZEILE),
                 color = if (a.gekauft) TINTE_BLASS else TINTE,
             )
-            a.menge?.let { Text(it, style = Grauen.maschine(13f), color = TINTE_BLASS) }
+            a.menge?.let { Text(it, style = Grauen.maschine(GrauenMaschine.TEXT), color = TINTE_BLASS) }
         }
         if (a.gekauft) Stempel(Modifier.align(Alignment.CenterEnd).padding(end = 64.dp))
     }
@@ -230,6 +238,6 @@ private fun Stempel(modifier: Modifier) {
         "BESORGT",
         modifier.clearAndSetSemantics { }.rotate(-14f).scale(groesse.value).alpha(0.85f)
             .border(2.dp, STEMPEL).padding(horizontal = 6.dp, vertical = 1.dp),
-        style = Grauen.titel(13f / k, 0.12f), color = STEMPEL,
+        style = Grauen.titel(GrauenTitel.ETIKETT / k, 0.12f), color = STEMPEL,
     )
 }

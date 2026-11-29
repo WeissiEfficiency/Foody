@@ -33,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import de.foody.core.designsystem.animationenErlaubt
 import de.foody.core.designsystem.stil.grauen.Grauen
+import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -161,7 +162,7 @@ private fun DrawScope.regalBlick(s: RegalStand, lage: Rect, einband: Color, tite
         val sichtbar = ((s.heran - 0.4f) / 0.4f).coerceIn(0f, 1f) * (1f - s.deckel)
         if (sichtbar > 0f && innen.width > 40.dp.toPx()) {
             val text = schrift.measure(
-                titel, Grauen.name(30f).copy(color = GOLD, textAlign = TextAlign.Center),
+                titel, Grauen.name(GrauenTitel.SCHAU).copy(color = GOLD, textAlign = TextAlign.Center),
                 constraints = Constraints(maxWidth = (innen.width * 0.8f).toInt()), maxLines = 4,
             )
             drawText(text, topLeft = Offset(innen.center.x - text.size.width / 2f, innen.top + innen.height * 0.3f), alpha = sichtbar)

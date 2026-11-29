@@ -86,6 +86,8 @@ import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.anime.Anime
 import de.foody.core.designsystem.stil.anime.AnimeKnopf
 import de.foody.core.designsystem.stil.anime.AnimePille
+import de.foody.core.designsystem.stil.anime.AnimeText
+import de.foody.core.designsystem.stil.anime.AnimeTitel
 import de.foody.core.designsystem.stil.anime.animeSchatten
 import de.foody.core.designsystem.stil.anime.animeSzenenTitel
 import de.foody.core.designsystem.stil.svgPfad
@@ -304,7 +306,7 @@ private fun Reisbaellchen(text: String) {
                 .background(Color.White, RoundedCornerShape(22.dp)).border(2.5.dp, f.text, RoundedCornerShape(22.dp))
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
-            Text(text, style = Anime.text(15f), color = f.text)
+            Text(text, style = Anime.text(AnimeText.BETONT), color = f.text)
         }
     }
 }
@@ -338,13 +340,13 @@ private fun Mahlzeitkarte(zustand: HeuteZustand, aktionen: HeuteAktionen) {
         Text(
             schild.uppercase(Locale.GERMAN),
             Modifier.background(f.text, Anime.pille).padding(horizontal = 12.dp, vertical = 3.dp),
-            style = Anime.text(12f, FontWeight.ExtraBold).copy(letterSpacing = 0.06.em),
+            style = Anime.text(AnimeText.KLEIN, FontWeight.ExtraBold).copy(letterSpacing = 0.06.em),
             color = Color.White,
         )
         Text(
             "$titel ›",
             Modifier.rezeptLink(titel) { aktionen.onRezept(rezeptId) }.padding(vertical = 2.dp),
-            style = Anime.titel(25f, 0f), color = f.text,
+            style = Anime.titel(AnimeTitel.GROSS, 0f), color = f.text,
         )
         val angaben = listOfNotNull(g.portionen?.let { "$it Port." }, g.kcalJePortion?.let { "$it kcal" }, g.zeitMinuten?.let { "$it Min." })
         if (angaben.isNotEmpty()) {
@@ -398,7 +400,7 @@ private fun Energie(t: TagebuchHeute, onTagebuch: () -> Unit, onZiel: () -> Unit
                 "ENERGIE · Tagebuch ▸",
                 Modifier.align(Alignment.CenterVertically).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onTagebuch)
                     .semantics { contentDescription = "Tagebuch öffnen" }.padding(vertical = 14.dp, horizontal = 0.dp),
-                style = Anime.text(13f, FontWeight.ExtraBold), color = f.text,
+                style = Anime.text(AnimeText.TEXT, FontWeight.ExtraBold), color = f.text,
             )
             Row(
                 Modifier.align(Alignment.CenterVertically).clearAndSetSemantics {
@@ -406,9 +408,9 @@ private fun Energie(t: TagebuchHeute, onTagebuch: () -> Unit, onZiel: () -> Unit
                 },
                 verticalAlignment = Alignment.Bottom,
             ) {
-                Text(kcalZahl(s.kcal, s.vollstaendig), style = Anime.titel(24f, 0f), color = f.text)
+                Text(kcalZahl(s.kcal, s.vollstaendig), style = Anime.titel(AnimeTitel.GROSS, 0f), color = f.text)
                 val rest = ziel?.let { " / ${ganzzahlDeutsch(it)} kcal" } ?: " kcal"
-                Text(rest, Modifier.padding(bottom = 3.dp), style = Anime.text(13f), color = f.text)
+                Text(rest, Modifier.padding(bottom = 3.dp), style = Anime.text(AnimeText.TEXT), color = f.text)
             }
         }
         if (ziel == null) {
@@ -416,7 +418,7 @@ private fun Energie(t: TagebuchHeute, onTagebuch: () -> Unit, onZiel: () -> Unit
                 "Tagesziel festlegen ▸",
                 Modifier.heightIn(min = 48.dp).clip(Anime.pille).clickable(role = Role.Button, onClick = onZiel)
                     .background(Anime.gelb, Anime.pille).border(2.dp, f.text, Anime.pille).padding(horizontal = 12.dp, vertical = 12.dp),
-                style = Anime.text(13f, FontWeight.ExtraBold), color = f.text,
+                style = Anime.text(AnimeText.TEXT, FontWeight.ExtraBold), color = f.text,
             )
         } else {
             Segmente(segmente(s.kcal, ziel), makroGrenzen(s.eiweiss, s.kohlenhydrate, s.fett), akzent)
@@ -429,7 +431,7 @@ private fun Energie(t: TagebuchHeute, onTagebuch: () -> Unit, onZiel: () -> Unit
             ).forEach { (text, vorlesen, farbe) ->
                 Row(Modifier.clearAndSetSemantics { contentDescription = vorlesen }, verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).background(farbe, CircleShape))
-                    Text(text, Modifier.padding(start = 5.dp), style = Anime.text(12.5f), color = f.text)
+                    Text(text, Modifier.padding(start = 5.dp), style = Anime.text(AnimeText.TEXT), color = f.text)
                 }
             }
         }
@@ -527,9 +529,9 @@ private fun MahlzeitZettel(a: MahlzeitAbschnitt, modifier: Modifier) {
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text("${animeKurz(a.mahlzeit)} ✓", style = Anime.text(11f, FontWeight.ExtraBold), color = f.primaer)
-        Text(a.eintraege.joinToString(", ") { it.name }, style = Anime.text(13.5f), color = f.text)
-        Text(a.kcalZahl(), style = Anime.text(12f), color = f.text)
+        Text("${animeKurz(a.mahlzeit)} ✓", style = Anime.text(AnimeText.FEIN, FontWeight.ExtraBold), color = f.primaer)
+        Text(a.eintraege.joinToString(", ") { it.name }, style = Anime.text(AnimeText.TEXT), color = f.text)
+        Text(a.kcalZahl(), style = Anime.text(AnimeText.KLEIN), color = f.text)
     }
 }
 
@@ -559,7 +561,7 @@ private fun EintragenKachel(onKlick: () -> Unit, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("+", style = Anime.titel(22f, 0f), color = f.text)
-        Text("Eintragen", style = Anime.text(12f, FontWeight.ExtraBold), color = f.text)
+        Text("+", style = Anime.titel(AnimeTitel.KOPF, 0f), color = f.text)
+        Text("Eintragen", style = Anime.text(AnimeText.KLEIN, FontWeight.ExtraBold), color = f.text)
     }
 }

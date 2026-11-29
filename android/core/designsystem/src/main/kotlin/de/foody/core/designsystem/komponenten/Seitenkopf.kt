@@ -26,8 +26,10 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.TitelArt
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.sage.Sage
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.stilTitel
 import de.foody.core.designsystem.token.FoodyAbstaende
 
@@ -61,7 +63,7 @@ fun Seitenkopf(
                         titel,
                         Modifier.ueberschrift().then(if (beschreibung != null) Modifier.semantics { contentDescription = beschreibung } else Modifier),
                         style = when {
-                            sage -> if (onZurueck != null) Sage.titel(20f, 0.06f) else Sage.titel(28f, 0.1f)
+                            sage -> if (onZurueck != null) Sage.titel(SageTitel.TITEL, 0.06f) else Sage.titel(SageTitel.GROSS, 0.1f)
                             eigen != null -> eigen
                             onZurueck != null -> MaterialTheme.typography.headlineMedium
                             else -> MaterialTheme.typography.headlineLarge
@@ -111,7 +113,7 @@ fun BlattTitel(titel: String, modifier: Modifier = Modifier, beschreibung: Strin
         Text(
             titel,
             m.ueberschrift().then(if (beschreibung != null) Modifier.semantics { contentDescription = beschreibung } else Modifier),
-            style = if (sage) Sage.titel(20f, 0.1f) else stilTitel(TitelArt.BLATT) ?: MaterialTheme.typography.headlineSmall,
+            style = if (sage) Sage.titel(SageTitel.TITEL, 0.1f) else stilTitel(TitelArt.BLATT) ?: MaterialTheme.typography.headlineSmall,
             color = if (sage) FoodyTheme.farben.primaer else FoodyTheme.farben.text,
         )
     }
@@ -124,7 +126,7 @@ fun BlattTitel(titel: String, modifier: Modifier = Modifier, beschreibung: Strin
             Modifier.size(34.dp).rotate(-4f).background(edoShu(), Edo.form).clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            Text(zeichen, style = Edo.titel(18f), color = Color.White, maxLines = 1)
+            Text(zeichen, style = Edo.titel(EdoTitel.KAPITEL), color = Color.White, maxLines = 1)
         }
         text(Modifier.weight(1f))
     }

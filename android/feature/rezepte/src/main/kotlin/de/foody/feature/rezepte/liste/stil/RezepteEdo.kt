@@ -37,6 +37,8 @@ import de.foody.core.data.rezepte.RezeptKarte
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.edo.Edo
 import de.foody.core.designsystem.stil.edo.EdoKnopf
+import de.foody.core.designsystem.stil.edo.EdoText
+import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.szenenWort
 import de.foody.core.designsystem.stil.titelGroesse
@@ -111,7 +113,7 @@ private fun EdoListe(liste: List<RezeptKarte>, gewaehlt: String, onWahl: (String
                             .rezeptWahl(r, an) { onWahl(r.id) }.padding(horizontal = 10.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(edoKurz(r.name), style = Edo.text(15f), color = if (an) Color.White else f.text, textAlign = TextAlign.Center)
+                        Text(edoKurz(r.name), style = Edo.text(EdoText.BETONT), color = if (an) Color.White else f.text, textAlign = TextAlign.Center)
                     }
                 }
                 if (paar.size == 1) Spacer(Modifier.weight(1f))
@@ -159,7 +161,7 @@ private fun Blatt(r: RezeptKarte, i: Int, an: Boolean, drehung: Float, modifier:
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(anfang(r), style = Edo.titel(22f), color = if (an) Color.White else f.text)
+        Text(anfang(r), style = Edo.titel(EdoTitel.KOPF), color = if (an) Color.White else f.text)
         if (r.favorit) Box(Modifier.size(6.dp).background(if (an) Color.White else shu, BLATT))
     }
 }
@@ -183,12 +185,12 @@ internal fun EdoBlatt(r: RezeptKarte, onOeffnen: (String) -> Unit) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(edoArt(r), Modifier.weight(1f), style = Edo.kopf(), color = f.nebentext)
-            if (r.favorit) Text("● Favorit", style = Edo.text(13f, FontWeight.Bold), color = f.primaer)
+            if (r.favorit) Text("● Favorit", style = Edo.text(EdoText.TEXT, FontWeight.Bold), color = f.primaer)
         }
-        Text("${r.name} ›", style = Edo.titel(22f), color = f.text)
-        zeitUndKcal(r)?.let { Text(if (r.kcalJePortion != null) "$it je Portion" else it, style = Edo.text(14f), color = f.nebentext) }
+        Text("${r.name} ›", style = Edo.titel(EdoTitel.KOPF), color = f.text)
+        zeitUndKcal(r)?.let { Text(if (r.kcalJePortion != null) "$it je Portion" else it, style = Edo.text(EdoText.ZEILE), color = f.nebentext) }
         zutatenSatz(r)?.let {
-            Text(it, Modifier.padding(top = 2.dp), style = Edo.text(15f), color = f.text, textAlign = TextAlign.Start)
+            Text(it, Modifier.padding(top = 2.dp), style = Edo.text(EdoText.BETONT), color = f.text, textAlign = TextAlign.Start)
         }
         EdoKnopf("Öffnen", { onOeffnen(r.id) }, Modifier.fillMaxWidth().padding(top = 6.dp), beschreibung = "Öffnen: ${r.name}")
     }

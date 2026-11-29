@@ -55,6 +55,8 @@ import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageHauptknopf
 import de.foody.core.designsystem.stil.sage.SageKopf
 import de.foody.core.designsystem.stil.sage.SageRaute
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
 import de.foody.core.designsystem.stil.svgPfad
 import de.foody.core.designsystem.stil.szenenWort
@@ -95,7 +97,12 @@ internal fun RezepteSage(
         ) {
             val rand = Modifier.padding(horizontal = 20.dp)
             SageKopf(szenenWort("GESAMMELTE REZEPTE", "SAMMLUNG"), szenenWort("GRIMOIRE", "REZEPTE"), "Rezepte", rand) {
-                if (n > 0) Text("${index + 1} / $n", Modifier.padding(bottom = 12.dp), style = Sage.titel(15f, 0.04f), color = FoodyTheme.farben.text)
+                if (n > 0) Text(
+                    "${index + 1} / $n",
+                    Modifier.padding(bottom = 12.dp),
+                    style = Sage.titel(SageTitel.ZEILE, 0.04f),
+                    color = FoodyTheme.farben.text,
+                )
                 NeuKnopf(onNeu)
             }
             if (z.geladen && z.keineRezepte) {
@@ -173,16 +180,16 @@ private fun Seite(r: RezeptKarte, onOeffnen: () -> Unit, modifier: Modifier) {
             Emblem(zeichen)
         } else {
             Box(Modifier.size(72.dp).border(1.5.dp, glut, CircleShape), contentAlignment = Alignment.Center) {
-                Text(zeichen, style = Sage.titel(30f, 0f), color = f.primaer)
+                Text(zeichen, style = Sage.titel(SageTitel.SCHAU, 0f), color = f.primaer)
             }
         }
         rezeptArt(r).takeIf { it.isNotEmpty() }?.let {
-            Text(it, style = Sage.titel(11f, 0.22f, FontWeight.Medium), color = f.nebentext, textAlign = TextAlign.Center)
+            Text(it, style = Sage.titel(SageTitel.MARKE, 0.22f, FontWeight.Medium), color = f.nebentext, textAlign = TextAlign.Center)
         }
         Text(
             "${r.name} ›",
             Modifier.clickable(role = Role.Button, onClick = onOeffnen).semantics { contentDescription = "Öffnen: ${r.name}" }.padding(vertical = 4.dp),
-            style = Sage.titel(22f, 0.03f), color = sageHell(), textAlign = TextAlign.Center,
+            style = Sage.titel(SageTitel.KOPF, 0.03f), color = sageHell(), textAlign = TextAlign.Center,
         )
         Row(
             Modifier.fillMaxWidth().drawBehind {
@@ -196,15 +203,15 @@ private fun Seite(r: RezeptKarte, onOeffnen: () -> Unit, modifier: Modifier) {
             Wert("KCAL", r.kcalJePortion?.toString() ?: "–", Modifier.weight(1f))
             Wert("GEKOCHT", "${r.gekocht}×", Modifier.weight(1f))
         }
-        zutatenSatz(r)?.let { Text(it, style = Sage.text(16f, kursiv = immersiv), color = f.nebentext, textAlign = TextAlign.Center) }
+        zutatenSatz(r)?.let { Text(it, style = Sage.text(SageText.ZEILE, kursiv = immersiv), color = f.nebentext, textAlign = TextAlign.Center) }
     }
 }
 
 @Composable
 private fun Wert(name: String, wert: String, modifier: Modifier) {
     Column(modifier.semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(name, style = Sage.titel(10f, 0.16f), color = FoodyTheme.farben.nebentext)
-        Text(wert, style = Sage.text(19f), color = FoodyTheme.farben.text)
+        Text(name, style = Sage.titel(SageTitel.MARKE, 0.16f), color = FoodyTheme.farben.nebentext)
+        Text(wert, style = Sage.text(SageText.GROSS), color = FoodyTheme.farben.text)
     }
 }
 
@@ -227,7 +234,7 @@ private fun Emblem(zeichen: String) {
                 drawPath(pfade.dampf, text.copy(alpha = 0.6f), style = Stroke(1.6f, cap = StrokeCap.Round))
             }
         }
-        Text(zeichen, Modifier.align(Alignment.TopCenter).padding(top = 96.dp), style = Sage.titel(20f, 0f), color = glut)
+        Text(zeichen, Modifier.align(Alignment.TopCenter).padding(top = 96.dp), style = Sage.titel(SageTitel.TITEL, 0f), color = glut)
     }
 }
 
@@ -246,7 +253,7 @@ private fun Blaettern(zeichen: String, beschreibung: String, aktiv: Boolean, onK
             .semantics { contentDescription = beschreibung },
         contentAlignment = Alignment.Center,
     ) {
-        Text(zeichen, style = Sage.titel(22f, 0f), color = if (aktiv) FoodyTheme.stil.zier else f.nebentext)
+        Text(zeichen, style = Sage.titel(SageTitel.KOPF, 0f), color = if (aktiv) FoodyTheme.stil.zier else f.nebentext)
     }
 }
 
@@ -258,7 +265,7 @@ private fun NeuKnopf(onNeu: () -> Unit) {
             .clickable(role = Role.Button, onClick = onNeu)
             .semantics { contentDescription = "Neues Rezept" },
         contentAlignment = Alignment.Center,
-    ) { Text("+", style = Sage.titel(22f, 0f), color = FoodyTheme.farben.primaer) }
+    ) { Text("+", style = Sage.titel(SageTitel.KOPF, 0f), color = FoodyTheme.farben.primaer) }
 }
 
 private const val MAX_RAUTEN = 12

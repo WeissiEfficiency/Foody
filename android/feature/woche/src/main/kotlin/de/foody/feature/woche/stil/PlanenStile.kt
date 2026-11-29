@@ -27,12 +27,21 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.WahlZeile
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.anime.Anime
+import de.foody.core.designsystem.stil.anime.AnimeText
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
+import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.stil.edo.EdoText
+import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.grauen.Grauen
+import de.foody.core.designsystem.stil.grauen.GrauenText
+import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
+import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -62,13 +71,17 @@ internal fun planenEinleitung(): Pair<String, TextStyle>? {
     val s = FoodyTheme.stil
     if (!s.inszeniert) return null
     return when (s.stil) {
-        FoodyStil.ANIME -> "Foody schlägt für jeden leeren Tag etwas vor, das länger nicht dran war." to Anime.text(14f)
-        FoodyStil.EDO -> "Foody füllt die freien Tage mit Rezepten, die länger nicht dran waren." to Edo.text(14.5f)
-        FoodyStil.BAYRISCH -> "Foody füllt die freien Tag mit Rezepten, die länger nimma dran warn." to Bayrisch.text(14.5f)
+        FoodyStil.ANIME -> "Foody schlägt für jeden leeren Tag etwas vor, das länger nicht dran war." to Anime.text(AnimeText.ZEILE)
+        FoodyStil.EDO -> "Foody füllt die freien Tage mit Rezepten, die länger nicht dran waren." to Edo.text(EdoText.ZEILE)
+        FoodyStil.BAYRISCH -> "Foody füllt die freien Tag mit Rezepten, die länger nimma dran warn." to Bayrisch.text(BayrischText.TEXT)
         FoodyStil.GRAUEN ->
-            "Einige Tage liegen noch im Dunkeln. Foody schlägt vor, was länger nicht auf dem Tisch stand." to Grauen.text(16f, kursiv = true)
+            "Einige Tage liegen noch im Dunkeln. Foody schlägt vor, was länger nicht auf dem Tisch stand." to Grauen.text(GrauenText.BETONT, kursiv = true)
         FoodyStil.KREUZER ->
-            "Der Navigationscomputer füllt offene Sprünge mit Systemen, die lange nicht angeflogen wurden." to Kreuzer.titel(14.5f, FontWeight.Normal, 0f)
+            "Der Navigationscomputer füllt offene Sprünge mit Systemen, die lange nicht angeflogen wurden." to Kreuzer.titel(
+                KreuzerTitel.ZEILE,
+                FontWeight.Normal,
+                0f,
+            )
         FoodyStil.MILCHGLAS, FoodyStil.SAGE -> null
     }
 }
@@ -116,15 +129,15 @@ private fun TagMarke(stil: FoodyStil, text: String, nr: Int) {
             m.size(width = 48.dp, height = 40.dp).background(ANIME_TAGE[nr % ANIME_TAGE.size], form).border(2.dp, f.text, form),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text, style = Anime.text(13f, FontWeight.ExtraBold), color = f.text)
+            Text(text, style = Anime.text(AnimeText.TEXT, FontWeight.ExtraBold), color = f.text)
         }
         return
     }
     val (schrift, farbe) = when (stil) {
-        FoodyStil.EDO -> Edo.titel(18f) to edoShu()
-        FoodyStil.BAYRISCH -> Bayrisch.titel(16f) to bayrischBlau()
-        FoodyStil.GRAUEN -> Grauen.titel(17f) to FoodyTheme.stil.zier
-        else -> Kreuzer.mono(13f) to kreuzerAmber()
+        FoodyStil.EDO -> Edo.titel(EdoTitel.KAPITEL) to edoShu()
+        FoodyStil.BAYRISCH -> Bayrisch.titel(BayrischTitel.KAPITEL) to bayrischBlau()
+        FoodyStil.GRAUEN -> Grauen.titel(GrauenTitel.KAPITEL) to FoodyTheme.stil.zier
+        else -> Kreuzer.mono(KreuzerMono.TEXT) to kreuzerAmber()
     }
     Text(text, m.widthIn(min = 36.dp), style = schrift, color = farbe, textAlign = TextAlign.Center)
 }

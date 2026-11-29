@@ -43,6 +43,8 @@ import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageHauptknopf
 import de.foody.core.designsystem.stil.sage.SageNebenknopf
 import de.foody.core.designsystem.stil.sage.SageRaute
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
 import de.foody.core.designsystem.stil.sage.sageLinieUnten
 import de.foody.core.designsystem.stil.svgPfad
@@ -73,11 +75,11 @@ internal fun KochKopfSage(z: KochZustand.Da, seite: Int, onSchliessen: () -> Uni
                 Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clickable(role = Role.Button, onClick = onSchliessen)
                     .semantics { contentDescription = "Kochen beenden" },
                 contentAlignment = Alignment.Center,
-            ) { Text("✕", style = Sage.text(20f), color = f.nebentext) }
+            ) { Text("✕", style = Sage.text(SageText.GROSS), color = f.nebentext) }
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(ueber, style = Sage.titel(11f, 0.22f, FontWeight.Medium), color = f.nebentext, textAlign = TextAlign.Center)
+                Text(ueber, style = Sage.titel(SageTitel.MARKE, 0.22f, FontWeight.Medium), color = f.nebentext, textAlign = TextAlign.Center)
                 val port = if (z.portionen == 1) "1 Port." else "${z.portionen} Port."
-                Text("${z.name} · $port", style = Sage.text(16f), color = f.text, textAlign = TextAlign.Center, maxLines = 2)
+                Text("${z.name} · $port", style = Sage.text(SageText.ZEILE), color = f.text, textAlign = TextAlign.Center, maxLines = 2)
             }
             Box(Modifier.size(48.dp))
         }
@@ -92,18 +94,18 @@ internal fun KochKopfSage(z: KochZustand.Da, seite: Int, onSchliessen: () -> Uni
 internal fun BereitlegenSage(z: KochZustand.Da, a: KochAktionen) {
     val f = FoodyTheme.farben
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("LEGE BEREIT", Modifier.semantics { heading(); contentDescription = "Bereitlegen" }, style = Sage.titel(24f, 0.08f), color = f.primaer)
+        Text("LEGE BEREIT", Modifier.semantics { heading(); contentDescription = "Bereitlegen" }, style = Sage.titel(SageTitel.GROSS, 0.08f), color = f.primaer)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${z.abgehakt.size} von ${z.bereit.size} bereit", Modifier.weight(1f), style = Sage.text(16f), color = f.nebentext)
+            Text("${z.abgehakt.size} von ${z.bereit.size} bereit", Modifier.weight(1f), style = Sage.text(SageText.ZEILE), color = f.nebentext)
             if (z.abgehakt.isNotEmpty()) SageNebenknopf("VON VORN", "Alle zurücksetzen", a.onAlleZuruecksetzen)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SageNebenknopf("−", "Weniger Portionen", { a.onPortionen(false) }, Modifier.width(52.dp), schrift = Sage.titel(20f, 0f))
+            SageNebenknopf("−", "Weniger Portionen", { a.onPortionen(false) }, Modifier.width(52.dp), schrift = Sage.titel(SageTitel.TITEL, 0f))
             Text(
                 portionenText(z.portionen), Modifier.weight(1f),
-                style = Sage.titel(16f, 0.08f), color = f.text, textAlign = TextAlign.Center,
+                style = Sage.titel(SageTitel.KAPITEL, 0.08f), color = f.text, textAlign = TextAlign.Center,
             )
-            SageNebenknopf("+", "Mehr Portionen", { a.onPortionen(true) }, Modifier.width(52.dp), schrift = Sage.titel(20f, 0f))
+            SageNebenknopf("+", "Mehr Portionen", { a.onPortionen(true) }, Modifier.width(52.dp), schrift = Sage.titel(SageTitel.TITEL, 0f))
         }
         Column {
             z.bereit.forEach { zeile ->
@@ -119,12 +121,12 @@ internal fun BereitlegenSage(z: KochZustand.Da, a: KochAktionen) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             zeile.name + if (zeile.optional) " (optional)" else "",
-                            style = Sage.text(17f).copy(textDecoration = if (bereit) TextDecoration.LineThrough else null),
+                            style = Sage.text(SageText.BETONT).copy(textDecoration = if (bereit) TextDecoration.LineThrough else null),
                             color = if (bereit) f.nebentext else f.text,
                         )
-                        zeile.hinweis?.let { Text(it, style = Sage.text(14.5f, kursiv = true), color = f.nebentext) }
+                        zeile.hinweis?.let { Text(it, style = Sage.text(SageText.TEXT, kursiv = true), color = f.nebentext) }
                     }
-                    zeile.menge?.let { Text(it, style = Sage.text(15f), color = f.nebentext, textAlign = TextAlign.End) }
+                    zeile.menge?.let { Text(it, style = Sage.text(SageText.TEXT), color = f.nebentext, textAlign = TextAlign.End) }
                 }
             }
         }
@@ -139,13 +141,13 @@ internal fun SchrittSage(s: KochSchritt, nummer: Int, gesamt: Int, abgehakt: Set
     Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(
             roemisch(nummer), Modifier.clearAndSetSemantics { },
-            style = Sage.titel(64f, 0f).copy(shadow = Shadow(glut.copy(alpha = 0.5f), Offset.Zero, 24f)), color = glut,
+            style = Sage.titel(SageTitel.ZIFFER, 0f).copy(shadow = Shadow(glut.copy(alpha = 0.5f), Offset.Zero, 24f)), color = glut,
         )
-        Text("SCHRITT $nummer VON $gesamt", Modifier.semantics { heading() }, style = Sage.titel(12f, 0.2f), color = f.nebentext)
-        Text(s.text, style = Sage.text(26f), color = sageHell())
+        Text("SCHRITT $nummer VON $gesamt", Modifier.semantics { heading() }, style = Sage.titel(SageTitel.ETIKETT, 0.2f), color = f.nebentext)
+        Text(s.text, style = Sage.text(SageText.SCHRITT), color = sageHell())
         if (s.zutaten.isNotEmpty()) {
             Column(Modifier.padding(top = 4.dp)) {
-                Text("DU BRAUCHST", style = Sage.titel(10.5f, 0.16f), color = f.nebentext)
+                Text("DU BRAUCHST", style = Sage.titel(SageTitel.MARKE, 0.16f), color = f.nebentext)
                 s.zutaten.forEach { z ->
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 36.dp).sageLinieUnten(f.balkenSpur).semantics(mergeDescendants = true) { },
@@ -156,10 +158,10 @@ internal fun SchrittSage(s: KochSchritt, nummer: Int, gesamt: Int, abgehakt: Set
                         Box(Modifier.size(16.dp).semantics { if (bereit) contentDescription = "bereitgelegt" }, contentAlignment = Alignment.Center) {
                             SageRaute(8.dp, gefuellt = z.zeilenIndex in abgehakt)
                         }
-                        Text(z.name, Modifier.weight(1f), style = Sage.text(16.5f), color = f.text)
+                        Text(z.name, Modifier.weight(1f), style = Sage.text(SageText.ZEILE), color = f.text)
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(z.menge ?: "nach Bedarf", style = Sage.text(16f), color = f.primaer)
-                            z.gesamt?.let { Text("von $it", style = Sage.text(13.5f), color = f.nebentext) }
+                            Text(z.menge ?: "nach Bedarf", style = Sage.text(SageText.ZEILE), color = f.primaer)
+                            z.gesamt?.let { Text("von $it", style = Sage.text(SageText.KLEIN), color = f.nebentext) }
                         }
                     }
                 }
@@ -168,8 +170,8 @@ internal fun SchrittSage(s: KochSchritt, nummer: Int, gesamt: Int, abgehakt: Set
         s.timer.forEach { t -> Sanduhr(t) { a.onTimerStarten(t) } }
         naechster?.let {
             Column(Modifier.padding(top = 6.dp).fillMaxWidth().border(1.dp, f.balkenSpur).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Text("ALS NÄCHSTES", style = Sage.titel(10.5f, 0.16f), color = f.nebentext)
-                Text(it, style = Sage.text(15.5f, kursiv = true), color = f.nebentext, maxLines = 2)
+                Text("ALS NÄCHSTES", style = Sage.titel(SageTitel.MARKE, 0.16f), color = f.nebentext)
+                Text(it, style = Sage.text(SageText.TEXT, kursiv = true), color = f.nebentext, maxLines = 2)
             }
         }
     }
@@ -196,10 +198,10 @@ private fun Sanduhr(t: StepTimer, onStart: () -> Unit) {
             }
         }
         Column(Modifier.weight(1f)) {
-            Text(szenenWort("Sanduhr: ${t.label}", "Timer: ${t.label}"), style = Sage.text(17f), color = f.text)
-            Text(szenenWort("Tippen, um die Sanduhr zu drehen", "Tippen zum Starten"), style = Sage.text(14f), color = f.nebentext)
+            Text(szenenWort("Sanduhr: ${t.label}", "Timer: ${t.label}"), style = Sage.text(SageText.BETONT), color = f.text)
+            Text(szenenWort("Tippen, um die Sanduhr zu drehen", "Tippen zum Starten"), style = Sage.text(SageText.KLEIN), color = f.nebentext)
         }
-        Text(restzeit(t.duration.toMillis()), style = Sage.titel(24f, 0f), color = sageHell())
+        Text(restzeit(t.duration.toMillis()), style = Sage.titel(SageTitel.GROSS, 0f), color = sageHell())
     }
 }
 
@@ -223,7 +225,7 @@ internal fun KochKnoepfeSage(seite: Int, seitenzahl: Int, onSeite: (Int) -> Unit
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SageNebenknopf(
             "‹", "Zurück", { if (seite > 0) onSeite(seite - 1) }, Modifier.width(breite).heightIn(min = 56.dp),
-            schrift = Sage.titel(22f, 0f),
+            schrift = Sage.titel(SageTitel.KOPF, 0f),
         )
         SageHauptknopf(text, begriff, { if (letzte) onFertig() else onSeite(seite + 1) }, Modifier.weight(1f).heightIn(min = 56.dp))
     }

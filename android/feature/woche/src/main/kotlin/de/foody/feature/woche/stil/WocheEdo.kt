@@ -40,6 +40,8 @@ import de.foody.core.data.wochentagKurz
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.edo.Edo
 import de.foody.core.designsystem.stil.edo.EdoKnopf
+import de.foody.core.designsystem.stil.edo.EdoText
+import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.szenenWort
 import de.foody.core.designsystem.stil.titelGroesse
@@ -57,7 +59,7 @@ internal fun WocheEdo(w: WocheDaten, aktionen: WocheSageAktionen, unten: Dp) {
     var gewaehlt by rememberGewaehlt(w)
     WocheRahmen(unten, abstand = 14.dp) {
         Kopf(w)
-        Blaettern(w, aktionen, Edo.text(14f))
+        Blaettern(w, aktionen, Edo.text(EdoText.ZEILE))
         if (w.tage.size == 7) {
             // Ruhig wie im Entwurf: statt der Votivtafeln sieben Tageschips
             if (FoodyTheme.stil.inszeniert) Tafeln(w, gewaehlt) { gewaehlt = it } else TagChips(w, gewaehlt) { gewaehlt = it }
@@ -83,7 +85,7 @@ private fun FuellenLink(onKlick: () -> Unit) {
     ) {
         Text(
             szenenWort("絵馬 · Leere Tage vorschlagen lassen", "Leere Tage vorschlagen lassen"),
-            style = Edo.text(14f, FontWeight.Bold), color = farbe, textAlign = TextAlign.Center,
+            style = Edo.text(EdoText.ZEILE, FontWeight.Bold), color = farbe, textAlign = TextAlign.Center,
         )
     }
 }
@@ -102,7 +104,7 @@ private fun Kopf(w: WocheDaten) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            w.woche?.let { Text(kwText(it.montag).uppercase(Locale.GERMAN), style = Edo.kopf(12.5f), color = f.nebentext) }
+            w.woche?.let { Text(kwText(it.montag).uppercase(Locale.GERMAN), style = Edo.kopf(EdoText.KLEIN), color = f.nebentext) }
             // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text("Woche", Modifier.semantics { heading() }, style = Edo.titel(titelGroesse(34f)), color = f.text)
         }
@@ -112,7 +114,7 @@ private fun Kopf(w: WocheDaten) {
                 Modifier.align(Alignment.Bottom).padding(bottom = 4.dp)
                     .semantics { contentDescription = "${w.geplant} von ${w.tage.size} Tagen geplant" }
                     .background(Edo.papier).border(2.dp, f.text).padding(horizontal = 10.dp, vertical = 3.dp),
-                style = Edo.titel(15f), color = f.text,
+                style = Edo.titel(EdoTitel.ZEILE), color = f.text,
             )
         }
     }
@@ -166,7 +168,7 @@ private fun TagChips(w: WocheDaten, gewaehlt: Int, onWahl: (Int) -> Unit) {
                     .tagWahl(t, heute, an) { onWahl(i) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(wochentagKurz(t.datum), style = Edo.titel(15f), color = if (heute || an) Color.White else f.text)
+                Text(wochentagKurz(t.datum), style = Edo.titel(EdoTitel.ZEILE), color = if (heute || an) Color.White else f.text)
             }
         }
     }
@@ -195,10 +197,10 @@ private fun Tafel(t: WochenTag, heute: Boolean, an: Boolean, onKlick: () -> Unit
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Bottom),
         ) {
-            Text(wochentagKurz(t.datum), style = Edo.titel(20f), color = schrift)
+            Text(wochentagKurz(t.datum), style = Edo.titel(EdoTitel.TITEL), color = schrift)
             Text(
                 if (leer) "+" else t.eintraege.last().rezeptName,
-                style = Edo.text(10.5f), color = schrift, textAlign = TextAlign.Center,
+                style = Edo.text(EdoText.FEIN), color = schrift, textAlign = TextAlign.Center,
             )
         }
     }
@@ -214,16 +216,22 @@ private fun Tagespapier(t: WochenTag, heute: Boolean, aktionen: WocheSageAktione
     ) {
         Text(
             (wochentagLang(t.datum) + " · " + if (heute) "heute" else "${t.datum.dayOfMonth}.").uppercase(Locale.GERMAN),
-            style = Edo.kopf(12f), color = f.primaer,
+            style = Edo.kopf(EdoText.KLEIN), color = f.primaer,
         )
         if (t.eintraege.isEmpty()) {
-            Text("Noch nichts geplant", style = Edo.titel(20f), color = f.text)
-            Text("Eine leere Tafel.", style = Edo.text(14f), color = f.nebentext)
+            Text("Noch nichts geplant", style = Edo.titel(EdoTitel.TITEL), color = f.text)
+            Text("Eine leere Tafel.", style = Edo.text(EdoText.ZEILE), color = f.nebentext)
         } else {
             t.eintraege.forEach { e ->
-                Eintragszeile(e, { aktionen.onEintrag(e) }, oben = Edo.kopf(11f), gericht = Edo.titel(20f), stand = Edo.text(14f, FontWeight.Bold))
+                Eintragszeile(
+                    e,
+                    { aktionen.onEintrag(e) },
+                    oben = Edo.kopf(EdoText.KLEIN),
+                    gericht = Edo.titel(EdoTitel.TITEL),
+                    stand = Edo.text(EdoText.ZEILE, FontWeight.Bold),
+                )
             }
-            tagKcal(t)?.let { Text(it, style = Edo.text(14f), color = f.nebentext) }
+            tagKcal(t)?.let { Text(it, style = Edo.text(EdoText.ZEILE), color = f.nebentext) }
         }
         EdoKnopf("+ Mahlzeit", { aktionen.onPlus(t.datum) }, Modifier.fillMaxWidth().padding(top = 4.dp), beschreibung = "Mahlzeit hinzufügen", voll = false)
     }

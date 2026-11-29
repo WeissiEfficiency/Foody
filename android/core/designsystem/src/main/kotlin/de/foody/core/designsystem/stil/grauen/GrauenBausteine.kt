@@ -41,6 +41,37 @@ import de.foody.core.designsystem.token.ImFellKapitaelchenFamilie
 import de.foody.core.designsystem.token.SpecialEliteFamilie
 import de.foody.core.designsystem.token.mitSilbentrennung
 
+/** Schriftstufen Titel und Namen (IM Fell) in sp, aus den Größen der Entwürfe zusammengefasst (Review N2, 2026-11-28). */
+object GrauenTitel {
+    const val ETIKETT = 13f
+    const val ZEILE = 15.5f
+    const val KAPITEL = 17f
+    const val TITEL = 20f
+    const val KOPF = 22f
+    const val GROSS = 25f
+    const val SCHAU = 30f
+    const val ZIFFER = 34f
+}
+
+/** Schriftstufen Text (IM Fell) in sp, aus den Größen der Entwürfe zusammengefasst (Review N2, 2026-11-28). */
+object GrauenText {
+    const val KLEIN = 12f
+    const val TEXT = 14f
+    const val ZEILE = 15f
+    const val BETONT = 16f
+    const val GROSS = 18f
+    const val SCHAU = 20f
+    const val RIESIG = 22f
+}
+
+/** Schriftstufen Schreibmaschine (Special Elite) in sp, aus den Größen der Entwürfe zusammengefasst (Review N2, 2026-11-28). */
+object GrauenMaschine {
+    const val FEIN = 10f
+    const val KLEIN = 12f
+    const val TEXT = 13f
+    const val ZEILE = 14f
+}
+
 /**
  * Bausteine des Kosmischen Grauens (Stil U) in Immersiv. Der Entwurf setzt IM Fell English (Buchschrift) und Special
  * Elite (Schreibmaschine). Farben kommen aus dem Theme, die Glut ist `FoodyTheme.stil.zier`.
@@ -163,7 +194,7 @@ fun GrauenKnopf(
     when {
         zeichen != null -> Box(basis, contentAlignment = Alignment.Center) { GrauenSymbol(zeichen, hell, groesse = 24.dp) }
         text.trim() in RECHENZEICHEN -> Box(basis, contentAlignment = Alignment.Center) {
-            Text(text.trim(), style = Grauen.titel(26f), color = hell)
+            Text(text.trim(), style = Grauen.titel(GrauenTitel.GROSS), color = hell)
         }
         !umriss -> Row(
             basis.padding(vertical = 2.dp),
@@ -171,13 +202,13 @@ fun GrauenKnopf(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GrauenSiegel(GrauenZeichen.AELTESTES, groesse = 46.dp, farbe = hell)
-            Text(text, Modifier.weight(1f, fill = false), style = Grauen.text(18f, kursiv = true), color = hell)
+            Text(text, Modifier.weight(1f, fill = false), style = Grauen.text(GrauenText.GROSS, kursiv = true), color = hell)
         }
         else -> Box(basis.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
             Text(
                 text,
                 Modifier.drawBehind { schwung(glut.copy(alpha = 0.75f)) }.padding(bottom = 7.dp),
-                style = Grauen.titel(16f, 0.06f), color = hell, textAlign = TextAlign.Center,
+                style = Grauen.titel(GrauenTitel.ZEILE, 0.06f), color = hell, textAlign = TextAlign.Center,
             )
         }
     }
@@ -211,7 +242,7 @@ fun GrauenBlaetterKnopf(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!vorwaerts) GrauenSymbol(GrauenZeichen.ZURUECK, hell, groesse = 20.dp)
-            Text(text, style = Grauen.titel(17f, 0.06f), color = hell)
+            Text(text, style = Grauen.titel(GrauenTitel.KAPITEL, 0.06f), color = hell)
             if (vorwaerts) GrauenSymbol(GrauenZeichen.WEITER, hell, groesse = 20.dp)
         }
     }
@@ -252,7 +283,7 @@ fun GrauenNotizknopf(text: String, onKlick: () -> Unit, modifier: Modifier = Mod
         Text(
             wort,
             Modifier.drawBehind { schwung(glut.copy(alpha = 0.6f)) }.padding(bottom = 6.dp),
-            style = Grauen.maschine(13f), color = f.text,
+            style = Grauen.maschine(GrauenMaschine.TEXT), color = f.text,
         )
     }
 }
@@ -274,7 +305,7 @@ fun GrauenWahlwort(text: String, ausgewaehlt: Boolean, onKlick: () -> Unit, modi
         Text(
             text,
             Modifier.then(if (ausgewaehlt) Modifier.drawBehind { schwung(glut) } else Modifier).padding(bottom = 7.dp),
-            style = Grauen.titel(15.5f, 0.04f),
+            style = Grauen.titel(GrauenTitel.ZEILE, 0.04f),
             color = if (ausgewaehlt) grauenHell() else FoodyTheme.farben.nebentext,
             textAlign = TextAlign.Center,
         )

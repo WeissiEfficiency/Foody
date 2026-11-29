@@ -37,18 +37,25 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.stil.anime.Anime
 import de.foody.core.designsystem.stil.anime.AnimeKnopf
+import de.foody.core.designsystem.stil.anime.AnimeText
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
 import de.foody.core.designsystem.stil.bayrisch.BayrischKnopf
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
+import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.edo.Edo
 import de.foody.core.designsystem.stil.edo.EdoKnopf
+import de.foody.core.designsystem.stil.edo.EdoText
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.grauen.Grauen
 import de.foody.core.designsystem.stil.grauen.GrauenKnopf
+import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.grauen.grauenFrakturTitel
 import de.foody.core.designsystem.stil.grauen.grauenHell
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
 import de.foody.core.designsystem.stil.kreuzer.KreuzerKnopf
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
+import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import kotlin.math.min
 
@@ -117,11 +124,11 @@ internal fun stilKnopf(text: String, onKlick: () -> Unit, modifier: Modifier, ar
 @Composable
 private fun StilTextKnopf(text: String, onKlick: () -> Unit, modifier: Modifier, aktiv: Boolean) {
     val stil = when (FoodyTheme.stil.stil) {
-        FoodyStil.GRAUEN -> Grauen.titel(16f, 0.04f)
-        FoodyStil.KREUZER -> Kreuzer.mono(14f)
-        FoodyStil.BAYRISCH -> Bayrisch.titel(16f)
-        FoodyStil.EDO -> Edo.text(15f, FontWeight.Bold)
-        else -> Anime.text(15f, FontWeight.ExtraBold)
+        FoodyStil.GRAUEN -> Grauen.titel(GrauenTitel.ZEILE, 0.04f)
+        FoodyStil.KREUZER -> Kreuzer.mono(KreuzerMono.ZEILE)
+        FoodyStil.BAYRISCH -> Bayrisch.titel(BayrischTitel.KAPITEL)
+        FoodyStil.EDO -> Edo.text(EdoText.BETONT, FontWeight.Bold)
+        else -> Anime.text(AnimeText.BETONT, FontWeight.ExtraBold)
     }
     Box(
         modifier.heightIn(min = 48.dp).alpha(if (aktiv) 1f else 0.38f)
@@ -154,7 +161,7 @@ internal fun stilChip(ausgewaehlt: Boolean): ChipAussehen? {
     val f = FoodyTheme.farben
     return when (s.stil) {
         FoodyStil.ANIME -> ChipAussehen(
-            Anime.pille, if (ausgewaehlt) Anime.gelb else Color.White, f.text, 2.dp, Anime.text(14.5f, FontWeight.ExtraBold), f.text,
+            Anime.pille, if (ausgewaehlt) Anime.gelb else Color.White, f.text, 2.dp, Anime.text(AnimeText.ZEILE, FontWeight.ExtraBold), f.text,
         )
         FoodyStil.EDO -> {
             val shu = edoShu()
@@ -163,7 +170,7 @@ internal fun stilChip(ausgewaehlt: Boolean): ChipAussehen? {
                 if (ausgewaehlt) shu else Color.Transparent,
                 if (ausgewaehlt) shu else f.text.copy(alpha = 0.6f),
                 1.dp,
-                Edo.text(14.5f, FontWeight.Bold),
+                Edo.text(EdoText.ZEILE, FontWeight.Bold),
                 if (ausgewaehlt) Color.White else f.text,
             )
         }
@@ -174,7 +181,7 @@ internal fun stilChip(ausgewaehlt: Boolean): ChipAussehen? {
                 if (ausgewaehlt) blau else Color.White,
                 if (ausgewaehlt) blau else f.text,
                 1.5.dp,
-                Bayrisch.text(15f, FontWeight.Bold),
+                Bayrisch.text(BayrischText.ZEILE, FontWeight.Bold),
                 if (ausgewaehlt) Color.White else f.text,
             )
         }
@@ -183,7 +190,7 @@ internal fun stilChip(ausgewaehlt: Boolean): ChipAussehen? {
             if (ausgewaehlt) s.zier.copy(alpha = 0.14f) else Color.Transparent,
             if (ausgewaehlt) s.zier else f.nebentext.copy(alpha = 0.6f),
             1.dp,
-            Grauen.titel(15.5f, 0.04f),
+            Grauen.titel(GrauenTitel.ZEILE, 0.04f),
             if (ausgewaehlt) grauenHell() else f.text,
         )
         FoodyStil.KREUZER -> {
@@ -193,7 +200,7 @@ internal fun stilChip(ausgewaehlt: Boolean): ChipAussehen? {
                 if (ausgewaehlt) amber else Color.Transparent,
                 if (ausgewaehlt) amber else amber.copy(alpha = 0.45f),
                 1.dp,
-                Kreuzer.titel(14f, FontWeight.SemiBold, 0.04f),
+                Kreuzer.titel(KreuzerTitel.ZEILE, FontWeight.SemiBold, 0.04f),
                 if (ausgewaehlt) Kreuzer.aufAmber else f.text,
             )
         }

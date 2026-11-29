@@ -50,6 +50,8 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
 import de.foody.core.designsystem.stil.bayrisch.BayrischKnopf
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
+import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.bayrisch.bayrischSzenenTitel
 import de.foody.core.designsystem.stil.titelGroesse
@@ -68,7 +70,7 @@ internal fun WocheBayrisch(w: WocheDaten, aktionen: WocheSageAktionen, unten: Dp
     var gewaehlt by rememberGewaehlt(w)
     WocheRahmen(unten) {
         Kopf(w, aktionen.onFuellen)
-        Blaettern(w, aktionen, Bayrisch.text(14.5f), heuteText = "Heid")
+        Blaettern(w, aktionen, Bayrisch.text(BayrischText.TEXT), heuteText = "Heid")
         // Die Wimpelkette nur in Immersiv; in Ruhig wählt man den Tag wie im Entwurf in der Liste unten
         if (w.tage.size == 7 && FoodyTheme.stil.inszeniert) Wimpelkette(w, gewaehlt) { gewaehlt = it }
         w.tage.getOrNull(gewaehlt)?.let { Tageskarte(it, it.datum == w.heute, aktionen) }
@@ -97,7 +99,7 @@ private fun Kopf(w: WocheDaten, onFuellen: () -> Unit) {
     val f = FoodyTheme.farben
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp)) {
-            w.woche?.let { Text(kwText(it.montag), style = Bayrisch.titel(15f), color = f.primaer) }
+            w.woche?.let { Text(kwText(it.montag), style = Bayrisch.titel(BayrischTitel.ZEILE), color = f.primaer) }
             // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text(
                 "Wochn",
@@ -120,8 +122,8 @@ private fun Kopf(w: WocheDaten, onFuellen: () -> Unit) {
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("${w.geplant} von ${w.tage.size}", style = Bayrisch.titel(15f, FontWeight.ExtraBold), color = f.text)
-                Text("plana ›", style = Bayrisch.titel(12f), color = f.primaer)
+                Text("${w.geplant} von ${w.tage.size}", style = Bayrisch.titel(BayrischTitel.ZEILE, FontWeight.ExtraBold), color = f.text)
+                Text("plana ›", style = Bayrisch.titel(BayrischTitel.ETIKETT), color = f.primaer)
             }
         }
     }
@@ -195,18 +197,21 @@ private fun Tageskarte(t: WochenTag, heute: Boolean, aktionen: WocheSageAktionen
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(bayrischTagTitel(t, heute), Modifier.semantics { contentDescription = tagLangText(t.datum) + if (heute) ", heute" else "" },
-            style = Bayrisch.titel(14f), color = f.primaer)
+            style = Bayrisch.titel(BayrischTitel.ZEILE), color = f.primaer)
         if (t.eintraege.isEmpty()) {
-            Text("no frei", style = Bayrisch.titel(20f, FontWeight.ExtraBold), color = f.text)
-            Text("Noch nix gplant.", style = Bayrisch.text(14f), color = f.nebentext)
+            Text("no frei", style = Bayrisch.titel(BayrischTitel.KOPF, FontWeight.ExtraBold), color = f.text)
+            Text("Noch nix gplant.", style = Bayrisch.text(BayrischText.TEXT), color = f.nebentext)
         } else {
             t.eintraege.forEach { e ->
                 Eintragszeile(
                     e, { aktionen.onEintrag(e) },
-                    oben = Bayrisch.text(12.5f, FontWeight.Bold), gericht = Bayrisch.titel(20f, FontWeight.ExtraBold), stand = Bayrisch.text(14f),
+                    oben = Bayrisch.text(BayrischText.KLEIN, FontWeight.Bold), gericht = Bayrisch.titel(
+                        BayrischTitel.KOPF,
+                        FontWeight.ExtraBold,
+                    ), stand = Bayrisch.text(BayrischText.TEXT),
                 )
             }
-            tagKcal(t)?.let { Text(it, style = Bayrisch.text(14f), color = f.nebentext) }
+            tagKcal(t)?.let { Text(it, style = Bayrisch.text(BayrischText.TEXT), color = f.nebentext) }
         }
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BayrischKnopf("+ Essn plana", { aktionen.onPlus(t.datum) }, Modifier.weight(1f), voll = false, beschreibung = "Mahlzeit hinzufügen")
@@ -241,15 +246,15 @@ private fun Zeile(t: WochenTag, heute: Boolean, an: Boolean, onKlick: () -> Unit
     ) {
         Text(
             if (heute) "heid" else "${wochentagKurz(t.datum)} ${t.datum.dayOfMonth}.",
-            Modifier.width(52.dp * k), style = Bayrisch.titel(15f, FontWeight.ExtraBold), color = f.primaer,
+            Modifier.width(52.dp * k), style = Bayrisch.titel(BayrischTitel.ZEILE, FontWeight.ExtraBold), color = f.primaer,
         )
         Text(
             if (leer) "no frei" else t.eintraege.joinToString(", ") { it.rezeptName },
-            Modifier.weight(1f), style = Bayrisch.text(15f), color = if (leer) f.nebentext else f.text,
+            Modifier.weight(1f), style = Bayrisch.text(BayrischText.ZEILE), color = if (leer) f.nebentext else f.text,
         )
         Text(
             t.naehrwerte?.takeIf { !leer }?.let { ganzzahlDeutsch(it.kcal) } ?: "–",
-            style = Bayrisch.text(13.5f), color = f.nebentext, textAlign = TextAlign.End,
+            style = Bayrisch.text(BayrischText.TEXT), color = f.nebentext, textAlign = TextAlign.End,
         )
     }
 }

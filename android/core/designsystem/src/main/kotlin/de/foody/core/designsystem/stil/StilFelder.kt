@@ -46,17 +46,29 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.rememberFeldBruecke
 import de.foody.core.designsystem.stil.anime.Anime
+import de.foody.core.designsystem.stil.anime.AnimeText
 import de.foody.core.designsystem.stil.anime.animeSchatten
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
+import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.stil.edo.EdoText
+import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.grauen.Grauen
+import de.foody.core.designsystem.stil.grauen.GrauenMaschine
+import de.foody.core.designsystem.stil.grauen.GrauenText
+import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.grauen.TRENNER_HOEHE
 import de.foody.core.designsystem.stil.grauen.trennerMitAuge
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
+import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.stil.sage.Sage
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 
 /**
  * Eingabefeld der Stile Q–V wie in den Entwürfen: das [etikett] klein darüber (Versalien außer Bayrisch), das Feld im
@@ -131,29 +143,29 @@ private fun feldAussehen(stil: FoodyStil, fokus: Boolean): FeldAussehen {
             val form = RoundedCornerShape(14.dp)
             FeldAussehen(
                 Modifier.background(Color.White, form).border(if (fokus) 3.dp else 2.5.dp, f.text, form),
-                14.dp, Anime.text(16f), Anime.text(11.5f, FontWeight.ExtraBold),
+                14.dp, Anime.text(AnimeText.BETONT), Anime.text(AnimeText.FEIN, FontWeight.ExtraBold),
             )
         }
         FoodyStil.EDO -> {
             val linie = if (fokus) edoShu() else f.text
-            FeldAussehen(Modifier.unterstrich(linie, 1.5.dp), 4.dp, Edo.text(16.5f), Edo.kopf(11.5f))
+            FeldAussehen(Modifier.unterstrich(linie, 1.5.dp), 4.dp, Edo.text(EdoText.GROSS), Edo.kopf(EdoText.KLEIN))
         }
         FoodyStil.BAYRISCH -> {
             val form = RoundedCornerShape(10.dp)
             FeldAussehen(
                 Modifier.background(Color.White, form).border(2.dp, if (fokus) bayrischBlau() else f.text, form),
-                12.dp, Bayrisch.text(16f), Bayrisch.text(13f, FontWeight.Bold),
+                12.dp, Bayrisch.text(BayrischText.ZEILE), Bayrisch.text(BayrischText.KLEIN, FontWeight.Bold),
             )
         }
         FoodyStil.SAGE -> FeldAussehen(
             Modifier.background(Color.Black.copy(alpha = 0.28f)).border(1.dp, if (fokus) FoodyTheme.stil.zier else f.lichtkante),
-            12.dp, Sage.text(17f), Sage.titel(10.5f, 0.16f, FontWeight.Medium),
+            12.dp, Sage.text(SageText.BETONT), Sage.titel(SageTitel.MARKE, 0.16f, FontWeight.Medium),
         )
         FoodyStil.GRAUEN -> {
             val glut = FoodyTheme.stil.zier
             FeldAussehen(
                 Modifier.border(1.dp, if (fokus) glut else glut.copy(alpha = 0.35f), RectangleShape),
-                10.dp, Grauen.text(17f), Grauen.maschine(11.5f),
+                10.dp, Grauen.text(GrauenText.BETONT), Grauen.maschine(GrauenMaschine.KLEIN),
             )
         }
         else -> {
@@ -161,7 +173,7 @@ private fun feldAussehen(stil: FoodyStil, fokus: Boolean): FeldAussehen {
             FeldAussehen(
                 Modifier.background(Color.White.copy(alpha = 0.03f), form)
                     .border(1.dp, if (fokus) kreuzerAmber() else f.nebentext.copy(alpha = 0.4f), form),
-                12.dp, Kreuzer.titel(15.5f, FontWeight.Medium, 0f), Kreuzer.mono(11.5f, 0.08f),
+                12.dp, Kreuzer.titel(KreuzerTitel.ZEILE, FontWeight.Medium, 0f), Kreuzer.mono(KreuzerMono.KLEIN, 0.08f),
             )
         }
     }
@@ -180,11 +192,11 @@ private fun Modifier.unterstrich(farbe: Color, staerke: Dp) = drawBehind {
 fun StilAbschnitt(titel: String, modifier: Modifier = Modifier, beschreibung: String? = null, farbe: Color? = null) {
     val s = FoodyTheme.stil
     val (schrift, stilFarbe) = when (s.stil) {
-        FoodyStil.ANIME -> Anime.text(15f, FontWeight.ExtraBold) to FoodyTheme.farben.text
-        FoodyStil.EDO -> Edo.titel(17f) to edoShu()
-        FoodyStil.BAYRISCH -> Bayrisch.titel(18f) to bayrischBlau()
-        FoodyStil.GRAUEN -> Grauen.titel(18f) to s.zier
-        else -> Kreuzer.mono(12f, 0.08f) to s.zier
+        FoodyStil.ANIME -> Anime.text(AnimeText.BETONT, FontWeight.ExtraBold) to FoodyTheme.farben.text
+        FoodyStil.EDO -> Edo.titel(EdoTitel.KAPITEL) to edoShu()
+        FoodyStil.BAYRISCH -> Bayrisch.titel(BayrischTitel.TITEL) to bayrischBlau()
+        FoodyStil.GRAUEN -> Grauen.titel(GrauenTitel.KAPITEL) to s.zier
+        else -> Kreuzer.mono(KreuzerMono.KLEIN, 0.08f) to s.zier
     }
     val text = if (s.stil == FoodyStil.ANIME || s.stil == FoodyStil.KREUZER) titel.uppercase() else titel
     Text(

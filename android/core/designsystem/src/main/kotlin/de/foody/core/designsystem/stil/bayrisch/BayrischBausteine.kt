@@ -28,6 +28,24 @@ import de.foody.core.designsystem.token.AlegreyaSansFamilie
 import de.foody.core.designsystem.token.UnifrakturFamilie
 import de.foody.core.designsystem.token.mitSilbentrennung
 
+/** Schriftstufen Titel (Alegreya) in sp, aus den Größen der Entwürfe zusammengefasst (Review N2, 2026-11-28). */
+object BayrischTitel {
+    const val ETIKETT = 13f
+    const val ZEILE = 15f
+    const val KAPITEL = 16f
+    const val TITEL = 18f
+    const val KOPF = 20f
+    const val GROSS = 22f
+    const val SCHAU = 26f
+}
+
+/** Schriftstufen Text (Alegreya Sans) in sp, aus den Größen der Entwürfe zusammengefasst (Review N2, 2026-11-28). */
+object BayrischText {
+    const val KLEIN = 12.5f
+    const val TEXT = 14f
+    const val ZEILE = 15f
+}
+
 /**
  * Bausteine des Bayrischen Stils (T) in Immersiv. Der Entwurf setzt UnifrakturCook (Seitentitel), Alegreya und
  * Alegreya Sans. Das Blau ist der gewählte Akzent (auch Grün, Rot oder Braun), Text und Linien das dunkle Braun des Stils.
@@ -90,7 +108,7 @@ fun BayrischKnopf(
     ) {
         Text(
             text,
-            style = if (voll) Bayrisch.titel(17f) else Bayrisch.text(15f, FontWeight.Bold),
+            style = if (voll) Bayrisch.titel(BayrischTitel.KAPITEL) else Bayrisch.text(BayrischText.ZEILE, FontWeight.Bold),
             color = if (voll) Color.White else f.text,
             textAlign = TextAlign.Center,
         )

@@ -74,6 +74,8 @@ import de.foody.core.designsystem.komponenten.kcalZahl
 import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
 import de.foody.core.designsystem.stil.bayrisch.BayrischKnopf
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
+import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.bayrisch.bayrischSzenenTitel
 import de.foody.core.designsystem.stil.svgPfad
@@ -144,7 +146,7 @@ private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
     val f = FoodyTheme.farben
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(end = 48.dp)) {
-            Text("Griaß di!", style = Bayrisch.titel(16f), color = bayrischBlau())
+            Text("Griaß di!", style = Bayrisch.titel(BayrischTitel.KAPITEL), color = bayrischBlau())
             // Der große Titel wächst mit der Systemschrift nur bis 130 %, wie große Schrift unter Android 14
             Text(
                 "Heid",
@@ -154,7 +156,7 @@ private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
                 },
                 style = bayrischSzenenTitel(titelGroesse(54f)), color = f.text, maxLines = 1,
             )
-            zustand?.datum?.let { Text(DATUM.format(it), style = Bayrisch.text(14.5f, FontWeight.Medium), color = f.text) }
+            zustand?.datum?.let { Text(DATUM.format(it), style = Bayrisch.text(BayrischText.TEXT, FontWeight.Medium), color = f.text) }
             zustand?.sync?.let { SyncStatus(it, Modifier.padding(top = 4.dp)) }
         }
         EinstellungenKnopf(onEinstellungen, Modifier.align(Alignment.TopEnd))
@@ -239,7 +241,7 @@ private fun Maibaum(t: TagebuchHeute, modifier: Modifier) {
             Text(
                 ziel?.let { "Ziel ${ganzzahlDeutsch(it)}" } ?: "Ziel –",
                 Modifier.background(Bayrisch.creme.copy(alpha = 0.9f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp),
-                style = Bayrisch.titel(12f, FontWeight.ExtraBold), color = f.text, textAlign = TextAlign.Center,
+                style = Bayrisch.titel(BayrischTitel.ETIKETT, FontWeight.ExtraBold), color = f.text, textAlign = TextAlign.Center,
             )
             abschnitte.forEach { Schild(it, blau) }
             // Stand der kcal: Schild über dem Ring am Stamm
@@ -248,7 +250,7 @@ private fun Maibaum(t: TagebuchHeute, modifier: Modifier) {
                     kcalText(t.summe.kcal, t.summe.vollstaendig),
                     Modifier.fillMaxWidth().background(Bayrisch.creme, RoundedCornerShape(6.dp)).border(1.5.dp, f.text, RoundedCornerShape(6.dp))
                         .padding(vertical = 1.dp),
-                    style = Bayrisch.titel(15f, FontWeight.ExtraBold), color = f.text, textAlign = TextAlign.Center,
+                    style = Bayrisch.titel(BayrischTitel.ZEILE, FontWeight.ExtraBold), color = f.text, textAlign = TextAlign.Center,
                 )
                 Box(
                     Modifier.padding(top = 6.dp).width(56.dp).heightIn(min = 16.dp)
@@ -347,8 +349,8 @@ private fun Schild(a: MahlzeitAbschnitt, blau: Color) {
             .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(a.mahlzeit.bairisch(), style = Bayrisch.titel(13f, FontWeight.ExtraBold), color = blau, textAlign = TextAlign.Center)
-        Text(schildText(a), style = Bayrisch.text(12f), color = f.text, textAlign = TextAlign.Center)
+        Text(a.mahlzeit.bairisch(), style = Bayrisch.titel(BayrischTitel.ETIKETT, FontWeight.ExtraBold), color = blau, textAlign = TextAlign.Center)
+        Text(schildText(a), style = Bayrisch.text(BayrischText.KLEIN), color = f.text, textAlign = TextAlign.Center)
     }
 }
 
@@ -369,13 +371,13 @@ private fun Essen(zustand: HeuteZustand, aktionen: HeuteAktionen) {
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(kopf, style = Bayrisch.titel(14f), color = bayrischBlau())
+            Text(kopf, style = Bayrisch.titel(BayrischTitel.ZEILE), color = bayrischBlau())
             Text(
                 "$titel ›",
                 Modifier.rezeptLink(titel) { aktionen.onRezept(rezeptId) }.padding(vertical = 4.dp),
-                style = Bayrisch.titel(21f, FontWeight.ExtraBold), color = f.text,
+                style = Bayrisch.titel(BayrischTitel.KOPF, FontWeight.ExtraBold), color = f.text,
             )
-            if (zeile.isNotEmpty()) Text(zeile, style = Bayrisch.text(14f), color = f.nebentext)
+            if (zeile.isNotEmpty()) Text(zeile, style = Bayrisch.text(BayrischText.TEXT), color = f.nebentext)
             if (n != null) {
                 val m = n.mahlzeit
                 val breit = Modifier.fillMaxWidth().padding(top = 4.dp)
@@ -406,8 +408,8 @@ private fun Bilanz(t: TagebuchHeute, onTagebuch: () -> Unit) {
         ).forEach { (name, gramm, farbe) ->
             Row(Modifier.semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).rotate(45f).background(farbe))
-                Text(name, Modifier.weight(1f).padding(start = 8.dp), style = Bayrisch.text(14f), color = f.text)
-                Text("$gramm g", style = Bayrisch.text(14f, FontWeight.Bold), color = f.text)
+                Text(name, Modifier.weight(1f).padding(start = 8.dp), style = Bayrisch.text(BayrischText.TEXT), color = f.text)
+                Text("$gramm g", style = Bayrisch.text(BayrischText.TEXT, FontWeight.Bold), color = f.text)
             }
         }
     }
@@ -463,7 +465,7 @@ private fun Verweis(text: String, beschreibung: String, onKlick: () -> Unit) {
         text,
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onKlick)
             .semantics { contentDescription = beschreibung }.padding(vertical = 12.dp),
-        style = Bayrisch.titel(16f), color = FoodyTheme.farben.text,
+        style = Bayrisch.titel(BayrischTitel.KAPITEL), color = FoodyTheme.farben.text,
     )
 }
 

@@ -36,14 +36,22 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.stil.anime.Anime
+import de.foody.core.designsystem.stil.anime.AnimeText
+import de.foody.core.designsystem.stil.anime.AnimeTitel
 import de.foody.core.designsystem.stil.anime.animeSchatten
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
+import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.stil.edo.EdoText
+import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.grauen.Grauen
+import de.foody.core.designsystem.stil.grauen.GrauenText
 import de.foody.core.designsystem.stil.grauen.grauenFraktur
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.stil.kreuzer.kreuzerForm
 import de.foody.core.designsystem.stil.titelGroesse
@@ -93,14 +101,14 @@ internal fun AnimeHeld(z: DetailZustand.Da) {
                         drawLine(Color.White.copy(alpha = 0.3f), mitte, ende, 3.dp.toPx(), StrokeCap.Round)
                     }
                 }
-                Text(anfang(z), style = Anime.titel(72f, 0f), color = f.text)
+                Text(anfang(z), style = Anime.titel(AnimeTitel.ZIFFER, 0f), color = f.text)
             }
         }
         val pille = listOfNotNull(if (r.favorite) "★ FAVORIT" else null, einordnungGross(z)).joinToString(" · ")
         if (pille.isNotEmpty()) {
             Text(
                 pille, Modifier.background(f.text, Anime.pille).padding(horizontal = 10.dp, vertical = 3.dp),
-                style = Anime.text(12f, FontWeight.ExtraBold), color = Color.White,
+                style = Anime.text(AnimeText.KLEIN, FontWeight.ExtraBold), color = Color.White,
             )
         }
         Text(
@@ -122,8 +130,8 @@ private fun Abzeichen(name: String, wert: String, grund: Color) {
         Modifier.padding(end = 3.dp, bottom = 3.dp).animeSchatten(form, f.text, 3.dp).background(grund, form).border(2.dp, f.text, form)
             .semantics(mergeDescendants = true) { }.padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
-        Text(name, style = Anime.text(11f, FontWeight.ExtraBold), color = f.text)
-        Text(wert, style = Anime.titel(20f, 0f), color = f.text)
+        Text(name, style = Anime.text(AnimeText.FEIN, FontWeight.ExtraBold), color = f.text)
+        Text(wert, style = Anime.titel(AnimeTitel.TITEL, 0f), color = f.text)
     }
 }
 
@@ -141,7 +149,7 @@ internal fun EdoHeld(z: DetailZustand.Da) {
             einordnungGross(z)?.let { Text(it, style = Edo.kopf(), color = f.nebentext) }
             Text(r.name, Modifier.semantics { heading() }, style = Edo.titel(titelGroesse(26f)), color = f.text)
             val angaben = listOfNotNull(angabenZeile(z), if (r.favorite) "Favorit" else null).joinToString(" · ")
-            if (angaben.isNotEmpty()) Text(angaben, style = Edo.text(14f), color = f.nebentext)
+            if (angaben.isNotEmpty()) Text(angaben, style = Edo.text(EdoText.ZEILE), color = f.nebentext)
         }
         // Ruhig wie im Entwurf ohne den Stempel
         if (FoodyTheme.stil.inszeniert) {
@@ -149,7 +157,7 @@ internal fun EdoHeld(z: DetailZustand.Da) {
                 Modifier.size(56.dp).rotate(-4f).background(shu, Edo.form).border(2.dp, Color.White.copy(alpha = 0.5f), Edo.form)
                     .clearAndSetSemantics { },
                 contentAlignment = Alignment.Center,
-            ) { Text(anfang(z), style = Edo.titel(26f), color = Color.White) }
+            ) { Text(anfang(z), style = Edo.titel(EdoTitel.GROSS), color = Color.White) }
         }
     }
 }
@@ -166,12 +174,12 @@ internal fun BayrischHeld(z: DetailZustand.Da) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 (einordnungGross(z) ?: "AUS DA KUCHL"), Modifier.weight(1f),
-                style = Bayrisch.text(13f, FontWeight.Bold), color = f.nebentext,
+                style = Bayrisch.text(BayrischText.KLEIN, FontWeight.Bold), color = f.nebentext,
             )
-            if (r.favorite) Text("♥", Modifier.clearAndSetSemantics { }, style = Bayrisch.titel(22f), color = Color(0xFFB8322A))
+            if (r.favorite) Text("♥", Modifier.clearAndSetSemantics { }, style = Bayrisch.titel(BayrischTitel.GROSS), color = Color(0xFFB8322A))
         }
         Text(r.name, Modifier.semantics { heading() }, style = Bayrisch.titel(titelGroesse(28f)), color = f.text)
-        angabenZeile(z)?.let { Text(it, style = Bayrisch.text(15f), color = f.nebentext) }
+        angabenZeile(z)?.let { Text(it, style = Bayrisch.text(BayrischText.ZEILE), color = f.nebentext) }
     }
 }
 
@@ -220,11 +228,11 @@ internal fun GrauenHeld(z: DetailZustand.Da) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         val band = listOfNotNull(einordnungZeile(z), if (r.favorite) "♦ Favorit" else null).joinToString(" · ")
-        if (band.isNotEmpty()) Text(band, style = Grauen.text(14f, kursiv = true), color = TINTE_NEBEN)
+        if (band.isNotEmpty()) Text(band, style = Grauen.text(GrauenText.TEXT, kursiv = true), color = TINTE_NEBEN)
         // Fraktur-Initiale in getrocknetem Blut (Plan „Zwei Gesichter“, Schritt 3)
         val groesse = titelGroesse(26f)
         Text(grauenFraktur(r.name, BLUT, groesse), Modifier.semantics { heading() }, style = Grauen.name(groesse), color = TINTE)
-        angabenZeile(z)?.let { Text(it, style = Grauen.text(15f), color = TINTE_NEBEN) }
+        angabenZeile(z)?.let { Text(it, style = Grauen.text(GrauenText.ZEILE), color = TINTE_NEBEN) }
     }
 }
 
@@ -243,7 +251,7 @@ internal fun KreuzerHeld(z: DetailZustand.Da) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(kreuzerSektor(z, inszeniert), style = Kreuzer.mono(11.5f, 0.1f), color = f.primaer)
+        Text(kreuzerSektor(z, inszeniert), style = Kreuzer.mono(KreuzerMono.KLEIN, 0.1f), color = f.primaer)
         Text(r.name, Modifier.semantics { heading() }, style = Kreuzer.titel(titelGroesse(24f)), color = f.text)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Kennwert(if (inszeniert) "FLUGZEIT" else "ZEIT", zeit(r.prepMinutes, r.cookMinutes) ?: "–", Modifier.weight(1f))
@@ -264,7 +272,7 @@ internal fun kreuzerSektor(z: DetailZustand.Da, inszeniert: Boolean = true): Str
 @Composable
 private fun Kennwert(name: String, wert: String, modifier: Modifier) {
     Column(modifier.semantics(mergeDescendants = true) { }) {
-        Text(name, style = Kreuzer.mono(10f, 0.12f), color = FoodyTheme.farben.nebentext)
-        Text(wert, style = Kreuzer.mono(14f), color = FoodyTheme.stil.zier)
+        Text(name, style = Kreuzer.mono(KreuzerMono.FEIN, 0.12f), color = FoodyTheme.farben.nebentext)
+        Text(wert, style = Kreuzer.mono(KreuzerMono.ZEILE), color = FoodyTheme.stil.zier)
     }
 }

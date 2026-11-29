@@ -45,6 +45,8 @@ import de.foody.core.data.einkauf.EinkaufsArtikel
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
 import de.foody.core.designsystem.stil.bayrisch.BayrischKnopf
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
+import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.bayrisch.bayrischSzenenTitel
 import de.foody.core.designsystem.stil.szenenWort
@@ -73,7 +75,7 @@ internal fun LazyGridScope.bayrischPosten(ansicht: EinkaufsAnsicht?, onUmschalte
 internal val bayrischPillen = PillenAussehen(
     ueberschrift = { m ->
         val farbe = if (FoodyTheme.stil.inszeniert) FoodyTheme.farben.text else bayrischBlau()
-        Text("Wos brauch ma no?", m, style = Bayrisch.titel(15f, FontWeight.ExtraBold), color = farbe)
+        Text("Wos brauch ma no?", m, style = Bayrisch.titel(BayrischTitel.ZEILE, FontWeight.ExtraBold), color = farbe)
     },
     name = { a, e -> "$e " + if (a == ZULETZT) "Zletzt" else bayrischAbteilung(a) },
 )
@@ -163,8 +165,13 @@ private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
                     },
                     horizontalAlignment = Alignment.End,
                 ) {
-                    Text(bayrischOffen(gesamt - erledigt), style = Bayrisch.titel(15f, FontWeight.ExtraBold), color = schrift, textAlign = TextAlign.End)
-                    Text("$erledigt von $gesamt im Korb", style = Bayrisch.text(13f), color = schrift, textAlign = TextAlign.End)
+                    Text(
+                        bayrischOffen(gesamt - erledigt),
+                        style = Bayrisch.titel(BayrischTitel.ZEILE, FontWeight.ExtraBold),
+                        color = schrift,
+                        textAlign = TextAlign.End,
+                    )
+                    Text("$erledigt von $gesamt im Korb", style = Bayrisch.text(BayrischText.KLEIN), color = schrift, textAlign = TextAlign.End)
                 }
             }
         }
@@ -190,7 +197,7 @@ private fun Kiste(g: PostenGruppe, onUmschalten: (String, Boolean) -> Unit, onDe
                 heading()
                 contentDescription = g.name
             },
-            style = Bayrisch.titel(15f, FontWeight.ExtraBold), color = if (inszeniert) f.text else bayrischBlau(),
+            style = Bayrisch.titel(BayrischTitel.ZEILE, FontWeight.ExtraBold), color = if (inszeniert) f.text else bayrischBlau(),
         )
         g.artikel.chunked(2).forEach { reihe ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -230,13 +237,13 @@ private fun Posten(a: EinkaufsArtikel, modifier: Modifier, onUmschalten: (String
             Modifier.size(18.dp).background(if (a.gekauft) blau else Color.White, CircleShape).border(1.5.dp, f.text, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (a.gekauft) Text("✓", style = Bayrisch.text(12f / LocalDensity.current.fontScale, FontWeight.Bold), color = Color.White)
+            if (a.gekauft) Text("✓", style = Bayrisch.text(BayrischText.KLEIN / LocalDensity.current.fontScale, FontWeight.Bold), color = Color.White)
         }
         Text(
             a.name, Modifier.weight(1f),
-            style = Bayrisch.text(14.5f, FontWeight.Bold).copy(textDecoration = if (a.gekauft) TextDecoration.LineThrough else null),
+            style = Bayrisch.text(BayrischText.TEXT, FontWeight.Bold).copy(textDecoration = if (a.gekauft) TextDecoration.LineThrough else null),
             color = schrift,
         )
-        a.menge?.let { Text(it, style = Bayrisch.text(12f), color = schrift) }
+        a.menge?.let { Text(it, style = Bayrisch.text(BayrischText.KLEIN), color = schrift) }
     }
 }

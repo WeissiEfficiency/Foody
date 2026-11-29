@@ -39,6 +39,8 @@ import de.foody.core.data.einkauf.EinkaufsArtikel
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.edo.Edo
 import de.foody.core.designsystem.stil.edo.EdoKnopf
+import de.foody.core.designsystem.stil.edo.EdoText
+import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.svgPfad
 import de.foody.core.designsystem.stil.titelGroesse
@@ -62,7 +64,7 @@ internal fun LazyGridScope.edoPosten(ansicht: EinkaufsAnsicht?, onUmschalten: (S
 
 /** „Hinzufügen“ in Edo: „Noch besorgen“ in der Titelschrift in Zinnober, die Abteilungen mit ihren Marktnamen. */
 internal val edoPillen = PillenAussehen(
-    ueberschrift = { m -> Text("Noch besorgen", m, style = Edo.titel(17f), color = FoodyTheme.farben.primaer) },
+    ueberschrift = { m -> Text("Noch besorgen", m, style = Edo.titel(EdoTitel.KAPITEL), color = FoodyTheme.farben.primaer) },
     name = { a, _ -> if (a == ZULETZT) "Zuletzt" else edoAbteilung(a) },
 )
 
@@ -93,7 +95,7 @@ private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (ansicht != null) Text("${gesamt - erledigt} OFFEN · $erledigt ERLEDIGT", style = Edo.kopf(12.5f), color = f.nebentext)
+            if (ansicht != null) Text("${gesamt - erledigt} OFFEN · $erledigt ERLEDIGT", style = Edo.kopf(EdoText.KLEIN), color = f.nebentext)
             // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text(
                 "Einkauf", Modifier.semantics { heading() },
@@ -128,7 +130,7 @@ private fun Gruppe(g: PostenGruppe, onUmschalten: (String, Boolean) -> Unit, onD
         Text(
             edoAbteilung(g.name), Modifier.padding(top = 8.dp).semantics { heading() },
             // Text im Primärton (AA geprüft), nicht im rohen Akzent
-            style = Edo.titel(17f), color = FoodyTheme.farben.primaer,
+            style = Edo.titel(EdoTitel.KAPITEL), color = FoodyTheme.farben.primaer,
         )
         g.artikel.forEach { Zeile(it, onUmschalten, onDetails) }
     }
@@ -153,10 +155,10 @@ private fun Zeile(a: EinkaufsArtikel, onUmschalten: (String, Boolean) -> Unit, o
                     drawContent()
                     if (a.gekauft) pinselstrich(shu)
                 },
-                style = Edo.text(15.5f), color = if (a.gekauft) f.nebentext else f.text,
+                style = Edo.text(EdoText.BETONT), color = if (a.gekauft) f.nebentext else f.text,
             )
         }
-        a.menge?.let { Text(it, style = Edo.text(13f, FontWeight.Normal), color = f.nebentext) }
+        a.menge?.let { Text(it, style = Edo.text(EdoText.TEXT, FontWeight.Normal), color = f.nebentext) }
     }
 }
 

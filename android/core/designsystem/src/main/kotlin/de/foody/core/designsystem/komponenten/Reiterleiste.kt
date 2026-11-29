@@ -29,22 +29,28 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.anime.Anime
+import de.foody.core.designsystem.stil.anime.AnimeText
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.stil.edo.EdoText
 import de.foody.core.designsystem.stil.grauen.Grauen
+import de.foody.core.designsystem.stil.grauen.GrauenText
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
+import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.sage.Sage
+import de.foody.core.designsystem.stil.sage.SageTitel
 import java.util.Locale
 
 /** Schrift der Reiter je Stil (wie in den Entwürfen); Milchglas in der Schrift der Knöpfe. */
 @Composable
 private fun reiterSchrift(): TextStyle = when (FoodyTheme.stil.stil) {
-    FoodyStil.SAGE -> Sage.titel(12.5f, 0.12f)
-    FoodyStil.ANIME -> Anime.text(14f, FontWeight.ExtraBold)
-    FoodyStil.EDO -> Edo.text(14.5f, FontWeight.Medium)
-    FoodyStil.BAYRISCH -> Bayrisch.text(15f, FontWeight.SemiBold)
-    FoodyStil.GRAUEN -> Grauen.text(16f)
-    FoodyStil.KREUZER -> Kreuzer.titel(13f, FontWeight.Bold, 0.08f)
+    FoodyStil.SAGE -> Sage.titel(SageTitel.ETIKETT, 0.12f)
+    FoodyStil.ANIME -> Anime.text(AnimeText.ZEILE, FontWeight.ExtraBold)
+    FoodyStil.EDO -> Edo.text(EdoText.ZEILE, FontWeight.Medium)
+    FoodyStil.BAYRISCH -> Bayrisch.text(BayrischText.ZEILE, FontWeight.SemiBold)
+    FoodyStil.GRAUEN -> Grauen.text(GrauenText.BETONT)
+    FoodyStil.KREUZER -> Kreuzer.titel(KreuzerTitel.ETIKETT, FontWeight.Bold, 0.08f)
     FoodyStil.MILCHGLAS -> MaterialTheme.typography.labelLarge
 }
 

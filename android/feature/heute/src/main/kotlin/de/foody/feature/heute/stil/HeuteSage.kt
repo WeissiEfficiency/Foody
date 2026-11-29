@@ -94,6 +94,8 @@ import de.foody.core.designsystem.komponenten.makroSatz
 import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageHauptknopf
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
 import de.foody.core.designsystem.stil.svgPfad
 import de.foody.core.designsystem.token.FoodyBreiten
@@ -160,10 +162,15 @@ private fun SchlichterKopf(datum: LocalDate?, sync: SyncAnzeige?, onEinstellunge
                         heading()
                         contentDescription = "Heute"
                     },
-                    style = Sage.titel(30f, 0.1f),
+                    style = Sage.titel(SageTitel.SCHAU, 0.1f),
                     color = FoodyTheme.stil.zier,
                 )
-                datum?.let { Text(SCHLICHT_DATUM.format(it), Modifier.align(Alignment.CenterVertically), style = Sage.text(16f), color = f.nebentext) }
+                datum?.let { Text(
+                    SCHLICHT_DATUM.format(it),
+                    Modifier.align(Alignment.CenterVertically),
+                    style = Sage.text(SageText.ZEILE),
+                    color = f.nebentext,
+                ) }
             }
             EinstellungenKnopf(onEinstellungen, Modifier.align(Alignment.Top))
         }
@@ -185,7 +192,7 @@ private fun RastAmFeuer(datum: LocalDate?, sync: SyncAnzeige?, onEinstellungen: 
         ) {
             datum?.let {
                 Text(
-                    DATUM.format(it).uppercase(Locale.GERMAN), style = Sage.titel(11.5f, 0.3f, FontWeight.Medium),
+                    DATUM.format(it).uppercase(Locale.GERMAN), style = Sage.titel(SageTitel.ETIKETT, 0.3f, FontWeight.Medium),
                     color = FoodyTheme.farben.nebentext, textAlign = TextAlign.Center,
                 )
             }
@@ -195,7 +202,7 @@ private fun RastAmFeuer(datum: LocalDate?, sync: SyncAnzeige?, onEinstellungen: 
                     heading()
                     contentDescription = "Heute"
                 },
-                style = Sage.titel(30f, 0.14f).copy(shadow = Shadow(Color.Black.copy(alpha = 0.9f), blurRadius = 18f)),
+                style = Sage.titel(SageTitel.SCHAU, 0.14f).copy(shadow = Shadow(Color.Black.copy(alpha = 0.9f), blurRadius = 18f)),
                 color = sageHell(),
                 textAlign = TextAlign.Center,
             )
@@ -401,11 +408,11 @@ private fun Vitalitaet(t: TagebuchHeute, onTagebuch: () -> Unit, onZiel: () -> U
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(tippen, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(if (inszeniert) "VITALITÄT ›" else "VITALITÄT", Modifier.weight(1f), style = Sage.titel(12f, 0.2f), color = f.nebentext)
-                Text(kcalZahl(s.kcal, s.vollstaendig), style = Sage.titel(22f, 0.02f), color = sageHell())
+                Text(if (inszeniert) "VITALITÄT ›" else "VITALITÄT", Modifier.weight(1f), style = Sage.titel(SageTitel.ETIKETT, 0.2f), color = f.nebentext)
+                Text(kcalZahl(s.kcal, s.vollstaendig), style = Sage.titel(SageTitel.KOPF, 0.02f), color = sageHell())
                 Text(
                     (if (ziel != null) " / ${ganzzahlDeutsch(ziel)} kcal" else " kcal") + if (ueber) " · über Ziel" else "",
-                    style = Sage.text(15f), color = f.nebentext,
+                    style = Sage.text(SageText.TEXT), color = f.nebentext,
                 )
             }
             if (ziel != null) {
@@ -467,8 +474,8 @@ private fun Lebensleiste(anteil: Float, grenzen: Pair<Float, Float>?, glut: Colo
 private fun Makro(name: String, gramm: Int, anteil: Float, farbe: Color, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row {
-            Text(name, Modifier.weight(1f), style = Sage.text(14f), color = FoodyTheme.farben.nebentext)
-            Text("$gramm g", style = Sage.text(14f), color = if (FoodyTheme.stil.inszeniert) farbe else FoodyTheme.farben.text)
+            Text(name, Modifier.weight(1f), style = Sage.text(SageText.KLEIN), color = FoodyTheme.farben.nebentext)
+            Text("$gramm g", style = Sage.text(SageText.KLEIN), color = if (FoodyTheme.stil.inszeniert) farbe else FoodyTheme.farben.text)
         }
         Box(
             Modifier.fillMaxWidth().height(4.dp).background(FoodyTheme.werte.glas).drawBehind {
@@ -508,8 +515,8 @@ private fun WasTun(menue: List<SageEintrag>, foto: Boolean, aktionen: HeuteAktio
                 }
                 Spacer(Modifier.size(10.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(e.titel, style = Sage.titel(15f, 0.06f), color = if (an) sageHell() else f.nebentext)
-                    Text(e.zeile, style = Sage.text(16f), color = f.nebentext)
+                    Text(e.titel, style = Sage.titel(SageTitel.ZEILE, 0.06f), color = if (an) sageHell() else f.nebentext)
+                    Text(e.zeile, style = Sage.text(SageText.ZEILE), color = f.nebentext)
                 }
             }
         }
@@ -548,7 +555,7 @@ private fun NebenWeg(text: String, beschreibung: String, modifier: Modifier, onK
             .padding(4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = Sage.titel(11f, 0.14f), color = f.nebentext, textAlign = TextAlign.Center)
+        Text(text, style = Sage.titel(SageTitel.MARKE, 0.14f), color = f.nebentext, textAlign = TextAlign.Center)
     }
 }
 

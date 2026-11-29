@@ -59,6 +59,8 @@ import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageKopf
 import de.foody.core.designsystem.stil.sage.SageNebenknopf
 import de.foody.core.designsystem.stil.sage.SageRaute
+import de.foody.core.designsystem.stil.sage.SageText
+import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
 import de.foody.core.designsystem.stil.sage.sageLinieUnten
 import de.foody.core.designsystem.stil.svgPfad
@@ -97,18 +99,18 @@ internal fun WocheSage(woche: WochenAnsicht?, heute: LocalDate, zeigtHeute: Bool
                 if (tage.isNotEmpty()) {
                     Text(
                         "${tage.count { it.eintraege.isNotEmpty() }} / ${tage.size}", Modifier.padding(bottom = 12.dp),
-                        style = Sage.titel(15f, 0.04f), color = f.text,
+                        style = Sage.titel(SageTitel.ZEILE, 0.04f), color = f.text,
                     )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SageNebenknopf("‹", "Vorige Woche", { aktionen.onBlaettern(-1) }, Modifier.size(48.dp), akzent = true, schrift = Sage.titel(22f, 0f))
+                SageNebenknopf("‹", "Vorige Woche", { aktionen.onBlaettern(-1) }, Modifier.size(48.dp), akzent = true, schrift = Sage.titel(SageTitel.KOPF, 0f))
                 Text(
                     woche?.durchschnitt?.let { "Ø ${if (it.vollstaendig) "" else "mind. "}${ganzzahlDeutsch(it.kcal)} kcal am Tag" } ?: "",
-                    Modifier.weight(1f), style = Sage.text(15f), color = f.nebentext,
+                    Modifier.weight(1f), style = Sage.text(SageText.TEXT), color = f.nebentext,
                 )
                 if (!zeigtHeute) SageNebenknopf("HEUTE", "Heute", aktionen.onHeute, akzent = true)
-                SageNebenknopf("›", "Nächste Woche", { aktionen.onBlaettern(1) }, Modifier.size(48.dp), akzent = true, schrift = Sage.titel(22f, 0f))
+                SageNebenknopf("›", "Nächste Woche", { aktionen.onBlaettern(1) }, Modifier.size(48.dp), akzent = true, schrift = Sage.titel(SageTitel.KOPF, 0f))
             }
             // Ruhig: Tageschips statt der Karte (Entwurf `Q-Woche`, Ruhig)
             if (!FoodyTheme.stil.inszeniert) {
@@ -195,7 +197,7 @@ private fun TagChips(tage: List<WochenTag>, heuteIndex: Int, gewaehlt: Int, onWa
             ) {
                 Text(
                     wochentagKurz(t.datum).uppercase(Locale.GERMAN), Modifier.clearAndSetSemantics { },
-                    style = Sage.titel(13f, 0.04f), color = if (an) sageHell() else f.nebentext,
+                    style = Sage.titel(SageTitel.ETIKETT, 0.04f), color = if (an) sageHell() else f.nebentext,
                 )
             }
         }
@@ -226,7 +228,7 @@ private fun TagMarke(t: WochenTag, heute: Boolean, an: Boolean, modifier: Modifi
         SageRaute(groesse, gefuellt = !leer || heute, fuellung = fuellung, glanz = heute || an)
         Text(
             wochentagKurz(t.datum).uppercase(Locale.GERMAN),
-            style = Sage.titel(11f, 0.1f).copy(shadow = Shadow(Color.Black, Offset(0f, 1f), 3f)),
+            style = Sage.titel(SageTitel.MARKE, 0.1f).copy(shadow = Shadow(Color.Black, Offset(0f, 1f), 3f)),
             color = if (an) sageHell() else FoodyTheme.farben.nebentext,
         )
     }
@@ -245,14 +247,18 @@ private fun TagSeite(t: WochenTag, heute: Boolean, aktionen: WocheSageAktionen) 
     ) {
         Text(
             (tagLangText(t.datum) + if (heute) " · heute" else "").uppercase(Locale.GERMAN),
-            style = Sage.titel(11.5f, 0.22f), color = f.primaer,
+            style = Sage.titel(SageTitel.ETIKETT, 0.22f), color = f.primaer,
         )
         if (t.eintraege.isEmpty()) {
-            Text("Noch unentdeckt", style = Sage.text(20f), color = f.text)
-            Text("Kein Mahl geplant", style = Sage.text(15f), color = f.nebentext)
+            Text("Noch unentdeckt", style = Sage.text(SageText.GROSS), color = f.text)
+            Text("Kein Mahl geplant", style = Sage.text(SageText.TEXT), color = f.nebentext)
         } else {
             t.eintraege.forEach { e -> Gericht(e) { aktionen.onEintrag(e) } }
-            n?.let { Text((if (it.complete) "" else "mind. ") + "${ganzzahlDeutsch(it.kcal)} kcal geplant", style = Sage.text(15f), color = f.nebentext) }
+            n?.let { Text(
+                (if (it.complete) "" else "mind. ") + "${ganzzahlDeutsch(it.kcal)} kcal geplant",
+                style = Sage.text(SageText.TEXT),
+                color = f.nebentext,
+            ) }
         }
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SageNebenknopf(szenenWort("+ MAHL HINZUFÜGEN", "+ REZEPT WÄHLEN"), "Mahlzeit hinzufügen", { aktionen.onPlus(t.datum) }, Modifier.weight(1f))
@@ -271,10 +277,10 @@ private fun Gericht(e: PlanEintrag, onKlick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(slotName(e.mahlzeit).uppercase(Locale.GERMAN), style = Sage.titel(10.5f, 0.14f), color = f.nebentext)
-            Text(e.rezeptName, style = Sage.text(19f), color = f.text)
+            Text(slotName(e.mahlzeit).uppercase(Locale.GERMAN), style = Sage.titel(SageTitel.MARKE, 0.14f), color = f.nebentext)
+            Text(e.rezeptName, style = Sage.text(SageText.GROSS), color = f.text)
         }
-        Text(if (e.gekocht) "✓ gekocht" else "${e.portionen} P.", style = Sage.text(15f), color = if (e.gekocht) f.oliv else f.text)
+        Text(if (e.gekocht) "✓ gekocht" else "${e.portionen} P.", style = Sage.text(SageText.TEXT), color = if (e.gekocht) f.oliv else f.text)
     }
 }
 

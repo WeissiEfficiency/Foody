@@ -123,14 +123,14 @@ fun GrauenSeite(
         kapitel?.let {
             Text(
                 it, Modifier.fillMaxWidth().semantics { heading() },
-                style = Grauen.titel(20f, 0.06f), color = f.primaer, textAlign = TextAlign.Center,
+                style = Grauen.titel(GrauenTitel.TITEL, 0.06f), color = f.primaer, textAlign = TextAlign.Center,
             )
         }
         inhalt()
         seite?.let {
             Text(
                 "— $it —", Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics { },
-                style = Grauen.titel(13f, 0.1f), color = f.nebentext, textAlign = TextAlign.Center,
+                style = Grauen.titel(GrauenTitel.ETIKETT, 0.1f), color = f.nebentext, textAlign = TextAlign.Center,
             )
         }
     }
@@ -201,7 +201,7 @@ fun GrauenRandnotiz(text: String, modifier: Modifier = Modifier) {
         "✎ $text",
         modifier.padding(start = 18.dp, top = 6.dp).rotate(-1.5f).semantics { contentDescription = "Notiz: $text" },
         // Im Necronomicon in getrocknetem Blut statt Rosé
-        style = Grauen.text(15.5f, kursiv = true), color = if (FoodyTheme.stil.grauenBuch) Grauen.blut else ROSE,
+        style = Grauen.text(GrauenText.ZEILE, kursiv = true), color = if (FoodyTheme.stil.grauenBuch) Grauen.blut else ROSE,
     )
 }
 

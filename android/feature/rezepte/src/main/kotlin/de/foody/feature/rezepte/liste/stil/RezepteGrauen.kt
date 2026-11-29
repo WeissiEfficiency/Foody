@@ -51,6 +51,9 @@ import de.foody.core.data.rezepte.RezeptKarte
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.grauen.Grauen
 import de.foody.core.designsystem.stil.grauen.GrauenKnopf
+import de.foody.core.designsystem.stil.grauen.GrauenMaschine
+import de.foody.core.designsystem.stil.grauen.GrauenText
+import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.grauen.grauenFrakturTitel
 import de.foody.core.designsystem.stil.grauen.grauenHell
 import de.foody.core.designsystem.stil.szenenWort
@@ -81,7 +84,7 @@ internal fun GrauenKopf(n: Int, neu: @Composable () -> Unit) {
     val f = FoodyTheme.farben
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp)) {
-            Text("Ein Regal, das niemand aufgestellt hat", style = Grauen.text(14f, kursiv = true), color = f.nebentext)
+            Text("Ein Regal, das niemand aufgestellt hat", style = Grauen.text(GrauenText.TEXT, kursiv = true), color = f.nebentext)
             // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text(
                 "Die Bibliothek", Modifier.semantics { heading() },
@@ -89,7 +92,7 @@ internal fun GrauenKopf(n: Int, neu: @Composable () -> Unit) {
                 style = if (FoodyTheme.stil.grauenBuch) grauenFrakturTitel(titelGroesse(34f)) else Grauen.titel(titelGroesse(30f)),
                 color = grauenHell(),
             )
-            if (n > 0) Text("$n Bände", style = Grauen.text(14f), color = f.nebentext)
+            if (n > 0) Text("$n Bände", style = Grauen.text(GrauenText.TEXT), color = f.nebentext)
         }
         Box(Modifier.align(Alignment.Bottom)) { neu() }
     }
@@ -154,13 +157,13 @@ private fun Band(r: RezeptKarte, i: Int, an: Boolean, modifier: Modifier, onKlic
         Buende()
         Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
             Text(
-                r.name, Modifier.laengs(), style = Grauen.name(17f).copy(lineHeight = 19.sp), color = if (an) glut else RUECKEN_SCHRIFT,
+                r.name, Modifier.laengs(), style = Grauen.name(GrauenTitel.KAPITEL).copy(lineHeight = 19.sp), color = if (an) glut else RUECKEN_SCHRIFT,
                 textAlign = TextAlign.Center, maxLines = 3,
                 autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 17.sp),
             )
         }
-        if (r.favorit) Text("♦", style = Grauen.text(12f), color = GOLD)
-        Text(r.kcalJePortion?.toString() ?: "–", style = Grauen.maschine(10f), color = RUECKEN_SCHRIFT.copy(alpha = 0.8f), maxLines = 1)
+        if (r.favorit) Text("♦", style = Grauen.text(GrauenText.KLEIN), color = GOLD)
+        Text(r.kcalJePortion?.toString() ?: "–", style = Grauen.maschine(GrauenMaschine.FEIN), color = RUECKEN_SCHRIFT.copy(alpha = 0.8f), maxLines = 1)
         Buende()
     }
 }

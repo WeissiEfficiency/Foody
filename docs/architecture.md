@@ -233,6 +233,11 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`). Einzige Quelle für 
     Im Widget „Heute“ gleicht `lesbarAuf` die Marke gegen die Fläche des Widgets an.
     Schriften je Stil in `token/FoodyTypo.kt` (`DelaGothicFamilie`, `KaiseiDecolFamilie`, `UnifrakturFamilie` …),
     beschnitten mit `werkzeuge/schriften_beschneiden.py`, Lizenzen in `core/designsystem/lizenzen/`.
+    Schriftgrößen der Stile kommen aus benannten Stufen statt freier Zahlen (Review N2): Sage als Enums `SageTitel` und
+    `SageText`, die `Sage.titel`/`Sage.text` allein annehmen; die übrigen Stile als Konstanten in `AnimeTitel`, `AnimeText`,
+    `EdoTitel`, `EdoText`, `BayrischTitel`, `BayrischText`, `GrauenTitel`, `GrauenText`, `GrauenMaschine`, `KreuzerTitel` und
+    `KreuzerMono` (dort laufen Größen auch durch gemeinsame Tabellen und `titelGroesse`, deshalb `Float`). Neue Texte nehmen
+    eine Stufe; die Stufen weichen von den Entwurfsgrößen um höchstens 1 sp ab.
     `FoodyTheme(stil, variante, akzent)` stellt `FoodyTheme.stil` bereit; `FoodyTheme.stil.immersiv(stil)` fragt die Szene ab,
     `zeilenImStil()` die Zeilen der Stile R bis V. Texte nur in Immersiv über `stilText(standard, sage, anime, edo,
     bayrisch, grauen, kreuzer)` (`StilTexte`); TalkBack bekommt die normalen Begriffe. Gemeinsame Bausteine:

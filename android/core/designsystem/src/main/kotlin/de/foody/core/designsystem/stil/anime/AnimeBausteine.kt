@@ -37,6 +37,27 @@ import de.foody.core.designsystem.token.DelaGothicFamilie
 import de.foody.core.designsystem.token.MPlusRundFamilie
 import de.foody.core.designsystem.token.mitSilbentrennung
 
+/** Schriftstufen Titel (Dela Gothic) in sp, aus den Größen der Entwürfe zusammengefasst (Review N2, 2026-11-28). */
+object AnimeTitel {
+    const val ZEILE = 18f
+    const val TITEL = 20f
+    const val KOPF = 22f
+    const val GROSS = 24f
+    const val SCHAU = 28f
+    const val RIESIG = 40f
+    const val ZIFFER = 72f
+}
+
+/** Schriftstufen Text (M PLUS Rounded) in sp, aus den Größen der Entwürfe zusammengefasst (Review N2, 2026-11-28). */
+object AnimeText {
+    const val FEIN = 11f
+    const val KLEIN = 12f
+    const val TEXT = 13f
+    const val ZEILE = 14f
+    const val BETONT = 15f
+    const val GROSS = 18f
+}
+
 /**
  * Bausteine des Anime-Stils (R) in Immersiv. Der Entwurf setzt Dela Gothic One (Titel) und M PLUS Rounded 1c. Kanten und
  * harte Schatten in der Tintenfarbe des Stils, Flächen im gewählten Akzent und im Gelb des Entwurfs.
@@ -114,7 +135,12 @@ fun AnimeKnopf(
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = if (voll) Anime.titel(18f, 0.04f) else Anime.text(15f, FontWeight.ExtraBold), color = tinte, textAlign = TextAlign.Center)
+        Text(
+            text,
+            style = if (voll) Anime.titel(AnimeTitel.ZEILE, 0.04f) else Anime.text(AnimeText.BETONT, FontWeight.ExtraBold),
+            color = tinte,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -123,6 +149,6 @@ fun AnimeKnopf(
 fun AnimePille(text: String, modifier: Modifier = Modifier, grund: Color = Color.White, schrift: Color? = null) {
     val tinte = FoodyTheme.farben.text
     Box(modifier.background(grund, Anime.pille).border(2.dp, tinte, Anime.pille).padding(horizontal = 10.dp, vertical = 2.dp)) {
-        Text(text, style = Anime.text(13f, FontWeight.ExtraBold), color = schrift ?: tinte)
+        Text(text, style = Anime.text(AnimeText.TEXT, FontWeight.ExtraBold), color = schrift ?: tinte)
     }
 }

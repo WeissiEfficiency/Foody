@@ -63,12 +63,15 @@ import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilAktion
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.anime.Anime
+import de.foody.core.designsystem.stil.anime.AnimeText
 import de.foody.core.designsystem.stil.anime.animeSzenenTitel
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
 import de.foody.core.designsystem.stil.edo.Edo
 import de.foody.core.designsystem.stil.grauen.Grauen
+import de.foody.core.designsystem.stil.grauen.GrauenText
 import de.foody.core.designsystem.stil.grauen.grauenFrakturTitel
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
 import de.foody.core.designsystem.stil.szenenStil
 import de.foody.core.designsystem.stil.szenenWort
 import de.foody.core.designsystem.stil.titelGroesse
@@ -259,7 +262,11 @@ internal fun TagebuchStil(
                             Text(it, style = art.klein(15f), color = FoodyTheme.farben.primaer)
                         }
                         // Die Notiz zum Tag wie im Entwurf
-                        FoodyStil.GRAUEN -> Text(grauenNotiz(z, heute), style = Grauen.text(16f, kursiv = true), color = FoodyTheme.farben.nebentext)
+                        FoodyStil.GRAUEN -> Text(
+                            grauenNotiz(z, heute),
+                            style = Grauen.text(GrauenText.BETONT, kursiv = true),
+                            color = FoodyTheme.farben.nebentext,
+                        )
                         else -> Unit
                     }
                     gruppenFolge(stil, z.abschnitte).forEach { a ->
@@ -427,9 +434,9 @@ private fun Balken(art: TagebuchArt, z: TagZustand) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 kcalZahl(z.summe.kcal, z.summe.vollstaendig) + (z.ziel?.let { " / ${ganzzahlDeutsch(it)} kcal" } ?: " kcal"), Modifier.weight(1f),
-                style = Kreuzer.mono(15f), color = f.text,
+                style = Kreuzer.mono(KreuzerMono.ZEILE), color = f.text,
             )
-            kreuzerAnteil(z)?.let { Text(it, style = Kreuzer.mono(15f), color = holo) }
+            kreuzerAnteil(z)?.let { Text(it, style = Kreuzer.mono(KreuzerMono.ZEILE), color = holo) }
         }
         Row(Modifier.fillMaxWidth().height(14.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             repeat(20) { i -> Box(Modifier.weight(1f).height(14.dp).background(if (i < voll) holo else f.balkenSpur)) }
@@ -466,7 +473,7 @@ private fun Gruppe(
                     name.uppercase(Locale.GERMAN),
                     Modifier.background(animeFarbe(a.mahlzeit, FoodyTheme.stil.zier), Anime.pille).border(2.dp, f.text, Anime.pille)
                         .padding(horizontal = 10.dp, vertical = 2.dp),
-                    style = Anime.text(12.5f, FontWeight.ExtraBold), color = f.text,
+                    style = Anime.text(AnimeText.TEXT, FontWeight.ExtraBold), color = f.text,
                 )
                 Box(Modifier.weight(1f))
             } else {

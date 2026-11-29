@@ -58,16 +58,26 @@ import de.foody.core.designsystem.stil.StilAkzent
 import de.foody.core.designsystem.stil.StilFeld
 import de.foody.core.designsystem.stil.StilKarte
 import de.foody.core.designsystem.stil.anime.Anime
+import de.foody.core.designsystem.stil.anime.AnimeText
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
+import de.foody.core.designsystem.stil.bayrisch.BayrischText
+import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.stil.edo.EdoText
+import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.grauen.Grauen
+import de.foody.core.designsystem.stil.grauen.GrauenMaschine
+import de.foody.core.designsystem.stil.grauen.GrauenText
+import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.grauen.TRENNER_HOEHE
 import de.foody.core.designsystem.stil.grauen.grauenHell
 import de.foody.core.designsystem.stil.grauen.schwung
 import de.foody.core.designsystem.stil.grauen.trennerMitAuge
 import de.foody.core.designsystem.stil.kreuzer.Kreuzer
+import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
+import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 
 /*
@@ -141,11 +151,11 @@ private fun trennlinie(): Color = when (FoodyTheme.stil.stil) {
 /** Schriften einer Zeile: Titel und Info darunter. */
 @Composable
 internal fun zeilenSchrift(): Pair<TextStyle, TextStyle> = when (FoodyTheme.stil.stil) {
-    FoodyStil.ANIME -> Anime.text(14.5f, FontWeight.ExtraBold) to Anime.text(12f)
-    FoodyStil.EDO -> Edo.text(15f, FontWeight.Medium) to Edo.text(12f)
-    FoodyStil.BAYRISCH -> Bayrisch.titel(15.5f) to Bayrisch.text(12.5f)
-    FoodyStil.GRAUEN -> Grauen.text(17f) to Grauen.maschine(11.5f)
-    else -> Kreuzer.titel(15.5f, FontWeight.Bold, 0f) to Kreuzer.mono(11f, 0.02f)
+    FoodyStil.ANIME -> Anime.text(AnimeText.ZEILE, FontWeight.ExtraBold) to Anime.text(AnimeText.KLEIN)
+    FoodyStil.EDO -> Edo.text(EdoText.BETONT, FontWeight.Medium) to Edo.text(EdoText.KLEIN)
+    FoodyStil.BAYRISCH -> Bayrisch.titel(BayrischTitel.ZEILE) to Bayrisch.text(BayrischText.KLEIN)
+    FoodyStil.GRAUEN -> Grauen.text(GrauenText.BETONT) to Grauen.maschine(GrauenMaschine.KLEIN)
+    else -> Kreuzer.titel(KreuzerTitel.ZEILE, FontWeight.Bold, 0f) to Kreuzer.mono(KreuzerMono.FEIN, 0.02f)
 }
 
 /** Linie unter einer Zeile: gepunktet (Anime, Edo), gestrichelt (Bayrisch), durchgezogen (Grauen, Kreuzer). */
@@ -228,12 +238,12 @@ internal fun VerbundenMarke() {
             m.sizeIn(minWidth = 26.dp, minHeight = 26.dp).rotate(-6f).background(edoShu()).padding(2.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("繋", style = Edo.titel(13f), color = Color.White)
+            Text("繋", style = Edo.titel(EdoTitel.ETIKETT), color = Color.White)
         }
         FoodyStil.BAYRISCH -> Box(m.size(12.dp).background(Color(0xFF2E5E3A), CircleShape))
         FoodyStil.GRAUEN -> Box(m.size(10.dp).shadow(6.dp, CircleShape, ambientColor = s.zier, spotColor = s.zier).background(s.zier, CircleShape))
         FoodyStil.KREUZER -> Box(m.size(9.dp).shadow(6.dp, RectangleShape, ambientColor = KREUZER_GRUEN, spotColor = KREUZER_GRUEN).background(KREUZER_GRUEN))
-        else -> Text("✓", m, style = Anime.text(15f, FontWeight.ExtraBold), color = FoodyTheme.farben.text)
+        else -> Text("✓", m, style = Anime.text(AnimeText.BETONT, FontWeight.ExtraBold), color = FoodyTheme.farben.text)
     }
 }
 
@@ -262,7 +272,7 @@ internal fun StilSchalter(an: Boolean) {
             m.width(56.dp).heightIn(min = 28.dp).background(if (an) s.zier.copy(alpha = 0.08f) else Color.Transparent)
                 .border(1.dp, if (an) s.zier else f.nebentext.copy(alpha = 0.4f)),
             contentAlignment = Alignment.Center,
-        ) { Text(if (an) "AN" else "AUS", style = Kreuzer.mono(11.5f, 0.08f), color = if (an) s.zier else f.nebentext) }
+        ) { Text(if (an) "AN" else "AUS", style = Kreuzer.mono(KreuzerMono.KLEIN, 0.08f), color = if (an) s.zier else f.nebentext) }
         return
     }
     val rund = RoundedCornerShape(99.dp)
@@ -324,11 +334,11 @@ internal fun <T> Segmente(optionen: List<Pair<T, String>>, gewaehlt: T, onWahl: 
                 contentAlignment = Alignment.Center,
             ) {
                 val stilSchrift = when (s.stil) {
-                    FoodyStil.ANIME -> Anime.text(13f)
-                    FoodyStil.EDO -> Edo.text(13.5f, FontWeight.Bold)
-                    FoodyStil.BAYRISCH -> Bayrisch.text(14f, FontWeight.Bold)
-                    FoodyStil.GRAUEN -> Grauen.titel(15.5f, 0.04f)
-                    else -> Kreuzer.mono(12.5f, 0.04f)
+                    FoodyStil.ANIME -> Anime.text(AnimeText.TEXT)
+                    FoodyStil.EDO -> Edo.text(EdoText.TEXT, FontWeight.Bold)
+                    FoodyStil.BAYRISCH -> Bayrisch.text(BayrischText.TEXT, FontWeight.Bold)
+                    FoodyStil.GRAUEN -> Grauen.titel(GrauenTitel.ZEILE, 0.04f)
+                    else -> Kreuzer.mono(KreuzerMono.KLEIN, 0.04f)
                 }
                 Text(if (s.stil == FoodyStil.KREUZER) text.uppercase() else text, style = stilSchrift, color = schrift, textAlign = TextAlign.Center)
             }
@@ -396,7 +406,13 @@ internal fun ZielStil(text: String, fehler: Boolean, onText: (String) -> Unit, o
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             knoepfe(Modifier.weight(1f))
         }
-        Text("kcal", Modifier.fillMaxWidth(), style = Anime.text(13f, FontWeight.ExtraBold), color = FoodyTheme.farben.text, textAlign = TextAlign.Center)
+        Text(
+            "kcal",
+            Modifier.fillMaxWidth(),
+            style = Anime.text(AnimeText.TEXT, FontWeight.ExtraBold),
+            color = FoodyTheme.farben.text,
+            textAlign = TextAlign.Center,
+        )
     } else {
         val (t, i) = zeilenSchrift()
         val beschriftung = @Composable {
