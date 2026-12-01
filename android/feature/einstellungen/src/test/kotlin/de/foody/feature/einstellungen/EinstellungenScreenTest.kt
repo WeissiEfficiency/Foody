@@ -222,10 +222,10 @@ class EinstellungenScreenTest {
     @Test
     fun stilWaehlenZeigtVarianteStattModus() {
         zeigen()
-        compose.warteAufText("Düstere Sage")
+        compose.warteAufText("Alter Geschmack")
         compose.onNodeWithText("Milchglas").assertIsSelected()
         compose.onNodeWithText("Modus").assertExists()
-        compose.onNodeWithText("Düstere Sage").performScrollTo().performClick()
+        compose.onNodeWithText("Alter Geschmack").performScrollTo().performClick()
         compose.waitUntil(5_000) { u.darstellung.stilAktuell().stil == "SAGE" }
         compose.warteAufText("Variante")
         compose.onNodeWithText("Modus").assertDoesNotExist()

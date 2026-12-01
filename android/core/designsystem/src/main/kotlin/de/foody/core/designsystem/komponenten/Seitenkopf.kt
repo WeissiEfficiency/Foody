@@ -55,7 +55,7 @@ fun Seitenkopf(
             {
                 Column {
                     if (ueberzeile != null) Augenbraue(ueberzeile)
-                    // Düstere Sage, Immersiv: Titel in Cinzel mit Laufweite im Akzent wie die Köpfe der Szenen
+                    // Alter Geschmack, Immersiv: Titel in Cinzel mit Laufweite im Akzent wie die Köpfe der Szenen
                     // Stile R–V, Immersiv: Titelschrift des Stils ([stilTitel])
                     val sage = FoodyTheme.stil.immersiv(FoodyStil.SAGE)
                     val eigen = stilTitel(if (onZurueck != null) TitelArt.SEITE_ZURUECK else TitelArt.SEITE)

@@ -112,7 +112,7 @@ class WocheScreenshotTest {
         captureScreenRoboImage("src/test/screenshots/$name.png", roborazziOptions = vergleich)
     }
 
-    /** Düstere Sage, Immersiv: die Karte der Woche. */
+    /** Alter Geschmack, Immersiv: die Karte der Woche. */
     @Test
     @Config(qualifiers = "w411dp-h1600dp")
     fun sage() {
@@ -151,7 +151,7 @@ class WocheScreenshotTest {
         }
     }
 
-    /** Düstere Sage, Immersiv: „Leere Tage bestücken“. */
+    /** Alter Geschmack, Immersiv: „Leere Tage bestücken“. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")
     fun sageFuellenHandy() = blatt("sage_fuellen_handy", dunkel = false, warteAuf = "Neu mischen", stil = FoodyStil.SAGE) {

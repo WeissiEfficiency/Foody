@@ -130,7 +130,7 @@ class RezepteScreenshotTest {
         }
     }
 
-    /** Düstere Sage, Immersiv: das Grimoire. */
+    /** Alter Geschmack, Immersiv: das Grimoire. */
     @Test
     @Config(qualifiers = "w411dp-h1600dp")
     fun sage() {

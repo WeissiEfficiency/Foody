@@ -168,6 +168,6 @@ class BaselineProfileGenerator {
         const val AUSGABE = "/sdcard/Android/media/de.foody.baselineprofile/additional_test_output"
 
         /** Anzeigenamen der Stile wie in Einstellungen › Darstellung (`FoodyStil.anzeigename`). */
-        val STILE = listOf("Düstere Sage", "Anime", "Edo", "Bayrisch", "Kosmisches Grauen", "Sternenkreuzer")
+        val STILE = listOf("Alter Geschmack", "Anime", "Edo", "Bayrisch", "Kosmisches Grauen", "Sternenkreuzer")
     }
 }

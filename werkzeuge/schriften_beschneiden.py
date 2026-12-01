@@ -35,7 +35,7 @@ ZIEL = WURZEL / "android/core/designsystem/src/main/res/font"
 
 # Zieldatei → (Originaldatei, Bereich der Achse wght oder None für statische Schriften)
 QUELLEN = {
-    # Q · Düstere Sage
+    # Q · Alter Geschmack
     "cinzel.ttf": ("Cinzel[wght].ttf", (500, 700)),
     "eb_garamond.ttf": ("EBGaramond[wght].ttf", (400, 700)),
     # R · Anime

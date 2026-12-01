@@ -129,7 +129,7 @@ class EinstellungenScreenshotTest {
         }
     }
 
-    /** Düstere Sage, Immersiv: „Das Lager“. */
+    /** Alter Geschmack, Immersiv: „Das Lager“. */
     @Test
     @Config(qualifiers = "w411dp-h1600dp")
     fun sage() {

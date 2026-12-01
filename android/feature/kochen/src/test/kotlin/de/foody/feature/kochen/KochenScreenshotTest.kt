@@ -71,7 +71,7 @@ class KochenScreenshotTest {
     @Config(qualifiers = "w411dp-h891dp")
     fun fertigDunkelHandy() = fertig("fertig_dunkel_handy", dunkel = true)
 
-    /** Düstere Sage, Immersiv: „Lege bereit“ und ein Schritt mit Sanduhr. */
+    /** Alter Geschmack, Immersiv: „Lege bereit“ und ein Schritt mit Sanduhr. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")
     fun sage() {

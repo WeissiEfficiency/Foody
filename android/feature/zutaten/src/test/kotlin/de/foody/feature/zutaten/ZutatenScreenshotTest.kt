@@ -196,7 +196,7 @@ class ZutatenScreenshotTest {
         bildschirm("inverwendung_hell_handy")
     }
 
-    /** Düstere Sage, Immersiv: das Verzeichnis der Zutaten. */
+    /** Alter Geschmack, Immersiv: das Verzeichnis der Zutaten. */
     @Test
     fun sage() {
         val vm = u.liste()

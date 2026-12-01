@@ -34,7 +34,7 @@ internal const val LEER_TEXT = "Lege ein Rezept an oder importiere Markdown-Date
 
 /**
  * Rezeptliste: Kopf mit „+“ (neues Rezept), Suche mit Sortierknopf, Filterchips, Bildraster. [ausgewaehlt] hebt auf dem Tablet das rechts offene
- * Rezept hervor; [nebenDetail] heißt, rechts daneben steht das Detail (Tablet), ein Tipp in einer Szene öffnet dann. Die Düstere Sage zeigt in Immersiv das Grimoire (`stil/RezepteSage.kt`),
+ * Rezept hervor; [nebenDetail] heißt, rechts daneben steht das Detail (Tablet), ein Tipp in einer Szene öffnet dann. Die Alter Geschmack zeigt in Immersiv das Grimoire (`stil/RezepteSage.kt`),
  * die Stile R–V ihre Szenen (`stil/RezepteStile.kt`).
  */
 @Composable
@@ -48,7 +48,7 @@ fun RezeptListeRoute(
     vm: RezeptListeViewModel = hiltViewModel(),
 ) {
     val z by vm.zustand.collectAsStateWithLifecycle()
-    // Düstere Sage in Immersiv: das Grimoire mit derselben Liste und denselben Filtern
+    // Alter Geschmack in Immersiv: das Grimoire mit derselben Liste und denselben Filtern
     if (FoodyTheme.stil.szene(FoodyStil.SAGE)) {
         RezepteSage(z, vm::filter, vm::zuruecksetzen, onOeffnen, onNeu, onWoche)
         return
