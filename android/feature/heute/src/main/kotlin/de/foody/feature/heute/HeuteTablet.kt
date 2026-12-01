@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.anzeigename
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilAktion
 import de.foody.core.designsystem.stil.sage.Sage
@@ -66,7 +65,7 @@ internal const val HEUTE_RECHTS = "heute-rechts"
 /**
  * Zwei Spalten für Heute ab [FoodyBreiten.zweispaltig]: höchstens [FoodyBreiten.zweiBereiche] breit und mittig, beide
  * gleich breit, jede scrollt für sich. Ränder wie in [HeuteRahmen] (oben außer [statusLeiste] = false unter der
- * Statusleiste, unten Platz für die Leiste, [innen] ist der Rand des Stils). Den Hintergrund über die ganze Breite
+ * Statusleiste, unten über der Systemleiste, [innen] ist der Rand des Stils). Den Hintergrund über die ganze Breite
  * zeichnet der Aufrufer dahinter. [links] und [rechts] bekommen den Modifier ihrer Spalte.
  */
 @Composable
@@ -89,7 +88,7 @@ internal fun HeuteZweiSpalten(
                 .then(if (statusLeiste) Modifier.statusBarsPadding() else Modifier)
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                 .padding(innen)
-                .padding(bottom = ueberLeiste(PLATZ_FUER_LEISTE))
+                .padding(bottom = PLATZ_UNTEN)
             links(Modifier.weight(1f).fillMaxHeight().verticalScroll(linksGerollt).then(rand).testTag(HEUTE_LINKS))
             rechts(Modifier.weight(1f).fillMaxHeight().verticalScroll(rechtsGerollt).then(rand).testTag(HEUTE_RECHTS))
         }

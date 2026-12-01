@@ -31,18 +31,16 @@ import de.foody.core.data.heute.GeplanteMahlzeit
 import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.anzeigename
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
 
-/** Höhe der schwebenden Leiste samt Abstand, damit der letzte Bereich nicht darunter liegt. */
-internal val PLATZ_FUER_LEISTE = 104.dp
+/** Rand unter dem letzten Bereich, über der Systemleiste. */
+internal val PLATZ_UNTEN = 16.dp
 
 /**
  * Rahmen der Stil-Szenen auf „Heute“: scrollt, mittig bis zur Inhaltsbreite, seitlich frei von Kamera und Gesten,
- * oben (außer [statusLeiste] = false) unter der Statusleiste und unten mit Platz für die Leiste. Die schwebende Leiste
- * sitzt über der Systemleiste; deren Höhe kommt unten dazu, sonst lag das Ende bei Drei-Tasten-Navigation halb unter
- * der Leiste (Gerätetest 2026-11-16). [inhalt] bekommt den Modifier für seine Spalte oder Zeile; [innen] ist der Rand
+ * oben (außer [statusLeiste] = false) unter der Statusleiste und unten über der Systemleiste (bei Drei-Tasten-Navigation
+ * lag das Ende sonst halb darunter, Gerätetest 2026-11-16). [inhalt] bekommt den Modifier für seine Spalte oder Zeile; [innen] ist der Rand
  * des Stils.
  */
 @Composable
@@ -59,7 +57,7 @@ internal fun HeuteRahmen(
                 .then(if (statusLeiste) Modifier.statusBarsPadding() else Modifier)
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                 .padding(innen)
-                .padding(bottom = ueberLeiste(PLATZ_FUER_LEISTE))
+                .padding(bottom = PLATZ_UNTEN)
                 .testTag(HEUTE_INHALT),
         )
     }

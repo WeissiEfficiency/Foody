@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -48,7 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
-import de.foody.core.designsystem.komponenten.platzFuerLeiste
 import de.foody.core.designsystem.komponenten.ueberschrift
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilAbschnitt
@@ -143,8 +141,7 @@ internal fun mengeText(z: ImportedIngredient): String? = z.amount?.let { m ->
  * Editor der Stile R–V in Immersiv wie in den Entwürfen: Kopf mit ✕, Überzeile und Titel des Stils (Edo mit Stempel
  * „新“ bei neuen Rezepten), Grunddaten auf einer Karte mit Etiketten über den Feldern, Foto und Einordnung, Abschnitte
  * „Zutaten“ (mit den erkannten Zeilen) und „Zubereitung“, Notizen und Quelle; unten „Verwerfen“ und „Speichern“ über
- * der schwebenden Navigation (lagen sie darunter, war „Speichern“ nicht zu erreichen, Gerätetest 2026-11-16), bei
- * offener Tastatur über dieser. Dieselben Felder und Prüfungen wie sonst; TalkBack hört die normalen Begriffe.
+ * der Systemleiste, bei offener Tastatur über dieser. Dieselben Felder und Prüfungen wie sonst; TalkBack hört die normalen Begriffe.
  */
 @Composable
 internal fun EditorStil(
@@ -161,12 +158,11 @@ internal fun EditorStil(
     val f = FoodyTheme.farben
     val dichte = LocalDensity.current
     var leiste by remember { mutableIntStateOf(0) }
-    val ueberNavigation = platzFuerLeiste()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).safeDrawingPadding().imePadding()
                 .widthIn(max = FoodyBreiten.inhalt).padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2)
-                .padding(bottom = with(dichte) { leiste.toDp() } + ueberNavigation + FoodyAbstaende.s4),
+                .padding(bottom = with(dichte) { leiste.toDp() } + FoodyAbstaende.s4),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Kopf(neu, a, onZurueck)
@@ -177,7 +173,7 @@ internal fun EditorStil(
         }
         Row(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(f.grund)
-                .windowInsetsPadding(WindowInsets.navigationBars.add(WindowInsets(bottom = ueberNavigation)).union(WindowInsets.ime))
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                 .onSizeChanged { leiste = it.height }.widthIn(max = FoodyBreiten.inhalt)
                 .padding(horizontal = FoodyAbstaende.s4, vertical = FoodyAbstaende.s3),
             horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),

@@ -74,7 +74,7 @@ data class StilWerte(
     val zier: Color,
     /** Herz auf dem hellen Abzeichen über Rezeptbildern (3:1 auf Weiß). */
     val herz: Color,
-    /** Farbe, mit der alle Glasflächen (Leiste, Knöpfe, Suchfeld, Kacheln) deckend gefüllt werden; `null` = Glas bzw. Tönung. */
+    /** Farbe, mit der alle Glasflächen (Knöpfe, Suchfeld, Kacheln) deckend gefüllt werden; `null` = Glas bzw. Tönung. */
     val deckend: Color?,
     /**
      * Der gewählte Akzent, wie ihn die Szenen für Text, Linien und Flächen nutzen (`edoShu()`, `bayrischBlau()`,
@@ -327,21 +327,21 @@ internal fun angleichen(farbe: Color, untergruende: List<Color>, mindest: Double
 
 private fun formen(stil: FoodyStil, immersiv: Boolean): FoodyFormen {
     // Knöpfe wie kleine Flächen; Anime behält die Pillen
-    fun rund(k: Int, m: Int, g: Int, l: Int, pille: Boolean = false) = FoodyFormen(
-        RoundedCornerShape(k.dp), RoundedCornerShape(m.dp), RoundedCornerShape(g.dp), RoundedCornerShape(l.dp),
+    fun rund(k: Int, m: Int, g: Int, pille: Boolean = false) = FoodyFormen(
+        RoundedCornerShape(k.dp), RoundedCornerShape(m.dp), RoundedCornerShape(g.dp),
         knopf = if (pille) CircleShape else RoundedCornerShape(k.dp),
     )
     return when (stil) {
-        FoodyStil.SAGE -> rund(2, 3, 4, 4)
-        FoodyStil.ANIME -> rund(12, 16, 20, 24, pille = true)
-        FoodyStil.EDO -> rund(2, 4, 6, 8)
-        FoodyStil.BAYRISCH -> rund(10, 12, 14, 22)
-        FoodyStil.GRAUEN -> rund(3, 4, 6, 8)
+        FoodyStil.SAGE -> rund(2, 3, 4)
+        FoodyStil.ANIME -> rund(12, 16, 20, pille = true)
+        FoodyStil.EDO -> rund(2, 4, 6)
+        FoodyStil.BAYRISCH -> rund(10, 12, 14)
+        FoodyStil.GRAUEN -> rund(3, 4, 6)
         // Abgeschnittene Ecken wie Schott-Paneele; Ruhig schlicht gerundet
         FoodyStil.KREUZER -> if (immersiv) {
-            FoodyFormen(CutCornerShape(4.dp), CutCornerShape(8.dp), CutCornerShape(12.dp), CutCornerShape(12.dp), knopf = CutCornerShape(8.dp))
+            FoodyFormen(CutCornerShape(4.dp), CutCornerShape(8.dp), CutCornerShape(12.dp), knopf = CutCornerShape(8.dp))
         } else {
-            rund(8, 12, 16, 20)
+            rund(8, 12, 16)
         }
         FoodyStil.MILCHGLAS -> FoodyFormen.Rund
     }

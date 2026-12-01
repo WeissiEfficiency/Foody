@@ -8,15 +8,13 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Ecken eines Stils: klein für Chips und Felder, mittel für Kacheln und Bilder, groß für Karten und Glasflächen,
- * [leiste] für die schwebende Navigation, [knopf] für Knöpfe und Chips (bei Milchglas Pillen). Gelesen wird über
- * `FoodyTheme.formen`; Milchglas nutzt [Rund].
+ * [knopf] für Knöpfe und Chips (bei Milchglas Pillen). Gelesen wird über `FoodyTheme.formen`; Milchglas nutzt [Rund].
  */
 @Immutable
 data class FoodyFormen(
     val klein: CornerBasedShape,
     val mittel: CornerBasedShape,
     val gross: CornerBasedShape,
-    val leiste: CornerBasedShape,
     val knopf: CornerBasedShape = CircleShape,
 ) {
     companion object {
@@ -25,7 +23,6 @@ data class FoodyFormen(
             klein = RoundedCornerShape(14.dp),
             mittel = RoundedCornerShape(23.dp),
             gross = RoundedCornerShape(32.dp),
-            leiste = RoundedCornerShape(39.dp),
         )
     }
 }

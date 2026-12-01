@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.data.rezepte.RezeptKarte
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
-import de.foody.core.designsystem.komponenten.platzFuerLeiste
 import de.foody.core.designsystem.komponenten.rezeptBild
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageHauptknopf
@@ -139,7 +138,7 @@ internal fun GrimoireInventar(
                 }
             }
             r?.let { Beschreibung(it, { onOeffnen(it.id) }, { onWoche(it.id) }, rand) }
-            Spacer(Modifier.height(platzFuerLeiste() + 12.dp))
+            Spacer(Modifier.height(12.dp))
         }
     }
 }

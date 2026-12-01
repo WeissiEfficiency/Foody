@@ -19,6 +19,10 @@ bauen; vor jedem Stil eine Skizze zur Freigabe.
   mit Eintragen und Zahnrad, `seitenUebergang` (Milchglas für alle), Zahnrad aus den Heute-Köpfen; Leiste und Rail
   werden nicht mehr gezeigt. Umbenennung in „Alter Geschmack“ als eigener PR (#380). Im Emulator geprüft: Wischen,
   Antippen, Zurück. Offen in 1b: Leiste/Rail-Code und `platzFuerLeiste` entfernen.
+- **Ergebnis 1b (2026-12-01):** `FoodyNavigation.kt` gelöscht (Leiste, Rail, `NavZiel`, `LEISTE_REGELHOEHE`,
+  `LocalMitLeiste`, `LocalLeistenZuwachs`, `ueberLeiste`, `platzFuerLeiste`, Leder der Grauen-Leiste), dazu
+  `FoodyFormen.leiste`. Die Abstände unten sind um die 88 dp der Leiste kleiner (Listenende 16 dp, Knöpfe und Meldungen
+  am Rand über der Systemleiste). Katalog und Tests zeigen und prüfen die Kapitelmarke statt der Leiste.
 
 ### 2 · Necronomicon: Umblättern
 - AGSL-Shader für das gewölbte Blatt, folgt dem Finger; Kapitelmarke als Lesebändchen/Reiter.

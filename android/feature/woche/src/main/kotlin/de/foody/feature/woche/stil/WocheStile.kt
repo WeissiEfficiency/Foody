@@ -90,7 +90,7 @@ internal class WocheDaten(val woche: WochenAnsicht?, val heute: LocalDate, val z
 internal fun rememberGewaehlt(w: WocheDaten): MutableIntState =
     rememberSaveable(w.woche?.montag) { mutableIntStateOf(w.heuteIndex.coerceAtLeast(0)) }
 
-/** Scrollender Rahmen, so breit wie der Inhalt sonst (oder [breite]), unten Platz für die Leiste. */
+/** Scrollender Rahmen, so breit wie der Inhalt sonst (oder [breite]), unten mit Rand. */
 @Composable
 internal fun WocheRahmen(unten: Dp, abstand: Dp = 12.dp, breite: Dp = FoodyBreiten.inhalt, inhalt: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {

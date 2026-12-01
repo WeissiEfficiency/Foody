@@ -193,7 +193,7 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`). Einzige Quelle für 
     Glastönung, Platzhalter – seit ADR 0015), `GlasStufe` + `glasWerte(stufe, dunkel, farbwelt)` (Milchglas: LEICHT/DICHT
     mit Unschärfe 40 dp und Korn, BILD fast deckend ohne Unschärfe; Tönung, Lichtkante), `FoodyTypografie` (Fraunces bis
     `titleLarge`, sonst Figtree; Deutsch mit Silbentrennung; `fraunces.ttf` enthält nur noch die Achse `wght` 600–700,
-    die übrigen Achsen fest auf ihren Standardwerten), `FoodyFormen` (14/23/32 dp, Leiste 39 dp), `FoodyAbstaende`
+    die übrigen Achsen fest auf ihren Standardwerten), `FoodyFormen` (14/23/32 dp), `FoodyAbstaende`
     (4-dp-Raster `s1`–`s6`, für alle Abstände in `padding`, `spacedBy` und `Spacer`; andere Werte stehen bewusst als
     `.dp`), `FoodyBreiten` (`zweispaltig` 840 dp, `inhalt` 720 dp, `zweiBereiche` 1100 dp), `Kontrast.kt` (`kontrast`,
     `mischen`, `kontrastPaare(dunkel, farbwelt)`, `herzFarbe`).
@@ -208,7 +208,7 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`). Einzige Quelle für 
     Ausklappen und Verkleinern für TalkBack.
   - `komponenten/`: `RezeptkarteGross`/`RezeptkarteRaster`, `Kachel`, `Naehrwertbalken`, `SyncStatus` (`SyncAnzeige`),
     `LeererZustandZeile`/`LeererZustandFlaeche`, `FoodyKnopf`, `FoodyChip`, `Abschnittskopf`, `Augenbraue`,
-    `FoodyNavigationsleiste`/`FoodyNavigationsRail`, `FoodyTextfeld`, `FoodyFrage` (Rückfrage-Dialog, darauf
+    `Kapitelmarke` (Kapitel als Reiter, Eintragen, Zahnrad; ADR 0023), `seitenUebergang`, `FoodyTextfeld`, `FoodyFrage` (Rückfrage-Dialog, darauf
     `VerwerfenFrage`), `kcalText`/`ganzzahlDeutsch` (überall „1.234 kcal“). Bausteine aus dem Entwurf (seit #180):
     `Seitenkopf` (Überzeile, Titel in Fraunces, optional runder Zurück-Knopf, rechts runde Aktionen), `RunderKnopf`
     (48-dp-Fläche, sichtbar Glas- oder Primärkreis), `FoodyFab` (Pille mit Symbol und Text), `Suchfeld` (Glas-Pille
@@ -216,7 +216,7 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`). Einzige Quelle für 
     Tab), `Initiale`. `Suchfeld` und `StilFeld` nehmen weiter Wert und Rückruf, der Text bleibt also beim Aufrufer
     (ViewModel, `SavedStateHandle`). Intern verbindet `FeldBruecke` beides mit dem `TextFieldState` von
     `BasicTextField` (seit Compose 1.13, S14): Eingaben gehen sofort an den Rückruf, ein verspätet zurückkommender Wert
-    setzt das Feld nicht zurück, ein neuer Wert von außen ersetzt den Text (`FeldBrueckeTest`). Druckeffekte sitzen nur auf der sichtbaren Form (Pille der Leiste, Chip, Kreis), nicht auf der
+    setzt das Feld nicht zurück, ein neuer Wert von außen ersetzt den Text (`FeldBrueckeTest`). Druckeffekte sitzen nur auf der sichtbaren Form (Chip, Kreis), nicht auf der
     ganzen 48-dp-Fläche. Einheitlicher Rahmen über alle Stile (seit 2026-11-21, Spec
     `docs/superpowers/specs/2026-11-20-einheitlicher-rahmen-design.md`): `EinstellungenKnopf` (Zahnrad auf
     `RunderKnopf`, in allen Stilen und Varianten oben rechts im Kopf von Heute, gleich groß; der Stil bestimmt nur die
@@ -246,7 +246,7 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`). Einzige Quelle für 
     zwei inszenierte Gesichter (ADR 0022): `inszeniertFuer` ist für Grauen in beiden Varianten `true`, Ruhig zeigt
     „Ominös“ (grüne Nacht, Glut), Immersiv das „Necronomicon“ (`StilWerte.grauenBuch`): Pergament
     (`Hintergrundmuster.PERGAMENT`, `grauen_pergament.webp` aus `werkzeuge/pergament_erzeugen.py`), Tinte, Zier in
-    Blut, Leiste in Leder mit Messing, Seitentitel in Fraktur (`stilTitel`, `grauenFrakturTitel`), Auge und Monde als
+    Blut, Seitentitel in Fraktur (`stilTitel`, `grauenFrakturTitel`), Auge und Monde als
     Federzeichnung (`augeFeder`, `mondFeder`), helles Regalbrett (`brettMalen`). Eine Akzentwahl gibt es beim Grauen
     nicht. Knöpfe ohne Kasten in beiden Gesichtern: `GrauenKnopf` (Zeichen aus `GrauenZeichen`, Siegel, Schwung),
     `GrauenWahlwort` statt Chips, Trenner mit Auge und Wasserzeichen (`GrauenSchmuck`). Runde Knöpfe (`RunderKnopf`) werden zu
@@ -267,7 +267,7 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`). Einzige Quelle für 
     und bekommen denselben Zustand und dieselben Aktionen wie der normale Screen. Die Wahl speichert
     `DarstellungSpeicher` als `StilWahl` (`stil`, `stilVariante`, `stilAkzent`); fehlt sie, gilt Milchglas.
     Den Modus Hell/Dunkel und die Farbwelten gibt es nur bei Milchglas, die Systemleisten folgen dem Grund des Stils.
-    `StilWerte.leiste` ist die deckende Farbe der Navigationsleiste und -Rail (nur Anime: Weiß, sonst `null` = Glas);
+    `StilWerte.deckend` füllt die Glasflächen deckend (nur Anime: Weiß, sonst `null` = Glas);
     `GlasFlaeche(…, deckend = farbe)` zeichnet dann ohne Unschärfe, mit Rand und Schatten.
 - **Kontrast:** WCAG 2.2 AA (Text 4,5:1, Grafik 3:1) gilt ohne Unschärfe gegen die ungünstigste Stelle des Verlaufs;
   `KontrastTest` rechnet jedes Paar aus `kontrastPaare` nach, für jede Farbwelt hell und dunkel und für jeden Stil
@@ -371,7 +371,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
     Zustand nur durch, wenn er zu diesem Datum gehört. Auf dem Handy gibt es kein zweites ViewModel; die Szenen bekommen
     `tag = null` und bleiben wie bisher.
   - `HeuteZweiSpalten` legt die Spalten an: bis 1100 dp breit, mittig, jede mit eigenem Scrollen, Abstand zu Status-
-    und Navigationsleiste und Platz für die schwebende Leiste; Testmarken `heute-links` und `heute-rechts`.
+    und Navigationsleiste; Testmarken `heute-links` und `heute-rechts`.
   - `HeuteTagListe` zeigt den Tag so wie „Alle Einträge“ im aktiven Stil (Sage `TagebuchSageGruppen`, Szenen R–V
     `TagebuchStilGruppen`, sonst `TagebuchMahlzeiten`) und hängt je Mahlzeit `GeplantZeilen` an: den Vorschlag mit
     „Gegessen?“ im Stil, mit derselben Rückfrage wie auf dem Handy.
@@ -407,7 +407,7 @@ gespeichert wird wie vorher (`EintragenViewModel.schreiben`).
   Ziel mit der Mahlzeit der Zeile oder ohne; ohne gilt die Uhrzeit (`mahlzeitNachUhrzeit`). Beide gehen über
   `eintragenOeffnen`: Liegt Eintragen schon oben, navigiert ein zweiter Tipp während der Überblendung nicht noch
   einmal (Doppeltipp-Schutz). Vollbild ohne
-  Navigationsleiste bzw. Rail (`Hauptgeruest`). `onFertig` schließt die Seite nur, solange ihr Eintrag oben auf dem
+  Kapitelmarke (liegt über den `Hauptseiten`). `onFertig` schließt die Seite nur, solange ihr Eintrag oben auf dem
   Stapel liegt: Ein zweites „fertig“ (Speichern und Zurück fast zugleich) räumt nicht auch noch Heute ab. Die Prüfung
   hängt bewusst nicht an `RESUMED`, denn nach einem abgebrochenen Sofort-Scan liegt die Scanner-Activity noch obenauf.
 - **Seite** (`EintragenRoute`, `EintragenSeite.kt`): in allen Stilen und beiden Varianten gleich aufgebaut. Nur der
@@ -528,7 +528,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase6a-rezepte-design.md`.
 ## Kochen (`:feature:kochen`)
 
 Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6b-kochen-design.md`. Route
-`Kochen(rezeptId, portionen?)`; der Kochmodus ist ein Vollbild ohne Navigationsleiste/Rail. Keine Schemaänderung.
+`Kochen(rezeptId, portionen?)`; der Kochmodus ist ein Vollbild ohne Kapitelmarke. Keine Schemaänderung.
 
 - **`:core:data`**: `KochenRepository.gekochtMarkieren(rezeptId, heute)` setzt `cookedAt`/`updatedAt` beim ersten
   heutigen, noch nicht gekochten Plan-Eintrag des Rezepts (zählt für „Oft gekocht“; der `meal_slot`-Trigger trägt es
@@ -573,7 +573,7 @@ Schemaänderung.
   „← KW 44 · 26.10.–1.11. →“ mit „Heute“, Tage als Glasflächen (kcal und Makros, mit Tagesziel `Naehrwertbalken`,
   „mind.“ bei fehlenden Werten), „+ Mahlzeit“ (Mahlzeit wählen → Rezeptauswahl mit Suche, passende zuerst),
   Mahlzeit-Blatt (Portionen, Gekocht, Kochen, Rezept ansehen, Verschieben auf Mo–So oder ±7 Tage, Umbenennen,
-  Entfernen mit „Rückgängig“), Füllen-Blatt; „Leere Tage füllen“ fest über der Navigationsleiste; Blätter ganz
+  Entfernen mit „Rückgängig“), Füllen-Blatt; „Leere Tage füllen“ fest unten; Blätter ganz
   geöffnet und scrollbar; ab 840 dp zwei Spalten (Mo–Do | Fr–So).
   Grauen Immersiv („Mondphasen“, `WocheGrauen`): kein Blättern und kein „planen ›“ im Kopf; ein Tipp auf einen Mond
   wählt den Tag, Wischen über den Mondbogen (ab 56 dp) blättert die Woche, leise ‹ › in den oberen Ecken des Himmels
@@ -702,7 +702,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6e2-zutaten-design.md`
   „Butter und Mehl“) oder mehrdeutig („Bohnen“).
 - **`:feature:zutaten`:** Liste (`ZutatenListeViewModel`), Editor (`ZutatEditorViewModel`, `ZielwahlBlatt`), Meldungen
   vom Editor an die Liste über `ZutatenMeldungen`. „Änderungen verwerfen?“ liegt jetzt als `VerwerfenFrage` im
-  Designsystem. Knöpfe und Snackbars halten `UEBER_LEISTE` (88 dp) Abstand zur schwebenden Navigationsleiste.
+  Designsystem. Knöpfe und Snackbars halten `RAND_UNTEN` (16 dp) Abstand zum unteren Rand.
 - **Tests:** Repository, reine Funktionen, Startdaten, Zwei-Geräte-Sync, ViewModels, Bildschirme, Navigation;
   Roborazzi-Bilder in `android/feature/zutaten/src/test/screenshots/`, Vergleich in der CI.
 

@@ -201,10 +201,10 @@ class ZutatEditorScreenTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun speichernUeberDerLeiste() {
+    fun speichernUeberDemRand() {
         reis()
         zeigen("seed-reis")
-        compose.pruefeUeberLeiste(compose.onNodeWithText("Speichern"))
+        compose.pruefeUeberRand(compose.onNodeWithText("Speichern"))
     }
 
     /** „Packung scannen“ → „Strichcode“ (Eintrag im Menü, nicht der Abschnitt gleichen Namens). */

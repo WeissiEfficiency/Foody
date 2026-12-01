@@ -62,7 +62,6 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.FoodyMenue
 import de.foody.core.designsystem.komponenten.FoodyMenuePunkt
 import de.foody.core.designsystem.komponenten.anzeigename
-import de.foody.core.designsystem.komponenten.platzFuerLeiste
 import de.foody.core.designsystem.komponenten.portionenText
 import de.foody.core.designsystem.komponenten.roemisch
 import de.foody.core.designsystem.stil.FoodyStil
@@ -467,7 +466,7 @@ private fun BoxScope.Knopfleiste(art: RezeptArt, z: DetailZustand.Da, a: DetailA
             .onSizeChanged { onHoehe(with(d) { it.height.toDp() }) }
             .background(Brush.verticalGradient(listOf(Color.Transparent, f.grund.copy(alpha = 0.92f), f.grund)))
             .safeDrawingPadding()
-            .padding(top = 16.dp, bottom = platzFuerLeiste()),
+            .padding(top = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(

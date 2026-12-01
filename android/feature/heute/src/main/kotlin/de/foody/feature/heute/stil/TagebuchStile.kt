@@ -59,7 +59,6 @@ import de.foody.core.designsystem.komponenten.kcalText
 import de.foody.core.designsystem.komponenten.kcalZahl
 import de.foody.core.designsystem.komponenten.kurzname
 import de.foody.core.designsystem.komponenten.makroSatz
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilAktion
 import de.foody.core.designsystem.stil.StilVariante
@@ -253,7 +252,7 @@ internal fun TagebuchStil(
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().safeDrawingPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = ueberLeiste(168.dp)).testTag(TAGEBUCH_INHALT),
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 80.dp).testTag(TAGEBUCH_INHALT),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Kopf(stil, art, onZurueck)
@@ -284,7 +283,7 @@ internal fun TagebuchStil(
         }
         StilAktion(
             "+", { onEintragen(null) },
-            Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 20.dp, bottom = ueberLeiste(104.dp))
+            Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 20.dp, bottom = 16.dp)
                 .sizeIn(minWidth = 56.dp, minHeight = 56.dp),
             beschreibung = "Eintragen", voll = true,
         )

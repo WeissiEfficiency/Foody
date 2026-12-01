@@ -35,7 +35,6 @@ import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.FoodyTextfeld
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.Seitenkopf
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.core.designsystem.token.GlasStufe
@@ -69,7 +68,7 @@ private fun VerbindenInhalt(ui: VerbindenUi, vm: VerbindenViewModel, onZurueck: 
     val verbindung = ui.verbindung?.takeIf { it.verbunden }
     Column(
         Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().safeDrawingPadding()
-            .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2, bottom = ueberLeiste(104.dp)).testTag(Verbinden.INHALT),
+            .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2, bottom = 16.dp).testTag(Verbinden.INHALT),
         verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s4),
     ) {
         Seitenkopf("Server verbinden", ueberzeile = "Einstellungen", onZurueck = onZurueck)

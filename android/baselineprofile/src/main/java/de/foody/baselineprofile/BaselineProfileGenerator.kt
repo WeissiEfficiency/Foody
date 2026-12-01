@@ -128,7 +128,7 @@ class BaselineProfileGenerator {
             } catch (_: StaleObjectException) {
                 // Im nächsten Schritt neu suchen
             }
-            // In der Bildmitte wischen: Unten liegt die schwebende Navigation, dort scrollt nichts
+            // In der Bildmitte wischen, fern von den Systemgesten am Rand
             val x = device.displayWidth / 2
             val oben = device.displayHeight * 3 / 10
             val unten = device.displayHeight * 6 / 10

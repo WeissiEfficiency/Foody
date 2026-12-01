@@ -51,7 +51,6 @@ import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.komponenten.Suchfeld
 import de.foody.core.designsystem.komponenten.WahlZeile
 import de.foody.core.designsystem.komponenten.kcalText
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.komponenten.zeilenImStil
 import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
@@ -60,8 +59,8 @@ import de.foody.core.scan.PackungScanKnopf
 import de.foody.core.scan.ScanTexte
 import kotlinx.coroutines.launch
 
-/** Abstand zum unteren Rand für Knöpfe und Snackbars: darunter schwebt auf dem Handy die Navigationsleiste. */
-internal val UEBER_LEISTE = 88.dp
+/** Abstand zum unteren Rand für Knöpfe und Snackbars. */
+internal val RAND_UNTEN = 16.dp
 
 private val FILTER = listOf(
     ZutatFilter.OHNE_NAEHRWERTE to "Ohne Nährwerte", ZutatFilter.EIGENE to "Eigene",
@@ -119,7 +118,7 @@ fun ZutatenListeRoute(onZutat: (String) -> Unit, onZurueck: () -> Unit, vm: Zuta
                     style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.nebentext,
                 )
             }
-            LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = ueberLeiste(UEBER_LEISTE + 72.dp))) {
+            LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = RAND_UNTEN + 72.dp)) {
                 items(z.treffer, key = { it.id }) { zutat ->
                     ZutatZeile(zutat) { onZutat(zutat.id) }
                     HorizontalDivider(Modifier.padding(horizontal = FoodyAbstaende.s4), color = FoodyTheme.farben.nebentext.copy(alpha = 0.2f))
@@ -128,10 +127,10 @@ fun ZutatenListeRoute(onZutat: (String) -> Unit, onZurueck: () -> Unit, vm: Zuta
         }
         FoodyFab(
             "Zutat", Icons.Outlined.Add, { gibtEsSchon = null; neu = true },
-            Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = FoodyAbstaende.s4, bottom = ueberLeiste(UEBER_LEISTE))
+            Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = FoodyAbstaende.s4, bottom = RAND_UNTEN)
                 .semantics { contentDescription = "Neue Zutat" },
         )
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = ueberLeiste(UEBER_LEISTE + 72.dp)))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = RAND_UNTEN + 72.dp))
     }
 
     if (neu) {

@@ -5,8 +5,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.designsystem.R
-import de.foody.core.designsystem.komponenten.LEDER
-import de.foody.core.designsystem.komponenten.LEDER_NEBEN
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.stilWerte
@@ -45,11 +43,7 @@ class NecronomiconKontrastTest {
     }
 
     @Test
-    fun messingAufLederUndSiegel() {
-        val leder = LEDER + Color(0xFF1C1915)
-        leder.forEach { grund ->
-            assertTrue(kontrast(Grauen.messing, grund) >= 4.5, "Messing auf $grund")
-            assertTrue(kontrast(LEDER_NEBEN, grund) >= 4.5, "Inaktiv auf $grund")
-        }
+    fun messingAufSiegel() {
+        assertTrue(kontrast(Grauen.messing, Color(0xFF1C1915)) >= 4.5)
     }
 }
