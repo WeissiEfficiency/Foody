@@ -29,7 +29,6 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.GlasFlaeche
 import de.foody.core.designsystem.komponenten.Abschnittskopf
 import de.foody.core.designsystem.komponenten.Augenbraue
-import de.foody.core.designsystem.komponenten.EinstellungenKnopf
 import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.Kachel
@@ -61,7 +60,7 @@ private val DATUM = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)
  * sitzt oben statt mittig neben dem dann hohen Kopf.
  */
 @Composable
-internal fun HeuteKopf(datum: LocalDate?, sync: SyncAnzeige?, onEinstellungen: () -> Unit) {
+internal fun HeuteKopf(datum: LocalDate?, sync: SyncAnzeige?) {
     val syncDarunter = LocalDensity.current.fontScale > 1.2f
     Row(
         verticalAlignment = if (syncDarunter) Alignment.Top else Alignment.CenterVertically,
@@ -77,7 +76,6 @@ internal fun HeuteKopf(datum: LocalDate?, sync: SyncAnzeige?, onEinstellungen: (
             if (syncDarunter) sync?.let { SyncStatus(it, Modifier.padding(top = FoodyAbstaende.s2)) }
         }
         if (!syncDarunter) sync?.let { SyncStatus(it) }
-        EinstellungenKnopf(onEinstellungen)
     }
 }
 

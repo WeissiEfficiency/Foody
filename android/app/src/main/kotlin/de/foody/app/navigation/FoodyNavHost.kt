@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -191,25 +192,27 @@ fun FoodyNavHost(nav: NavHostController, bildschirme: Bildschirme, modifier: Mod
     // nach dem Band aus dem Regal das Rezept aus seiner ersten Seite
     val grauen = FoodyTheme.stil.immersiv(FoodyStil.GRAUEN)
     NavHost(nav, startDestination = Heute, modifier = modifier) {
+        // Die Wurzel trägt alle vier Hauptseiten zum Wischen (ADR 0023)
         composable<Heute>(exitTransition = { if (targetState.istSofortZiel()) ExitTransition.None else null }) {
-            bildschirme.heute(nav)
+            Hauptseiten(it.savedStateHandle, nav, bildschirme)
         }
-        composable<Rezepte> { bildschirme.rezepte(nav) }
-        composable<Woche>(deepLinks = listOf(navDeepLink<Woche>(basePath = "${SCHEMA}woche"))) { bildschirme.woche(nav) }
+        // Nur noch für den Link `foody://woche`: blättert die Hauptseiten zur Woche und schließt sich
+        composable<Woche>(deepLinks = listOf(navDeepLink<Woche>(basePath = "${SCHEMA}woche"))) {
+            LaunchedEffect(Unit) { nav.seiteZeigen(Hauptseite.WOCHE.ordinal) }
+        }
         composable<WochePlanen> { eintrag ->
             // Nur solange die Seite vorne ist (wie dropUnlessResumed): ein zweites „fertig“ nähme sonst das Rezept mit
             bildschirme.wochePlanen(eintrag.toRoute<WochePlanen>().rezeptId, nav) {
                 if (eintrag.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) nav.popBackStack()
             }
         }
-        composable<Einkauf> { bildschirme.einkauf(null, nav) }
         composable<Einstellungen> { bildschirme.einstellungen(nav) }
         composable<ServerVerbinden> { bildschirme.serverVerbinden(nav) }
         composable<Zutaten> { bildschirme.zutaten(nav) }
         composable<Zutat> { bildschirme.zutat(it.toRoute<Zutat>().id, nav) }
         composable<RezeptDetail>(
             deepLinks = listOf(navDeepLink<RezeptDetail>(basePath = "${SCHEMA}rezept")),
-            enterTransition = { if (grauen && initialState.destination.hasRoute<Rezepte>()) fadeIn(tween(AUFTAUCHEN_MS)) else null },
+            enterTransition = { if (grauen && initialState.zeigtSeite(Hauptseite.REZEPTE)) fadeIn(tween(AUFTAUCHEN_MS)) else null },
         ) {
             bildschirme.rezeptDetail(it.toRoute<RezeptDetail>().id, nav)
         }
@@ -228,7 +231,7 @@ fun FoodyNavHost(nav: NavHostController, bildschirme: Bildschirme, modifier: Mod
         composable<TagebuchTag>(
             deepLinks = listOf(navDeepLink<TagebuchTag>(basePath = "${SCHEMA}tagebuch")),
             enterTransition = {
-                if (grauen && initialState.destination.hasRoute<Heute>()) {
+                if (grauen && initialState.zeigtSeite(Hauptseite.HEUTE)) {
                     fadeIn(tween(AUFTAUCHEN_MS)) + scaleIn(tween(AUFTAUCHEN_MS), initialScale = 0.86f)
                 } else {
                     null
@@ -245,6 +248,10 @@ fun FoodyNavHost(nav: NavHostController, bildschirme: Bildschirme, modifier: Mod
         }
     }
 }
+
+/** Liegt hier die Wurzel mit den Hauptseiten und zeigt sie gerade [seite]? */
+private fun NavBackStackEntry.zeigtSeite(seite: Hauptseite): Boolean =
+    destination.hasRoute<Heute>() && (savedStateHandle.get<Int>(SEITE) ?: 0) == seite.ordinal
 
 /** Eintragen, das gleich mit Kamera oder Scanner beginnt ([Eintragen.sofort]). */
 private fun NavBackStackEntry.istSofortZiel(): Boolean = destination.hasRoute<Eintragen>() && toRoute<Eintragen>().sofort != null
@@ -282,14 +289,7 @@ fun NavHostController.zuRezeptAnpassen(rezeptId: String, portionen: Int) =
     navigate(RezeptBearbeiten(rezeptId, gekochtMit = portionen)) { popUpTo<Kochen> { inclusive = true } }
 
 /**
- * Zur aktuellen Einkaufsliste: im Einkauf-Tab zurück an seinen Anfang (etwa von einer früheren Liste), sonst zum Tab
- * „Einkauf“, ohne einen gemerkten Stapel wiederherzustellen – der könnte noch eine frühere Liste zeigen. Heute bleibt
- * die Wurzel, „Zurück“ führt dorthin.
+ * Zur aktuellen Einkaufsliste: alles über den Hauptseiten schließen (auch eine frühere Liste) und zur Seite Einkauf
+ * blättern. Zurück führt von dort zu Heute.
  */
-fun NavHostController.zumEinkauf() {
-    if (popBackStack<Einkauf>(inclusive = false)) return
-    navigate(Einkauf) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-    }
-}
+fun NavHostController.zumEinkauf() = seiteZeigen(Hauptseite.EINKAUF.ordinal)

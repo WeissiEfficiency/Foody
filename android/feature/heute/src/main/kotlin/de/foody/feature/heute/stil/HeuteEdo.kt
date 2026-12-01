@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.data.heute.GeplanteMahlzeit
 import de.foody.core.data.heute.OffenerEinkauf
 import de.foody.core.designsystem.FoodyTheme
-import de.foody.core.designsystem.komponenten.EinstellungenKnopf
 import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.SyncStatus
@@ -176,13 +175,10 @@ private fun HeuteEdoBreit(zustand: HeuteZustand?, aktionen: HeuteAktionen, tag: 
     )
 }
 
-/** Oben: in Immersiv Zahnrad und Rollbild, in Ruhig der schlichte Kopf. */
+/** Oben: in Immersiv das Rollbild, in Ruhig der schlichte Kopf. */
 @Composable
 private fun EdoKopf(zustand: HeuteZustand?, aktionen: HeuteAktionen) {
     if (FoodyTheme.stil.inszeniert) {
-        Row(Modifier.fillMaxWidth().padding(end = 12.dp), horizontalArrangement = Arrangement.End) {
-            EinstellungenKnopf(aktionen.onEinstellungen)
-        }
         Rollbild(zustand, aktionen)
     } else {
         SchlichterKopf(zustand, aktionen)
@@ -251,7 +247,6 @@ private fun SchlichterKopf(zustand: HeuteZustand?, aktionen: HeuteAktionen) {
                     )
                 }
             }
-            EinstellungenKnopf(aktionen.onEinstellungen, Modifier.align(Alignment.Top))
         }
         zustand?.let { SchlichteMahlzeit(it, aktionen) }
     }

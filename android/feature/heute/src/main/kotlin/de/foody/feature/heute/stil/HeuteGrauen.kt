@@ -81,7 +81,6 @@ import de.foody.core.data.heute.OffenerEinkauf
 import de.foody.core.data.wochentagKurz
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.animationenErlaubt
-import de.foody.core.designsystem.komponenten.EinstellungenKnopf
 import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.SyncStatus
@@ -153,7 +152,7 @@ internal fun HeuteGrauen(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifi
                 innen = innen,
                 links = { m ->
                     Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Kopf(zustand, aktionen.onEinstellungen)
+                        Kopf(zustand)
                         if (zustand == null) return@Column
                         Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { szene(zustand) }
                     }
@@ -169,7 +168,7 @@ internal fun HeuteGrauen(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifi
         } else {
             HeuteRahmen(innen = innen) { rahmen ->
                 Column(rahmen, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Kopf(zustand, aktionen.onEinstellungen)
+                    Kopf(zustand)
                     if (zustand == null) return@Column
                     Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         szene(zustand)
@@ -191,7 +190,7 @@ internal fun HeuteGrauen(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifi
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
+private fun Kopf(zustand: HeuteZustand?) {
     val f = FoodyTheme.farben
     // Necronomicon wie im Entwurf: „Heute“ in Fraktur, darüber das Buch, aus dem die Seite stammt
     val buch = FoodyTheme.stil.grauenBuch
@@ -217,7 +216,6 @@ private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
                     )
                 }
             }
-            EinstellungenKnopf(onEinstellungen)
         }
         zustand?.sync?.let { SyncStatus(it) }
     }

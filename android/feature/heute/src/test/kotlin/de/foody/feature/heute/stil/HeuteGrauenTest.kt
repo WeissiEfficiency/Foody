@@ -152,8 +152,7 @@ class HeuteGrauenTest {
         compose.onNodeWithContentDescription("Snack eintragen").performClick()
         compose.onNodeWithContentDescription("Tagebuch, alle Einträge").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Einkauf, 9 offen").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Einstellungen").performClick()
-        assertEquals(listOf("eintragen ${Mahlzeit.SNACK.name}", "alle", "einkauf l1", "einstellungen"), ausgeloest)
+        assertEquals(listOf("eintragen ${Mahlzeit.SNACK.name}", "alle", "einkauf l1"), ausgeloest)
     }
 
     @Test

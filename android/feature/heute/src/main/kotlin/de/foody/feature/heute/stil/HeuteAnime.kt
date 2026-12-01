@@ -74,7 +74,6 @@ import de.foody.core.data.heute.OffenerEinkauf
 import de.foody.core.data.wochentagKurz
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.animationenErlaubt
-import de.foody.core.designsystem.komponenten.EinstellungenKnopf
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.SyncStatus
 import de.foody.core.designsystem.komponenten.anzeigename
@@ -158,7 +157,7 @@ internal fun HeuteAnime(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifie
 /** Kopf, Reisbällchen (nur Immersiv), die nächste Mahlzeit und die Energie. */
 @Composable
 private fun AnimeSzene(zustand: HeuteZustand?, aktionen: HeuteAktionen) {
-    Kopf(zustand, aktionen.onEinstellungen)
+    Kopf(zustand)
     if (zustand == null) return
     if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
     // Ruhig wie im Entwurf ohne Foody das Reisbällchen
@@ -185,7 +184,7 @@ private fun QuestPille(e: OffenerEinkauf, aktionen: HeuteAktionen) {
  * auch dann nicht neben Datum und Zahnrad, rückt das Datum unter den Titel. Abgeschnitten wird er nie.
  */
 @Composable
-private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
+private fun Kopf(zustand: HeuteZustand?) {
     val f = FoodyTheme.farben
     val titel = szenenWort("HEUTE!", "Heute")
     val stil = animeSzenenTitel(titelGroesse(44f))
@@ -206,27 +205,24 @@ private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
                     )
                 },
                 { zustand?.datum?.let { AnimePille(animeDatum(it), Modifier.rotate(4f), grund = Anime.gelb) } },
-                { EinstellungenKnopf(onEinstellungen) },
             ),
             Modifier.fillMaxWidth(),
-        ) { (titelTeil, pillenTeil, knopfTeil), c ->
+        ) { (titelTeil, pillenTeil), c ->
             val abstand = 8.dp.roundToPx()
             val frei = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight)
-            val knopf = knopfTeil.first().measure(frei)
             val pille = pillenTeil.firstOrNull()?.measure(frei)
-            val nebenKnopf = c.maxWidth - knopf.width - abstand
+            val nebenKnopf = c.maxWidth
             val nebenPille = nebenKnopf - (pille?.let { it.width + abstand } ?: 0)
             val mindestens = messer.measure(
                 titel, stil.copy(fontSize = kleinste), softWrap = false, maxLines = 1, layoutDirection = layoutDirection, density = this,
             ).size.width
             val darunter = pille != null && mindestens > nebenPille
             val t = titelTeil.first().measure(Constraints.fixedWidth((if (darunter) nebenKnopf else nebenPille).coerceAtLeast(0)))
-            val zeile = maxOf(t.height, knopf.height, if (darunter) 0 else pille?.height ?: 0)
+            val zeile = maxOf(t.height, if (darunter) 0 else pille?.height ?: 0)
             val luecke = 6.dp.roundToPx()
             val mitte = Alignment.CenterVertically
             layout(c.maxWidth, zeile + if (darunter) luecke + pille.height else 0) {
                 t.placeRelative(0, mitte.align(t.height, zeile))
-                knopf.placeRelative(c.maxWidth - knopf.width, mitte.align(knopf.height, zeile))
                 pille?.let { p ->
                     if (darunter) p.placeRelative(0, zeile + luecke) else p.placeRelative(nebenPille + abstand, mitte.align(p.height, zeile))
                 }

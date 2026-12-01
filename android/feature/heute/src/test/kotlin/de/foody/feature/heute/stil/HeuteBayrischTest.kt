@@ -96,9 +96,8 @@ class HeuteBayrischTest {
         compose.onNodeWithContentDescription("Tagebuch, 860 von 2.000 kcal").performScrollTo().performClick()
         compose.onNodeWithText("+ Brotzeit eitragn").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Einkauf, 9 offen").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Einstellungen").performClick()
         assertEquals(
-            listOf("kochen r1 2", "rezept r1", "alle", "eintragen ${Mahlzeit.SNACK.name}", "einkauf l1", "einstellungen"),
+            listOf("kochen r1 2", "rezept r1", "alle", "eintragen ${Mahlzeit.SNACK.name}", "einkauf l1"),
             ausgeloest,
         )
     }

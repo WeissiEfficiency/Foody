@@ -98,8 +98,7 @@ class HeuteAnimeTest {
         compose.onNodeWithContentDescription("Tagebuch öffnen").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Eintragen").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Einkauf, 9 offen").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Einstellungen").performClick()
-        assertEquals(listOf("kochen r1 2", "rezept r1", "alle", "eintragen null", "einkauf l1", "einstellungen"), ausgeloest)
+        assertEquals(listOf("kochen r1 2", "rezept r1", "alle", "eintragen null", "einkauf l1"), ausgeloest)
     }
 
     /** Ohne Tagesziel keine leeren Segmente, sondern „Tagesziel festlegen ▸“; das führt in die Einstellungen. */
