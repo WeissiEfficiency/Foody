@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -28,6 +30,8 @@ import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
+import de.foody.core.designsystem.stil.grauen.grauenBund
+import de.foody.core.designsystem.stil.grauen.umblaettern
 import de.foody.core.testing.FoodyBildvergleich
 import org.junit.Before
 import org.junit.Test
@@ -93,6 +97,40 @@ class StilBausteineScreenshotTest {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FoodyChip("Mittagessen", ausgewaehlt = true, onKlick = {})
                                 FoodyChip("Abendessen", ausgewaehlt = false, onKlick = {})
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Necronomicon mitten im Umblättern (Schritt 2): das Blatt rollt sich ein, mit Rückseite und Schatten auf der
+     * nächsten Seite; links der Bund, oben die Markierung des Kapitels. Bei 40 % und 75 % des Wegs.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h560dp")
+    fun necronomiconUmblaettern() {
+        for (weg in listOf(40, 75)) {
+            captureRoboImage("src/test/screenshots/stil_grauen_umblaettern_$weg.png", roborazziOptions = FoodyBildvergleich) {
+                FoodyTheme(stil = FoodyStil.GRAUEN, variante = StilVariante.IMMERSIV, unschaerfe = false) {
+                    FoodyHintergrund(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize()) {
+                            Kapitelmarke(listOf("Heute", "Rezepte", "Woche", "Einkauf").map { Kapitel(it) }, 0, {}, {}, {})
+                            // Der Pager hält den Bruchteil unter einer halben Seite: 75 % sind Seite 1 mit −25 %
+                            val pager = if (weg <= 50) {
+                                rememberPagerState(initialPage = 0, initialPageOffsetFraction = weg / 100f) { 2 }
+                            } else {
+                                rememberPagerState(initialPage = 1, initialPageOffsetFraction = weg / 100f - 1f) { 2 }
+                            }
+                            HorizontalPager(pager, Modifier.weight(1f)) { seite ->
+                                FoodyHintergrund(Modifier.umblaettern(pager, seite).grauenBund()) {
+                                    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Seitenkopf(if (seite == 0) "Der Tag" else "Das Grimoire", ueberzeile = "Kapitel ${seite + 1}")
+                                        FoodyKnopf(if (seite == 0) "Das Ritual beginnen" else "Rezept öffnen", {})
+                                    }
+                                }
                             }
                         }
                     }

@@ -8,6 +8,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -43,6 +45,8 @@ import androidx.navigation.toRoute
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.KAPITELMARKE_TAG
+import de.foody.core.designsystem.stil.FoodyStil
+import de.foody.core.designsystem.stil.StilVariante
 import de.foody.domain.Mahlzeit
 import de.foody.feature.heute.tagebuch.EintragenStart
 import de.foody.feature.heute.tagebuch.SofortStart
@@ -106,6 +110,31 @@ class NavigationTest {
         compose.onNodeWithText("Rezeptliste").assertExists()
         compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { swipeRight() }
         tab("Heute").assertIsSelected()
+    }
+
+    /**
+     * Im Necronomicon gleitet das Blatt beim Wischen nicht weg: Es bleibt liegen und rollt sich vom rechten Rand her ein
+     * (Schritt 2); die nächste Seite liegt still darunter.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun necronomiconBlattBleibtLiegen() {
+        compose.setContent {
+            nav = rememberNavController()
+            FoodyTheme(stil = FoodyStil.GRAUEN, variante = StilVariante.IMMERSIV) { Hauptgeruest(nav, Bildschirme.platzhalter) }
+        }
+        val heute = compose.onNodeWithText(Platzhalter.SNACK_EINTRAGEN)
+        val vorher = heute.getBoundsInRoot().left
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput {
+            down(center)
+            moveBy(Offset(-width * 0.2f, 0f))
+            moveBy(Offset(-width * 0.2f, 0f))
+        }
+        compose.waitForIdle()
+        assertEquals(vorher.value, heute.getBoundsInRoot().left.value, 1f)
+        val darunter = compose.onNodeWithText("Rezeptliste").getBoundsInRoot()
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
+        assertTrue(darunter.left.value in 0f..200f, "Rezepte liegt bei ${darunter.left}")
     }
 
     /** Das Zahnrad steht in der Marke, auf jeder Seite. */

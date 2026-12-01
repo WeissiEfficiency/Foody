@@ -27,6 +27,16 @@ bauen; vor jedem Stil eine Skizze zur Freigabe.
 ### 2 · Necronomicon: Umblättern
 - AGSL-Shader für das gewölbte Blatt, folgt dem Finger; Kapitelmarke als Lesebändchen/Reiter.
 - Danach `Modifier.umblaettern` in Rezept, Kochen, Logbuch, Woche auf denselben Shader.
+- **Skizze freigegeben (2026-12-01, dritte Fassung):** deutlich eingerollt, Bund links, Rückseite ohne Schrift,
+  keine Säule auf der Rückseite; Kapitelmarke ohne Lesebändchen, das aktive Kapitel mit einer Markierung, die von
+  oben herabläuft; keine eigene reduzierte Bewegung; zurück über dieselbe Geste.
+- **Ergebnis 2 (2026-12-01):** `Umblaettern.kt` (`stil/grauen/`): AGSL `BLATT_ROLLEN` sucht je Bildpunkt rückwärts,
+  welche Stelle des Blatts dort liegt (Rückseite flach oder auf der Walze, Vorderseite auf der Walze, flaches Blatt,
+  sonst Schatten auf der Seite darunter); Walze 16 % der Breite. `Modifier.umblaettern` ersetzt das Kippen überall
+  (Hauptseiten, Rezept, Kochen, Logbuch, Woche), `blattDeckkraft` lässt beide Blätter deckend. Hauptseiten im
+  Necronomicon: jede Seite mit eigenem `FoodyHintergrund` und `grauenBund`. Kapitelmarke: `MARKIERUNG` in der Zier
+  des Stils vom oberen Bildrand. Tests: `necronomiconBlattBleibtLiegen`, `GrauenBuchTest`,
+  `kapitelwortAufDerMarkierung`, Bilder `stil_grauen_umblaettern_40/75`.
 
 ### 3 · Ominös: schwarzer Nebel
 

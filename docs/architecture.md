@@ -254,7 +254,8 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`). Einzige Quelle für 
     (`GrauenBlaetterKnopf`), das Siegel bleibt einzelnen Ritualen; statt Fotoplatzhalter eine Bildtafel (`GrauenBildtafel`). Grauen zeigt Rezept und
     Kochmodus als Buch: `GrauenSeite` (Blatt mit Bundschatten, Seitenkanten, Kapitel oben, römische Seitenzahl unten; im
     Necronomicon hell mit Randnotiz in Blut) im
-    `HorizontalPager`, `Modifier.umblaettern` kippt das gehende Blatt um den Bund statt es gleiten zu lassen; die Reiter
+    `HorizontalPager`, `Modifier.umblaettern` (`Umblaettern.kt`, AGSL `BLATT_ROLLEN`) lässt das gehende Blatt liegen und
+    rollt es vom rechten Rand her ein, mit Rückseite und Schatten auf der Seite darunter (ADR 0023, Schritt 2); die Reiter
     oben folgen der Seite (`grauenBuchBlaettern`). Auch das Logbuch blättert so: `LogbuchBlaetter` legt jeden Tag
     auf ein Blatt (Seite = Tage seit 2000, Seitenzahl = Tag im Jahr), Wischen meldet den neuen Tag, Pfeile und
     Datumswahl blättern das Buch mit. Die Woche ist ein Almanach: `TagBlaetter` (`WocheGrauen.kt`) legt die sieben
@@ -300,8 +301,10 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   (`zumEinkauf`, Link `foody://woche`, Widgets). Oben die `Kapitelmarke` (`:core:designsystem`): die vier Kapitel als
   Reiter in den Wörtern des Stils, daneben „Eintragen“ (`eintragenOeffnen`, heute) und das Zahnrad – auf jeder Seite,
   auch auf dem Tablet; das Zahnrad steht nicht mehr im Kopf von Heute. Zurück auf einer anderen Seite blättert zu Heute.
-  Der Übergang zwischen den Seiten (`seitenUebergang`) ist vorerst für alle Stile der von Milchglas (gleiten, die
-  gehende Seite verschwimmt leicht). Details, Eintragen und Kochen liegen im **einen `FoodyNavHost`** darüber, ohne
+  Der Übergang zwischen den Seiten (`seitenUebergang`) ist vorerst für die meisten Stile der von Milchglas (gleiten,
+  die gehende Seite verschwimmt leicht); im Necronomicon ist jede Seite ein Blatt mit Pergament und Bund
+  (`grauenBund`), das sich beim Wischen einrollt (`umblaettern`), und das aktive Kapitel trägt eine Markierung, die
+  vom oberen Bildrand herabläuft. Details, Eintragen und Kochen liegen im **einen `FoodyNavHost`** darüber, ohne
   Marke; Drehen und Breitenwechsel lassen den Zustand der Bildschirme (`rememberSaveable`)
   bleibt. Deep Links `foody://rezept/{id}`, `foody://einkauf/{listeId}`, `foody://kochen/{rezeptId}?portionen={n}`,
   `foody://tagebuch/{datum}` (ungültiges Datum → heute), `foody://woche`. Bei laufender App navigiert `deepLinkOeffnen` mit
