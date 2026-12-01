@@ -292,14 +292,17 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   `MainActivity` (`singleTask`; Deep Links aus `onNewIntent` gehen über `LinkEingang` an `deepLinkOeffnen`, siehe
   Navigation), `AppModul` (`SyncKonfiguration`, `KontoZugriff` → `KontoAnbindung` auf `SyncKonto`/`sync_state`/
   `SyncAusloeser`, Gerätename „Hersteller Modell“ wie v1).
-- **Navigation** (`navigation/`): typisierte Routen (`Heute`, `Rezepte`, `Woche`, `Einkauf`, `Einstellungen`,
-  `RezeptDetail(id)`, `Kochen(rezeptId, portionen?)`, `EinkaufListe(listeId)`, `TagebuchTag(datum)`,
-  `Eintragen(datum, mahlzeit?, sofort?, auftrag)`, siehe „Eintragen (Teil B)“). `Hauptgeruest`:
-  vier Tabs und dazwischen an zweiter Stelle der Knopf „Eintragen“ (`NavZiel.aktion`: nie markiert, für TalkBack ein
-  Knopf; öffnet über `eintragenOeffnen` Eintragen für heute über dem Stapel des Tabs, Zurück und Speichern führen
-  dorthin zurück). Unter 840 dp `FoodyNavigationsleiste` schwebend unten, ab 840 dp `FoodyNavigationsRail`; Detailziele
-  markieren ihren Tab. **Ein `FoodyNavHost` an fester Stelle** (seit R-W6): Kochen und Eintragen als Vollbild, Drehen
-  und Breitenwechsel blenden nur Leiste bzw. Rail daneben ein oder aus, der Zustand der Bildschirme (`rememberSaveable`)
+- **Navigation** (`navigation/`): typisierte Routen (`Heute`, `Einstellungen`, `RezeptDetail(id)`,
+  `Kochen(rezeptId, portionen?)`, `EinkaufListe(listeId)`, `TagebuchTag(datum)`, `Eintragen(datum, mahlzeit?, sofort?,
+  auftrag)`, siehe „Eintragen (Teil B)“; `Woche` nur noch für den Link). **Seiten wischen statt Leiste** (ADR 0023):
+  Die Wurzel `Heute` trägt `Hauptseiten`, einen `HorizontalPager` mit Heute · Rezepte · Woche · Einkauf; die Seite liegt
+  im `SavedStateHandle` des Eintrags (`SEITE`, übersteht Drehen und Prozessende), `seiteZeigen` setzt sie von außen
+  (`zumEinkauf`, Link `foody://woche`, Widgets). Oben die `Kapitelmarke` (`:core:designsystem`): die vier Kapitel als
+  Reiter in den Wörtern des Stils, daneben „Eintragen“ (`eintragenOeffnen`, heute) und das Zahnrad – auf jeder Seite,
+  auch auf dem Tablet; das Zahnrad steht nicht mehr im Kopf von Heute. Zurück auf einer anderen Seite blättert zu Heute.
+  Der Übergang zwischen den Seiten (`seitenUebergang`) ist vorerst für alle Stile der von Milchglas (gleiten, die
+  gehende Seite verschwimmt leicht). Details, Eintragen und Kochen liegen im **einen `FoodyNavHost`** darüber, ohne
+  Marke; Drehen und Breitenwechsel lassen den Zustand der Bildschirme (`rememberSaveable`)
   bleibt. Deep Links `foody://rezept/{id}`, `foody://einkauf/{listeId}`, `foody://kochen/{rezeptId}?portionen={n}`,
   `foody://tagebuch/{datum}` (ungültiges Datum → heute), `foody://woche`. Bei laufender App navigiert `deepLinkOeffnen` mit
   `launchSingleTop` ins Gerüst – **nicht** `handleDeepLink`: das baut bei `FLAG_ACTIVITY_NEW_TASK` (Tipp auf die

@@ -80,7 +80,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.animationenErlaubt
-import de.foody.core.designsystem.komponenten.EinstellungenKnopf
 import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.SyncAnzeige
@@ -131,9 +130,9 @@ internal fun HeuteSage(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier
         Column(rahmen) {
             // Ruhig: die Szene schlicht, ohne Lagerfeuer (Entwurf `Q-Heute`, Ruhig)
             if (FoodyTheme.stil.inszeniert) {
-                RastAmFeuer(zustand?.datum, zustand?.sync, aktionen.onEinstellungen)
+                RastAmFeuer(zustand?.datum, zustand?.sync)
             } else {
-                SchlichterKopf(zustand?.datum, zustand?.sync, aktionen.onEinstellungen)
+                SchlichterKopf(zustand?.datum, zustand?.sync)
             }
             if (zustand == null) return@Column
             Column(Modifier.padding(horizontal = 20.dp).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -158,9 +157,9 @@ private fun HeuteSageBreit(zustand: HeuteZustand?, aktionen: HeuteAktionen, tag:
         links = { m ->
             Column(m) {
                 if (FoodyTheme.stil.inszeniert) {
-                    RastAmFeuer(zustand?.datum, zustand?.sync, aktionen.onEinstellungen)
+                    RastAmFeuer(zustand?.datum, zustand?.sync)
                 } else {
-                    SchlichterKopf(zustand?.datum, zustand?.sync, aktionen.onEinstellungen)
+                    SchlichterKopf(zustand?.datum, zustand?.sync)
                 }
                 if (zustand == null) return@Column
                 Column(Modifier.padding(horizontal = 20.dp).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -191,7 +190,7 @@ private fun HeuteSageBreit(zustand: HeuteZustand?, aktionen: HeuteAktionen, tag:
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SchlichterKopf(datum: LocalDate?, sync: SyncAnzeige?, onEinstellungen: () -> Unit) {
+private fun SchlichterKopf(datum: LocalDate?, sync: SyncAnzeige?) {
     val f = FoodyTheme.farben
     val linie = f.balkenSpur
     Column(
@@ -217,7 +216,6 @@ private fun SchlichterKopf(datum: LocalDate?, sync: SyncAnzeige?, onEinstellunge
                     color = f.nebentext,
                 ) }
             }
-            EinstellungenKnopf(onEinstellungen, Modifier.align(Alignment.Top))
         }
         sync?.let { SyncStatus(it) }
     }
@@ -226,7 +224,7 @@ private fun SchlichterKopf(datum: LocalDate?, sync: SyncAnzeige?, onEinstellunge
 private val SCHLICHT_DATUM = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)
 
 @Composable
-private fun RastAmFeuer(datum: LocalDate?, sync: SyncAnzeige?, onEinstellungen: () -> Unit) {
+private fun RastAmFeuer(datum: LocalDate?, sync: SyncAnzeige?) {
     val glut = FoodyTheme.stil.zier
     Box(Modifier.fillMaxWidth().heightIn(min = 300.dp)) {
         Lagerfeuer(glut, Modifier.matchParentSize())
@@ -253,7 +251,6 @@ private fun RastAmFeuer(datum: LocalDate?, sync: SyncAnzeige?, onEinstellungen: 
             )
             sync?.let { SyncStatus(it, Modifier.padding(top = 6.dp)) }
         }
-        EinstellungenKnopf(onEinstellungen, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(4.dp))
     }
 }
 

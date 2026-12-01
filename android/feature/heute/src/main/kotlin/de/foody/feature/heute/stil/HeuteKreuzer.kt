@@ -86,7 +86,6 @@ import de.foody.core.data.heute.OffenerEinkauf
 import de.foody.core.data.wochentagKurz
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.animationenErlaubt
-import de.foody.core.designsystem.komponenten.EinstellungenKnopf
 import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.SyncStatus
@@ -172,7 +171,7 @@ private fun KreuzerSzene(
     danach: @Composable (HeuteZustand) -> Unit = {},
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Kopf(zustand, aktionen.onEinstellungen)
+        Kopf(zustand)
         if (zustand == null) return@Column
         Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
@@ -201,7 +200,7 @@ private fun Frachtraum(e: OffenerEinkauf, aktionen: HeuteAktionen) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
+private fun Kopf(zustand: HeuteZustand?) {
     val f = FoodyTheme.farben
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -231,8 +230,6 @@ private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
                     }
                 }
             }
-            // Oben rechts, auch wenn der Anteil bei großer Schrift unter den Titel rückt
-            EinstellungenKnopf(onEinstellungen, Modifier.align(Alignment.Top))
         }
         zustand?.sync?.let { SyncStatus(it) }
     }

@@ -134,8 +134,7 @@ class HeuteKreuzerTest {
         compose.onNodeWithContentDescription("Ofengemüse mit Feta und Kräuterquark, Rezept öffnen").performScrollTo().performClick()
         compose.onNodeWithText("+ Eintragen").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Einkauf, 9 offen").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Einstellungen").performClick()
-        assertEquals(listOf("kochen r1 2", "rezept r1", "eintragen null", "einkauf l1", "einstellungen"), ausgeloest)
+        assertEquals(listOf("kochen r1 2", "rezept r1", "eintragen null", "einkauf l1"), ausgeloest)
     }
 
     @Test

@@ -14,14 +14,11 @@ import java.util.UUID
 
 @Serializable data object Heute
 
-@Serializable data object Rezepte
-
+/** Nur für den Link `foody://woche`: führt zur Hauptseite Woche (siehe [seiteZeigen]). */
 @Serializable data object Woche
 
 /** „In die Woche“ aus dem Rezept: die Planen-Seite der Woche mit diesem Rezept gewählt. */
 @Serializable data class WochePlanen(val rezeptId: String)
-
-@Serializable data object Einkauf
 
 @Serializable data object Einstellungen
 

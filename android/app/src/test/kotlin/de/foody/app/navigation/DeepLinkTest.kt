@@ -158,7 +158,9 @@ class DeepLinkTest {
     @Test
     fun wocheLink() {
         oeffnen("foody://woche")
-        compose.runOnIdle { assertTrue(nav.currentDestination?.hasRoute<Woche>() == true) }
+        // Der Link blättert die Hauptseiten zur Woche, statt eine eigene Seite aufzulegen
+        compose.runOnIdle { assertTrue(nav.currentDestination?.hasRoute<Heute>() == true) }
+        compose.onNodeWithText("Wochenplan").assertExists()
     }
 
     @Test

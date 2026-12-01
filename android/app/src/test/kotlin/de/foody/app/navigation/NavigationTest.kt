@@ -1,6 +1,13 @@
 package de.foody.app.navigation
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
@@ -13,6 +20,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -23,6 +31,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -31,6 +42,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.designsystem.FoodyTheme
+import de.foody.core.designsystem.komponenten.KAPITELMARKE_TAG
 import de.foody.domain.Mahlzeit
 import de.foody.feature.heute.tagebuch.EintragenStart
 import de.foody.feature.heute.tagebuch.SofortStart
@@ -57,30 +69,56 @@ class NavigationTest {
 
     private fun tab(text: String) = compose.onNode(hasText(text) and isSelectable())
 
-    private fun starten() {
+    private fun starten(bildschirme: Bildschirme = Bildschirme.platzhalter) {
         compose.setContent {
             nav = rememberNavController()
-            FoodyTheme { Hauptgeruest(nav, Bildschirme.platzhalter) }
+            FoodyTheme { Hauptgeruest(nav, bildschirme) }
         }
     }
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun handyZeigtLeiste() {
+    fun handyZeigtKapitelmarke() {
         starten()
-        compose.onNodeWithTag(Hauptgeruest.LEISTE).assertExists()
-        compose.onNodeWithTag(Hauptgeruest.RAIL).assertDoesNotExist()
+        compose.onNodeWithTag(KAPITELMARKE_TAG).assertExists()
         tab("Woche").performClick()
         tab("Woche").assertIsSelected()
-        compose.onNodeWithText(Platzhalter.TEXT).assertExists()
+        compose.onNodeWithText("Wochenplan").assertExists()
     }
 
+    /** Auch auf dem Tablet oben die Kapitelmarke statt der Seitenleiste (ADR 0023). */
     @Test
     @Config(qualifiers = "w1280dp-h800dp")
-    fun tabletZeigtRail() {
+    fun tabletZeigtKapitelmarke() {
         starten()
-        compose.onNodeWithTag(Hauptgeruest.RAIL).assertExists()
-        compose.onNodeWithTag(Hauptgeruest.LEISTE).assertDoesNotExist()
+        compose.onNodeWithTag(KAPITELMARKE_TAG).assertExists()
+        tab("Einkauf").performClick()
+        compose.onNodeWithText("Einkaufsliste").assertExists()
+    }
+
+    /** Wischen blättert zur nächsten Seite, die Marke folgt; zurück gewischt wieder Heute. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun wischenWechseltDieSeite() {
+        starten()
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { swipeLeft() }
+        tab("Rezepte").assertIsSelected()
+        compose.onNodeWithText("Rezeptliste").assertExists()
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { swipeRight() }
+        tab("Heute").assertIsSelected()
+    }
+
+    /** Das Zahnrad steht in der Marke, auf jeder Seite. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun zahnradInDerMarke() {
+        starten()
+        tab("Woche").performClick()
+        compose.onNode(hasContentDescription("Einstellungen") and hasAnyAncestor(hasTestTag(KAPITELMARKE_TAG))).performClick()
+        compose.onNodeWithText("Einstellungen").assertExists()
+        compose.onNodeWithTag(KAPITELMARKE_TAG).assertDoesNotExist()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        tab("Woche").assertIsSelected()
     }
 
     @Test
@@ -105,39 +143,18 @@ class NavigationTest {
         compose.onNodeWithText("Rezept r1").assertExists()
     }
 
+    /** Ein Detail liegt über den Seiten (ohne Marke); Zurück führt auf die Seite, von der es kam. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun heuteNachDetailUndTabwechselFuehrtNachHeute() {
+    fun detailUeberDenSeiten() {
         starten()
+        tab("Rezepte").performClick()
         compose.runOnUiThread { nav.navigate(RezeptDetail("r1")) }
         compose.onNodeWithText("Rezept r1").assertExists()
-        tab("Heute").assertIsSelected()
-        tab("Rezepte").performClick()
-        tab("Heute").performClick()
-        tab("Heute").assertIsSelected()
-        compose.onNodeWithText("Rezept r1").assertDoesNotExist()
-    }
-
-    @Test
-    @Config(qualifiers = "w411dp-h891dp")
-    fun heuteTabAufDemTagebuchFuehrtNachHeute() {
-        starten()
-        compose.runOnUiThread { nav.navigate(TagebuchTag("2026-10-24")) }
-        compose.onNodeWithText("Tagebuch 2026-10-24").assertExists()
-        tab("Heute").performClick()
-        compose.onNodeWithText("Tagebuch 2026-10-24").assertDoesNotExist()
-    }
-
-    @Test
-    @Config(qualifiers = "w411dp-h891dp")
-    fun aktiverTabErneutFuehrtZurWurzel() {
-        starten()
-        tab("Rezepte").performClick()
-        compose.runOnUiThread { nav.navigate(RezeptDetail("r2")) }
+        compose.onNodeWithTag(KAPITELMARKE_TAG).assertDoesNotExist()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         tab("Rezepte").assertIsSelected()
-        tab("Rezepte").performClick()
-        compose.onNodeWithText("Rezept r2").assertDoesNotExist()
-        compose.onNodeWithText(Platzhalter.TEXT).assertExists()
+        compose.onNodeWithText("Rezeptliste").assertExists()
     }
 
     @Test
@@ -186,23 +203,6 @@ class NavigationTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun zumEinkaufNichtAufGemerkteFruehereListe() {
-        // „Ansehen“ nach Rezept → Liste: die aktuelle Liste, auch wenn im Einkauf-Tab noch eine frühere offen war
-        starten()
-        tab("Einkauf").performClick()
-        compose.runOnUiThread { nav.navigate(EinkaufListe("alt")) }
-        compose.onNodeWithText("Liste alt").assertExists()
-        tab("Rezepte").performClick()
-        compose.runOnUiThread { nav.navigate(RezeptDetail("r1")) }
-        compose.onNodeWithText("Rezept r1").assertExists()
-        compose.runOnUiThread { nav.zumEinkauf() }
-        tab("Einkauf").assertIsSelected()
-        compose.onNodeWithText("Einkaufsliste").assertExists()
-        compose.onNodeWithText("Liste alt").assertDoesNotExist()
-    }
-
-    @Test
-    @Config(qualifiers = "w411dp-h891dp")
     fun einstellungenZumServer() {
         starten()
         compose.runOnUiThread { nav.navigate(Einstellungen) }
@@ -238,21 +238,13 @@ class NavigationTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun kochenOhneLeiste() {
+    fun kochenOhneKapitelmarke() {
         starten()
         compose.runOnUiThread { nav.navigate(Kochen("r1", 2)) }
         compose.onNodeWithText("Rezept r1 · 2 Portionen").assertExists()
-        compose.onNodeWithTag(Hauptgeruest.LEISTE).assertDoesNotExist()
+        compose.onNodeWithTag(KAPITELMARKE_TAG).assertDoesNotExist()
         compose.runOnUiThread { nav.popBackStack() }
-        compose.onNodeWithTag(Hauptgeruest.LEISTE).assertExists()
-    }
-
-    @Test
-    @Config(qualifiers = "w1280dp-h800dp")
-    fun kochenOhneRail() {
-        starten()
-        compose.runOnUiThread { nav.navigate(Kochen("r1", 2)) }
-        compose.onNodeWithTag(Hauptgeruest.RAIL).assertDoesNotExist()
+        compose.onNodeWithTag(KAPITELMARKE_TAG).assertExists()
     }
 
     /** Heute öffnet Eintragen als eigenes Ziel; Zurück führt wieder nach Heute. */
@@ -273,25 +265,17 @@ class NavigationTest {
         compose.onNodeWithText(Platzhalter.SNACK_EINTRAGEN).assertExists()
     }
 
-    /**
-     * Eintragen behält die Navigationsleiste (anders als der Kochmodus), kein Reiter ist dabei gewählt. Ein Reiter
-     * schließt Eintragen: Es bleibt nicht im Stapel des vorigen Reiters liegen.
-     */
+    /** Eintragen liegt über den Seiten wie ein Detail (ohne Marke); Zurück führt auf dieselbe Seite. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun eintragenMitLeiste() {
+    fun eintragenUeberDenSeiten() {
         starten()
-        compose.runOnUiThread { nav.navigate(EintragenStart(Platzhalter.TAG).alsZiel()) }
-        compose.onNodeWithText("Eintragen ${Platzhalter.TAG} null").assertExists()
-        compose.onNodeWithTag(Hauptgeruest.LEISTE).assertExists()
-        tab("Heute").assertIsNotSelected()
-        tab("Rezepte").performClick()
-        compose.waitForIdle()
-        tab("Rezepte").assertIsSelected()
-        compose.runOnUiThread { assertTrue(nav.currentBackStack.value.none { it.destination.hasRoute<Eintragen>() }) }
-        tab("Heute").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Eintragen ${Platzhalter.TAG} null").assertDoesNotExist()
+        tab("Woche").performClick()
+        markenEintragen().performClick()
+        compose.onNodeWithText("Eintragen ${LocalDate.now()} null").assertExists()
+        compose.onNodeWithTag(KAPITELMARKE_TAG).assertDoesNotExist()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        tab("Woche").assertIsSelected()
     }
 
     /**
@@ -302,7 +286,16 @@ class NavigationTest {
     @Test
     @Config(qualifiers = "w411dp-h891dp")
     fun sofortZielOhneUebergang() {
-        starten()
+        // Heute mit dem Knopf oben: Sein Einblenden darunter soll das Ausblenden des Texts in der Mitte nicht verdecken
+        starten(
+            Bildschirme.platzhalter.mitHeute { nav ->
+                Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
+                    Button(onClick = { nav.eintragenOeffnen(EintragenStart(Platzhalter.TAG, Mahlzeit.SNACK)) }) {
+                        Text(Platzhalter.SNACK_EINTRAGEN)
+                    }
+                }
+            },
+        )
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         val sofort = "Eintragen ${Platzhalter.TAG} null SCANNEN"
@@ -418,40 +411,39 @@ class NavigationTest {
         compose.waitForIdle()
     }
 
-    /** Punkt „Eintragen“ der Leiste (Aktion, kein Reiter) – nicht der Text der Platzhalter-Seite. */
-    private fun leistenEintragen() = compose.onNode(hasText("Eintragen") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+    /** Knopf „Eintragen“ der Kapitelmarke (Aktion, kein Reiter) – nicht der Text der Platzhalter-Seite. */
+    private fun markenEintragen() = compose.onNode(
+        hasContentDescription("Eintragen") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button) and hasAnyAncestor(hasTestTag(KAPITELMARKE_TAG)),
+    )
 
-    /** Fünf Punkte, „Eintragen“ an zweiter Stelle; der Tipp öffnet Eintragen für heute, ohne Mahlzeit; die Leiste bleibt. */
+    /** Vier Kapitel der Reihe nach, daneben „Eintragen“: öffnet Eintragen für heute, ohne Mahlzeit. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun eintragenInDerLeiste() {
+    fun eintragenInDerKapitelmarke() {
         starten()
-        val x = listOf("Heute", "Eintragen", "Rezepte", "Woche", "Einkauf").map {
-            compose.onNode(hasText(it) and hasAnyAncestor(hasTestTag(Hauptgeruest.LEISTE))).fetchSemanticsNode().boundsInRoot.left
+        val x = listOf("Heute", "Rezepte", "Woche", "Einkauf").map {
+            compose.onNode(hasText(it) and hasAnyAncestor(hasTestTag(KAPITELMARKE_TAG))).fetchSemanticsNode().boundsInRoot.left
         }
-        assertEquals(x.sorted(), x, "Reihenfolge Heute · Eintragen · Rezepte · Woche · Einkauf")
-        leistenEintragen().performClick()
+        assertEquals(x.sorted(), x, "Reihenfolge Heute · Rezepte · Woche · Einkauf")
+        markenEintragen().performClick()
         compose.runOnIdle {
             val ziel = nav.currentBackStackEntry!!.toRoute<Eintragen>()
             assertEquals(LocalDate.now().toString(), ziel.datum)
             assertNull(ziel.mahlzeit)
             assertNull(ziel.sofort)
         }
-        compose.onNodeWithTag(Hauptgeruest.LEISTE).assertExists()
     }
 
-    /** Aus einem Rezept eingetragen: Zurück führt ins Rezept, der Reiter Rezepte bleibt markiert. */
+    /** Von der Seite Rezepte eingetragen: Zurück führt dorthin, der Reiter Rezepte bleibt markiert. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun eintragenAusRezeptFuehrtZurueck() {
+    fun eintragenAusRezepteFuehrtZurueck() {
         starten()
         tab("Rezepte").performClick()
-        compose.runOnUiThread { nav.navigate(RezeptDetail("r1")) }
-        compose.onNodeWithText("Rezept r1").assertExists()
-        leistenEintragen().performClick()
+        markenEintragen().performClick()
         compose.runOnIdle { assertTrue(nav.currentBackStackEntry!!.destination.hasRoute<Eintragen>()) }
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.onNodeWithText("Rezept r1").assertExists()
+        compose.onNodeWithText("Rezeptliste").assertExists()
         tab("Rezepte").assertIsSelected()
     }
 
@@ -466,21 +458,18 @@ class NavigationTest {
             tab(t).performClick()
             tab(t).assertIsSelected()
         }
-        leistenEintragen().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+        markenEintragen().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
     }
 
-    /**
-     * Zweimal „Eintragen“ in der Leiste, bevor sie verschwindet (zwei Tipps im selben Bild): genau eine Seite. Danach
-     * ist die Leiste weg, ein späterer Tipp geht ins Leere.
-     */
+    /** Zweimal „Eintragen“ in der Marke im selben Bild: genau eine Seite. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun eintragenAusLeisteNurEinmal() {
+    fun eintragenAusDerMarkeNurEinmal() {
         starten()
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        leistenEintragen().performSemanticsAction(SemanticsActions.OnClick)
-        leistenEintragen().performSemanticsAction(SemanticsActions.OnClick)
+        markenEintragen().performSemanticsAction(SemanticsActions.OnClick)
+        markenEintragen().performSemanticsAction(SemanticsActions.OnClick)
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
         compose.mainClock.autoAdvance = true
         compose.runOnIdle {
@@ -489,33 +478,21 @@ class NavigationTest {
         }
     }
 
-    /** Auch die Rail (Tablet) hat „Eintragen“; sie bleibt neben der Seite. */
-    @Test
-    @Config(qualifiers = "w1280dp-h800dp")
-    fun tabletRailOeffnetEintragen() {
-        starten()
-        leistenEintragen().performClick()
-        compose.runOnIdle { assertTrue(nav.currentBackStackEntry!!.destination.hasRoute<Eintragen>()) }
-        compose.onNodeWithTag(Hauptgeruest.RAIL).assertExists()
-    }
-
     /**
-     * Handy quer (ab 840 dp Breite gibt es die Rail): Nach Abzug der Systemleisten bleiben oft nur gut 360 dp Höhe, bei
-     * Schrift 130 % zu wenig für fünf Punkte. Die Rail lässt sich dann schieben, statt „Einkauf“ zusammenzudrücken.
+     * Schmales Handy bei Schrift 130 %: „Eintragen“ und das Zahnrad bleiben ganz im Bild; die Kapitel lassen sich
+     * schieben, „Einkauf“ ist erreichbar und wählbar.
      */
     @Test
-    @Config(qualifiers = "w891dp-h360dp")
-    fun railPasstImQuerformat() {
+    @Config(qualifiers = "w360dp-h640dp")
+    fun kapitelmarkeBeiGrosserSchrift() {
         RuntimeEnvironment.setFontScale(1.3f)
         starten()
-        val einkaufInDerRail = hasText("Einkauf") and hasAnyAncestor(hasTestTag(Hauptgeruest.RAIL))
-        compose.onNode(einkaufInDerRail).performScrollTo()
         val bild = compose.onRoot().fetchSemanticsNode().boundsInRoot
-        val einkauf = compose.onNode(einkaufInDerRail).fetchSemanticsNode().boundsInRoot
-        assertTrue(einkauf.top >= bild.top && einkauf.bottom <= bild.bottom + 0.5f, "Einkauf $einkauf liegt nicht ganz im Bild $bild")
-        val hoehe = with(compose.density) { einkauf.height.toDp() }
-        assertTrue(hoehe >= 64.dp, "Einkauf nur $hoehe hoch")
-        tab("Einkauf").performClick()
+        for (knopf in listOf("Eintragen", "Einstellungen")) {
+            val r = compose.onNode(hasContentDescription(knopf) and hasAnyAncestor(hasTestTag(KAPITELMARKE_TAG))).fetchSemanticsNode().boundsInRoot
+            assertTrue(r.left >= bild.left && r.right <= bild.right + 0.5f, "$knopf $r liegt nicht ganz im Bild $bild")
+        }
+        tab("Einkauf").performScrollTo().performClick()
         tab("Einkauf").assertIsSelected()
     }
 

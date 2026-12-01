@@ -9,8 +9,8 @@ aus und bricht die Inszenierung. Der Nutzer möchte zwischen den vier Bereichen 
 (Necronomicon: Umblättern, Ominös: schwarzer Nebel, Milchglas: schlicht).
 
 **Entscheidung:**
-- **Kein Leiste unten mehr.** Heute · Rezepte · Woche · Einkauf liegen in einem `HorizontalPager` in einem Ziel
-  `Haupt(seite)`. Details (Rezept, Editor, Tagebuch, Eintragen, Einstellungen …) liegen wie bisher im `NavHost`
+- **Keine Leiste unten mehr.** Heute · Rezepte · Woche · Einkauf liegen in einem `HorizontalPager` an der Wurzel
+  (Ziel `Heute`, die Seite im `SavedStateHandle`). Details (Rezept, Editor, Tagebuch, Eintragen, Einstellungen …) liegen wie bisher im `NavHost`
   darüber.
 - **Oben eine Kapitelmarke je Stil** mit den vier Bereichen (antippen springt), daneben „Eintragen“ und das Zahnrad.
   Sie ersetzt die Leiste für TalkBack und für den direkten Sprung; das Zahnrad steht damit auf jeder Seite.
@@ -24,6 +24,6 @@ aus und bricht die Inszenierung. Der Nutzer möchte zwischen den vier Bereichen 
 **Folgen:**
 - `FoodyNavigationsleiste`, `FoodyNavigationsRail`, `LocalMitLeiste` und `LocalLeistenZuwachs` fallen weg; Seiten
   brauchen unten keinen Platz mehr für die Leiste.
-- Alte Routen `Rezepte`, `Woche`, `Einkauf` und der Link `foody://woche` führen auf `Haupt` mit der Seite.
-- Alle vier Bereiche leben, solange `Haupt` im Stapel liegt (ViewModels am selben Eintrag).
+- Die Routen `Rezepte` und `Einkauf` entfallen; der Link `foody://woche` blättert die Wurzel zur Woche.
+- Alle vier Bereiche leben, solange die Wurzel im Stapel liegt (ViewModels am selben Eintrag).
 - Daten und Server sind nicht betroffen.

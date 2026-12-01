@@ -62,7 +62,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
-import de.foody.core.designsystem.komponenten.EinstellungenKnopf
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.SyncStatus
 import de.foody.core.designsystem.komponenten.anzeigename
@@ -157,7 +156,7 @@ private fun MaibaumUndEssen(zustand: HeuteZustand?, aktionen: HeuteAktionen, mod
             Modifier.weight(1f).padding(start = 14.dp, end = 18.dp, top = 22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Kopf(zustand, aktionen.onEinstellungen)
+            Kopf(zustand)
             if (zustand == null) return@Column
             if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
             Essen(zustand, aktionen)
@@ -177,10 +176,10 @@ private fun EintragenUndEinkauf(zustand: HeuteZustand, aktionen: HeuteAktionen) 
 }
 
 @Composable
-private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
+private fun Kopf(zustand: HeuteZustand?) {
     val f = FoodyTheme.farben
     Box(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(end = 48.dp)) {
+        Column {
             Text("Griaß di!", style = Bayrisch.titel(BayrischTitel.KAPITEL), color = bayrischBlau())
             // Der große Titel wächst mit der Systemschrift nur bis 130 %, wie große Schrift unter Android 14
             Text(
@@ -194,7 +193,6 @@ private fun Kopf(zustand: HeuteZustand?, onEinstellungen: () -> Unit) {
             zustand?.datum?.let { Text(DATUM.format(it), style = Bayrisch.text(BayrischText.TEXT, FontWeight.Medium), color = f.text) }
             zustand?.sync?.let { SyncStatus(it, Modifier.padding(top = 4.dp)) }
         }
-        EinstellungenKnopf(onEinstellungen, Modifier.align(Alignment.TopEnd))
     }
 }
 

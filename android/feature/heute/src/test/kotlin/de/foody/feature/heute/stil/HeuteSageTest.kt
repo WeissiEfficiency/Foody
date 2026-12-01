@@ -118,11 +118,10 @@ class HeuteSageTest {
     }
 
     @Test
-    fun nebenwegeUndEinstellungen() {
+    fun nebenwege() {
         zeigen()
-        compose.onNodeWithContentDescription("Einstellungen").performClick()
         compose.onNodeWithText("REZEPT ANSEHEN").performScrollTo().performClick()
-        assertEquals(listOf("einstellungen", "rezept r1"), ausgeloest)
+        assertEquals(listOf("rezept r1"), ausgeloest)
     }
 
     /**

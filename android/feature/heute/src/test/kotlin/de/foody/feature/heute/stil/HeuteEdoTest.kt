@@ -101,9 +101,8 @@ class HeuteEdoTest {
         compose.onNodeWithContentDescription("Abendessen: Ofengemüse mit Feta und Kräuterquark, geplant, Rezept öffnen").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Einkauf, 9 offen").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Eintragen").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Einstellungen").performScrollTo().performClick()
         assertEquals(
-            listOf("kochen r1 2", "rezept r1", "alle", "eintragen ${Mahlzeit.SNACK.name}", "rezept r1", "einkauf l1", "eintragen null", "einstellungen"),
+            listOf("kochen r1 2", "rezept r1", "alle", "eintragen ${Mahlzeit.SNACK.name}", "rezept r1", "einkauf l1", "eintragen null"),
             ausgeloest,
         )
     }

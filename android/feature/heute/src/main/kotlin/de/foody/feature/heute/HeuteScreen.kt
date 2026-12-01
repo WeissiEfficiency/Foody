@@ -141,7 +141,7 @@ private fun HeuteBreit(zustand: HeuteZustand?, aktionen: HeuteAktionen, tag: Heu
         innen = PaddingValues(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2),
         links = { m ->
             Column(m, verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s5)) {
-                HeuteKopf(zustand?.datum, zustand?.sync, aktionen.onEinstellungen)
+                HeuteKopf(zustand?.datum, zustand?.sync)
                 if (zustand == null) return@Column
                 if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
                 zustand.naechste?.let { NaechsteMahlzeitKarte(it, aktionen) }
@@ -169,7 +169,7 @@ private fun HeuteInhalt(zustand: HeuteZustand?, aktionen: HeuteAktionen) {
             .testTag(HEUTE_INHALT),
         verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s5),
     ) {
-        HeuteKopf(zustand?.datum, zustand?.sync, aktionen.onEinstellungen)
+        HeuteKopf(zustand?.datum, zustand?.sync)
         if (zustand == null) return@Column
         if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
         zustand.naechste?.let { NaechsteMahlzeitKarte(it, aktionen) }
