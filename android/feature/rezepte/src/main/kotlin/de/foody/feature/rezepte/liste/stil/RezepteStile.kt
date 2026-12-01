@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.data.rezepte.RezeptKarte
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilAktion
 import de.foody.core.designsystem.stil.StilVariante
@@ -134,11 +133,11 @@ internal fun RezepteStil(
     val s = if (seiten == 0) 0 else seite.coerceIn(0, seiten - 1)
     val aufSeite = z.treffer.drop(s * SEITE).take(SEITE)
     val r = aufSeite.firstOrNull { it.id == gewaehlt } ?: aufSeite.firstOrNull { it.id == offen } ?: aufSeite.firstOrNull()
-    // Antippen wählt nur; die Karte mit „Öffnen“ liegt auf dem Handy oft unter der schwebenden Leiste. Nach der Wahl
-    // rollt sie deshalb samt Platz für die Leiste ins Bild (Gerätetest 2026-11-16).
+    // Antippen wählt nur; die Karte mit „Öffnen“ liegt auf dem Handy oft am unteren Rand. Nach der Wahl rollt sie
+    // deshalb samt Rand ganz ins Bild (Gerätetest 2026-11-16).
     val karte = remember { BringIntoViewRequester() }
     var kartenGroesse by remember { mutableStateOf(IntSize.Zero) }
-    val leiste = with(LocalDensity.current) { PLATZ_FUER_LEISTE.toPx() }
+    val leiste = with(LocalDensity.current) { PLATZ_UNTEN.toPx() }
     LaunchedEffect(gewaehlt) {
         if (gewaehlt != null && kartenGroesse != IntSize.Zero) {
             karte.bringIntoView(Rect(0f, 0f, kartenGroesse.width.toFloat(), kartenGroesse.height + leiste))
@@ -146,7 +145,7 @@ internal fun RezepteStil(
     }
     Box(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().padding(top = 16.dp, bottom = ueberLeiste(PLATZ_FUER_LEISTE)),
+            Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().padding(top = 16.dp, bottom = PLATZ_UNTEN),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // FilterChips bringen ihren Rand selbst mit, alles andere bekommt ihn hier
@@ -204,7 +203,7 @@ private fun EndlosListe(
     LazyColumn(
         Modifier.fillMaxSize().safeDrawingPadding(),
         state = zustand,
-        contentPadding = PaddingValues(top = 16.dp, bottom = ueberLeiste(PLATZ_FUER_LEISTE)),
+        contentPadding = PaddingValues(top = 16.dp, bottom = PLATZ_UNTEN),
         verticalArrangement = abstand,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -258,8 +257,8 @@ private fun Oben(
     }
 }
 
-/** Platz unter dem Inhalt für die schwebende Navigationsleiste. */
-private val PLATZ_FUER_LEISTE = 104.dp
+/** Rand unter dem Inhalt. */
+private val PLATZ_UNTEN = 16.dp
 
 /** Platzhalter der Suche wie im Entwurf. */
 private fun suchText(stil: FoodyStil, inszeniert: Boolean) = when (stil) {

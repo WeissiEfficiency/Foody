@@ -57,7 +57,6 @@ import de.foody.core.designsystem.komponenten.kcalStand
 import de.foody.core.designsystem.komponenten.kcalText
 import de.foody.core.designsystem.komponenten.kcalZahl
 import de.foody.core.designsystem.komponenten.makroSatz
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageNebenknopf
 import de.foody.core.designsystem.stil.sage.SageText
@@ -108,7 +107,7 @@ internal fun TagebuchSage(
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().safeDrawingPadding()
-                    .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = ueberLeiste(168.dp)).testTag(TAGEBUCH_INHALT),
+                    .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 80.dp).testTag(TAGEBUCH_INHALT),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // Wie im Entwurf: „‹“ links zurück zu Heute, „Chronik“ mittig
@@ -128,7 +127,7 @@ internal fun TagebuchSage(
         }
         Eintragsraute(
             { onEintragen(null) },
-            Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 28.dp, bottom = ueberLeiste(104.dp)),
+            Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 28.dp, bottom = 16.dp),
         )
     }
 }

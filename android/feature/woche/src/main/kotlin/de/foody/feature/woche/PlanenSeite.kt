@@ -32,7 +32,6 @@ import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.komponenten.WahlZeile
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
-import de.foody.core.designsystem.komponenten.platzFuerLeiste
 import de.foody.core.designsystem.komponenten.slotName
 import de.foody.core.designsystem.komponenten.zeilenImStil
 import de.foody.core.designsystem.stil.stilText
@@ -140,7 +139,7 @@ internal fun PlanenSeite(start: PlanenStart, karten: List<RezeptKarte>, fuellen:
             }
         }
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = FoodyAbstaende.s4).padding(top = FoodyAbstaende.s2, bottom = platzFuerLeiste() + FoodyAbstaende.s3),
+            Modifier.fillMaxWidth().padding(horizontal = FoodyAbstaende.s4).padding(top = FoodyAbstaende.s2, bottom = FoodyAbstaende.s3),
             verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
         ) {
             when (start.reiter) {

@@ -22,9 +22,9 @@ import de.foody.core.designsystem.glas.FoodyHintergrund
 import de.foody.core.designsystem.komponenten.BlattTitel
 import de.foody.core.designsystem.komponenten.FoodyChip
 import de.foody.core.designsystem.komponenten.FoodyKnopf
-import de.foody.core.designsystem.komponenten.FoodyNavigationsleiste
+import de.foody.core.designsystem.komponenten.Kapitel
+import de.foody.core.designsystem.komponenten.Kapitelmarke
 import de.foody.core.designsystem.komponenten.KnopfArt
-import de.foody.core.designsystem.komponenten.NavZiel
 import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
@@ -78,31 +78,22 @@ class StilBausteineScreenshotTest {
         }
     }
 
-    /** Beide Gesichter des Grauens: Siegel, Wahlwörter und die Leiste (Ominös in Glas, Necronomicon in Leder). */
+    /** Beide Gesichter des Grauens: Kapitelmarke, Siegel und Wahlwörter (Ominös und Necronomicon). */
     @Test
     @Config(qualifiers = "w411dp-h560dp")
-    fun grauenGesichterMitLeiste() {
+    fun grauenGesichterMitKapitelmarke() {
         for ((variante, name) in listOf(StilVariante.RUHIG to "ominoes", StilVariante.IMMERSIV to "necronomicon")) {
-            captureRoboImage("src/test/screenshots/stil_grauen_leiste_$name.png", roborazziOptions = FoodyBildvergleich) {
+            captureRoboImage("src/test/screenshots/stil_grauen_marke_$name.png", roborazziOptions = FoodyBildvergleich) {
                 FoodyTheme(stil = FoodyStil.GRAUEN, variante = variante, unschaerfe = false) {
                     FoodyHintergrund(Modifier.fillMaxSize()) {
                         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Kapitelmarke(listOf("Heute", "Rezepte", "Woche", "Einkauf").map { Kapitel(it) }, 1, {}, {}, {})
                             Seitenkopf("Expeditionsliste", ueberzeile = "Vor dem Aufbruch")
                             FoodyKnopf("Das Ritual beginnen", {})
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FoodyChip("Mittagessen", ausgewaehlt = true, onKlick = {})
                                 FoodyChip("Abendessen", ausgewaehlt = false, onKlick = {})
                             }
-                            Spacer(Modifier.weight(1f))
-                            FoodyNavigationsleiste(
-                                listOf(
-                                    NavZiel("Heute", Icons.Outlined.LightMode),
-                                    NavZiel("Rezepte", Icons.AutoMirrored.Outlined.MenuBook),
-                                    NavZiel("Woche", Icons.Outlined.CalendarMonth),
-                                    NavZiel("Einkauf", Icons.Outlined.ShoppingBag),
-                                ),
-                                aktiv = 1, onWahl = {},
-                            )
                         }
                     }
                 }

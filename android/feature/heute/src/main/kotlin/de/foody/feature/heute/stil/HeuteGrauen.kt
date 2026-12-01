@@ -90,7 +90,6 @@ import de.foody.core.designsystem.komponenten.kcalStand
 import de.foody.core.designsystem.komponenten.kcalText
 import de.foody.core.designsystem.komponenten.kcalZahl
 import de.foody.core.designsystem.komponenten.makroSatz
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.grauen.Grauen
 import de.foody.core.designsystem.stil.grauen.GrauenKnopf
@@ -358,7 +357,7 @@ private fun Tiefe(modifier: Modifier) {
     }
     Canvas(modifier.clearAndSetSemantics { }) {
         val s = size.width / 390f
-        // Die Arme sitzen im Entwurf zwischen 560 und 720 von 844; hier über der Leiste am unteren Rand
+        // Die Arme sitzen im Entwurf zwischen 560 und 720 von 844; hier am unteren Rand
         translate(0f, size.height - 760f * s) {
             scale(s, Offset.Zero) {
                 arme.forEach { drawPath(it, Color(0xFF0F1A16)) }

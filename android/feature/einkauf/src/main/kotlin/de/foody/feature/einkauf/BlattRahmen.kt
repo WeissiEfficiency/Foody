@@ -18,7 +18,6 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.GlasBlatt
 import de.foody.core.designsystem.komponenten.BlattTitel
 import de.foody.core.designsystem.komponenten.FoodyFrage
-import de.foody.core.designsystem.komponenten.platzFuerLeiste
 import de.foody.core.designsystem.komponenten.ueberschrift
 import de.foody.core.designsystem.token.FoodyAbstaende
 
@@ -27,7 +26,7 @@ internal val LocalAufListenSeite = staticCompositionLocalOf { false }
 
 /**
  * Blatt des Einkaufs: ganz geöffnet, Inhalt scrollbar, [knopf] fest unten (ohne Ziehen erreichbar). Auf der
- * Listen-Seite ([LocalAufListenSeite]) derselbe Inhalt unter den Reitern, der Knopf über der schwebenden Leiste.
+ * Listen-Seite ([LocalAufListenSeite]) derselbe Inhalt unter den Reitern, der Knopf unten.
  */
 @Composable
 internal fun BlattRahmen(
@@ -41,11 +40,11 @@ internal fun BlattRahmen(
         Column(Modifier.fillMaxSize().padding(horizontal = FoodyAbstaende.s4)) {
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState())
-                    .padding(top = FoodyAbstaende.s3, bottom = if (knopf == null) platzFuerLeiste() + FoodyAbstaende.s3 else FoodyAbstaende.s3),
+                    .padding(top = FoodyAbstaende.s3, bottom = if (knopf == null) FoodyAbstaende.s3 else FoodyAbstaende.s3),
                 verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3),
                 content = inhalt,
             )
-            knopf?.let { Column(Modifier.fillMaxWidth().padding(bottom = platzFuerLeiste() + FoodyAbstaende.s3)) { it() } }
+            knopf?.let { Column(Modifier.fillMaxWidth().padding(bottom = FoodyAbstaende.s3)) { it() } }
         }
         return
     }

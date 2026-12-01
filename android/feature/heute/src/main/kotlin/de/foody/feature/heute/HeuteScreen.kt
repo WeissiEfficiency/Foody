@@ -32,7 +32,6 @@ import de.foody.core.designsystem.komponenten.Abschnittskopf
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
@@ -103,14 +102,14 @@ fun HeuteRoute(
         // Bis der neue Tag geladen ist (Mitternacht), nicht den alten rechts zeigen
         val tag = HeuteTag(tagZustand?.takeIf { it.datum == tagDatum }, steuerung.onAendern, steuerung.onLoeschen)
         HeuteScreen(zustand, aktionen, tag = tag)
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = ueberLeiste(PLATZ_FUER_LEISTE)))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = PLATZ_UNTEN))
         steuerung.Dialog(tag.zustand)
     }
 }
 
 /**
  * Startseite: Kopf, nächste Mahlzeit, Inspiration (nur ohne Plan für heute), Tagebuch des Tages, offener Einkauf.
- * Unten Platz für die schwebende Navigationsleiste. Ein Stil in Immersiv zeigt stattdessen seine Szene (`stil/`).
+ * Ein Stil in Immersiv zeigt stattdessen seine Szene (`stil/`).
  * Mit [tag] und ab [FoodyBreiten.zweispaltig] Breite zwei Spalten: links Kopf, Gericht und Bilanz, rechts der Tag mit
  * Einkauf; darunter bleibt es eine Spalte.
  */
@@ -165,7 +164,7 @@ private fun HeuteBreit(zustand: HeuteZustand?, aktionen: HeuteAktionen, tag: Heu
 private fun HeuteInhalt(zustand: HeuteZustand?, aktionen: HeuteAktionen) {
     Column(
         Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().safeDrawingPadding()
-            .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2, bottom = ueberLeiste(PLATZ_FUER_LEISTE))
+            .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2, bottom = PLATZ_UNTEN)
             .testTag(HEUTE_INHALT),
         verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s5),
     ) {

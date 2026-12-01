@@ -8,8 +8,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.designsystem.FoodyTheme
-import de.foody.core.designsystem.komponenten.FoodyNavigationsleiste
-import de.foody.core.designsystem.komponenten.NavZiel
+import de.foody.core.designsystem.komponenten.Kapitel
+import de.foody.core.designsystem.komponenten.Kapitelmarke
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,10 +52,10 @@ class StilTexteTest {
     }
 
     @Test
-    fun navigationLiestNormalenNamen() {
+    fun kapitelmarkeLiestNormalenNamen() {
         compose.setContent {
             FoodyTheme(stil = FoodyStil.KREUZER) {
-                FoodyNavigationsleiste(listOf(NavZiel("Brücke", Icons.Outlined.LightMode, beschreibung = "Heute")), 0, {})
+                Kapitelmarke(listOf(Kapitel("Brücke", beschreibung = "Heute")), 0, {}, {}, {})
             }
         }
         compose.onNodeWithText("Brücke", useUnmergedTree = true).assertExists()

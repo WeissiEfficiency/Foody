@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -53,7 +52,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
-import de.foody.core.designsystem.komponenten.platzFuerLeiste
 import de.foody.core.designsystem.stil.StilFeld
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageHauptknopf
@@ -80,7 +78,7 @@ private enum class SageReiter(val titel: String, val beschreibung: String, val r
 /**
  * Editor der Düsteren Sage (Stil Q) in Immersiv wie im Entwurf: Kopf mit ✕ und Titel in Gold („Neue Seite“, beim
  * Bearbeiten „Neu niederschreiben“), Reiter „Grundlagen · Zutaten · Ritual“ mit goldenem Strich unter dem gewählten,
- * unten „Ins Grimoire schreiben“ über der schwebenden Navigation und bei offener Tastatur über dieser. Grundlagen: Bild,
+ * unten „Ins Grimoire schreiben“ über der Systemleiste und bei offener Tastatur über dieser. Grundlagen: Bild,
  * Name, Portionen und Zeiten, Tags, Einordnung. Zutaten: das Feld und darunter „Was die Schrift verrät“ (✓ erkannt,
  * ! Fehler). Ritual: Schritte, Notizen, Quelle. Dieselben Felder und Prüfungen wie sonst; TalkBack hört die normalen
  * Begriffe. Den Markdown-Import („Abschrift“) des Entwurfs gibt es hier wie in R–V nicht (eigener Weg über die Liste).
@@ -99,12 +97,11 @@ internal fun EditorSage(
     val dichte = LocalDensity.current
     var leiste by remember { mutableIntStateOf(0) }
     var reiter by rememberSaveable { mutableIntStateOf(0) }
-    val ueberNavigation = platzFuerLeiste()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).safeDrawingPadding().imePadding()
                 .widthIn(max = FoodyBreiten.inhalt).padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2)
-                .padding(bottom = with(dichte) { leiste.toDp() } + ueberNavigation + FoodyAbstaende.s4),
+                .padding(bottom = with(dichte) { leiste.toDp() } + FoodyAbstaende.s4),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Kopf(neu, onZurueck)
@@ -122,7 +119,7 @@ internal fun EditorSage(
         }
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(f.grund)
-                .windowInsetsPadding(WindowInsets.navigationBars.add(WindowInsets(bottom = ueberNavigation)).union(WindowInsets.ime))
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                 .onSizeChanged { leiste = it.height }.widthIn(max = FoodyBreiten.inhalt)
                 .padding(horizontal = FoodyAbstaende.s4, vertical = FoodyAbstaende.s3),
         ) {

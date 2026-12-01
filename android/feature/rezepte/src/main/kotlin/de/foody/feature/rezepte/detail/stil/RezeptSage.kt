@@ -59,11 +59,8 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.FoodyMenue
 import de.foody.core.designsystem.komponenten.FoodyMenuePunkt
-import de.foody.core.designsystem.komponenten.LEISTE_REGELHOEHE
-import de.foody.core.designsystem.komponenten.platzFuerLeiste
 import de.foody.core.designsystem.komponenten.portionenText
 import de.foody.core.designsystem.komponenten.roemisch
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageHauptknopf
 import de.foody.core.designsystem.stil.sage.SageNebenknopf
@@ -101,7 +98,7 @@ internal fun RezeptSage(z: DetailZustand.Da, a: DetailAktionen) {
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().safeDrawingPadding()
-                    .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = ueberLeiste(LEISTE_REGELHOEHE + 92.dp)),
+                    .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 92.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Kopf(z, a)
@@ -366,7 +363,7 @@ private fun BoxScope.Knopfleiste(z: DetailZustand.Da, a: DetailAktionen) {
         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .background(Brush.verticalGradient(listOf(Color.Transparent, f.grund.copy(alpha = 0.92f), f.grund)))
             .safeDrawingPadding()
-            .padding(top = 16.dp, bottom = platzFuerLeiste()),
+            .padding(top = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(

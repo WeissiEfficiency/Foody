@@ -145,11 +145,11 @@ class ZutatenListeScreenTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun neuKnopfUeberDerLeiste() {
+    fun neuKnopfUeberDemRand() {
         bestand()
         zeigen()
         compose.warteAufText("Reis")
-        compose.pruefeUeberLeiste(compose.onNodeWithContentDescription("Neue Zutat"))
+        compose.pruefeUeberRand(compose.onNodeWithContentDescription("Neue Zutat"))
     }
 
     private fun neuOeffnen() {

@@ -26,8 +26,10 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -45,6 +47,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 // Native Grafik: echte Textmessung (im Standardmodus ist Text fast 0 px breit)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -52,13 +55,6 @@ import kotlin.test.assertEquals
 class GrundbausteineTest {
     @get:Rule
     val compose = createComposeRule()
-
-    private val ziele = listOf(
-        NavZiel("Heute", Icons.Outlined.LightMode),
-        NavZiel("Rezepte", Icons.AutoMirrored.Outlined.MenuBook),
-        NavZiel("Woche", Icons.Outlined.CalendarMonth),
-        NavZiel("Einkauf", Icons.Outlined.ShoppingBag),
-    )
 
     @Test
     fun knopfMindestens48dp() {
@@ -110,47 +106,6 @@ class GrundbausteineTest {
         compose.onNodeWithText("ABENDESSEN · 18:30").assertExists()
     }
 
-    @Test
-    fun navigationWaehltZiel() {
-        var gewaehlt = -1
-        compose.setContent {
-            FoodyTheme { FoodyNavigationsleiste(ziele, aktiv = 0, onWahl = { gewaehlt = it }) }
-        }
-        compose.onNodeWithText("Woche", useUnmergedTree = true).performClick()
-        assertEquals(2, gewaehlt)
-        compose.onNodeWithText("Heute").assertIsSelected()
-    }
-
-    @Test
-    fun railWaehltZiel() {
-        var gewaehlt = -1
-        compose.setContent {
-            FoodyTheme { FoodyNavigationsRail(ziele, aktiv = 1, onWahl = { gewaehlt = it }) }
-        }
-        compose.onNodeWithText("Einkauf", useUnmergedTree = true).performClick()
-        assertEquals(3, gewaehlt)
-    }
-
-    /** Anime: Die Leiste ist deckend weiß, nicht Glas über dem rosa Punktmuster (Immersiv und Ruhig). */
-    @Test
-    fun animeLeisteDeckendWeiss() {
-        var variante by mutableStateOf(StilVariante.IMMERSIV)
-        compose.setContent {
-            FoodyTheme(stil = FoodyStil.ANIME, variante = variante, unschaerfe = true) {
-                FoodyHintergrund { FoodyNavigationsleiste(ziele, aktiv = 0, onWahl = {}) }
-            }
-        }
-        for (v in StilVariante.entries) {
-            variante = v
-            compose.waitForIdle()
-            // Über dem Symbol des zweiten Ziels, unter der Kante: dort liegt nur die Fläche der Leiste
-            val leiste = compose.onNode(SemanticsMatcher.keyIsDefined(GlasModusKey), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            val x = leiste.left + leiste.width * 3 / 8
-            val y = leiste.top + with(compose.density) { 5.dp.toPx() }
-            assertEquals(Color.White, compose.onRoot().captureToImage().toPixelMap()[x.toInt(), y.toInt()], v.name)
-        }
-    }
-
     /** Anime: Auch runde Knöpfe (Zurück, Zahnrad) und das Suchfeld sind deckend weiß, nicht grau getöntes Glas. */
     @Test
     fun animeFlaechenDeckendWeiss() {
@@ -178,44 +133,58 @@ class GrundbausteineTest {
         }
     }
 
-    private val fuenf = listOf(
-        ziele[0],
-        NavZiel("Eintragen", Icons.Outlined.AddCircleOutline, aktion = true),
-    ) + ziele.drop(1)
+    private val kapitel = listOf(Kapitel("Heute"), Kapitel("Rezepte"), Kapitel("Woche"), Kapitel("Einkauf"))
 
-    /** Eine Aktion in der Leiste (Eintragen) ist ein Knopf, kein Reiter: nie ausgewählt, ein Tipp meldet ihre Stelle. */
     @Test
-    fun aktionIstKnopf() {
+    fun kapitelmarkeWaehltKapitel() {
         var gewaehlt = -1
-        compose.setContent { FoodyTheme { FoodyNavigationsleiste(fuenf, aktiv = 1, onWahl = { gewaehlt = it }) } }
-        val eintragen = compose.onNodeWithText("Eintragen")
-        eintragen.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-        eintragen.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
-        eintragen.performClick()
-        assertEquals(1, gewaehlt)
+        compose.setContent {
+            FoodyTheme { Kapitelmarke(kapitel, aktiv = 0, onKapitel = { gewaehlt = it }, onEintragen = {}, onEinstellungen = {}) }
+        }
+        compose.onNodeWithText("Woche").performClick()
+        assertEquals(2, gewaehlt)
+        compose.onNodeWithText("Heute").assertIsSelected().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+        compose.onNodeWithText("Rezepte").assertIsNotSelected()
     }
 
-    /** Fünf Punkte bei 360 dp und Schrift 130 %: jedes Wort in einer Zeile, nichts abgeschnitten, auch die Stilwörter. */
+    /** „Eintragen“ und das Zahnrad sind Knöpfe in der Marke, keine Reiter. */
     @Test
-    fun fuenfPunkteBei130() {
-        val bayrisch = listOf("Heid", "Eitragn", "Rezepte", "Wochn", "Eikaufn")
-        val kreuzer = listOf("Brücke", "Erfassen", "Archiv", "Kurs", "Fracht")
+    fun kapitelmarkeKnoepfe() {
+        var eintragen = 0
+        var einstellungen = 0
+        compose.setContent { FoodyTheme { Kapitelmarke(kapitel, 0, {}, { eintragen++ }, { einstellungen++ }) } }
+        compose.onNodeWithContentDescription("Eintragen")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+            .performClick()
+        compose.onNodeWithContentDescription("Einstellungen").performClick()
+        assertEquals(1, eintragen)
+        assertEquals(1, einstellungen)
+    }
+
+    /** 360 dp und Schrift 130 %: Stilwörter einzeilig, „Eintragen“ und Zahnrad ganz im Bild (die Kapitel schieben sich). */
+    @Test
+    fun kapitelmarkeBei130() {
+        val bayrisch = listOf("Heid", "Rezepte", "Wochn", "Eikaufn")
+        val kreuzer = listOf("Brücke", "Archiv", "Kurs", "Fracht")
         compose.setContent {
             FoodyTheme {
                 val d = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = 1.3f)) {
                     Column(Modifier.width(360.dp)) {
-                        FoodyNavigationsleiste(fuenf, aktiv = 0, onWahl = {})
                         for (woerter in listOf(bayrisch, kreuzer)) {
-                            FoodyNavigationsleiste(woerter.map { NavZiel(it, Icons.Outlined.LightMode) }, aktiv = 0, onWahl = {})
+                            Kapitelmarke(woerter.map { Kapitel(it) }, 0, {}, {}, {})
                         }
                     }
                 }
             }
         }
         compose.pruefeNichtsAbgeschnitten()
-        for (t in fuenf.map { it.text } + bayrisch + kreuzer) {
-            compose.onAllNodesWithText(t, useUnmergedTree = true).onFirst().assertExists()
+        val rand = with(compose.density) { 360.dp.toPx() }
+        for (knopf in listOf("Eintragen", "Einstellungen")) {
+            val knoten = compose.onAllNodesWithContentDescription(knopf).fetchSemanticsNodes()
+            assertEquals(2, knoten.size, knopf)
+            knoten.forEach { assertTrue(it.boundsInRoot.right <= rand + 0.5f, "$knopf endet bei ${it.boundsInRoot.right} von $rand") }
         }
     }
 }

@@ -27,9 +27,8 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 
 /**
- * Der Rahmen der Heute-Szenen endet über der schwebenden Leiste, auch wenn die Systemleiste hoch ist: Die Leiste sitzt
- * über der Systemleiste. Ohne deren Höhe lagen „Rezept ansehen“ und „Scannen · Foto“ in der Sage bei
- * Drei-Tasten-Navigation halb unter der Leiste (Gerätetest 2026-11-16).
+ * Der Rahmen der Heute-Szenen endet über der Systemleiste, auch wenn sie hoch ist. Ohne deren Höhe lagen „Rezept
+ * ansehen“ und „Scannen · Foto“ in der Sage bei Drei-Tasten-Navigation halb darunter (Gerätetest 2026-11-16).
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = android.app.Application::class, qualifiers = "w411dp-h800dp-mdpi")
@@ -38,7 +37,7 @@ class HeuteRahmenTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun endeLiegtUeberLeisteUndSystemleiste() {
+    fun endeLiegtUeberSystemleiste() {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent {
             HeuteRahmen(statusLeiste = false) { m -> Column(m) { Box(Modifier.fillMaxWidth().height(2000.dp).testTag("inhalt")) } }
@@ -55,6 +54,6 @@ class HeuteRahmenTest {
         compose.waitForIdle()
 
         val luecke = compose.onRoot().getBoundsInRoot().bottom - compose.onNodeWithTag("inhalt").getBoundsInRoot().bottom
-        assertEquals(PLATZ_FUER_LEISTE + 48.dp, luecke)
+        assertEquals(PLATZ_UNTEN + 48.dp, luecke)
     }
 }

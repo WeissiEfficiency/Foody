@@ -46,7 +46,6 @@ import de.foody.core.designsystem.komponenten.LeistenTag
 import de.foody.core.designsystem.komponenten.RunderKnopf
 import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.komponenten.Tagesleiste
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
@@ -109,7 +108,7 @@ fun TagebuchTagRoute(
             )
             Fab { eintragen(null) }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = ueberLeiste(160.dp)))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 72.dp))
     }
 
     steuerung.Dialog(zustand)
@@ -120,7 +119,7 @@ fun TagebuchTagRoute(
 private fun BoxScope.Fab(onKlick: () -> Unit) {
     FoodyFab(
         "Eintragen", Icons.Outlined.Add, onKlick,
-        Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = FoodyAbstaende.s4, bottom = ueberLeiste(96.dp)),
+        Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = FoodyAbstaende.s4, bottom = 16.dp),
     )
 }
 
@@ -139,7 +138,7 @@ fun TagebuchTagInhalt(
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().safeDrawingPadding()
-                .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s3, bottom = ueberLeiste(168.dp)).testTag(TAGEBUCH_INHALT),
+                .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s3, bottom = 80.dp).testTag(TAGEBUCH_INHALT),
             verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s4),
         ) { TagInhalt(datum, zustand, onDatum, onWahl, onAendern, onLoeschen, onEintragen, onZurueck) }
     }

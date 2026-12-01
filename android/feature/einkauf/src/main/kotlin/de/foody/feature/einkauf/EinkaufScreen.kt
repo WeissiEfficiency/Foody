@@ -33,7 +33,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.LeererZustandZeile
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
@@ -57,8 +56,8 @@ import de.foody.feature.einkauf.stil.kreuzerPillen
 import de.foody.feature.einkauf.stil.kreuzerPosten
 import de.foody.feature.einkauf.stil.sagePillen
 
-/** Platz unter der Liste für die schwebende Navigationsleiste. */
-private val LISTE_UNTEN = 104.dp
+/** Rand unter der Liste. */
+private val LISTE_UNTEN = 16.dp
 private val KACHEL_MIN = 104.dp
 
 /**
@@ -165,7 +164,7 @@ fun EinkaufRoute(listeId: String?, onListe: (String) -> Unit, onAktuelle: () -> 
             }
             else -> Raster(raster) { oben(); liste(); if (z.suche.isBlank()) katalog() }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = ueberLeiste(LISTE_UNTEN)))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = LISTE_UNTEN))
     }
     if (seitenBlatt == null) EinkaufBlaetter(vm, z, snackbar, onListe)
     // Aus dem Menü ⋮ (Milchglas) oder von der Listen-Seite (Q–V); die Seite schließt nach dem Löschen
@@ -175,7 +174,7 @@ fun EinkaufRoute(listeId: String?, onListe: (String) -> Unit, onAktuelle: () -> 
 }
 
 @Composable
-private fun Raster(modifier: Modifier, unten: androidx.compose.ui.unit.Dp = ueberLeiste(LISTE_UNTEN), inhalt: LazyGridScope.() -> Unit) {
+private fun Raster(modifier: Modifier, unten: androidx.compose.ui.unit.Dp = LISTE_UNTEN, inhalt: LazyGridScope.() -> Unit) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(KACHEL_MIN),
         modifier = modifier,

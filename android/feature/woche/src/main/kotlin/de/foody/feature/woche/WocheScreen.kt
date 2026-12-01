@@ -50,7 +50,6 @@ import de.foody.core.designsystem.komponenten.RunderKnopf
 import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.komponenten.Tagesleiste
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
@@ -63,9 +62,9 @@ import de.foody.feature.woche.stil.WocheSzene
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-/** Abstand der Meldungen über der schwebenden Navigationsleiste; die Liste endet darüber. */
-private val UEBER_LEISTE = 96.dp
-private val LISTE_UNTEN = 104.dp
+/** Abstand der Meldungen zum unteren Rand und Rand unter der Liste. */
+private val SNACKBAR_UNTEN = 8.dp
+private val LISTE_UNTEN = 16.dp
 
 /**
  * Der Tab „Woche“ wie im Entwurf: Kopf mit Kalenderwoche und runden Pfeilen, Tagesleiste (Tippen springt zum Tag),
@@ -165,14 +164,14 @@ fun WocheRoute(
                 ),
             )
         } else if (FoodyTheme.stil.szene(FoodyStil.SAGE)) {
-            WocheSage(woche, vm.heuteDatum, zeigtHeute, szenenAktionen, unten = ueberLeiste(LISTE_UNTEN))
+            WocheSage(woche, vm.heuteDatum, zeigtHeute, szenenAktionen, unten = LISTE_UNTEN)
         } else if (szene != null) {
-            WocheStil(szene, woche, vm.heuteDatum, zeigtHeute, szenenAktionen, unten = ueberLeiste(LISTE_UNTEN))
+            WocheStil(szene, woche, vm.heuteDatum, zeigtHeute, szenenAktionen, unten = LISTE_UNTEN)
         } else {
             val zweispaltig = maxWidth >= FoodyBreiten.zweispaltig
             Column(
                 Modifier.widthIn(max = FoodyBreiten.zweiBereiche).fillMaxSize().verticalScroll(scroll)
-                    .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s3, bottom = ueberLeiste(LISTE_UNTEN)),
+                    .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s3, bottom = LISTE_UNTEN),
                 verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3),
             ) {
                 Kopf(woche, zeigtHeute, vm::blaettern, vm::heute)
@@ -215,7 +214,7 @@ fun WocheRoute(
                 if (tage.isNotEmpty()) Fuss(tage) { fuellenAuf() }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = ueberLeiste(UEBER_LEISTE)))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = SNACKBAR_UNTEN))
     }
     neuAm?.let { datum ->
         MahlzeitWahl("Mahlzeit wählen", onWahl = { m -> auswahlFuer = "$datum|$m"; neuAm = null }, onAbbrechen = { neuAm = null })

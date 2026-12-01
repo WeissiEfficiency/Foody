@@ -32,16 +32,15 @@ import de.foody.core.designsystem.komponenten.Abschnittskopf
 import de.foody.core.designsystem.komponenten.Augenbraue
 import de.foody.core.designsystem.komponenten.FoodyChip
 import de.foody.core.designsystem.komponenten.FoodyKnopf
-import de.foody.core.designsystem.komponenten.FoodyNavigationsRail
-import de.foody.core.designsystem.komponenten.FoodyNavigationsleiste
 import de.foody.core.designsystem.komponenten.Kachel
 import de.foody.core.designsystem.komponenten.KachelEmoji
+import de.foody.core.designsystem.komponenten.Kapitel
+import de.foody.core.designsystem.komponenten.Kapitelmarke
 import de.foody.core.designsystem.komponenten.KartenAktion
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.LeererZustandZeile
 import de.foody.core.designsystem.komponenten.Naehrwertbalken
-import de.foody.core.designsystem.komponenten.NavZiel
 import de.foody.core.designsystem.komponenten.RezeptkarteGross
 import de.foody.core.designsystem.komponenten.RezeptkarteRaster
 import de.foody.core.designsystem.komponenten.SyncAnzeige
@@ -179,13 +178,6 @@ private fun Leer() {
     }
 }
 
-private val ziele = listOf(
-    NavZiel("Heute", Icons.Outlined.LightMode),
-    NavZiel("Rezepte", Icons.AutoMirrored.Outlined.MenuBook),
-    NavZiel("Woche", Icons.Outlined.CalendarMonth),
-    NavZiel("Einkauf", Icons.Outlined.ShoppingBag),
-)
-
 @Composable
 private fun Grundbausteine() {
     Beschriftung("Knöpfe")
@@ -204,10 +196,6 @@ private fun Grundbausteine() {
     Beschriftung("Abschnittskopf und Augenbraue")
     Abschnittskopf("Einkauf", linkText = "6 offen", onLink = {})
     Augenbraue("Sonntag, 18. Oktober")
-    Beschriftung("Navigation")
-    FoodyNavigationsleiste(ziele, aktiv = 0, onWahl = {})
-    Row(verticalAlignment = Alignment.Top) {
-        FoodyNavigationsRail(ziele, aktiv = 1, onWahl = {})
-        Box(Modifier.size(1.dp))
-    }
+    Beschriftung("Kapitelmarke")
+    Kapitelmarke(listOf("Heute", "Rezepte", "Woche", "Einkauf").map { Kapitel(it) }, aktiv = 0, onKapitel = {}, onEintragen = {}, onEinstellungen = {})
 }

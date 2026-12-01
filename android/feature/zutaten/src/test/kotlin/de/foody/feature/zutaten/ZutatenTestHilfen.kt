@@ -9,7 +9,6 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import de.foody.core.data.db.FoodyDatenbank
@@ -102,17 +101,14 @@ fun ComposeTestRule.warteAufTeil(text: String) =
     waitUntil(5_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
 /**
- * Prüft, dass [knoten] mindestens [LEISTE_FREI] über dem unteren Bildschirmrand endet – darunter liegt auf dem Handy die
- * schwebende Navigationsleiste der App (wie die Snackbars der anderen Seiten).
+ * Prüft, dass [knoten] mindestens [RAND_UNTEN] über dem unteren Bildschirmrand endet, also frei von den Systemgesten.
  */
-fun ComposeTestRule.pruefeUeberLeiste(knoten: androidx.compose.ui.test.SemanticsNodeInteraction) {
+fun ComposeTestRule.pruefeUeberRand(knoten: androidx.compose.ui.test.SemanticsNodeInteraction) {
     val unten = knoten.fetchSemanticsNode().boundsInRoot.bottom
     val hoehe = onRoot().fetchSemanticsNode().boundsInRoot.bottom
-    val frei = with(density) { LEISTE_FREI.toPx() }
+    val frei = with(density) { RAND_UNTEN.toPx() }
     assertTrue(hoehe - unten >= frei - 0.5f, "nur ${hoehe - unten} px über dem Rand, nötig $frei px")
 }
-
-val LEISTE_FREI = 88.dp
 
 /** Wie in :core:designsystem: zu viele Zeilen, gekürzte Zeile oder zu wenig Höhe. */
 fun ComposeTestRule.pruefeNichtsAbgeschnitten() {

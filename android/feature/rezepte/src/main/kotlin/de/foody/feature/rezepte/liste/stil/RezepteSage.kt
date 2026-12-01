@@ -51,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.data.rezepte.RezeptKarte
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
-import de.foody.core.designsystem.komponenten.ueberLeiste
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageHauptknopf
 import de.foody.core.designsystem.stil.sage.SageKopf
@@ -95,7 +94,7 @@ internal fun RezepteSage(
     val index = if (n == 0) 0 else i.coerceIn(0, n - 1)
     Box(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().padding(top = 22.dp, bottom = ueberLeiste(104.dp)),
+            Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().padding(top = 22.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             val rand = Modifier.padding(horizontal = 20.dp)
