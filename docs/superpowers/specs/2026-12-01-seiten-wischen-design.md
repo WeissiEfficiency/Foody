@@ -30,10 +30,11 @@ Der Übergang hängt an `pager.currentPageOffsetFraction` und folgt dem Finger. 
 | Edo | Papierschiebetür (Fusuma) mit Holzrahmen, Licht durchs Papier |
 | Bayrisch | Weiß-blaue Rauten wachsen über die Seite |
 | Grauen · Ominös | Schwarzer Nebel quillt von der Wischseite, grünes Glimmen, lichtet sich auf der neuen Seite |
-| Grauen · Necronomicon | Echtes Umblättern: Blatt wölbt sich unter dem Finger (AGSL-Shader), Rückseite, Schatten am Bund |
+| Grauen · Necronomicon | Echtes Umblättern: Blatt rollt sich unter dem Finger ein (AGSL-Shader), Rückseite ohne Schrift, Schatten auf der Seite darunter, Bund links; aktives Kapitel mit Markierung von oben |
 | Sternenkreuzer | Kurzer Warp: Sterne werden zu Linien, Scanlinie, HUD-Zeile mit der Station |
 
-- Bei „Animationen entfernen“ (`ANIMATOR_DURATION_SCALE` = 0): schlichtes Überblenden.
+- Eine eigene Fassung für reduzierte Bewegung braucht der Nutzer nicht (Skizze Necronomicon, 2026-12-01); mit
+  „Animationen entfernen“ springt ein angetipptes Kapitel ohne Blättern, Wischen folgt weiter dem Finger.
 - Das Necronomicon-Umblättern ersetzt danach auch das Kippen in Rezept, Kochen, Logbuch und Woche
   (`Modifier.umblaettern`).
 - Vor jedem Stil eine Skizze für den Nutzer, erst nach Freigabe bauen.

@@ -45,7 +45,7 @@ import kotlin.math.abs
 /**
  * Das Buch des Kosmischen Grauens (Runde 2 G2): Rezept und Kochmodus zeigen ihre Seiten als Blätter eines alten
  * Folianten. [GrauenSeite] zeichnet ein Blatt (dunkles Papier, Schatten am Bund links, gestapelte Seitenkanten rechts,
- * Kapitel oben, Seitenzahl unten), [umblaettern] lässt es im Pager wie ein Blatt um den Bund kippen statt zu gleiten.
+ * Kapitel oben, Seitenzahl unten), [umblaettern] rollt es im Pager ein wie ein Blatt, statt es gleiten zu lassen.
  * Buchschmuck (Runde 2, Buch ausbauen): ein Lesebändchen im rechten Rand (an jedem Blatt an derselben Stelle, so liegt
  * es beim Umblättern scheinbar still), ein Eselsohr an Blättern mit Folgeseite, eine [GrauenInitiale] und die
  * [GrauenRandnotiz].
@@ -203,36 +203,4 @@ fun GrauenRandnotiz(text: String, modifier: Modifier = Modifier) {
         // Im Necronomicon in getrocknetem Blut statt Rosé
         style = Grauen.text(GrauenText.ZEILE, kursiv = true), color = if (FoodyTheme.stil.grauenBuch) Grauen.blut else ROSE,
     )
-}
-
-/**
- * Seite [seite] des [pager]s kippt beim Blättern wie ein Blatt um den Bund (linke Kante), statt seitlich zu gleiten:
- * Das gehende Blatt dreht sich bis zur Kante weg und liegt dabei oben, das kommende liegt still darunter und wird
- * heller. Ohne Bewegung (Offset 0) wirkt es nicht.
- */
-fun Modifier.umblaettern(pager: PagerState, seite: Int): Modifier {
-    val versatz = (pager.currentPage - seite) + pager.currentPageOffsetFraction
-    return zIndex(if (versatz >= 0f) 1f else 0f).graphicsLayer {
-        if (versatz == 0f) return@graphicsLayer
-        // Das Blatt bleibt am Ort, statt mit dem Pager zu gleiten
-        translationX = versatz * size.width
-        if (versatz > 0f) {
-            // Gehendes Blatt: kippt um den Bund, ab der Hälfte unsichtbar
-            transformOrigin = TransformOrigin(0f, 0.5f)
-            rotationY = -100f * versatz.coerceAtMost(1f)
-            cameraDistance = 14f * density
-        }
-        alpha = blattDeckkraft(versatz)
-    }
-}
-
-/**
- * Deckkraft eines Blatts bei [versatz] (Seiten vom aktuellen Blatt entfernt, mit Bruchteil beim Wischen): Das gehende
- * Blatt ist bis kurz vor der Kante sichtbar, das kommende taucht aus dem Schatten auf. Ein Blatt, das eine ganze Seite
- * oder mehr entfernt liegt, ist unsichtbar; sonst schiene die vorbereitete Nachbarseite unter einem kürzeren Blatt durch.
- */
-internal fun blattDeckkraft(versatz: Float): Float = when {
-    versatz >= 0f -> if (versatz < 0.9f) 1f else 0f
-    versatz <= -1f -> 0f
-    else -> 1f - 0.5f * abs(versatz)
 }

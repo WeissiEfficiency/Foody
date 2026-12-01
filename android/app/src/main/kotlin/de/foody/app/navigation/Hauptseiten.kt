@@ -21,9 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.NavHostController
+import de.foody.core.designsystem.FoodyTheme
+import de.foody.core.designsystem.glas.FoodyHintergrund
 import de.foody.core.designsystem.komponenten.Kapitel
 import de.foody.core.designsystem.komponenten.Kapitelmarke
 import de.foody.core.designsystem.komponenten.seitenUebergang
+import de.foody.core.designsystem.stil.grauen.grauenBund
+import de.foody.core.designsystem.stil.grauen.umblaettern
 import de.foody.core.designsystem.stil.stilText
 import de.foody.feature.heute.tagebuch.EintragenStart
 import kotlinx.coroutines.flow.drop
@@ -39,6 +43,8 @@ internal enum class Hauptseite { HEUTE, REZEPTE, WOCHE, EINKAUF }
  * Die vier Hauptseiten nebeneinander zum Wischen, oben die [Kapitelmarke] (ADR 0023). Die gezeigte Seite liegt im
  * `SavedStateHandle` des Eintrags [Heute] ([SEITE]): Sie übersteht Drehen und Prozessende, und [seiteZeigen] kann sie
  * von außen setzen (Einkauf aus dem Rezept, Link `foody://woche`). Zurück auf einer anderen Seite blättert zu Heute.
+ * Im Necronomicon ist jede Seite ein Blatt mit eigenem Pergament und Bund, das sich beim Wischen einrollt
+ * ([umblaettern]); sonst gleiten die Seiten ([seitenUebergang]).
  */
 @Composable
 internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bildschirme: Bildschirme) {
@@ -65,6 +71,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
         stilText("Einkauf", bayrisch = "Eikaufn", kreuzer = "Fracht"),
     )
     val kapitel = namen.zip(woerter) { name, wort -> Kapitel(wort, name.takeIf { it != wort }) }
+    val buch = FoodyTheme.stil.grauenBuch
     Column(Modifier.fillMaxSize()) {
         Kapitelmarke(
             kapitel, pager.currentPage,
@@ -77,13 +84,18 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
             Modifier.weight(1f).consumeWindowInsets(WindowInsets.statusBars).testTag(Hauptgeruest.SEITEN),
             key = { it },
         ) { seite ->
-            Box(Modifier.fillMaxSize().seitenUebergang(pager, seite)) {
+            val inhalt = @Composable {
                 when (Hauptseite.entries[seite]) {
                     Hauptseite.HEUTE -> bildschirme.heute(nav)
                     Hauptseite.REZEPTE -> bildschirme.rezepte(nav)
                     Hauptseite.WOCHE -> bildschirme.woche(nav)
                     Hauptseite.EINKAUF -> bildschirme.einkauf(null, nav)
                 }
+            }
+            if (buch) {
+                FoodyHintergrund(Modifier.umblaettern(pager, seite).grauenBund()) { inhalt() }
+            } else {
+                Box(Modifier.fillMaxSize().seitenUebergang(pager, seite)) { inhalt() }
             }
         }
     }

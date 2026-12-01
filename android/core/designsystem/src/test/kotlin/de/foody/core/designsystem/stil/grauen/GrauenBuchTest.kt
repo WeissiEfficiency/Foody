@@ -11,19 +11,19 @@ class GrauenBuchTest {
         assertEquals(1f, blattDeckkraft(0f))
     }
 
+    /** Das gehende Blatt bleibt deckend, bis es ganz umgeschlagen ist: Es rollt sich aus dem Bild, statt zu verblassen. */
     @Test
-    fun gehendesBlattVerschwindetKurzVorDerKante() {
+    fun gehendesBlattBisZumEndeDeckend() {
         assertEquals(1f, blattDeckkraft(0.5f))
-        assertEquals(0f, blattDeckkraft(0.95f))
+        assertEquals(1f, blattDeckkraft(0.95f))
         assertEquals(0f, blattDeckkraft(1f))
     }
 
+    /** Das kommende Blatt liegt voll darunter; den Schatten wirft das gehende Blatt (Schritt 2). */
     @Test
-    fun kommendesBlattTauchtAusDemSchattenAuf() {
-        val fern = blattDeckkraft(-0.8f)
-        val nah = blattDeckkraft(-0.2f)
-        assertTrue(fern in 0f..nah, "nah $nah, fern $fern")
-        assertTrue(nah < 1f)
+    fun kommendesBlattVollDarunter() {
+        assertEquals(1f, blattDeckkraft(-0.2f))
+        assertEquals(1f, blattDeckkraft(-0.8f))
     }
 
     /** Auf dem Handy schien die vorbereitete nächste Seite halb unter einer kürzeren Seite durch. */

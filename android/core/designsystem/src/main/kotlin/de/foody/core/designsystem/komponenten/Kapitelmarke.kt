@@ -24,7 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -70,17 +75,33 @@ fun Kapitelmarke(
     }
 }
 
+/** Deckkraft der Markierung im Necronomicon: oben am Bildrand, hinter dem Wort (Mitte), unten ausgelaufen. */
+internal val MARKIERUNG = listOf(0.45f, 0.2f, 0f)
+
+/** Die Markierung eines Kapitels in [farbe], vom oberen Bildrand ([oben] über der Marke) bis unter das Wort. */
+private fun DrawScope.kapitelMarkierung(farbe: Color, oben: Float) {
+    val pinsel = Brush.verticalGradient(MARKIERUNG.map { farbe.copy(alpha = it) }, startY = -oben, endY = size.height)
+    drawRect(pinsel, Offset(0f, -oben), Size(size.width, size.height + oben))
+}
+
 /** Test-Kennzeichen der [Kapitelmarke]. */
 const val KAPITELMARKE_TAG = "kapitelmarke"
 
-/** Ein Kapitelwort: das aktive fett in der Hauptfarbe mit einem kurzen Strich in der Zier des Stils darunter. */
+/**
+ * Ein Kapitelwort: das aktive fett in der Hauptfarbe mit einem kurzen Strich in der Zier des Stils darunter. Im
+ * Necronomicon statt des Strichs eine Markierung in Blut, die vom oberen Bildrand herabläuft und unter dem Wort
+ * ausläuft (Skizze 2026-12-01); das Wort steht dann in Tinte.
+ */
 @Composable
 private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
     val farben = FoodyTheme.farben
     val strich = FoodyTheme.stil.zier
+    val markiert = gewaehlt && FoodyTheme.stil.grauenBuch
+    val oben = WindowInsets.safeDrawing.getTop(LocalDensity.current).toFloat()
     Box(
         Modifier
             .heightIn(min = 48.dp)
+            .then(if (markiert) Modifier.drawBehind { kapitelMarkierung(strich, oben) } else Modifier)
             .selectable(selected = gewaehlt, onClick = onKlick, role = Role.Tab)
             .then(if (k.beschreibung != null) Modifier.semantics { contentDescription = k.beschreibung } else Modifier)
             .padding(horizontal = 8.dp),
@@ -89,14 +110,14 @@ private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
         Text(
             k.text,
             Modifier.drawBehind {
-                if (gewaehlt) {
+                if (gewaehlt && !markiert) {
                     val y = size.height + 3.dp.toPx()
                     drawLine(strich, Offset(size.width * 0.15f, y), Offset(size.width * 0.85f, y), 2.dp.toPx(), StrokeCap.Round)
                 }
             },
             style = MaterialTheme.typography.titleSmall,
             fontWeight = if (gewaehlt) FontWeight.Bold else FontWeight.Medium,
-            color = if (gewaehlt) farben.primaer else farben.nebentext,
+            color = if (markiert) farben.text else if (gewaehlt) farben.primaer else farben.nebentext,
             maxLines = 1,
         )
     }

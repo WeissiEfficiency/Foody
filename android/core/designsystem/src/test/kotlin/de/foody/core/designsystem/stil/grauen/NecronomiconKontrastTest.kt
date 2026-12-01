@@ -5,10 +5,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.designsystem.R
+import de.foody.core.designsystem.komponenten.MARKIERUNG
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.stilWerte
 import de.foody.core.designsystem.token.kontrast
+import de.foody.core.designsystem.token.mischen
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
@@ -45,5 +47,17 @@ class NecronomiconKontrastTest {
     @Test
     fun messingAufSiegel() {
         assertTrue(kontrast(Grauen.messing, Color(0xFF1C1915)) >= 4.5)
+    }
+
+    /**
+     * Das aktive Kapitelwort steht in Tinte auf der Markierung (Schritt 2). Geprüft mit der Deckkraft am oberen Rand
+     * des Worts, das sitzt etwas über der Mitte der Markierung (dort [MARKIERUNG] Mitte).
+     */
+    @Test
+    fun kapitelwortAufDerMarkierung() {
+        val deckkraft = MARKIERUNG[1] + 0.1f
+        val grund = mischen(buch.zier.copy(alpha = deckkraft), buch.farben.grund)
+        val k = kontrast(buch.farben.text, grund)
+        assertTrue(k >= 4.5, "Kapitelwort auf der Markierung: $k")
     }
 }
