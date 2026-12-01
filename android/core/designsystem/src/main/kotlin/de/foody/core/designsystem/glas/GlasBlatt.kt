@@ -60,7 +60,7 @@ fun GlasBlatt(onSchliessen: () -> Unit, modifier: Modifier = Modifier, ganzOffen
     val farben = FoodyTheme.farben
     val verlauf = FoodyTheme.werte.verlauf
     val glas = glasWerte(GlasStufe.DICHT, FoodyTheme.stil)
-    // Düstere Sage, Immersiv: eckiges Blatt, dunkler Verlauf, oben eine Linie im Akzent wie im Entwurf
+    // Alter Geschmack, Immersiv: eckiges Blatt, dunkler Verlauf, oben eine Linie im Akzent wie im Entwurf
     val sage = FoodyTheme.stil.immersiv(FoodyStil.SAGE)
     val zier = FoodyTheme.stil.zier
     val eigen = stilBlatt()

@@ -145,7 +145,7 @@ class EinkaufScreenshotTest {
         captureScreenRoboImage("src/test/screenshots/$name.png", roborazziOptions = vergleich)
     }
 
-    /** Düstere Sage, Immersiv: der Händler. */
+    /** Alter Geschmack, Immersiv: der Händler. */
     @Test
     @Config(qualifiers = "w411dp-h1600dp")
     fun sage() {
@@ -171,7 +171,7 @@ class EinkaufScreenshotTest {
         }
     }
 
-    /** Düstere Sage, Immersiv: „Listen des Händlers“ (frühere Listen) auf der Listen-Seite, im Kopf der Papierkorb. */
+    /** Alter Geschmack, Immersiv: „Listen des Händlers“ (frühere Listen) auf der Listen-Seite, im Kopf der Papierkorb. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")
     fun sageListenHandy() = blatt("sage_listen_handy", dunkel = false, warteAuf = "Listen des Händlers", stil = FoodyStil.SAGE) { fruehereZeigen() }

@@ -118,7 +118,7 @@ class HeuteScreenshotTest {
         }
     }
 
-    /** Düstere Sage, Immersiv: die Chronik (Tagebuch) mit dem Beispieltag. */
+    /** Alter Geschmack, Immersiv: die Chronik (Tagebuch) mit dem Beispieltag. */
     @Test
     @Config(qualifiers = "w411dp-h1100dp")
     fun sageChronik() {

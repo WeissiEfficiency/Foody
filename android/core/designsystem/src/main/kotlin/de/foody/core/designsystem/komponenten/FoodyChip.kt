@@ -43,7 +43,7 @@ fun FoodyChip(text: String, ausgewaehlt: Boolean, onKlick: () -> Unit, modifier:
     }
     val farben = FoodyTheme.farben
     val druck = remember { MutableInteractionSource() }
-    // Düstere Sage, Immersiv: eckig, gewählt mit Rahmen im Akzent und leichtem Schimmer statt gefüllt
+    // Alter Geschmack, Immersiv: eckig, gewählt mit Rahmen im Akzent und leichtem Schimmer statt gefüllt
     val sage = FoodyTheme.stil.immersiv(FoodyStil.SAGE)
     val zier = FoodyTheme.stil.zier
     val eigen = stilChip(ausgewaehlt)

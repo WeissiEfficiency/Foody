@@ -64,7 +64,7 @@ private val KACHEL_MIN = 104.dp
 /**
  * Der Tab „Einkauf“ (und `EinkaufListe(id)`): Kopf, Hinweis „Plan geändert“, Eingabe, offene Kacheln je Abteilung,
  * „Zuletzt verwendet“ und der Katalog; ab 840 dp der Katalog rechts daneben. [listeId] `null` = aktuelle Liste. Die
- * Düstere Sage zeigt in Immersiv Kopf und Posten als „Der Händler“ (`stil/EinkaufSage.kt`), die Stile R–V ihre eigene
+ * Alter Geschmack zeigt in Immersiv Kopf und Posten als „Der Händler“ (`stil/EinkaufSage.kt`), die Stile R–V ihre eigene
  * Szene (`stil/Einkauf*.kt`).
  */
 @Composable

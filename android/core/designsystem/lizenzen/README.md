@@ -5,8 +5,8 @@ License 2.0 (Volltexte hier):
 
 - `fraunces.ttf` – Fraunces (variable Schrift), © 2018 The Fraunces Project Authors → `OFL-Fraunces.txt`
 - `figtree.ttf` – Figtree (variable Schrift), © 2022 The Figtree Project Authors → `OFL-Figtree.txt`
-- `cinzel.ttf` – Cinzel (variable Schrift, Stil „Düstere Sage“), © 2020 The Cinzel Project Authors → `OFL-Cinzel.txt`
-- `eb_garamond.ttf` – EB Garamond (variable Schrift, Stil „Düstere Sage“), © 2017 The EB Garamond Project Authors →
+- `cinzel.ttf` – Cinzel (variable Schrift, Stil „Alter Geschmack“), © 2020 The Cinzel Project Authors → `OFL-Cinzel.txt`
+- `eb_garamond.ttf` – EB Garamond (variable Schrift, Stil „Alter Geschmack“), © 2017 The EB Garamond Project Authors →
   `OFL-EBGaramond.txt`
 - `dela_gothic_one.ttf` – Dela Gothic One (Stil „Anime“), © 2020 The Dela Gothic Project Authors →
   `OFL-DelaGothicOne.txt`

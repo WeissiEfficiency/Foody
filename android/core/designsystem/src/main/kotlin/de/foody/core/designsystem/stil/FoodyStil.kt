@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.Color
 enum class FoodyStil(val anzeigename: String, val akzente: List<StilAkzent>) {
     MILCHGLAS("Milchglas", emptyList()),
     SAGE(
-        "Düstere Sage",
+        "Alter Geschmack",
         listOf(
             StilAkzent("GOLD", "Gold", Color(0xFFC8A45C)),
             StilAkzent("SILBER", "Silber", Color(0xFFB8C2CC)),

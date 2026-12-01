@@ -71,7 +71,7 @@ private val LISTE_UNTEN = 104.dp
  * Der Tab „Woche“ wie im Entwurf: Kopf mit Kalenderwoche und runden Pfeilen, Tagesleiste (Tippen springt zum Tag),
  * Tageskarten mit Einträgen und Plätzen für fehlende Mahlzeiten (ab 840 dp in zwei Spalten), am Ende „x von 28
  * Mahlzeiten geplant“ und „Leere Tage füllen“. „+ Mahlzeit“ führt über die Mahlzeitwahl, ein Platz direkt zur
- * Rezeptwahl; je Eintrag das Mahlzeit-Blatt. Die Düstere Sage zeigt in Immersiv die Karte der Woche
+ * Rezeptwahl; je Eintrag das Mahlzeit-Blatt. Die Alter Geschmack zeigt in Immersiv die Karte der Woche
  * (`stil/WocheSage.kt`), die Stile R–V ihre eigene Szene (`stil/Woche*.kt`), alle mit denselben Blättern.
  *
  * Mit [planenMit] („In die Woche“ aus dem Rezept) öffnet gleich die Planen-Seite mit diesem Rezept, heute Abend
