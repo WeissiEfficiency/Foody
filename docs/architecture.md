@@ -306,9 +306,11 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   (`grauenBund`), das sich beim Wischen einrollt (`umblaettern`); im Ominösen bleiben die Seiten liegen und wechseln
   hinter schwarzem Nebel mit grün glimmender Kante (`nebel`, AGSL); im Alten Geschmack hängen sie unterwegs kleiner
   als Wandteppiche an Stangen, deren unterer Rand nachschwingt (`wandteppich`, AGSL), vor einer langsamer
-  mitwandernden Wand mit Kerzen und Funken (`wandteppichWand` am Pager). Was unterwegs von selbst weiterlebt (Wabern,
+  mitwandernden Wand mit Kerzen und Funken (`wandteppichWand` am Pager); im Anime wechseln sie wie im Manga,
+  zufällig je Wechsel mit schräger Panelkante oder in drei fortfliegenden Panels (`animeWechsel`, AGSL), darüber Steg,
+  Speedlines und Lautwort (`animeBuehne`). Was unterwegs von selbst weiterlebt (Wabern,
   Flackern), läuft auf `wischUhr`, die bei „Animationen entfernen“ steht. Beim Grauen und im Alten Geschmack trägt das
-  aktive Kapitel eine Markierung, die vom oberen Bildrand herabläuft. Details, Eintragen und Kochen liegen im **einen `FoodyNavHost`** darüber, ohne
+  aktive Kapitel eine Markierung, die vom oberen Bildrand herabläuft, im Anime ein schräges Etikett. Details, Eintragen und Kochen liegen im **einen `FoodyNavHost`** darüber, ohne
   Marke; Drehen und Breitenwechsel lassen den Zustand der Bildschirme (`rememberSaveable`)
   bleibt. Deep Links `foody://rezept/{id}`, `foody://einkauf/{listeId}`, `foody://kochen/{rezeptId}?portionen={n}`,
   `foody://tagebuch/{datum}` (ungültiges Datum → heute), `foody://woche`. Bei laufender App navigiert `deepLinkOeffnen` mit

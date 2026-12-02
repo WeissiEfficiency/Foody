@@ -184,6 +184,30 @@ class NavigationTest {
         compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
     }
 
+    /**
+     * Im Anime gleitet die Seite nicht mit dem Finger: Beim Panelschnitt rückt sie nur ein Stück, beim Fliegen bleibt
+     * sie liegen, und ihre Panels fliegen (Schritt 5). Bei 30 % gewischt ist Heute höchstens ein Achtel gewandert.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun animeSeiteGleitetNicht() {
+        compose.setContent {
+            nav = rememberNavController()
+            FoodyTheme(stil = FoodyStil.ANIME, variante = StilVariante.IMMERSIV) { Hauptgeruest(nav, Bildschirme.platzhalter) }
+        }
+        val heute = compose.onNodeWithText(Platzhalter.SNACK_EINTRAGEN)
+        val vorher = heute.getBoundsInRoot().left
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput {
+            down(center)
+            moveBy(Offset(-width * 0.15f, 0f))
+            moveBy(Offset(-width * 0.15f, 0f))
+        }
+        compose.waitForIdle()
+        val weg = vorher - heute.getBoundsInRoot().left
+        assertTrue(weg < 411.dp / 8, "Heute ist $weg gewandert")
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
+    }
+
     /** Das Zahnrad steht in der Marke, auf jeder Seite. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")
