@@ -60,7 +60,19 @@ bauen; vor jedem Stil eine Skizze zur Freigabe.
   (`SeitenUebergang.kt`) für beide. Kapitelmarke: Markierung auch im Alten Geschmack. Tests:
   `alterGeschmackWandteppich` (Heute wird unterwegs schmaler), `WandteppichTest`, Bilder `stil_sage_teppich_30/50/80`.
 
-### 5 · Anime · 6 · Edo · 7 · Bayrisch · 8 · Sternenkreuzer
+### 5 · Anime: Panelschnitt und fliegende Panels
+- **Skizze freigegeben (2026-12-02):** Aus vier Vorschlägen (Panelschnitt, Panels fliegen, Fokuslinien, Rasterpunkte)
+  gewählt: A und B abwechselnd, zufällig je Wechsel. A: schräge Panelkante mit weißem Steg, Speedlines, „WUSCH!“;
+  B: die alte Seite zerfällt in drei Panels, die nacheinander fortfliegen, „ZACK!“. Kapitelmarke: schräges rosa
+  Etikett mit Tuschrand und hartem Schatten.
+- **Ergebnis 5 (2026-12-02):** `Panelwechsel.kt` (`stil/anime/`): `AnimeWechselWahl` wählt je Wechsel neu (fest,
+  solange gewischt wird; nach zweimal derselben Art die andere), `rememberAnimeWechsel` am Pager. `animeWechsel` je
+  Seite: Schnitt über `graphicsLayer`-Clip mit schrägem Umriss (`panelKante`, `schnittX`), Fliegen über AGSL
+  `FLIEGEN` (drei Panels mit eigener Verschiebung und Drehung, `streifenFortschritt`, Tuschrand, Schatten).
+  `animeBuehne` am Pager: Steg, Speedlines (`wischUhr`), Lautwort. Jede Seite mit eigenem `FoodyHintergrund`.
+  Tests: `animeSeiteGleitetNicht`, `PanelwechselTest`, Bilder `stil_anime_schnitt/fliegen_30/50/80`.
+
+### 6 · Edo · 7 · Bayrisch · 8 · Sternenkreuzer
 Je Stil: Skizze → Freigabe → Übergang und Kapitelmarke im Stil, Bilder, Test für reduzierte Bewegung.
 
 ## Danach

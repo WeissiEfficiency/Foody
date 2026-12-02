@@ -14,6 +14,8 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -30,6 +32,9 @@ import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
+import de.foody.core.designsystem.stil.anime.AnimeWechsel
+import de.foody.core.designsystem.stil.anime.animeBuehne
+import de.foody.core.designsystem.stil.anime.animeWechsel
 import de.foody.core.designsystem.stil.grauen.grauenBund
 import de.foody.core.designsystem.stil.grauen.nebel
 import de.foody.core.designsystem.stil.grauen.umblaettern
@@ -195,6 +200,44 @@ class StilBausteineScreenshotTest {
                                     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                         Seitenkopf(if (seite == 0) "Der heutige Tag" else "Die Rezeptsammlung", ueberzeile = "Kapitel ${seite + 1}")
                                         FoodyKnopf(if (seite == 0) "Eintragen" else "Rezept öffnen", {})
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Anime mitten im Wechsel (Schritt 5), beide Arten: Panelschnitt und fliegende Panels bei 30, 50 und 80 %; oben die
+     * Kapitelmarke mit dem rosa Etikett.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h560dp")
+    fun animePanelwechsel() {
+        for (art in AnimeWechsel.entries) {
+            for (weg in listOf(30, 50, 80)) {
+                val name = art.name.lowercase()
+                captureRoboImage("src/test/screenshots/stil_anime_${name}_$weg.png", roborazziOptions = FoodyBildvergleich) {
+                    FoodyTheme(stil = FoodyStil.ANIME, variante = StilVariante.IMMERSIV, unschaerfe = false) {
+                        FoodyHintergrund(Modifier.fillMaxSize()) {
+                            Column(Modifier.fillMaxSize()) {
+                                Kapitelmarke(listOf("Heute", "Rezepte", "Woche", "Einkauf").map { Kapitel(it) }, 0, {}, {}, {})
+                                // Der Pager hält den Bruchteil höchstens eine halbe Seite: 80 % sind Seite 1 mit −20 %
+                                val pager = if (weg <= 50) {
+                                    rememberPagerState(initialPage = 0, initialPageOffsetFraction = weg / 100f) { 2 }
+                                } else {
+                                    rememberPagerState(initialPage = 1, initialPageOffsetFraction = weg / 100f - 1f) { 2 }
+                                }
+                                val gewaehlt = remember { mutableStateOf(art) }
+                                HorizontalPager(pager, Modifier.weight(1f).animeBuehne(pager, gewaehlt)) { seite ->
+                                    FoodyHintergrund(Modifier.animeWechsel(pager, seite, gewaehlt)) {
+                                        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            Seitenkopf(if (seite == 0) "Heute!" else "Rezepte", ueberzeile = "Kapitel ${seite + 1}")
+                                            FoodyKnopf(if (seite == 0) "Eintragen" else "Rezept öffnen", {})
+                                        }
                                     }
                                 }
                             }

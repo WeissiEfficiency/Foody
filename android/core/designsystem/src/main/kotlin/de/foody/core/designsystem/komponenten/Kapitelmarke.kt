@@ -27,8 +27,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -85,6 +88,28 @@ private fun DrawScope.kapitelMarkierung(farbe: Color, oben: Float) {
     drawRect(pinsel, Offset(0f, -oben), Size(size.width, size.height + oben))
 }
 
+/**
+ * Das Etikett eines Kapitels im Anime: ein schräges Schild in [farbe] mit Tuschrand und hartem Schatten in [tinte],
+ * wie ein Sticker (Skizze 2026-12-02).
+ */
+private fun DrawScope.kapitelEtikett(farbe: Color, tinte: Color) {
+    val oben = 10.dp.toPx()
+    val unten = size.height - 8.dp.toPx()
+    val schraeg = (unten - oben) * 0.25f
+    val links = 2.dp.toPx()
+    val rechts = size.width - 2.dp.toPx()
+    val schild = Path().apply {
+        moveTo(links + schraeg / 2, oben)
+        lineTo(rechts + schraeg / 2, oben)
+        lineTo(rechts - schraeg / 2, unten)
+        lineTo(links - schraeg / 2, unten)
+        close()
+    }
+    translate(3.dp.toPx(), 3.dp.toPx()) { drawPath(schild, tinte) }
+    drawPath(schild, farbe)
+    drawPath(schild, tinte, style = Stroke(2.5.dp.toPx()))
+}
+
 /** Test-Kennzeichen der [Kapitelmarke]. */
 const val KAPITELMARKE_TAG = "kapitelmarke"
 
@@ -92,18 +117,21 @@ const val KAPITELMARKE_TAG = "kapitelmarke"
  * Ein Kapitelwort: das aktive fett in der Hauptfarbe mit einem kurzen Strich in der Zier des Stils darunter. Beim
  * Grauen und im Alten Geschmack statt des Strichs eine Markierung in der Zier, die vom oberen Bildrand herabläuft und
  * unter dem Wort ausläuft (Necronomicon in Blut, Skizze 2026-12-01; Ominös grün glimmend, Alter Geschmack im Akzent,
- * 2026-12-02); das Wort steht dann in der Textfarbe.
+ * 2026-12-02); im Anime liegt es auf einem schrägen Etikett in der Zier ([kapitelEtikett]). Das Wort steht dann in
+ * der Textfarbe.
  */
 @Composable
 private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
     val farben = FoodyTheme.farben
     val strich = FoodyTheme.stil.zier
     val markiert = gewaehlt && FoodyTheme.stil.stil.let { it == FoodyStil.GRAUEN || it == FoodyStil.SAGE }
+    val etikett = gewaehlt && FoodyTheme.stil.stil == FoodyStil.ANIME
     val oben = WindowInsets.safeDrawing.getTop(LocalDensity.current).toFloat()
     Box(
         Modifier
             .heightIn(min = 48.dp)
             .then(if (markiert) Modifier.drawBehind { kapitelMarkierung(strich, oben) } else Modifier)
+            .then(if (etikett) Modifier.drawBehind { kapitelEtikett(strich, farben.text) } else Modifier)
             .selectable(selected = gewaehlt, onClick = onKlick, role = Role.Tab)
             .then(if (k.beschreibung != null) Modifier.semantics { contentDescription = k.beschreibung } else Modifier)
             .padding(horizontal = 8.dp),
@@ -112,14 +140,14 @@ private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
         Text(
             k.text,
             Modifier.drawBehind {
-                if (gewaehlt && !markiert) {
+                if (gewaehlt && !markiert && !etikett) {
                     val y = size.height + 3.dp.toPx()
                     drawLine(strich, Offset(size.width * 0.15f, y), Offset(size.width * 0.85f, y), 2.dp.toPx(), StrokeCap.Round)
                 }
             },
             style = MaterialTheme.typography.titleSmall,
             fontWeight = if (gewaehlt) FontWeight.Bold else FontWeight.Medium,
-            color = if (markiert) farben.text else if (gewaehlt) farben.primaer else farben.nebentext,
+            color = if (markiert || etikett) farben.text else if (gewaehlt) farben.primaer else farben.nebentext,
             maxLines = 1,
         )
     }

@@ -27,6 +27,9 @@ import de.foody.core.designsystem.komponenten.Kapitel
 import de.foody.core.designsystem.komponenten.Kapitelmarke
 import de.foody.core.designsystem.komponenten.seitenUebergang
 import de.foody.core.designsystem.stil.FoodyStil
+import de.foody.core.designsystem.stil.anime.animeBuehne
+import de.foody.core.designsystem.stil.anime.animeWechsel
+import de.foody.core.designsystem.stil.anime.rememberAnimeWechsel
 import de.foody.core.designsystem.stil.grauen.grauenBund
 import de.foody.core.designsystem.stil.grauen.nebel
 import de.foody.core.designsystem.stil.grauen.umblaettern
@@ -49,7 +52,9 @@ internal enum class Hauptseite { HEUTE, REZEPTE, WOCHE, EINKAUF }
  * von außen setzen (Einkauf aus dem Rezept, Link `foody://woche`). Zurück auf einer anderen Seite blättert zu Heute.
  * Im Necronomicon ist jede Seite ein Blatt mit eigenem Pergament und Bund, das sich beim Wischen einrollt
  * ([umblaettern]); im Ominösen wechseln sie hinter schwarzem Nebel ([nebel]); im Alten Geschmack hängen sie unterwegs
- * als Wandteppiche vor einer Wand mit Kerzen ([wandteppich], [wandteppichWand]); sonst gleiten sie ([seitenUebergang]).
+ * als Wandteppiche vor einer Wand mit Kerzen ([wandteppich], [wandteppichWand]); im Anime wechseln sie wie im Manga,
+ * zufällig mit Panelschnitt oder fliegenden Panels ([animeWechsel], [animeBuehne]); sonst gleiten sie
+ * ([seitenUebergang]).
  */
 @Composable
 internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bildschirme: Bildschirme) {
@@ -79,6 +84,8 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
     val buch = FoodyTheme.stil.grauenBuch
     val ominoes = FoodyTheme.stil.stil == FoodyStil.GRAUEN && !buch
     val sage = FoodyTheme.stil.stil == FoodyStil.SAGE
+    val anime = FoodyTheme.stil.stil == FoodyStil.ANIME
+    val animeArt = rememberAnimeWechsel(pager)
     Column(Modifier.fillMaxSize()) {
         Kapitelmarke(
             kapitel, pager.currentPage,
@@ -92,6 +99,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
                 .weight(1f)
                 .consumeWindowInsets(WindowInsets.statusBars)
                 .then(if (sage) Modifier.wandteppichWand(pager) else Modifier)
+                .then(if (anime) Modifier.animeBuehne(pager, animeArt) else Modifier)
                 .testTag(Hauptgeruest.SEITEN),
             key = { it },
         ) { seite ->
@@ -108,6 +116,8 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
             } else if (sage) {
                 // Der Teppich braucht einen deckenden Grund, sonst schiene die Wand durch die Seite
                 FoodyHintergrund(Modifier.wandteppich(pager, seite)) { inhalt() }
+            } else if (anime) {
+                FoodyHintergrund(Modifier.animeWechsel(pager, seite, animeArt)) { inhalt() }
             } else if (ominoes) {
                 Box(Modifier.fillMaxSize().nebel(pager, seite)) { inhalt() }
             } else {
