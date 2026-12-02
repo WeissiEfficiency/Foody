@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
+import de.foody.core.designsystem.stil.FoodyStil
 
 /** Ein Kapitel der [Kapitelmarke]: Wort des Stils; [beschreibung] liest TalkBack, wenn das Wort anders lautet („Heid“). */
 data class Kapitel(val text: String, val beschreibung: String? = null)
@@ -75,7 +76,7 @@ fun Kapitelmarke(
     }
 }
 
-/** Deckkraft der Markierung im Necronomicon: oben am Bildrand, hinter dem Wort (Mitte), unten ausgelaufen. */
+/** Deckkraft der Markierung beim Grauen: oben am Bildrand, hinter dem Wort (Mitte), unten ausgelaufen. */
 internal val MARKIERUNG = listOf(0.45f, 0.2f, 0f)
 
 /** Die Markierung eines Kapitels in [farbe], vom oberen Bildrand ([oben] über der Marke) bis unter das Wort. */
@@ -88,15 +89,15 @@ private fun DrawScope.kapitelMarkierung(farbe: Color, oben: Float) {
 const val KAPITELMARKE_TAG = "kapitelmarke"
 
 /**
- * Ein Kapitelwort: das aktive fett in der Hauptfarbe mit einem kurzen Strich in der Zier des Stils darunter. Im
- * Necronomicon statt des Strichs eine Markierung in Blut, die vom oberen Bildrand herabläuft und unter dem Wort
- * ausläuft (Skizze 2026-12-01); das Wort steht dann in Tinte.
+ * Ein Kapitelwort: das aktive fett in der Hauptfarbe mit einem kurzen Strich in der Zier des Stils darunter. Beim
+ * Grauen statt des Strichs eine Markierung in der Zier, die vom oberen Bildrand herabläuft und unter dem Wort ausläuft
+ * (Necronomicon in Blut, Skizze 2026-12-01; Ominös grün glimmend, 2026-12-02); das Wort steht dann in der Textfarbe.
  */
 @Composable
 private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
     val farben = FoodyTheme.farben
     val strich = FoodyTheme.stil.zier
-    val markiert = gewaehlt && FoodyTheme.stil.grauenBuch
+    val markiert = gewaehlt && FoodyTheme.stil.stil == FoodyStil.GRAUEN
     val oben = WindowInsets.safeDrawing.getTop(LocalDensity.current).toFloat()
     Box(
         Modifier

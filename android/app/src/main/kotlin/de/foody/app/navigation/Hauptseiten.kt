@@ -26,7 +26,9 @@ import de.foody.core.designsystem.glas.FoodyHintergrund
 import de.foody.core.designsystem.komponenten.Kapitel
 import de.foody.core.designsystem.komponenten.Kapitelmarke
 import de.foody.core.designsystem.komponenten.seitenUebergang
+import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.grauen.grauenBund
+import de.foody.core.designsystem.stil.grauen.nebel
 import de.foody.core.designsystem.stil.grauen.umblaettern
 import de.foody.core.designsystem.stil.stilText
 import de.foody.feature.heute.tagebuch.EintragenStart
@@ -44,7 +46,7 @@ internal enum class Hauptseite { HEUTE, REZEPTE, WOCHE, EINKAUF }
  * `SavedStateHandle` des Eintrags [Heute] ([SEITE]): Sie übersteht Drehen und Prozessende, und [seiteZeigen] kann sie
  * von außen setzen (Einkauf aus dem Rezept, Link `foody://woche`). Zurück auf einer anderen Seite blättert zu Heute.
  * Im Necronomicon ist jede Seite ein Blatt mit eigenem Pergament und Bund, das sich beim Wischen einrollt
- * ([umblaettern]); sonst gleiten die Seiten ([seitenUebergang]).
+ * ([umblaettern]); im Ominösen wechseln sie hinter schwarzem Nebel ([nebel]); sonst gleiten sie ([seitenUebergang]).
  */
 @Composable
 internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bildschirme: Bildschirme) {
@@ -72,6 +74,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
     )
     val kapitel = namen.zip(woerter) { name, wort -> Kapitel(wort, name.takeIf { it != wort }) }
     val buch = FoodyTheme.stil.grauenBuch
+    val ominoes = FoodyTheme.stil.stil == FoodyStil.GRAUEN && !buch
     Column(Modifier.fillMaxSize()) {
         Kapitelmarke(
             kapitel, pager.currentPage,
@@ -94,6 +97,8 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
             }
             if (buch) {
                 FoodyHintergrund(Modifier.umblaettern(pager, seite).grauenBund()) { inhalt() }
+            } else if (ominoes) {
+                Box(Modifier.fillMaxSize().nebel(pager, seite)) { inhalt() }
             } else {
                 Box(Modifier.fillMaxSize().seitenUebergang(pager, seite)) { inhalt() }
             }

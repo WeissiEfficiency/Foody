@@ -31,6 +31,7 @@ import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.grauen.grauenBund
+import de.foody.core.designsystem.stil.grauen.nebel
 import de.foody.core.designsystem.stil.grauen.umblaettern
 import de.foody.core.testing.FoodyBildvergleich
 import org.junit.Before
@@ -130,6 +131,35 @@ class StilBausteineScreenshotTest {
                                         Seitenkopf(if (seite == 0) "Der Tag" else "Das Grimoire", ueberzeile = "Kapitel ${seite + 1}")
                                         FoodyKnopf(if (seite == 0) "Das Ritual beginnen" else "Rezept öffnen", {})
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Ominös mitten im Wechsel (Schritt 3): Nebel quillt über Heute (30 %), deckt alles (50 %), gibt Rezepte frei (80 %). */
+    @Test
+    @Config(qualifiers = "w411dp-h560dp")
+    fun ominoesNebel() {
+        for (weg in listOf(30, 50, 80)) {
+            captureRoboImage("src/test/screenshots/stil_grauen_nebel_$weg.png", roborazziOptions = FoodyBildvergleich) {
+                FoodyTheme(stil = FoodyStil.GRAUEN, variante = StilVariante.RUHIG, unschaerfe = false) {
+                    FoodyHintergrund(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize()) {
+                            Kapitelmarke(listOf("Heute", "Rezepte", "Woche", "Einkauf").map { Kapitel(it) }, 0, {}, {}, {})
+                            // Der Pager hält den Bruchteil höchstens eine halbe Seite: 80 % sind Seite 1 mit −20 %
+                            val pager = if (weg <= 50) {
+                                rememberPagerState(initialPage = 0, initialPageOffsetFraction = weg / 100f) { 2 }
+                            } else {
+                                rememberPagerState(initialPage = 1, initialPageOffsetFraction = weg / 100f - 1f) { 2 }
+                            }
+                            HorizontalPager(pager, Modifier.weight(1f)) { seite ->
+                                Column(Modifier.fillMaxSize().nebel(pager, seite).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Seitenkopf(if (seite == 0) "Was heute geschah" else "Das Archiv", ueberzeile = "Kapitel ${seite + 1}")
+                                    FoodyKnopf(if (seite == 0) "Das Ritual beginnen" else "Rezept öffnen", {})
                                 }
                             }
                         }

@@ -137,6 +137,29 @@ class NavigationTest {
         assertTrue(darunter.left.value in 0f..200f, "Rezepte liegt bei ${darunter.left}")
     }
 
+    /**
+     * Im Ominösen gleiten die Seiten nicht: Beide bleiben liegen, schwarzer Nebel quillt über die alte und gibt die neue
+     * frei (Schritt 3).
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun ominoesNebelStattGleiten() {
+        compose.setContent {
+            nav = rememberNavController()
+            FoodyTheme(stil = FoodyStil.GRAUEN, variante = StilVariante.RUHIG) { Hauptgeruest(nav, Bildschirme.platzhalter) }
+        }
+        val heute = compose.onNodeWithText(Platzhalter.SNACK_EINTRAGEN)
+        val vorher = heute.getBoundsInRoot().left
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput {
+            down(center)
+            moveBy(Offset(-width * 0.15f, 0f))
+            moveBy(Offset(-width * 0.15f, 0f))
+        }
+        compose.waitForIdle()
+        assertEquals(vorher.value, heute.getBoundsInRoot().left.value, 1f)
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
+    }
+
     /** Das Zahnrad steht in der Marke, auf jeder Seite. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")
