@@ -2,21 +2,18 @@ package de.foody.core.designsystem.stil.grauen
 
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
-import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.versatz
+import de.foody.core.designsystem.komponenten.wischUhr
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -85,14 +82,9 @@ fun Modifier.nebel(pager: PagerState, seite: Int): Modifier = composed {
     val nacht = FoodyTheme.farben.grund.toArgb()
     val glimmen = FoodyTheme.stil.zier.toArgb()
     val shader = remember { RuntimeShader(NEBEL) }
-    val zeit = remember { mutableFloatStateOf(0f) }
-    // Die Uhr läuft nur, solange die Seite unterwegs ist; gelesen wird sie erst beim Zeichnen. Bei „Animationen
-    // entfernen“ steht sie (der Nebel folgt dann nur dem Finger), sonst als endlose Animation, auf die Tests nicht warten
+    // Bei „Animationen entfernen“ steht die Uhr; der Nebel folgt dann nur dem Finger
     val unterwegs by remember(pager, seite) { derivedStateOf { abs(pager.versatz(seite)).let { it > 0f && it < 1f } } }
-    LaunchedEffect(unterwegs) {
-        if (!unterwegs || coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
-        while (true) withInfiniteAnimationFrameNanos { zeit.floatValue = (it / 1_000_000L % 100_000L) / 1000f }
-    }
+    val zeit = wischUhr(unterwegs)
     graphicsLayer {
         val versatz = pager.versatz(seite)
         if (versatz == 0f) return@graphicsLayer

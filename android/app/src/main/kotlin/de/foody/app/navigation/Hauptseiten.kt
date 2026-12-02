@@ -30,6 +30,8 @@ import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.grauen.grauenBund
 import de.foody.core.designsystem.stil.grauen.nebel
 import de.foody.core.designsystem.stil.grauen.umblaettern
+import de.foody.core.designsystem.stil.sage.wandteppich
+import de.foody.core.designsystem.stil.sage.wandteppichWand
 import de.foody.core.designsystem.stil.stilText
 import de.foody.feature.heute.tagebuch.EintragenStart
 import kotlinx.coroutines.flow.drop
@@ -46,7 +48,8 @@ internal enum class Hauptseite { HEUTE, REZEPTE, WOCHE, EINKAUF }
  * `SavedStateHandle` des Eintrags [Heute] ([SEITE]): Sie übersteht Drehen und Prozessende, und [seiteZeigen] kann sie
  * von außen setzen (Einkauf aus dem Rezept, Link `foody://woche`). Zurück auf einer anderen Seite blättert zu Heute.
  * Im Necronomicon ist jede Seite ein Blatt mit eigenem Pergament und Bund, das sich beim Wischen einrollt
- * ([umblaettern]); im Ominösen wechseln sie hinter schwarzem Nebel ([nebel]); sonst gleiten sie ([seitenUebergang]).
+ * ([umblaettern]); im Ominösen wechseln sie hinter schwarzem Nebel ([nebel]); im Alten Geschmack hängen sie unterwegs
+ * als Wandteppiche vor einer Wand mit Kerzen ([wandteppich], [wandteppichWand]); sonst gleiten sie ([seitenUebergang]).
  */
 @Composable
 internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bildschirme: Bildschirme) {
@@ -75,6 +78,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
     val kapitel = namen.zip(woerter) { name, wort -> Kapitel(wort, name.takeIf { it != wort }) }
     val buch = FoodyTheme.stil.grauenBuch
     val ominoes = FoodyTheme.stil.stil == FoodyStil.GRAUEN && !buch
+    val sage = FoodyTheme.stil.stil == FoodyStil.SAGE
     Column(Modifier.fillMaxSize()) {
         Kapitelmarke(
             kapitel, pager.currentPage,
@@ -84,7 +88,11 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
         )
         HorizontalPager(
             pager,
-            Modifier.weight(1f).consumeWindowInsets(WindowInsets.statusBars).testTag(Hauptgeruest.SEITEN),
+            Modifier
+                .weight(1f)
+                .consumeWindowInsets(WindowInsets.statusBars)
+                .then(if (sage) Modifier.wandteppichWand(pager) else Modifier)
+                .testTag(Hauptgeruest.SEITEN),
             key = { it },
         ) { seite ->
             val inhalt = @Composable {
@@ -97,6 +105,9 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
             }
             if (buch) {
                 FoodyHintergrund(Modifier.umblaettern(pager, seite).grauenBund()) { inhalt() }
+            } else if (sage) {
+                // Der Teppich braucht einen deckenden Grund, sonst schiene die Wand durch die Seite
+                FoodyHintergrund(Modifier.wandteppich(pager, seite)) { inhalt() }
             } else if (ominoes) {
                 Box(Modifier.fillMaxSize().nebel(pager, seite)) { inhalt() }
             } else {

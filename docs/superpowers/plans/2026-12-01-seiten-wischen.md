@@ -48,7 +48,19 @@ bauen; vor jedem Stil eine Skizze zur Freigabe.
   sonst rechnete der Bildtest 38 Minuten. Kapitelmarke: Markierung für beide Gesichter des Grauens. Tests:
   `ominoesNebelStattGleiten`, `NebelTest`, `ominoesKapitelwortAufDerMarkierung`, Bilder `stil_grauen_nebel_30/50/80`.
 
-### 4 · Alter Geschmack · 5 · Anime · 6 · Edo · 7 · Bayrisch · 8 · Sternenkreuzer
+### 4 · Alter Geschmack: Wandteppiche
+- **Skizze freigegeben (2026-12-02):** Unterwegs wird die Seite kleiner und hängt als Wandteppich an einer goldenen
+  Stange mit Fransen; der untere Rand schwingt nach. Dahinter zieht langsamer eine Steinwand mit flackernden Kerzen
+  vorbei, Funken stieben an den Kanten. In Ruhe bleibt die Seite, wie sie ist. Kapitelmarke mit goldener Markierung.
+- **Ergebnis 4 (2026-12-02):** `Wandteppich.kt` (`stil/sage/`): `wandteppich` je Seite (Lage aus `teppichLage`:
+  Maßstab, Senken, `LUECKE` zwischen den Teppichen; AGSL `WEHEN` versetzt die Zeilen nach unten zunehmend gegen die
+  Wischrichtung und wellt sie; Schatten, Fransen und Stange in der Zier), dazu `wandteppichWand` am Pager (Quader,
+  Kerzen, warmer Schein auf den Teppichen, Funken aus Flammen und Lücke; Parallaxe 0,35). Jede Seite bekommt einen
+  eigenen `FoodyHintergrund`, sonst schiene die Wand durch. Die Uhr des Nebels ist jetzt `wischUhr`
+  (`SeitenUebergang.kt`) für beide. Kapitelmarke: Markierung auch im Alten Geschmack. Tests:
+  `alterGeschmackWandteppich` (Heute wird unterwegs schmaler), `WandteppichTest`, Bilder `stil_sage_teppich_30/50/80`.
+
+### 5 · Anime · 6 · Edo · 7 · Bayrisch · 8 · Sternenkreuzer
 Je Stil: Skizze → Freigabe → Übergang und Kapitelmarke im Stil, Bilder, Test für reduzierte Bewegung.
 
 ## Danach

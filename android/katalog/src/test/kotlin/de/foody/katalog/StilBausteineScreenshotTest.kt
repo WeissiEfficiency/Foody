@@ -33,6 +33,8 @@ import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.grauen.grauenBund
 import de.foody.core.designsystem.stil.grauen.nebel
 import de.foody.core.designsystem.stil.grauen.umblaettern
+import de.foody.core.designsystem.stil.sage.wandteppich
+import de.foody.core.designsystem.stil.sage.wandteppichWand
 import de.foody.core.testing.FoodyBildvergleich
 import org.junit.Before
 import org.junit.Test
@@ -160,6 +162,40 @@ class StilBausteineScreenshotTest {
                                 Column(Modifier.fillMaxSize().nebel(pager, seite).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Seitenkopf(if (seite == 0) "Was heute geschah" else "Das Archiv", ueberzeile = "Kapitel ${seite + 1}")
                                     FoodyKnopf(if (seite == 0) "Das Ritual beginnen" else "Rezept öffnen", {})
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Alter Geschmack mitten im Wechsel (Schritt 4): Heute und Rezepte hängen als Wandteppiche an Stangen vor der Wand
+     * mit Kerzen (30, 50, 80 %); oben die Kapitelmarke mit der goldenen Markierung.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h560dp")
+    fun alterGeschmackWandteppich() {
+        for (weg in listOf(30, 50, 80)) {
+            captureRoboImage("src/test/screenshots/stil_sage_teppich_$weg.png", roborazziOptions = FoodyBildvergleich) {
+                FoodyTheme(stil = FoodyStil.SAGE, variante = StilVariante.IMMERSIV, unschaerfe = false) {
+                    FoodyHintergrund(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize()) {
+                            Kapitelmarke(listOf("Heute", "Rezepte", "Woche", "Einkauf").map { Kapitel(it) }, 0, {}, {}, {})
+                            // Der Pager hält den Bruchteil höchstens eine halbe Seite: 80 % sind Seite 1 mit −20 %
+                            val pager = if (weg <= 50) {
+                                rememberPagerState(initialPage = 0, initialPageOffsetFraction = weg / 100f) { 2 }
+                            } else {
+                                rememberPagerState(initialPage = 1, initialPageOffsetFraction = weg / 100f - 1f) { 2 }
+                            }
+                            HorizontalPager(pager, Modifier.weight(1f).wandteppichWand(pager)) { seite ->
+                                FoodyHintergrund(Modifier.wandteppich(pager, seite)) {
+                                    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Seitenkopf(if (seite == 0) "Der heutige Tag" else "Die Rezeptsammlung", ueberzeile = "Kapitel ${seite + 1}")
+                                        FoodyKnopf(if (seite == 0) "Eintragen" else "Rezept öffnen", {})
+                                    }
                                 }
                             }
                         }

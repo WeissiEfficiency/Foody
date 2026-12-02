@@ -76,7 +76,7 @@ fun Kapitelmarke(
     }
 }
 
-/** Deckkraft der Markierung beim Grauen: oben am Bildrand, hinter dem Wort (Mitte), unten ausgelaufen. */
+/** Deckkraft der Markierung (Grauen, Alter Geschmack): oben am Bildrand, hinter dem Wort (Mitte), unten ausgelaufen. */
 internal val MARKIERUNG = listOf(0.45f, 0.2f, 0f)
 
 /** Die Markierung eines Kapitels in [farbe], vom oberen Bildrand ([oben] über der Marke) bis unter das Wort. */
@@ -90,14 +90,15 @@ const val KAPITELMARKE_TAG = "kapitelmarke"
 
 /**
  * Ein Kapitelwort: das aktive fett in der Hauptfarbe mit einem kurzen Strich in der Zier des Stils darunter. Beim
- * Grauen statt des Strichs eine Markierung in der Zier, die vom oberen Bildrand herabläuft und unter dem Wort ausläuft
- * (Necronomicon in Blut, Skizze 2026-12-01; Ominös grün glimmend, 2026-12-02); das Wort steht dann in der Textfarbe.
+ * Grauen und im Alten Geschmack statt des Strichs eine Markierung in der Zier, die vom oberen Bildrand herabläuft und
+ * unter dem Wort ausläuft (Necronomicon in Blut, Skizze 2026-12-01; Ominös grün glimmend, Alter Geschmack im Akzent,
+ * 2026-12-02); das Wort steht dann in der Textfarbe.
  */
 @Composable
 private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
     val farben = FoodyTheme.farben
     val strich = FoodyTheme.stil.zier
-    val markiert = gewaehlt && FoodyTheme.stil.stil == FoodyStil.GRAUEN
+    val markiert = gewaehlt && FoodyTheme.stil.stil.let { it == FoodyStil.GRAUEN || it == FoodyStil.SAGE }
     val oben = WindowInsets.safeDrawing.getTop(LocalDensity.current).toFloat()
     Box(
         Modifier
