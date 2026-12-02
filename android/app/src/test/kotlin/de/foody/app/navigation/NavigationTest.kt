@@ -37,6 +37,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
@@ -157,6 +158,29 @@ class NavigationTest {
         }
         compose.waitForIdle()
         assertEquals(vorher.value, heute.getBoundsInRoot().left.value, 1f)
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
+    }
+
+    /**
+     * Im Alten Geschmack gleitet die Seite nicht nur: Sie hängt unterwegs als kleinerer Wandteppich an einer Stange
+     * (Schritt 4); bei 30 % gewischt ist der Inhalt von Heute deutlich schmaler als in Ruhe.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun alterGeschmackWandteppich() {
+        compose.setContent {
+            nav = rememberNavController()
+            FoodyTheme(stil = FoodyStil.SAGE, variante = StilVariante.IMMERSIV) { Hauptgeruest(nav, Bildschirme.platzhalter) }
+        }
+        val heute = compose.onNodeWithText(Platzhalter.SNACK_EINTRAGEN)
+        val vorher = heute.getBoundsInRoot().width
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput {
+            down(center)
+            moveBy(Offset(-width * 0.15f, 0f))
+            moveBy(Offset(-width * 0.15f, 0f))
+        }
+        compose.waitForIdle()
+        assertTrue(heute.getBoundsInRoot().width < vorher * 0.97f, "${heute.getBoundsInRoot().width} gegen $vorher")
         compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
     }
 

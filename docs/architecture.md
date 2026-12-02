@@ -304,8 +304,11 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   Der Übergang zwischen den Seiten (`seitenUebergang`) ist vorerst für die meisten Stile der von Milchglas (gleiten,
   die gehende Seite verschwimmt leicht); im Necronomicon ist jede Seite ein Blatt mit Pergament und Bund
   (`grauenBund`), das sich beim Wischen einrollt (`umblaettern`); im Ominösen bleiben die Seiten liegen und wechseln
-  hinter schwarzem Nebel mit grün glimmender Kante (`nebel`, AGSL). Beim Grauen trägt das aktive Kapitel eine
-  Markierung, die vom oberen Bildrand herabläuft. Details, Eintragen und Kochen liegen im **einen `FoodyNavHost`** darüber, ohne
+  hinter schwarzem Nebel mit grün glimmender Kante (`nebel`, AGSL); im Alten Geschmack hängen sie unterwegs kleiner
+  als Wandteppiche an Stangen, deren unterer Rand nachschwingt (`wandteppich`, AGSL), vor einer langsamer
+  mitwandernden Wand mit Kerzen und Funken (`wandteppichWand` am Pager). Was unterwegs von selbst weiterlebt (Wabern,
+  Flackern), läuft auf `wischUhr`, die bei „Animationen entfernen“ steht. Beim Grauen und im Alten Geschmack trägt das
+  aktive Kapitel eine Markierung, die vom oberen Bildrand herabläuft. Details, Eintragen und Kochen liegen im **einen `FoodyNavHost`** darüber, ohne
   Marke; Drehen und Breitenwechsel lassen den Zustand der Bildschirme (`rememberSaveable`)
   bleibt. Deep Links `foody://rezept/{id}`, `foody://einkauf/{listeId}`, `foody://kochen/{rezeptId}?portionen={n}`,
   `foody://tagebuch/{datum}` (ungültiges Datum → heute), `foody://woche`. Bei laufender App navigiert `deepLinkOeffnen` mit
