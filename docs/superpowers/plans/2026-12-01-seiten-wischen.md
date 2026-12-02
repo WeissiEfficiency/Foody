@@ -39,6 +39,14 @@ bauen; vor jedem Stil eine Skizze zur Freigabe.
   `kapitelwortAufDerMarkierung`, Bilder `stil_grauen_umblaettern_40/75`.
 
 ### 3 · Ominös: schwarzer Nebel
+- **Skizze freigegeben (2026-12-02):** Nebel quillt von der Wischseite, verschluckt die Seite und gibt die neue frei,
+  grünes Glimmen an der Kante, wabert, solange der Finger liegt; Kapitelmarke mit grüner Markierung von oben.
+- **Ergebnis 3 (2026-12-02):** `Nebel.kt` (`stil/grauen/`): AGSL `NEBEL` mit Wolkenrauschen; der Weg zwischen zwei
+  Seiten (`nebelWeg`) ist richtungslos, zurück läuft dasselbe rückwärts (Nebel von links). Beide Seiten bleiben liegen,
+  nur eine ist sichtbar (`nebelSichtbar`), `nebelHuelle` blendet am Anfang und Ende weich. Die Uhr fürs Wabern läuft
+  nur unterwegs, als endlose Animation (`withInfiniteAnimationFrameNanos`) und steht bei „Animationen entfernen“ –
+  sonst rechnete der Bildtest 38 Minuten. Kapitelmarke: Markierung für beide Gesichter des Grauens. Tests:
+  `ominoesNebelStattGleiten`, `NebelTest`, `ominoesKapitelwortAufDerMarkierung`, Bilder `stil_grauen_nebel_30/50/80`.
 
 ### 4 · Alter Geschmack · 5 · Anime · 6 · Edo · 7 · Bayrisch · 8 · Sternenkreuzer
 Je Stil: Skizze → Freigabe → Übergang und Kapitelmarke im Stil, Bilder, Test für reduzierte Bewegung.

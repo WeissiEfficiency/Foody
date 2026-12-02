@@ -60,4 +60,13 @@ class NecronomiconKontrastTest {
         val k = kontrast(buch.farben.text, grund)
         assertTrue(k >= 4.5, "Kapitelwort auf der Markierung: $k")
     }
+
+    /** Im Ominösen glimmt die Markierung grün; das Wort steht hell darauf (Schritt 3). */
+    @Test
+    fun ominoesKapitelwortAufDerMarkierung() {
+        val ominoes = stilWerte(FoodyStil.GRAUEN, StilVariante.RUHIG)
+        val grund = mischen(ominoes.zier.copy(alpha = MARKIERUNG[1] + 0.1f), ominoes.farben.grund)
+        val k = kontrast(ominoes.farben.text, grund)
+        assertTrue(k >= 4.5, "Kapitelwort auf der grünen Markierung: $k")
+    }
 }
