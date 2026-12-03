@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
+import de.foody.core.designsystem.stil.bayrisch.rautenband
 import de.foody.core.designsystem.stil.edo.Edo
 import de.foody.core.designsystem.token.kontrast
 
@@ -158,7 +159,8 @@ const val KAPITELMARKE_TAG = "kapitelmarke"
  * Grauen und im Alten Geschmack statt des Strichs eine Markierung in der Zier, die vom oberen Bildrand herabläuft und
  * unter dem Wort ausläuft (Necronomicon in Blut, Skizze 2026-12-01; Ominös grün glimmend, Alter Geschmack im Akzent,
  * 2026-12-02); im Anime liegt es auf einem schrägen Etikett in der Zier ([kapitelEtikett]). Das Wort steht dann in
- * der Textfarbe. Im Edo liegt es in Papier auf einem Pinselstrich in der Zier ([kapitelPinselStrich]).
+ * der Textfarbe. Im Edo liegt es in Papier auf einem Pinselstrich in der Zier ([kapitelPinselStrich]); im Bayrischen
+ * liegt statt des Strichs ein Band weiß-blauer Rauten in der Zier darunter ([rautenband]).
  */
 @Composable
 private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
@@ -167,6 +169,7 @@ private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
     val markiert = gewaehlt && FoodyTheme.stil.stil.let { it == FoodyStil.GRAUEN || it == FoodyStil.SAGE }
     val etikett = gewaehlt && FoodyTheme.stil.stil == FoodyStil.ANIME
     val pinsel = gewaehlt && FoodyTheme.stil.stil == FoodyStil.EDO
+    val rauten = gewaehlt && FoodyTheme.stil.stil == FoodyStil.BAYRISCH
     val oben = WindowInsets.safeDrawing.getTop(LocalDensity.current).toFloat()
     Box(
         Modifier
@@ -182,7 +185,10 @@ private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
         Text(
             k.text,
             Modifier.drawBehind {
-                if (gewaehlt && !markiert && !etikett && !pinsel) {
+                if (rauten) {
+                    val rand = 2.dp.toPx()
+                    rautenband(strich, -rand, size.height + 1.dp.toPx(), size.width + 2 * rand, 7.dp.toPx())
+                } else if (gewaehlt && !markiert && !etikett && !pinsel) {
                     val y = size.height + 3.dp.toPx()
                     drawLine(strich, Offset(size.width * 0.15f, y), Offset(size.width * 0.85f, y), 2.dp.toPx(), StrokeCap.Round)
                 }

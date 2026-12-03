@@ -26,11 +26,13 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.FoodyHintergrund
 import de.foody.core.designsystem.komponenten.Kapitel
 import de.foody.core.designsystem.komponenten.Kapitelmarke
+import de.foody.core.designsystem.komponenten.seiteLiegt
 import de.foody.core.designsystem.komponenten.seitenUebergang
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.anime.animeBuehne
 import de.foody.core.designsystem.stil.anime.animeWechsel
 import de.foody.core.designsystem.stil.anime.rememberAnimeWechsel
+import de.foody.core.designsystem.stil.bayrisch.fensterlaeden
 import de.foody.core.designsystem.stil.edo.LocalSeitenklang
 import de.foody.core.designsystem.stil.edo.edoBuehne
 import de.foody.core.designsystem.stil.edo.edoWechsel
@@ -59,7 +61,9 @@ internal enum class Hauptseite { HEUTE, REZEPTE, WOCHE, EINKAUF }
  * ([umblaettern]); im Ominösen wechseln sie hinter schwarzem Nebel ([nebel]); im Alten Geschmack hängen sie unterwegs
  * als Wandteppiche vor einer Wand mit Kerzen ([wandteppich], [wandteppichWand]); im Anime wechseln sie wie im Manga,
  * zufällig mit Panelschnitt oder fliegenden Panels ([animeWechsel], [animeBuehne]); im Edo bleiben sie liegen, und
- * zufällig deckt ein Tuschestrich oder ein Fächer die alte zu und gibt die neue frei ([edoWechsel], [edoBuehne]);
+ * zufällig deckt ein Tuschestrich oder ein Fächer die alte zu und gibt die neue frei ([edoWechsel], [edoBuehne]); im
+ * Bayrischen bleiben sie ebenso liegen, und Fensterläden klappen über ihnen zu und wieder auf ([seiteLiegt],
+ * [fensterlaeden]);
  * sonst gleiten sie ([seitenUebergang]).
  */
 @Composable
@@ -101,6 +105,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
     val animeArt = rememberAnimeWechsel(pager)
     val edo = FoodyTheme.stil.stil == FoodyStil.EDO
     val edoArt = rememberEdoWechsel(pager)
+    val bayrisch = FoodyTheme.stil.stil == FoodyStil.BAYRISCH
     Column(Modifier.fillMaxSize()) {
         Kapitelmarke(
             kapitel, pager.currentPage,
@@ -116,6 +121,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
                 .then(if (sage) Modifier.wandteppichWand(pager) else Modifier)
                 .then(if (anime) Modifier.animeBuehne(pager, animeArt) else Modifier)
                 .then(if (edo) Modifier.edoBuehne(pager, edoArt) else Modifier)
+                .then(if (bayrisch) Modifier.fensterlaeden(pager) else Modifier)
                 .testTag(Hauptgeruest.SEITEN),
             key = { it },
         ) { seite ->
@@ -136,6 +142,8 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
                 FoodyHintergrund(Modifier.animeWechsel(pager, seite, animeArt)) { inhalt() }
             } else if (edo) {
                 Box(Modifier.fillMaxSize().edoWechsel(pager, seite, edoArt)) { inhalt() }
+            } else if (bayrisch) {
+                Box(Modifier.fillMaxSize().seiteLiegt(pager, seite)) { inhalt() }
             } else if (ominoes) {
                 Box(Modifier.fillMaxSize().nebel(pager, seite)) { inhalt() }
             } else {

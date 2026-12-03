@@ -310,10 +310,12 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   zufällig je Wechsel mit schräger Panelkante oder in drei fortfliegenden Panels (`animeWechsel`, AGSL), darüber Steg,
   Speedlines und Lautwort (`animeBuehne`); im Edo bleiben sie liegen, und zufällig je Wechsel (`WechselWahl`) fegt
   ein Tuschestrich mit rotem Stempel darüber (`edoWechsel`, AGSL) oder ein Fächer klappt auf und zu (`edoBuehne`); liegt die neue
-  Seite, zupft auf Wunsch eine Shamisen (`LocalSeitenklang`, `rememberShamisen`, Schalter unter Darstellung, Standard aus).
+  Seite, zupft auf Wunsch eine Shamisen (`LocalSeitenklang`, `rememberShamisen`, Schalter unter Darstellung, Standard aus);
+  im Bayrischen bleiben sie ebenso liegen (`seiteLiegt`), und zwei grüne Fensterläden mit Herz klappen darüber zu und
+  wieder auf (`fensterlaeden` am Pager).
   Was unterwegs von selbst weiterlebt (Wabern,
   Flackern), läuft auf `wischUhr`, die bei „Animationen entfernen“ steht. Beim Grauen und im Alten Geschmack trägt das
-  aktive Kapitel eine Markierung, die vom oberen Bildrand herabläuft, im Anime ein schräges Etikett, im Edo einen Pinselstrich. Details, Eintragen und Kochen liegen im **einen `FoodyNavHost`** darüber, ohne
+  aktive Kapitel eine Markierung, die vom oberen Bildrand herabläuft, im Anime ein schräges Etikett, im Edo einen Pinselstrich, im Bayrischen ein Rautenband. Details, Eintragen und Kochen liegen im **einen `FoodyNavHost`** darüber, ohne
   Marke; Drehen und Breitenwechsel lassen den Zustand der Bildschirme (`rememberSaveable`)
   bleibt. Deep Links `foody://rezept/{id}`, `foody://einkauf/{listeId}`, `foody://kochen/{rezeptId}?portionen={n}`,
   `foody://tagebuch/{datum}` (ungültiges Datum → heute), `foody://woche`. Bei laufender App navigiert `deepLinkOeffnen` mit

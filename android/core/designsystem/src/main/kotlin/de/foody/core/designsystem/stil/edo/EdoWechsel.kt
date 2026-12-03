@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
+import de.foody.core.designsystem.komponenten.liegtSichtbar
 import de.foody.core.designsystem.komponenten.rememberWechselArt
 import de.foody.core.designsystem.komponenten.versatz
 import de.foody.core.designsystem.token.KaiseiDecolFamilie
@@ -54,13 +55,6 @@ enum class EdoWechsel {
 @Composable
 fun rememberEdoWechsel(pager: PagerState, zufall: Random = Random.Default): State<EdoWechsel> =
     rememberWechselArt(pager, EdoWechsel.entries, zufall)
-
-/**
- * Ob eine Seite beim [versatz] zu sehen ist: Die Seiten bleiben liegen, bis zur Mitte des Wegs zeigt sich die alte
- * (die linke, Versatz 0 bis unter ½), ab der Mitte die neue (die rechte, Versatz −½ bis 0). Dazwischen deckt die
- * Tusche oder der Fächer alles zu.
- */
-internal fun edoSichtbar(versatz: Float): Boolean = versatz >= -0.5f && versatz < 0.5f
 
 /**
  * Der offene Bogen des Fächers beim Weg [weg] als Winkel von–bis (Bogenmaß, 0 rechts, π links, gegen den Uhrzeiger):
@@ -133,7 +127,7 @@ half4 main(float2 p) {
 
 /**
  * Seite [seite] des [pager]s wechselt im Edo (Schritt 6 von ADR 0023) in der Art [art]: Sie gleitet nicht, sondern
- * bleibt liegen und ist nur bis zur Mitte des Wegs zu sehen (die alte) oder ab da (die neue, [edoSichtbar]). Bei
+ * bleibt liegen und ist nur bis zur Mitte des Wegs zu sehen (die alte) oder ab da (die neue, [liegtSichtbar]). Bei
  * [EdoWechsel.TUSCHE] liegt die Tusche auf der Seite; Stempel und Fächer malt [edoBuehne].
  */
 fun Modifier.edoWechsel(pager: PagerState, seite: Int, art: State<EdoWechsel>): Modifier = composed {
@@ -143,7 +137,7 @@ fun Modifier.edoWechsel(pager: PagerState, seite: Int, art: State<EdoWechsel>): 
         val versatz = pager.versatz(seite)
         if (versatz == 0f || abs(versatz) >= 1f) return@graphicsLayer
         translationX = versatz * size.width
-        if (!edoSichtbar(versatz)) {
+        if (!liegtSichtbar(versatz)) {
             alpha = 0f
             return@graphicsLayer
         }
