@@ -8,6 +8,8 @@ enum class TagebuchArt { REZEPT, ZUTAT, FREI }
 /**
  * Nährwerte eines Tagebuch-Eintrags; beim Eintragen berechnet und danach festgehalten.
  * `null` = unbekannt. [vollstaendig] ist false, wenn beim Berechnen Energiewerte fehlten (Anzeige „≥“).
+ * [zucker] ist Gesamtzucker in g (Regel 36); [zuckerVollstaendig] ist false, wenn er nur für einen Teil der Zutaten
+ * bekannt war oder ganz fehlt.
  */
 data class Naehrwerte(
     val energieKj: BigDecimal?,
@@ -15,13 +17,40 @@ data class Naehrwerte(
     val kohlenhydrate: BigDecimal?,
     val fett: BigDecimal?,
     val vollstaendig: Boolean,
+    val zucker: BigDecimal? = null,
+    val zuckerVollstaendig: Boolean = zucker != null,
 ) {
     val kcal: Int? get() = energieKj?.let(NutritionResult::kcal)
 }
 
 data class EintragWerte(val mahlzeit: Mahlzeit, val werte: Naehrwerte)
 
-data class Summe(val kcal: Int, val eiweiss: Int, val kohlenhydrate: Int, val fett: Int, val vollstaendig: Boolean)
+/**
+ * Summe von Einträgen. [zucker] in ganzen g; [zuckerVollstaendig] ist false, sobald bei einem Eintrag Zucker fehlt
+ * oder nur teilweise bekannt war (Anzeige „mind.“).
+ */
+data class Summe(
+    val kcal: Int,
+    val eiweiss: Int,
+    val kohlenhydrate: Int,
+    val fett: Int,
+    val vollstaendig: Boolean,
+    val zucker: Int = 0,
+    val zuckerVollstaendig: Boolean = true,
+)
+
+/** Kcal-Basis des Zucker-Richtwerts ohne Tagesziel. */
+private const val ZUCKER_BASIS_KCAL = 2000
+
+/**
+ * Richtwert für Zucker in g (Regel 36): 10 % der Energie des Tagesziels [kcalZiel] (4 kcal je g), kaufmännisch auf
+ * ganze g; ohne sinnvolles Ziel (fehlt oder ≤ 0) für 2.000 kcal, also 50 g. Nach WHO und DGE/DAG/DDG gilt die Grenze
+ * für freie Zucker; Foody misst Gesamtzucker daran, also bewusst streng.
+ */
+fun zuckerRichtwert(kcalZiel: Int?): Int {
+    val kcal = kcalZiel?.takeIf { it > 0 } ?: ZUCKER_BASIS_KCAL
+    return BigDecimal(kcal).multiply(BigDecimal("0.025")).setScale(0, RoundingMode.HALF_UP).toInt()
+}
 
 /** Wie weit [kcal] das Tagesziel [ziel] füllt, von 0 bis 1 (darüber 1); `null` ohne sinnvolles Ziel (fehlt oder ≤ 0). */
 fun zielAnteil(kcal: Int, ziel: Int?): Float? = ziel?.takeIf { it > 0 }?.let { (kcal.toFloat() / it).coerceIn(0f, 1f) }
@@ -38,7 +67,7 @@ object Tagebuch {
         val n = NutritionCalculator.calculate(rezept, zutaten)
         fun mal(x: Nutrient) = n.perServing(x)?.multiply(portionen)
         return Naehrwerte(mal(Nutrient.ENERGY_KJ), mal(Nutrient.PROTEIN_G), mal(Nutrient.CARBS_G), mal(Nutrient.FAT_G),
-            n.isComplete(Nutrient.ENERGY_KJ))
+            n.isComplete(Nutrient.ENERGY_KJ), mal(Nutrient.SUGAR_G), n.isComplete(Nutrient.SUGAR_G))
     }
 
     /**
@@ -61,12 +90,15 @@ object Tagebuch {
         // Wert × neu ÷ alt in einem Schritt, auf 6 Stellen: kein gerundeter Zwischenfaktor, und wiederholtes Ändern
         // bläht die Nachkommastellen nicht auf (der Abgleich erlaubt höchstens 20)
         fun BigDecimal?.mal() = this?.multiply(neu)?.divide(alt, NACHKOMMA, RoundingMode.HALF_UP)?.stripTrailingZeros()
-        return werte.copy(energieKj = werte.energieKj.mal(), eiweiss = werte.eiweiss.mal(), kohlenhydrate = werte.kohlenhydrate.mal(), fett = werte.fett.mal())
+        return werte.copy(
+            energieKj = werte.energieKj.mal(), eiweiss = werte.eiweiss.mal(), kohlenhydrate = werte.kohlenhydrate.mal(),
+            fett = werte.fett.mal(), zucker = werte.zucker.mal(),
+        )
     }
 
-    /** Freier Eintrag: kcal wie eingegeben (als kJ gespeichert), Werte gelten als vollständig. */
-    fun freiWerte(kcal: Int, eiweiss: BigDecimal?, kohlenhydrate: BigDecimal?, fett: BigDecimal?): Naehrwerte =
-        Naehrwerte(BigDecimal(kcal).multiply(NutritionResult.KJ_JE_KCAL), eiweiss, kohlenhydrate, fett, vollstaendig = true)
+    /** Freier Eintrag: kcal wie eingegeben (als kJ gespeichert), Werte gelten als vollständig; Zucker nur, wenn angegeben. */
+    fun freiWerte(kcal: Int, eiweiss: BigDecimal?, kohlenhydrate: BigDecimal?, fett: BigDecimal?, zucker: BigDecimal? = null): Naehrwerte =
+        Naehrwerte(BigDecimal(kcal).multiply(NutritionResult.KJ_JE_KCAL), eiweiss, kohlenhydrate, fett, vollstaendig = true, zucker = zucker)
 
     fun bilanz(eintraege: List<EintragWerte>): TagesBilanz =
         TagesBilanz(summe(eintraege.map { it.werte }), eintraege.groupBy { it.mahlzeit }.mapValues { (_, e) -> summe(e.map { it.werte }) })
@@ -85,6 +117,8 @@ object Tagebuch {
             kohlenhydrate = total { it.kohlenhydrate }.ganz(),
             fett = total { it.fett }.ganz(),
             vollstaendig = werte.all { it.vollstaendig && it.energieKj != null },
+            zucker = total { it.zucker }.ganz(),
+            zuckerVollstaendig = werte.all { it.zucker != null && it.zuckerVollstaendig },
         )
     }
 }

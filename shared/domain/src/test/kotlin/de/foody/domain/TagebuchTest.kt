@@ -149,4 +149,71 @@ class TagebuchTest {
         assertNull(zielAnteil(0, 0), "kein NaN")
         assertNull(zielAnteil(800, -5))
     }
+
+    // Zucker (Regel 36): Gesamtzucker wie die Makros festhalten, Lücken weitergeben
+
+    private val apfel = Ingredient(
+        "apfel", "Apfel",
+        nutrients = NutrientProfile(NutrientBasis.PER_100_G, mapOf(Nutrient.ENERGY_KJ to bd("220"), Nutrient.SUGAR_G to bd("10"))),
+    )
+    private val mitApfel = zutaten + (apfel.id to apfel)
+
+    @Test fun zuckerAusRezeptJePortion() {
+        val r = rezept(RecipeIngredient("a", "apfel", bd("300"), MeasureUnit.GRAM)) // 30 g Zucker, 2 Portionen
+        val w = Tagebuch.naehrwerteRezept(r, mitApfel, bd("1"))
+        assertBd("15", w.zucker)
+        assertTrue(w.zuckerVollstaendig)
+        assertBd("30", Tagebuch.naehrwerteZutat(apfel, bd("300"), MeasureUnit.GRAM)?.zucker)
+    }
+
+    @Test fun zuckerTeilweiseBekannt() {
+        val r = rezept(
+            RecipeIngredient("a", "apfel", bd("200"), MeasureUnit.GRAM),
+            RecipeIngredient("b", "reis", bd("100"), MeasureUnit.GRAM),
+        )
+        val w = Tagebuch.naehrwerteRezept(r, mitApfel, bd("2"))
+        assertBd("20", w.zucker)
+        assertFalse(w.zuckerVollstaendig)
+        assertTrue(w.vollstaendig, "Energie ist vollständig")
+        assertNull(Tagebuch.naehrwerteRezept(rezept(RecipeIngredient("b", "reis", bd("100"), MeasureUnit.GRAM)), mitApfel, bd("1")).zucker)
+    }
+
+    @Test fun zuckerSkaliertMit() {
+        val w = Tagebuch.naehrwerteZutat(apfel, bd("100"), MeasureUnit.GRAM)!!
+        val neu = Tagebuch.skaliert(TagebuchArt.ZUTAT, w, bd("100"), bd("250"))
+        assertBd("25", neu.zucker)
+        assertTrue(neu.zuckerVollstaendig)
+    }
+
+    @Test fun freiMitUndOhneZucker() {
+        val mit = Tagebuch.freiWerte(200, null, null, null, zucker = bd("12.5"))
+        assertBd("12.5", mit.zucker)
+        assertTrue(mit.zuckerVollstaendig)
+        val ohne = Tagebuch.freiWerte(200, null, null, null)
+        assertNull(ohne.zucker)
+        assertFalse(ohne.zuckerVollstaendig)
+    }
+
+    @Test fun zuckerSummeMitLuecken() {
+        fun mitZucker(g: String?, ganz: Boolean = true) =
+            Naehrwerte(bd("418.4"), null, null, null, true, g?.let(::bd), ganz)
+        val voll = Tagebuch.bilanz(listOf(EintragWerte(Mahlzeit.FRUEHSTUECK, mitZucker("12.4")), EintragWerte(Mahlzeit.MITTAGESSEN, mitZucker("20.3"))))
+        assertEquals(33, voll.tag.zucker)
+        assertTrue(voll.tag.zuckerVollstaendig)
+        val unbekannt = Tagebuch.bilanz(listOf(EintragWerte(Mahlzeit.FRUEHSTUECK, mitZucker("12")), EintragWerte(Mahlzeit.MITTAGESSEN, mitZucker(null))))
+        assertEquals(12, unbekannt.tag.zucker)
+        assertFalse(unbekannt.tag.zuckerVollstaendig)
+        val teilweise = Tagebuch.bilanz(listOf(EintragWerte(Mahlzeit.FRUEHSTUECK, mitZucker("12", ganz = false))))
+        assertFalse(teilweise.tag.zuckerVollstaendig)
+        assertTrue(Tagebuch.bilanz(emptyList()).tag.zuckerVollstaendig)
+    }
+
+    @Test fun zuckerRichtwertZehnProzentVomKcalZiel() {
+        assertEquals(50, zuckerRichtwert(2000))
+        assertEquals(45, zuckerRichtwert(1800))
+        assertEquals(63, zuckerRichtwert(2500)) // 62,5 kaufmännisch auf
+        assertEquals(50, zuckerRichtwert(null))
+        assertEquals(50, zuckerRichtwert(0))
+        assertEquals(50, zuckerRichtwert(-5))
+    }
 }
