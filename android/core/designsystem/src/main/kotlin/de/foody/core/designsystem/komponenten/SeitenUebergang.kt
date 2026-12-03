@@ -38,6 +38,24 @@ fun Modifier.seitenUebergang(pager: PagerState, seite: Int): Modifier = graphics
 }
 
 /**
+ * Ob eine Seite, die beim Wechsel liegen bleibt (Edo, Bayrisch), beim [versatz] zu sehen ist: bis zur Mitte des Wegs
+ * die alte (die linke, Versatz 0 bis unter ½), ab der Mitte die neue (die rechte, Versatz −½ bis 0). Dazwischen deckt
+ * der Übergang alles zu.
+ */
+fun liegtSichtbar(versatz: Float): Boolean = versatz >= -0.5f && versatz < 0.5f
+
+/**
+ * Seite [seite] des [pager]s gleitet nicht, sondern bleibt liegen und ist nur zu sehen, solange [liegtSichtbar] gilt.
+ * Was sie dabei zudeckt, malt der Stil über den Pager (etwa die Fensterläden im Bayrischen).
+ */
+fun Modifier.seiteLiegt(pager: PagerState, seite: Int): Modifier = graphicsLayer {
+    val versatz = pager.versatz(seite)
+    if (versatz == 0f || abs(versatz) >= 1f) return@graphicsLayer
+    translationX = versatz * size.width
+    if (!liegtSichtbar(versatz)) alpha = 0f
+}
+
+/**
  * Uhr in Sekunden für Übergänge, die unterwegs von selbst weiterleben (der Nebel im Ominösen wabert, die Kerzen im
  * Alten Geschmack flackern), auch wenn der Finger stillsteht. Sie läuft nur, solange [unterwegs] gilt, als endlose
  * Animation, auf die Tests nicht warten; bei „Animationen entfernen“ steht sie. Gelesen wird sie erst beim Zeichnen.

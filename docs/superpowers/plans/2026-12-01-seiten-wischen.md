@@ -97,8 +97,19 @@ bauen; vor jedem Stil eine Skizze zur Freigabe.
   Start). Tests: `seitenklangNurImEdo`, `ShamisenTest`, `DarstellungSpeicherTest.shamisenAusBisEingeschaltet`,
   `EinstellungenStileTest.shamisenImEdo*`/`shamisenNurImEdo`, Bild `stil_edo_einstellungen_handy` neu.
 
-### 7 · Bayrisch · 8 · Sternenkreuzer
-Je Stil: Skizze → Freigabe → Übergang und Kapitelmarke im Stil, Bilder, Test für reduzierte Bewegung.
+### 7 · Bayrisch: Fensterläden
+- **Skizze freigegeben (2026-12-03):** Aus acht Vorschlägen in drei Runden (Rauten, Fensterläden, Lebkuchenherz, Maß,
+  Brezn, Weißwurst, Hosenlatz, Reißverschluss) nur die Fensterläden: Zwei grüne Läden mit ausgesägtem Herz klappen
+  von den Rändern zu und gehen wieder auf (ohne Blumenkasten). Kapitelmarke: ein Band weiß-blauer Rauten unter dem
+  aktiven Wort.
+- **Ergebnis 7 (2026-12-03):** `Fensterlaeden.kt` (`stil/bayrisch/`): `fensterlaeden` am Pager malt die Läden
+  (`ladenOffen`, am Rand angeschlagen, schräg schmaler und dunkler, das Herz als Aussparung); die Seiten bleiben liegen
+  wie im Edo. Dafür ist `edoSichtbar` allgemein geworden: `liegtSichtbar` und `seiteLiegt` in `SeitenUebergang.kt`.
+  Kapitelmarke: `rautenband` in der Zier. In beiden Varianten. Tests: `bayrischSeiteBleibtLiegen`, `FensterlaedenTest`,
+  `SeitenUebergangTest`, Bilder `stil_bayrisch_fensterlaeden_30/50/80`.
+
+### 8 · Sternenkreuzer
+Skizze → Freigabe → Übergang und Kapitelmarke im Stil, Bilder.
 
 ## Danach
 Zucker als eigene Kennzahl (Tagesrichtwert) und „Erkanntes als Produkt speichern“ – eigene Pläne.

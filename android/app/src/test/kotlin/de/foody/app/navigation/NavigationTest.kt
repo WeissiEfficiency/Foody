@@ -263,6 +263,29 @@ class NavigationTest {
         compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
     }
 
+    /**
+     * Im Bayrischen bleibt die Seite beim Wischen ebenfalls liegen: Die Fensterläden klappen über ihr zu und geben die
+     * neue frei (Plan „Seiten wischen“, Schritt 7).
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun bayrischSeiteBleibtLiegen() {
+        compose.setContent {
+            nav = rememberNavController()
+            FoodyTheme(stil = FoodyStil.BAYRISCH, variante = StilVariante.IMMERSIV) { Hauptgeruest(nav, Bildschirme.platzhalter) }
+        }
+        val heute = compose.onNodeWithText(Platzhalter.SNACK_EINTRAGEN)
+        val vorher = heute.getBoundsInRoot().left
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput {
+            down(center)
+            moveBy(Offset(-width * 0.15f, 0f))
+            moveBy(Offset(-width * 0.15f, 0f))
+        }
+        compose.waitForIdle()
+        assertEquals(vorher.value, heute.getBoundsInRoot().left.value, 1f)
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
+    }
+
     /** Das Zahnrad steht in der Marke, auf jeder Seite. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")

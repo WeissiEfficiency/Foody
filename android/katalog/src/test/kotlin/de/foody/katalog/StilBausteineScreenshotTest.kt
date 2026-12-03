@@ -31,11 +31,13 @@ import de.foody.core.designsystem.komponenten.Kapitel
 import de.foody.core.designsystem.komponenten.Kapitelmarke
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.Seitenkopf
+import de.foody.core.designsystem.komponenten.seiteLiegt
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.anime.AnimeWechsel
 import de.foody.core.designsystem.stil.anime.animeBuehne
 import de.foody.core.designsystem.stil.anime.animeWechsel
+import de.foody.core.designsystem.stil.bayrisch.fensterlaeden
 import de.foody.core.designsystem.stil.edo.EdoWechsel
 import de.foody.core.designsystem.stil.edo.edoBuehne
 import de.foody.core.designsystem.stil.edo.edoWechsel
@@ -280,6 +282,40 @@ class StilBausteineScreenshotTest {
                                             Seitenkopf(if (seite == 0) "今日 · Heute" else "Rezepte", ueberzeile = "Kapitel ${seite + 1}")
                                             FoodyKnopf(if (seite == 0) "Eintragen" else "Rezept öffnen", {})
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Bayrisch mitten im Wechsel (Schritt 7): die Fensterläden bei 30, 50 und 80 %; oben die Kapitelmarke mit dem
+     * Rautenband.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h560dp")
+    fun bayrischFensterlaeden() {
+        for (weg in listOf(30, 50, 80)) {
+            captureRoboImage("src/test/screenshots/stil_bayrisch_fensterlaeden_$weg.png", roborazziOptions = FoodyBildvergleich) {
+                FoodyTheme(stil = FoodyStil.BAYRISCH, variante = StilVariante.IMMERSIV, unschaerfe = false) {
+                    FoodyHintergrund(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize()) {
+                            Kapitelmarke(listOf("Heid", "Rezepte", "Wochn", "Eikaufn").map { Kapitel(it) }, 0, {}, {}, {})
+                            // Der Pager hält den Bruchteil höchstens eine halbe Seite: 80 % sind Seite 1 mit −20 %
+                            val pager = if (weg <= 50) {
+                                rememberPagerState(initialPage = 0, initialPageOffsetFraction = weg / 100f) { 2 }
+                            } else {
+                                rememberPagerState(initialPage = 1, initialPageOffsetFraction = weg / 100f - 1f) { 2 }
+                            }
+                            HorizontalPager(pager, Modifier.weight(1f).fensterlaeden(pager)) { seite ->
+                                Box(Modifier.fillMaxSize().seiteLiegt(pager, seite)) {
+                                    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Seitenkopf(if (seite == 0) "Heid" else "Rezepte", ueberzeile = "Kapitel ${seite + 1}")
+                                        FoodyKnopf(if (seite == 0) "Eitrogn" else "Rezept aufmacha", {})
                                     }
                                 }
                             }

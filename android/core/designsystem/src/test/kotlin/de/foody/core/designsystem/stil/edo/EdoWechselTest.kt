@@ -8,23 +8,10 @@ import de.foody.core.designsystem.token.kontrast
 import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Tuschestrich und Fächer im Edo (Schritt 6): welche Seite zu sehen ist, wie weit der Fächer offen ist. */
+/** Tuschestrich und Fächer im Edo (Schritt 6): wie weit der Fächer offen ist, wann der Stempel steht. */
 class EdoWechselTest {
-    /** Bis zur Mitte ist die alte Seite zu sehen, ab der Mitte die neue; in Ruhe immer die eigene. */
-    @Test
-    fun alteSeiteBisZurMitteDannDieNeue() {
-        assertTrue(edoSichtbar(0f))
-        assertTrue(edoSichtbar(0.3f))
-        assertFalse(edoSichtbar(0.5f))
-        assertFalse(edoSichtbar(-0.7f))
-        assertTrue(edoSichtbar(-0.5f))
-        assertTrue(edoSichtbar(-0.2f))
-        assertFalse(edoSichtbar(1f))
-    }
-
     /** Der Fächer ist in Ruhe zu, auf halbem Weg ganz offen; erst geht er links auf, dann rechts zu. */
     @Test
     fun faecherGehtAufUndZu() {
