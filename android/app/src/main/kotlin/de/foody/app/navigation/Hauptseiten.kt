@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.anime.animeBuehne
 import de.foody.core.designsystem.stil.anime.animeWechsel
 import de.foody.core.designsystem.stil.anime.rememberAnimeWechsel
+import de.foody.core.designsystem.stil.edo.LocalSeitenklang
 import de.foody.core.designsystem.stil.grauen.grauenBund
 import de.foody.core.designsystem.stil.grauen.nebel
 import de.foody.core.designsystem.stil.grauen.umblaettern
@@ -70,7 +72,14 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
         frisch = false
     }
     // Gewischt: festhalten, wo die Seite zur Ruhe kommt; nicht den alten Stand beim Zurückkommen (überschriebe [SEITE])
-    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { handle[SEITE] = it } }
+    // Im Edo zupft dann die Shamisen, falls eingeschaltet ([LocalSeitenklang])
+    val klang by rememberUpdatedState(LocalSeitenklang.current.takeIf { FoodyTheme.stil.stil == FoodyStil.EDO })
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.drop(1).collect {
+            handle[SEITE] = it
+            klang?.zupfen(it)
+        }
+    }
     BackHandler(enabled = pager.currentPage != 0) { handle[SEITE] = 0 }
     // Wörter je Stil (Bayrisch „Heid · Rezepte · Wochn · Eikaufn“, Sternenkreuzer „Brücke · Archiv · Kurs · Fracht“)
     val namen = listOf("Heute", "Rezepte", "Woche", "Einkauf")

@@ -208,7 +208,8 @@ private fun KontoKnoepfe(onJetzt: () -> Unit, onTrennen: () -> Unit) {
 
 /**
  * Darstellung: zuerst der Stil. Bei Milchglas folgen Farbwelt und Modus wie bisher; bei einem anderen Stil die
- * Variante und dessen vier Akzente. Den Modus gibt es dort nicht, weil jeder Stil einen festen Grund hat.
+ * Variante und dessen vier Akzente. Den Modus gibt es dort nicht, weil jeder Stil einen festen Grund hat. Im Edo
+ * zuletzt der Schalter für den Shamisen-Ton beim Blättern.
  *
  * Die Kacheln von Stil und Farbe teilen sich die Breite der schmalsten Karte aller Stile (Seitenbreite ohne
  * [GLAS_INNEN]), nicht die der Karte des Stils: So stehen bei gleicher Fensterbreite und Schrift in jedem Stil gleich
@@ -222,9 +223,15 @@ internal fun DarstellungAbschnitt(
     onStil: (FoodyStil) -> Unit,
     onVariante: (StilVariante) -> Unit,
     onAkzent: (StilAkzent) -> Unit,
+    onShamisen: (Boolean) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    DarstellungInhalt(z, maxWidth - GLAS_INNEN * 2, onWahl, onFarbwelt, onStil, onVariante, onAkzent)
+    DarstellungInhalt(z, maxWidth - GLAS_INNEN * 2, onWahl, onFarbwelt, onStil, onVariante, onAkzent, onShamisen)
 }
+
+/** Schalter für den Shamisen-Ton im Edo (Schritt 6b von ADR 0023). */
+@Composable
+private fun ShamisenSchalter(an: Boolean, onWechsel: (Boolean) -> Unit) =
+    Schalter("Shamisen beim Blättern", "Ein gezupfter Ton, wenn die neue Seite liegt", an, onWechsel)
 
 /** Inhalt von [DarstellungAbschnitt]; [rasterBreite] ist die Breite für die Kacheln von Stil und Farbe. */
 @Composable
@@ -236,6 +243,7 @@ private fun DarstellungInhalt(
     onStil: (FoodyStil) -> Unit,
     onVariante: (StilVariante) -> Unit,
     onAkzent: (StilAkzent) -> Unit,
+    onShamisen: (Boolean) -> Unit,
 ) = Abschnitt(
     "Darstellung", sage = "Gestalt", edo = "Aussehen", bayrisch = "Wia’s ausschaut", grauen = "Der Schein", kreuzer = "Anzeige",
 ) {
@@ -250,6 +258,7 @@ private fun DarstellungInhalt(
             Unterkopf("Farbe")
             AkzentReihe(z.stil.akzente, akzent, onAkzent)
         }
+        if (z.stil == FoodyStil.EDO) ShamisenSchalter(z.shamisen, onShamisen)
         return@Abschnitt
     }
     Text("Stil", style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text)
@@ -275,6 +284,7 @@ private fun DarstellungInhalt(
             Text("Farbe", style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text, modifier = Modifier.padding(top = FoodyAbstaende.s1))
             AkzentWahl(z.stil, akzent, rasterBreite, onAkzent)
         }
+        if (z.stil == FoodyStil.EDO) ShamisenSchalter(z.shamisen, onShamisen)
     }
 }
 

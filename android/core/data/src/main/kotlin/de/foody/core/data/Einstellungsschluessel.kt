@@ -29,6 +29,9 @@ object Einstellungsschluessel {
     /** Akzentfarbe des Stils als Name (z. B. `GOLD`); fehlt oder passt nicht zum Stil = dessen erster Akzent. */
     const val STIL_AKZENT = "stilAkzent"
 
+    /** Ob im Stil Edo beim Blättern eine Shamisen zupft; fehlt = aus. */
+    const val EDO_SHAMISEN = "edoShamisen"
+
     /** Geplante Mahlzeiten mit „Nein“ auf „Gegessen?“ (String-Set `Datum|Plan-ID`); neu in der V3. */
     const val NICHT_GEGESSEN = "nichtGegessen"
 

@@ -119,6 +119,7 @@ fun EinstellungenRoute(
                 if (kontoOben) KontoAbschnitt(z.konto, System.currentTimeMillis(), onServer, vm::jetztAbgleichen, vm::trennen)
                 DarstellungAbschnitt(
                     z, vm::darstellungSetzen, vm::farbweltSetzen, vm::stilSetzen, vm::stilVarianteSetzen, vm::stilAkzentSetzen,
+                    vm::shamisenSetzen,
                 )
                 TageszielAbschnitt(
                     zielText ?: z.tagesziel?.toString().orEmpty(), zielFehler,

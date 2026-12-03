@@ -10,6 +10,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = android.app.Application::class)
@@ -87,5 +89,16 @@ class DarstellungSpeicherTest {
         assertEquals(StilWahl("SAGE", "RUHIG", "SILBER"), speicher.stil().first())
         assertEquals(StilWahl("SAGE", "RUHIG", "SILBER"), DarstellungSpeicher(kontext).stilAktuell())
         assertEquals("SAGE", prefs.getString(Einstellungsschluessel.STIL, null))
+    }
+
+    /** Der Shamisen-Ton im Edo ist aus, bis er eingeschaltet wird. */
+    @Test
+    fun shamisenAusBisEingeschaltet() = runTest {
+        val speicher = DarstellungSpeicher(kontext)
+        assertFalse(speicher.shamisenAktuell())
+        assertFalse(speicher.shamisen().first())
+        speicher.shamisenSetzen(true)
+        assertTrue(speicher.shamisen().first())
+        assertTrue(prefs.getBoolean(Einstellungsschluessel.EDO_SHAMISEN, false))
     }
 }
