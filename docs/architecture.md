@@ -309,7 +309,8 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   mitwandernden Wand mit Kerzen und Funken (`wandteppichWand` am Pager); im Anime wechseln sie wie im Manga,
   zufällig je Wechsel mit schräger Panelkante oder in drei fortfliegenden Panels (`animeWechsel`, AGSL), darüber Steg,
   Speedlines und Lautwort (`animeBuehne`); im Edo bleiben sie liegen, und zufällig je Wechsel (`WechselWahl`) fegt
-  ein Tuschestrich mit rotem Stempel darüber (`edoWechsel`, AGSL) oder ein Fächer klappt auf und zu (`edoBuehne`).
+  ein Tuschestrich mit rotem Stempel darüber (`edoWechsel`, AGSL) oder ein Fächer klappt auf und zu (`edoBuehne`); liegt die neue
+  Seite, zupft auf Wunsch eine Shamisen (`LocalSeitenklang`, `rememberShamisen`, Schalter unter Darstellung, Standard aus).
   Was unterwegs von selbst weiterlebt (Wabern,
   Flackern), läuft auf `wischUhr`, die bei „Animationen entfernen“ steht. Beim Grauen und im Alten Geschmack trägt das
   aktive Kapitel eine Markierung, die vom oberen Bildrand herabläuft, im Anime ein schräges Etikett, im Edo einen Pinselstrich. Details, Eintragen und Kochen liegen im **einen `FoodyNavHost`** darüber, ohne

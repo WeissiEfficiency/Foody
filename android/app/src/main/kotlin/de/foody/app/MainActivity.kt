@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -23,6 +24,8 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.FoodyHintergrund
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
+import de.foody.core.designsystem.stil.edo.LocalSeitenklang
+import de.foody.core.designsystem.stil.edo.rememberShamisen
 import de.foody.core.designsystem.token.Farbwelt
 import de.foody.feature.kochen.timer.KochTimerDienst
 import de.foody.feature.kochen.timer.KochTimerSpeicher
@@ -74,9 +77,14 @@ class MainActivity : ComponentActivity() {
             // Stile haben einen festen Grund; die Systemleisten folgen ihm
             SystemleistenPassend(stil.dunkel(variante, modusDunkel))
             StartbildPassend(startDunkel(stil, variante, d))
+            // Shamisen beim Blättern im Edo: erst geladen, wenn eingeschaltet
+            val shamisen by remember { darstellung.shamisen() }.collectAsStateWithLifecycle(remember { darstellung.shamisenAktuell() })
+            val klang = if (shamisen && stil == FoodyStil.EDO) rememberShamisen() else null
             FoodyTheme(dunkel = modusDunkel, farbwelt = Farbwelt.ausName(farbwelt), stil = stil, variante = variante, akzent = wahl.akzent) {
-                FoodyHintergrund {
-                    Box(Modifier.graphicsLayer { alpha = if (verdeckt) 0f else 1f }) { Hauptgeruest(nav) }
+                CompositionLocalProvider(LocalSeitenklang provides klang) {
+                    FoodyHintergrund {
+                        Box(Modifier.graphicsLayer { alpha = if (verdeckt) 0f else 1f }) { Hauptgeruest(nav) }
+                    }
                 }
             }
         }

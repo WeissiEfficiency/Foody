@@ -19,7 +19,8 @@ data class StilWahl(val stil: String? = null, val variante: String? = null, val 
 /**
  * Darstellung aus den Prefs `foody` (`themeMode`) mit den Werten der v1 (`SYSTEM`, `LIGHT`, `DARK`), damit sie das
  * Update überlebt; fehlend oder unbekannt = [Darstellung.SYSTEM]. Dazu die gewählte Farbwelt (`farbwelt`) als Name;
- * was der Name bedeutet, weiß das Designsystem (`Farbwelt.ausName`). Ebenso Stil, Variante und Akzent ([StilWahl]).
+ * was der Name bedeutet, weiß das Designsystem (`Farbwelt.ausName`). Ebenso Stil, Variante und Akzent ([StilWahl]) und der
+ * Shamisen-Ton im Edo ([shamisen]).
  */
 class DarstellungSpeicher @Inject constructor(@ApplicationContext kontext: Context) {
     private val prefs = kontext.getSharedPreferences(Einstellungsschluessel.PREFS, Context.MODE_PRIVATE)
@@ -61,6 +62,15 @@ class DarstellungSpeicher @Inject constructor(@ApplicationContext kontext: Conte
     fun stilVarianteSetzen(name: String) = schreiben(Einstellungsschluessel.STIL_VARIANTE, name)
 
     fun stilAkzentSetzen(name: String) = schreiben(Einstellungsschluessel.STIL_AKZENT, name)
+
+    /** Ob im Edo beim Blättern eine Shamisen zupft; aus, bis es eingeschaltet wird. */
+    fun shamisen(): Flow<Boolean> = beobachten(Einstellungsschluessel.EDO_SHAMISEN, ::shamisenAktuell)
+
+    fun shamisenAktuell(): Boolean = prefs.getBoolean(Einstellungsschluessel.EDO_SHAMISEN, false)
+
+    fun shamisenSetzen(an: Boolean) {
+        prefs.edit { putBoolean(Einstellungsschluessel.EDO_SHAMISEN, an) }
+    }
 
     private fun schreiben(schluessel: String, wert: String) {
         prefs.edit { putString(schluessel, wert) }

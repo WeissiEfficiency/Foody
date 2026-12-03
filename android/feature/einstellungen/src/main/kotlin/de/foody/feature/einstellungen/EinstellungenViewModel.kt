@@ -70,6 +70,8 @@ data class EinstellungenZustand(
     val fotoErkennung: Boolean = true,
     /** Größe des installierten Modells für die Fotoerkennung; `null`: keins. */
     val modellBytes: Long? = null,
+    /** Schalter „Shamisen beim Blättern“ (nur im Edo zu sehen). */
+    val shamisen: Boolean = false,
 ) {
     val gesperrt: Boolean get() = konto?.verbunden == true
 }
@@ -104,6 +106,7 @@ class EinstellungenViewModel @Inject constructor(
             .combine(darstellungen.stil()) { z, s -> z.mitStil(s) }
             .combine(erkennung.an) { z, an -> z.copy(fotoErkennung = an) }
             .combine(modell.stand) { z, s -> z.copy(modellBytes = s.bytes()) }
+            .combine(darstellungen.shamisen()) { z, an -> z.copy(shamisen = an) }
             .stateIn(
                 viewModelScope, SolangeAppOffen,
                 // Startwerte sofort aus den Prefs: kein Umspringen, bis der Kontostand da ist
@@ -111,6 +114,7 @@ class EinstellungenViewModel @Inject constructor(
                     darstellung = darstellungen.aktuell(), farbwelt = Farbwelt.ausName(darstellungen.farbweltAktuell()),
                     tagesziel = ziel.aktuell(), onlineSuche = scan.onlineSuche.value,
                     fotoErkennung = erkennung.an.value, modellBytes = modell.stand.value.bytes(),
+                    shamisen = darstellungen.shamisenAktuell(),
                 ).mitStil(darstellungen.stilAktuell()),
             )
 
@@ -134,6 +138,8 @@ class EinstellungenViewModel @Inject constructor(
     fun stilVarianteSetzen(v: StilVariante) = darstellungen.stilVarianteSetzen(v.name)
 
     fun stilAkzentSetzen(a: StilAkzent) = darstellungen.stilAkzentSetzen(a.name)
+
+    fun shamisenSetzen(an: Boolean) = darstellungen.shamisenSetzen(an)
 
     /** Wirkt sofort für alle Scan-Einstiege (Tagebuch, Zutateneditor, „Neue Zutat“). */
     fun onlineSucheSetzen(an: Boolean) = scan.setzen(an)

@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -48,6 +52,8 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.KAPITELMARKE_TAG
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
+import de.foody.core.designsystem.stil.edo.LocalSeitenklang
+import de.foody.core.designsystem.stil.edo.Seitenklang
 import de.foody.domain.Mahlzeit
 import de.foody.feature.heute.tagebuch.EintragenStart
 import de.foody.feature.heute.tagebuch.SofortStart
@@ -206,6 +212,32 @@ class NavigationTest {
         val weg = vorher - heute.getBoundsInRoot().left
         assertTrue(weg < 411.dp / 8, "Heute ist $weg gewandert")
         compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
+    }
+
+    /**
+     * Im Edo zupft der Seitenklang einmal, wenn die neue Seite liegt, mit dem Kapitel der Seite (Schritt 6b); beim
+     * Start nicht. In anderen Stilen bleibt er still, auch wenn einer da ist.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun seitenklangNurImEdo() {
+        val gezupft = mutableListOf<Int>()
+        var stil by mutableStateOf(FoodyStil.EDO)
+        compose.setContent {
+            nav = rememberNavController()
+            CompositionLocalProvider(LocalSeitenklang provides Seitenklang { gezupft += it }) {
+                FoodyTheme(stil = stil, variante = StilVariante.IMMERSIV) { Hauptgeruest(nav, Bildschirme.platzhalter) }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(emptyList(), gezupft)
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertEquals(listOf(1), gezupft)
+        stil = FoodyStil.ANIME
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertEquals(listOf(1), gezupft)
     }
 
     /**

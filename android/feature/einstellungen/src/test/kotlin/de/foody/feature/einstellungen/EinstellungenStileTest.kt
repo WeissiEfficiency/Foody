@@ -137,6 +137,27 @@ class EinstellungenStileTest {
         schalter.assertIsOff()
     }
 
+    /** Im Edo gibt es den Schalter für den Shamisen-Ton beim Blättern, in beiden Varianten; er ist erst aus. */
+    private fun shamisenImEdo(variante: StilVariante) {
+        zeigen(FoodyStil.EDO, variante = variante)
+        val schalter = compose.onNodeWithText("Shamisen beim Blättern").performScrollTo()
+        schalter.assertIsOff()
+        schalter.performClick()
+        compose.waitUntil(5_000) { u.darstellung.shamisenAktuell() }
+        schalter.assertIsOn()
+    }
+
+    @Test fun shamisenImEdoImmersiv() = shamisenImEdo(StilVariante.IMMERSIV)
+
+    @Test fun shamisenImEdoRuhig() = shamisenImEdo(StilVariante.RUHIG)
+
+    /** In anderen Stilen gibt es den Schalter nicht. */
+    @Test
+    fun shamisenNurImEdo() {
+        zeigen(FoodyStil.ANIME)
+        compose.onAllNodes(hasText("Shamisen beim Blättern")).assertCountEquals(0)
+    }
+
     @Test fun anime() = bedienen(FoodyStil.ANIME)
 
     @Test fun edo() = bedienen(FoodyStil.EDO)

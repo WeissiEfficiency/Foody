@@ -86,6 +86,17 @@ bauen; vor jedem Stil eine Skizze zur Freigabe.
   dunkelt die Zier ab, bis Papier darauf 4,5 : 1 hat (das helle Moos braucht es). Tests: `edoSeiteBleibtLiegen`,
   `EdoWechselTest`, `WechselWahlTest`, Bilder `stil_edo_tusche/faecher_30/50/80`.
 
+### 6b · Edo: Shamisen-Ton beim Blättern
+- **Freigegeben (2026-12-03):** Ein gezupfter Ton, wenn die neue Seite liegt, je Kapitel ein eigener (E, A, H, D);
+  Schalter unter Darstellung, nur im Edo, Standard aus.
+- **Ergebnis 6b (2026-12-03):** Der Ton ist selbst berechnet (`werkzeuge/shamisen_erzeugen.py`, Karplus-Strong mit
+  Sawari und Bachi-Anschlag, 1 s, 22 050 Hz) und liegt als `res/raw/edo_shamisen.wav` im Designsystem. `Shamisen.kt`
+  (`stil/edo/`): `Seitenklang` mit `LocalSeitenklang`; `rememberShamisen` lädt ihn in einen `SoundPool` (Bedienton,
+  folgt Lautlos) und spielt ihn je Kapitel schneller (`shamisenRate`). `MainActivity` stellt ihn nur bereit, wenn
+  `DarstellungSpeicher.shamisen()` an ist und der Stil Edo; `Hauptseiten` zupft, wenn `settledPage` wechselt (nicht beim
+  Start). Tests: `seitenklangNurImEdo`, `ShamisenTest`, `DarstellungSpeicherTest.shamisenAusBisEingeschaltet`,
+  `EinstellungenStileTest.shamisenImEdo*`/`shamisenNurImEdo`, Bild `stil_edo_einstellungen_handy` neu.
+
 ### 7 · Bayrisch · 8 · Sternenkreuzer
 Je Stil: Skizze → Freigabe → Übergang und Kapitelmarke im Stil, Bilder, Test für reduzierte Bewegung.
 
