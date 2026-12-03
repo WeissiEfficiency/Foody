@@ -4,33 +4,12 @@ import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.stilWerte
 import de.foody.core.designsystem.token.kontrast
-import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Panelschnitt und fliegende Panels im Anime (Schritt 5): welcher kommt, und wo Kante und Streifen liegen. */
+/** Panelschnitt und fliegende Panels im Anime (Schritt 5): wo Kante und Streifen liegen (die Wahl: `WechselWahlTest`). */
 class PanelwechselTest {
-    /** Ein Wechsel bleibt bei seiner Art, solange gewischt wird, auch wenn der Finger hin und her geht. */
-    @Test
-    fun artBleibtUnterwegs() {
-        val wahl = AnimeWechselWahl(Random(1))
-        val art = wahl.naechster(unterwegs = true)
-        repeat(10) { assertEquals(art, wahl.naechster(unterwegs = true)) }
-    }
-
-    /** Beide Arten kommen vor, zufällig je Wechsel, aber nie dreimal hintereinander dieselbe. */
-    @Test
-    fun zufaelligAberNieDreimalGleich() {
-        val wahl = AnimeWechselWahl(Random(7))
-        val folge = (1..200).map {
-            wahl.naechster(unterwegs = false)
-            wahl.naechster(unterwegs = true)
-        }
-        assertEquals(AnimeWechsel.entries.toSet(), folge.toSet())
-        folge.windowed(3).forEach { assertTrue(it.toSet().size > 1, "dreimal ${it.first()}") }
-    }
-
     /** Die schräge Kante liegt in Ruhe ganz außerhalb, rechts vor dem Wechsel und links danach. */
     @Test
     fun kanteNurUnterwegsImBild() {

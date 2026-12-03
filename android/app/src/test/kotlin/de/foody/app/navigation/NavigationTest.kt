@@ -208,6 +208,29 @@ class NavigationTest {
         compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
     }
 
+    /**
+     * Im Edo gleiten die Seiten nicht: Beide bleiben liegen, Tusche oder ein Fächer deckt die alte zu und gibt die neue
+     * frei (Schritt 6). Bei 30 % gewischt steht Heute noch an seinem Platz.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun edoSeiteBleibtLiegen() {
+        compose.setContent {
+            nav = rememberNavController()
+            FoodyTheme(stil = FoodyStil.EDO, variante = StilVariante.IMMERSIV) { Hauptgeruest(nav, Bildschirme.platzhalter) }
+        }
+        val heute = compose.onNodeWithText(Platzhalter.SNACK_EINTRAGEN)
+        val vorher = heute.getBoundsInRoot().left
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput {
+            down(center)
+            moveBy(Offset(-width * 0.15f, 0f))
+            moveBy(Offset(-width * 0.15f, 0f))
+        }
+        compose.waitForIdle()
+        assertEquals(vorher.value, heute.getBoundsInRoot().left.value, 1f)
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
+    }
+
     /** Das Zahnrad steht in der Marke, auf jeder Seite. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")

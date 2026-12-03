@@ -30,6 +30,9 @@ import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.anime.animeBuehne
 import de.foody.core.designsystem.stil.anime.animeWechsel
 import de.foody.core.designsystem.stil.anime.rememberAnimeWechsel
+import de.foody.core.designsystem.stil.edo.edoBuehne
+import de.foody.core.designsystem.stil.edo.edoWechsel
+import de.foody.core.designsystem.stil.edo.rememberEdoWechsel
 import de.foody.core.designsystem.stil.grauen.grauenBund
 import de.foody.core.designsystem.stil.grauen.nebel
 import de.foody.core.designsystem.stil.grauen.umblaettern
@@ -53,8 +56,9 @@ internal enum class Hauptseite { HEUTE, REZEPTE, WOCHE, EINKAUF }
  * Im Necronomicon ist jede Seite ein Blatt mit eigenem Pergament und Bund, das sich beim Wischen einrollt
  * ([umblaettern]); im Ominösen wechseln sie hinter schwarzem Nebel ([nebel]); im Alten Geschmack hängen sie unterwegs
  * als Wandteppiche vor einer Wand mit Kerzen ([wandteppich], [wandteppichWand]); im Anime wechseln sie wie im Manga,
- * zufällig mit Panelschnitt oder fliegenden Panels ([animeWechsel], [animeBuehne]); sonst gleiten sie
- * ([seitenUebergang]).
+ * zufällig mit Panelschnitt oder fliegenden Panels ([animeWechsel], [animeBuehne]); im Edo bleiben sie liegen, und
+ * zufällig deckt ein Tuschestrich oder ein Fächer die alte zu und gibt die neue frei ([edoWechsel], [edoBuehne]);
+ * sonst gleiten sie ([seitenUebergang]).
  */
 @Composable
 internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bildschirme: Bildschirme) {
@@ -86,6 +90,8 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
     val sage = FoodyTheme.stil.stil == FoodyStil.SAGE
     val anime = FoodyTheme.stil.stil == FoodyStil.ANIME
     val animeArt = rememberAnimeWechsel(pager)
+    val edo = FoodyTheme.stil.stil == FoodyStil.EDO
+    val edoArt = rememberEdoWechsel(pager)
     Column(Modifier.fillMaxSize()) {
         Kapitelmarke(
             kapitel, pager.currentPage,
@@ -100,6 +106,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
                 .consumeWindowInsets(WindowInsets.statusBars)
                 .then(if (sage) Modifier.wandteppichWand(pager) else Modifier)
                 .then(if (anime) Modifier.animeBuehne(pager, animeArt) else Modifier)
+                .then(if (edo) Modifier.edoBuehne(pager, edoArt) else Modifier)
                 .testTag(Hauptgeruest.SEITEN),
             key = { it },
         ) { seite ->
@@ -118,6 +125,8 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
                 FoodyHintergrund(Modifier.wandteppich(pager, seite)) { inhalt() }
             } else if (anime) {
                 FoodyHintergrund(Modifier.animeWechsel(pager, seite, animeArt)) { inhalt() }
+            } else if (edo) {
+                Box(Modifier.fillMaxSize().edoWechsel(pager, seite, edoArt)) { inhalt() }
             } else if (ominoes) {
                 Box(Modifier.fillMaxSize().nebel(pager, seite)) { inhalt() }
             } else {

@@ -5,13 +5,10 @@ import android.graphics.RuntimeShader
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
@@ -34,6 +31,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import de.foody.core.designsystem.FoodyTheme
+import de.foody.core.designsystem.komponenten.rememberWechselArt
 import de.foody.core.designsystem.komponenten.versatz
 import de.foody.core.designsystem.komponenten.wischUhr
 import de.foody.core.designsystem.token.DelaGothicFamilie
@@ -54,37 +52,10 @@ enum class AnimeWechsel {
     FLIEGEN,
 }
 
-/**
- * Wählt die Art des nächsten Wechsels: neu, sobald die Seiten aus der Ruhe kommen, und fest, solange gewischt wird.
- * Zufällig aus [zufall], aber nach zweimal derselben Art kommt die andere.
- */
-class AnimeWechselWahl(private val zufall: Random) {
-    private var aktuell = AnimeWechsel.entries.random(zufall)
-    private var gleiche = 0
-    private var inRuhe = true
-
-    /** Die Art für den Stand [unterwegs]; beim Übergang von Ruhe zu unterwegs wird neu gewählt. */
-    fun naechster(unterwegs: Boolean): AnimeWechsel {
-        if (unterwegs && inRuhe) {
-            val neu = if (gleiche >= 2) AnimeWechsel.entries.first { it != aktuell } else AnimeWechsel.entries.random(zufall)
-            gleiche = if (neu == aktuell) gleiche + 1 else 1
-            aktuell = neu
-        }
-        inRuhe = !unterwegs
-        return aktuell
-    }
-}
-
 /** Die Art des laufenden Wechsels zwischen den Seiten des [pager]s (für [animeWechsel] und [animeBuehne]). */
 @Composable
-fun rememberAnimeWechsel(pager: PagerState, zufall: Random = Random.Default): State<AnimeWechsel> {
-    val wahl = remember { AnimeWechselWahl(zufall) }
-    val art = remember { mutableStateOf(wahl.naechster(unterwegs = false)) }
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.currentPageOffsetFraction != 0f }.collect { art.value = wahl.naechster(it) }
-    }
-    return art
-}
+fun rememberAnimeWechsel(pager: PagerState, zufall: Random = Random.Default): State<AnimeWechsel> =
+    rememberWechselArt(pager, AnimeWechsel.entries, zufall)
 
 /** Neigung der Panelkante: so viel weiter rechts liegt sie je px nach oben. */
 private const val NEIGUNG = 0.22f

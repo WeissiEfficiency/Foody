@@ -5,8 +5,11 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.BlurEffect
@@ -14,6 +17,7 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.random.Random
 
 /**
  * Wie weit [seite] gerade aus der Mitte gewischt ist: 0 = ganz zu sehen, 1 = eine volle Seite daneben; negativ links,
@@ -46,4 +50,36 @@ fun wischUhr(unterwegs: Boolean): FloatState {
         while (true) withInfiniteAnimationFrameNanos { zeit.floatValue = (it / 1_000_000L % 100_000L) / 1000f }
     }
     return zeit
+}
+
+/**
+ * Wählt die Art des nächsten Wechsels aus [arten] (Anime, Edo): neu, sobald die Seiten aus der Ruhe kommen, und fest,
+ * solange gewischt wird. Zufällig aus [zufall], aber nach zweimal derselben Art kommt eine andere.
+ */
+class WechselWahl<T>(private val arten: List<T>, private val zufall: Random) {
+    private var aktuell = arten.random(zufall)
+    private var gleiche = 0
+    private var inRuhe = true
+
+    /** Die Art für den Stand [unterwegs]; beim Übergang von Ruhe zu unterwegs wird neu gewählt. */
+    fun naechster(unterwegs: Boolean): T {
+        if (unterwegs && inRuhe) {
+            val neu = if (gleiche >= 2) arten.first { it != aktuell } else arten.random(zufall)
+            gleiche = if (neu == aktuell) gleiche + 1 else 1
+            aktuell = neu
+        }
+        inRuhe = !unterwegs
+        return aktuell
+    }
+}
+
+/** Die Art des laufenden Wechsels zwischen den Seiten des [pager]s, je Wechsel zufällig aus [arten] ([WechselWahl]). */
+@Composable
+fun <T> rememberWechselArt(pager: PagerState, arten: List<T>, zufall: Random = Random.Default): State<T> {
+    val wahl = remember { WechselWahl(arten, zufall) }
+    val art = remember { mutableStateOf(wahl.naechster(unterwegs = false)) }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.currentPageOffsetFraction != 0f }.collect { art.value = wahl.naechster(it) }
+    }
+    return art
 }
