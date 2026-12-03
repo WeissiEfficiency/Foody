@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -41,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
+import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.token.kontrast
 
 /** Ein Kapitel der [Kapitelmarke]: Wort des Stils; [beschreibung] liest TalkBack, wenn das Wort anders lautet („Heid“). */
 data class Kapitel(val text: String, val beschreibung: String? = null)
@@ -110,6 +113,43 @@ private fun DrawScope.kapitelEtikett(farbe: Color, tinte: Color) {
     drawPath(schild, tinte, style = Stroke(2.5.dp.toPx()))
 }
 
+/**
+ * Farbe des Pinselstrichs hinter dem Kapitelwort im Edo: die Zier [zier], so weit zur [tinte] hin abgedunkelt, dass das
+ * Wort in Papier darauf lesbar bleibt (4,5 : 1; das helle Moos braucht das).
+ */
+internal fun kapitelPinsel(zier: Color, tinte: Color): Color {
+    var anteil = 0f
+    while (anteil < 1f && kontrast(Edo.papier, lerp(zier, tinte, anteil)) < 4.5) anteil += 0.05f
+    return lerp(zier, tinte, anteil.coerceAtMost(1f))
+}
+
+/** Ein breiter Pinselstrich in [farbe] hinter dem Kapitelwort im Edo, mit ausgefranstem Schwanz (Skizze 2026-12-03). */
+private fun DrawScope.kapitelPinselStrich(farbe: Color) {
+    val links = -2.dp.toPx()
+    val breite = size.width + 4.dp.toPx()
+    val oben = size.height / 2 - 14.dp.toPx()
+    val hoehe = 28.dp.toPx()
+
+    // Entworfen in einem Feld 100 × 30
+    fun x(v: Float) = links + v / 100f * breite
+    fun y(v: Float) = oben + v / 30f * hoehe
+    val strich = Path().apply {
+        moveTo(x(3f), y(9f))
+        cubicTo(x(20f), y(4f), x(45f), y(6f), x(70f), y(5f))
+        cubicTo(x(95f), y(4f), x(95f), y(6f), x(98f), y(10f))
+        cubicTo(x(99f), y(16f), x(97f), y(22f), x(93f), y(25f))
+        cubicTo(x(70f), y(27f), x(40f), y(25f), x(12f), y(27f))
+        cubicTo(x(5f), y(26f), x(1f), y(20f), x(2f), y(15f))
+        close()
+    }
+    drawPath(strich, farbe)
+    val schwanz = Path().apply {
+        moveTo(x(60f), y(26f))
+        cubicTo(x(75f), y(27f), x(88f), y(28f), x(97f), y(24f))
+    }
+    drawPath(schwanz, farbe.copy(alpha = 0.6f), style = Stroke(1.5.dp.toPx()))
+}
+
 /** Test-Kennzeichen der [Kapitelmarke]. */
 const val KAPITELMARKE_TAG = "kapitelmarke"
 
@@ -118,7 +158,7 @@ const val KAPITELMARKE_TAG = "kapitelmarke"
  * Grauen und im Alten Geschmack statt des Strichs eine Markierung in der Zier, die vom oberen Bildrand herabläuft und
  * unter dem Wort ausläuft (Necronomicon in Blut, Skizze 2026-12-01; Ominös grün glimmend, Alter Geschmack im Akzent,
  * 2026-12-02); im Anime liegt es auf einem schrägen Etikett in der Zier ([kapitelEtikett]). Das Wort steht dann in
- * der Textfarbe.
+ * der Textfarbe. Im Edo liegt es in Papier auf einem Pinselstrich in der Zier ([kapitelPinselStrich]).
  */
 @Composable
 private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
@@ -126,12 +166,14 @@ private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
     val strich = FoodyTheme.stil.zier
     val markiert = gewaehlt && FoodyTheme.stil.stil.let { it == FoodyStil.GRAUEN || it == FoodyStil.SAGE }
     val etikett = gewaehlt && FoodyTheme.stil.stil == FoodyStil.ANIME
+    val pinsel = gewaehlt && FoodyTheme.stil.stil == FoodyStil.EDO
     val oben = WindowInsets.safeDrawing.getTop(LocalDensity.current).toFloat()
     Box(
         Modifier
             .heightIn(min = 48.dp)
             .then(if (markiert) Modifier.drawBehind { kapitelMarkierung(strich, oben) } else Modifier)
             .then(if (etikett) Modifier.drawBehind { kapitelEtikett(strich, farben.text) } else Modifier)
+            .then(if (pinsel) Modifier.drawBehind { kapitelPinselStrich(kapitelPinsel(strich, farben.text)) } else Modifier)
             .selectable(selected = gewaehlt, onClick = onKlick, role = Role.Tab)
             .then(if (k.beschreibung != null) Modifier.semantics { contentDescription = k.beschreibung } else Modifier)
             .padding(horizontal = 8.dp),
@@ -140,14 +182,14 @@ private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
         Text(
             k.text,
             Modifier.drawBehind {
-                if (gewaehlt && !markiert && !etikett) {
+                if (gewaehlt && !markiert && !etikett && !pinsel) {
                     val y = size.height + 3.dp.toPx()
                     drawLine(strich, Offset(size.width * 0.15f, y), Offset(size.width * 0.85f, y), 2.dp.toPx(), StrokeCap.Round)
                 }
             },
             style = MaterialTheme.typography.titleSmall,
             fontWeight = if (gewaehlt) FontWeight.Bold else FontWeight.Medium,
-            color = if (markiert || etikett) farben.text else if (gewaehlt) farben.primaer else farben.nebentext,
+            color = if (pinsel) Edo.papier else if (markiert || etikett) farben.text else if (gewaehlt) farben.primaer else farben.nebentext,
             maxLines = 1,
         )
     }

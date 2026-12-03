@@ -2,6 +2,7 @@ package de.foody.katalog
 
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +36,9 @@ import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.anime.AnimeWechsel
 import de.foody.core.designsystem.stil.anime.animeBuehne
 import de.foody.core.designsystem.stil.anime.animeWechsel
+import de.foody.core.designsystem.stil.edo.EdoWechsel
+import de.foody.core.designsystem.stil.edo.edoBuehne
+import de.foody.core.designsystem.stil.edo.edoWechsel
 import de.foody.core.designsystem.stil.grauen.grauenBund
 import de.foody.core.designsystem.stil.grauen.nebel
 import de.foody.core.designsystem.stil.grauen.umblaettern
@@ -236,6 +240,44 @@ class StilBausteineScreenshotTest {
                                     FoodyHintergrund(Modifier.animeWechsel(pager, seite, gewaehlt)) {
                                         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                             Seitenkopf(if (seite == 0) "Heute!" else "Rezepte", ueberzeile = "Kapitel ${seite + 1}")
+                                            FoodyKnopf(if (seite == 0) "Eintragen" else "Rezept öffnen", {})
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Edo mitten im Wechsel (Schritt 6), beide Arten: Tuschestrich und Fächer bei 30, 50 und 80 %; oben die
+     * Kapitelmarke mit dem Pinselstrich.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h560dp")
+    fun edoWechsel() {
+        for (art in EdoWechsel.entries) {
+            for (weg in listOf(30, 50, 80)) {
+                val name = art.name.lowercase()
+                captureRoboImage("src/test/screenshots/stil_edo_${name}_$weg.png", roborazziOptions = FoodyBildvergleich) {
+                    FoodyTheme(stil = FoodyStil.EDO, variante = StilVariante.IMMERSIV, unschaerfe = false) {
+                        FoodyHintergrund(Modifier.fillMaxSize()) {
+                            Column(Modifier.fillMaxSize()) {
+                                Kapitelmarke(listOf("Heute", "Rezepte", "Woche", "Einkauf").map { Kapitel(it) }, 0, {}, {}, {})
+                                // Der Pager hält den Bruchteil höchstens eine halbe Seite: 80 % sind Seite 1 mit −20 %
+                                val pager = if (weg <= 50) {
+                                    rememberPagerState(initialPage = 0, initialPageOffsetFraction = weg / 100f) { 2 }
+                                } else {
+                                    rememberPagerState(initialPage = 1, initialPageOffsetFraction = weg / 100f - 1f) { 2 }
+                                }
+                                val gewaehlt = remember { mutableStateOf(art) }
+                                HorizontalPager(pager, Modifier.weight(1f).edoBuehne(pager, gewaehlt)) { seite ->
+                                    Box(Modifier.fillMaxSize().edoWechsel(pager, seite, gewaehlt)) {
+                                        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            Seitenkopf(if (seite == 0) "今日 · Heute" else "Rezepte", ueberzeile = "Kapitel ${seite + 1}")
                                             FoodyKnopf(if (seite == 0) "Eintragen" else "Rezept öffnen", {})
                                         }
                                     }
