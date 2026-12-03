@@ -108,8 +108,19 @@ bauen; vor jedem Stil eine Skizze zur Freigabe.
   Kapitelmarke: `rautenband` in der Zier. In beiden Varianten. Tests: `bayrischSeiteBleibtLiegen`, `FensterlaedenTest`,
   `SeitenUebergangTest`, Bilder `stil_bayrisch_fensterlaeden_30/50/80`.
 
-### 8 · Sternenkreuzer
-Skizze → Freigabe → Übergang und Kapitelmarke im Stil, Bilder.
+### 8 · Sternenkreuzer: Warpsprung, Schott, Holo-Scan
+- **Skizze freigegeben (2026-12-03):** Aus vier Vorschlägen (Warpsprung, Sprungtor, Schott, Holo-Scan) hauptsächlich
+  der Warpsprung, dazu zufällig Schott und Holo-Scan; das Sprungtor entfällt. Warp: Die Sterne ziehen sich zu
+  Streifen, die alte Seite stürzt in die Mitte, ein blauer Blitz, die neue kommt heran. Kapitelmarke: das aktive Wort
+  in HUD-Klammern in Holo-Blau, darunter seine Nummer.
+- **Ergebnis 8 (2026-12-03):** `KreuzerWechsel.kt` (`stil/kreuzer/`): `WechselWahl` kennt jetzt Gewichte
+  (Warp 3, Schott 1, Scan 1; nie dreimal dieselbe Art bleibt). `kreuzerWechsel` je Seite (deckender Grund über
+  `FoodyHintergrund`): Warp skaliert die Seite zum Fluchtpunkt (`warpSeite`) mit leuchtendem Rand, Schott lässt sie
+  liegen, Scan teilt beide Seiten an der Linie (AGSL `SCAN`, Störstreifen nach `wischUhr`). `kreuzerBuehne` am Pager:
+  hinter den Seiten Raum und Sternstreifen (`warpTempo`), darüber Blitz (`warpBlitz`), Schott (`schottZu`, Schloss
+  „SCHOTT 0x · VERRIEGELT“) oder Scanlinie (`scanLinie`). Kapitelmarke: `kapitelKlammern`. In beiden Varianten.
+  Tests: `kreuzerSeiteGleitetNicht`, `KreuzerWechselTest`, `WechselWahlTest.gewichteteWahl`, Bilder
+  `stil_kreuzer_warp/schott/scan_30/50/80`.
 
 ## Danach
 Zucker als eigene Kennzahl (Tagesrichtwert) und „Erkanntes als Produkt speichern“ – eigene Pläne.

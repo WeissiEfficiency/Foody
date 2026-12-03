@@ -286,6 +286,29 @@ class NavigationTest {
         compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
     }
 
+    /**
+     * Im Sternenkreuzer gleitet die Seite beim Wischen nicht weg (Schritt 8): Beim Warpsprung stürzt sie zur Mitte, bei
+     * Schott und Holo-Scan bleibt sie liegen. Nach links rückt sie in keinem Fall.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun kreuzerSeiteGleitetNicht() {
+        compose.setContent {
+            nav = rememberNavController()
+            FoodyTheme(stil = FoodyStil.KREUZER, variante = StilVariante.IMMERSIV) { Hauptgeruest(nav, Bildschirme.platzhalter) }
+        }
+        val heute = compose.onNodeWithText(Platzhalter.SNACK_EINTRAGEN)
+        val vorher = heute.getBoundsInRoot().left
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput {
+            down(center)
+            moveBy(Offset(-width * 0.15f, 0f))
+            moveBy(Offset(-width * 0.15f, 0f))
+        }
+        compose.waitForIdle()
+        assertTrue(heute.getBoundsInRoot().left.value >= vorher.value - 1f, "nach links gerückt")
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { up() }
+    }
+
     /** Das Zahnrad steht in der Marke, auf jeder Seite. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")

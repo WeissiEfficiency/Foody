@@ -38,12 +38,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.bayrisch.rautenband
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.token.ShareTechMonoFamilie
 import de.foody.core.designsystem.token.kontrast
 
 /** Ein Kapitel der [Kapitelmarke]: Wort des Stils; [beschreibung] liest TalkBack, wenn das Wort anders lautet („Heid“). */
@@ -76,7 +83,7 @@ fun Kapitelmarke(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            kapitel.forEachIndexed { i, k -> Kapitelwort(k, i == aktiv) { onKapitel(i) } }
+            kapitel.forEachIndexed { i, k -> Kapitelwort(k, i == aktiv, i + 1) { onKapitel(i) } }
         }
         RunderKnopf(Icons.Outlined.AddCircleOutline, "Eintragen", onEintragen)
         EinstellungenKnopf(onEinstellungen)
@@ -155,21 +162,49 @@ private fun DrawScope.kapitelPinselStrich(farbe: Color) {
 const val KAPITELMARKE_TAG = "kapitelmarke"
 
 /**
+ * HUD-Klammern um das Kapitelwort im Sternenkreuzer in [farbe], darunter seine [nummer] in Mono (Skizze 2026-12-03).
+ */
+private fun DrawScope.kapitelKlammern(farbe: Color, nummer: TextLayoutResult) {
+    val oben = 9.dp.toPx()
+    val unten = size.height - 9.dp.toPx()
+    val arm = 7.dp.toPx()
+    val rand = 2.dp.toPx()
+    for (links in listOf(true, false)) {
+        val x = if (links) rand else size.width - rand
+        val innen = if (links) x + arm else x - arm
+        drawPath(
+            Path().apply {
+                moveTo(innen, oben)
+                lineTo(x, oben)
+                lineTo(x, unten)
+                lineTo(innen, unten)
+            },
+            farbe,
+            style = Stroke(2.dp.toPx()),
+        )
+    }
+    drawText(nummer, topLeft = Offset((size.width - nummer.size.width) / 2f, size.height - nummer.size.height - 1.dp.toPx()))
+}
+
+/**
  * Ein Kapitelwort: das aktive fett in der Hauptfarbe mit einem kurzen Strich in der Zier des Stils darunter. Beim
  * Grauen und im Alten Geschmack statt des Strichs eine Markierung in der Zier, die vom oberen Bildrand herabläuft und
  * unter dem Wort ausläuft (Necronomicon in Blut, Skizze 2026-12-01; Ominös grün glimmend, Alter Geschmack im Akzent,
  * 2026-12-02); im Anime liegt es auf einem schrägen Etikett in der Zier ([kapitelEtikett]). Das Wort steht dann in
  * der Textfarbe. Im Edo liegt es in Papier auf einem Pinselstrich in der Zier ([kapitelPinselStrich]); im Bayrischen
- * liegt statt des Strichs ein Band weiß-blauer Rauten in der Zier darunter ([rautenband]).
+ * liegt statt des Strichs ein Band weiß-blauer Rauten in der Zier darunter ([rautenband]); im Sternenkreuzer steht es
+ * in der Textfarbe zwischen HUD-Klammern in Holo-Blau, darunter die [nummer] ([kapitelKlammern]).
  */
 @Composable
-private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
+private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, nummer: Int, onKlick: () -> Unit) {
     val farben = FoodyTheme.farben
     val strich = FoodyTheme.stil.zier
     val markiert = gewaehlt && FoodyTheme.stil.stil.let { it == FoodyStil.GRAUEN || it == FoodyStil.SAGE }
     val etikett = gewaehlt && FoodyTheme.stil.stil == FoodyStil.ANIME
     val pinsel = gewaehlt && FoodyTheme.stil.stil == FoodyStil.EDO
     val rauten = gewaehlt && FoodyTheme.stil.stil == FoodyStil.BAYRISCH
+    val klammern = gewaehlt && FoodyTheme.stil.stil == FoodyStil.KREUZER
+    val messer = rememberTextMeasurer()
     val oben = WindowInsets.safeDrawing.getTop(LocalDensity.current).toFloat()
     Box(
         Modifier
@@ -177,6 +212,19 @@ private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
             .then(if (markiert) Modifier.drawBehind { kapitelMarkierung(strich, oben) } else Modifier)
             .then(if (etikett) Modifier.drawBehind { kapitelEtikett(strich, farben.text) } else Modifier)
             .then(if (pinsel) Modifier.drawBehind { kapitelPinselStrich(kapitelPinsel(strich, farben.text)) } else Modifier)
+            .then(
+                if (klammern) {
+                    Modifier.drawBehind {
+                        val ziffer = messer.measure(
+                            nummer.toString().padStart(2, '0'),
+                            TextStyle(fontFamily = ShareTechMonoFamilie, fontSize = 10.sp, letterSpacing = 0.1.em, color = strich),
+                        )
+                        kapitelKlammern(strich, ziffer)
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .selectable(selected = gewaehlt, onClick = onKlick, role = Role.Tab)
             .then(if (k.beschreibung != null) Modifier.semantics { contentDescription = k.beschreibung } else Modifier)
             .padding(horizontal = 8.dp),
@@ -188,14 +236,14 @@ private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, onKlick: () -> Unit) {
                 if (rauten) {
                     val rand = 2.dp.toPx()
                     rautenband(strich, -rand, size.height + 1.dp.toPx(), size.width + 2 * rand, 7.dp.toPx())
-                } else if (gewaehlt && !markiert && !etikett && !pinsel) {
+                } else if (gewaehlt && !markiert && !etikett && !pinsel && !klammern) {
                     val y = size.height + 3.dp.toPx()
                     drawLine(strich, Offset(size.width * 0.15f, y), Offset(size.width * 0.85f, y), 2.dp.toPx(), StrokeCap.Round)
                 }
             },
             style = MaterialTheme.typography.titleSmall,
             fontWeight = if (gewaehlt) FontWeight.Bold else FontWeight.Medium,
-            color = if (pinsel) Edo.papier else if (markiert || etikett) farben.text else if (gewaehlt) farben.primaer else farben.nebentext,
+            color = if (pinsel) Edo.papier else if (markiert || etikett || klammern) farben.text else if (gewaehlt) farben.primaer else farben.nebentext,
             maxLines = 1,
         )
     }

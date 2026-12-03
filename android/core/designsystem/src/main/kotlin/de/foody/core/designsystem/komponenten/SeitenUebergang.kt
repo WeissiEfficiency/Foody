@@ -71,30 +71,50 @@ fun wischUhr(unterwegs: Boolean): FloatState {
 }
 
 /**
- * Wählt die Art des nächsten Wechsels aus [arten] (Anime, Edo): neu, sobald die Seiten aus der Ruhe kommen, und fest,
- * solange gewischt wird. Zufällig aus [zufall], aber nach zweimal derselben Art kommt eine andere.
+ * Wählt die Art des nächsten Wechsels aus [arten] (Anime, Edo, Kreuzer): neu, sobald die Seiten aus der Ruhe kommen,
+ * und fest, solange gewischt wird. Zufällig aus [zufall] nach dem [gewicht] je Art (Kreuzer: meist der Warpsprung),
+ * aber nach zweimal derselben Art kommt eine andere.
  */
-class WechselWahl<T>(private val arten: List<T>, private val zufall: Random) {
-    private var aktuell = arten.random(zufall)
+class WechselWahl<T>(private val arten: List<T>, private val zufall: Random, private val gewicht: (T) -> Int = { 1 }) {
+    private var aktuell = ziehen(arten)
     private var gleiche = 0
     private var inRuhe = true
 
     /** Die Art für den Stand [unterwegs]; beim Übergang von Ruhe zu unterwegs wird neu gewählt. */
     fun naechster(unterwegs: Boolean): T {
         if (unterwegs && inRuhe) {
-            val neu = if (gleiche >= 2) arten.first { it != aktuell } else arten.random(zufall)
+            val neu = if (gleiche >= 2) ziehen(arten.filter { it != aktuell }) else ziehen(arten)
             gleiche = if (neu == aktuell) gleiche + 1 else 1
             aktuell = neu
         }
         inRuhe = !unterwegs
         return aktuell
     }
+
+    /** Eine Art aus [aus] nach ihrem Gewicht; bleibt nur eine, ohne den Zufall zu fragen. */
+    private fun ziehen(aus: List<T>): T {
+        if (aus.size == 1) return aus.first()
+        var rest = zufall.nextInt(aus.sumOf(gewicht))
+        for (art in aus) {
+            rest -= gewicht(art)
+            if (rest < 0) return art
+        }
+        return aus.last()
+    }
 }
 
-/** Die Art des laufenden Wechsels zwischen den Seiten des [pager]s, je Wechsel zufällig aus [arten] ([WechselWahl]). */
+/**
+ * Die Art des laufenden Wechsels zwischen den Seiten des [pager]s, je Wechsel zufällig aus [arten] nach [gewicht]
+ * ([WechselWahl]).
+ */
 @Composable
-fun <T> rememberWechselArt(pager: PagerState, arten: List<T>, zufall: Random = Random.Default): State<T> {
-    val wahl = remember { WechselWahl(arten, zufall) }
+fun <T> rememberWechselArt(
+    pager: PagerState,
+    arten: List<T>,
+    zufall: Random = Random.Default,
+    gewicht: (T) -> Int = { 1 },
+): State<T> {
+    val wahl = remember { WechselWahl(arten, zufall, gewicht) }
     val art = remember { mutableStateOf(wahl.naechster(unterwegs = false)) }
     LaunchedEffect(pager) {
         snapshotFlow { pager.currentPageOffsetFraction != 0f }.collect { art.value = wahl.naechster(it) }

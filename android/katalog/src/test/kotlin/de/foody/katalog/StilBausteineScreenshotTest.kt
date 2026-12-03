@@ -44,6 +44,9 @@ import de.foody.core.designsystem.stil.edo.edoWechsel
 import de.foody.core.designsystem.stil.grauen.grauenBund
 import de.foody.core.designsystem.stil.grauen.nebel
 import de.foody.core.designsystem.stil.grauen.umblaettern
+import de.foody.core.designsystem.stil.kreuzer.KreuzerWechsel
+import de.foody.core.designsystem.stil.kreuzer.kreuzerBuehne
+import de.foody.core.designsystem.stil.kreuzer.kreuzerWechsel
 import de.foody.core.designsystem.stil.sage.wandteppich
 import de.foody.core.designsystem.stil.sage.wandteppichWand
 import de.foody.core.testing.FoodyBildvergleich
@@ -316,6 +319,44 @@ class StilBausteineScreenshotTest {
                                     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                         Seitenkopf(if (seite == 0) "Heid" else "Rezepte", ueberzeile = "Kapitel ${seite + 1}")
                                         FoodyKnopf(if (seite == 0) "Eitrogn" else "Rezept aufmacha", {})
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Sternenkreuzer mitten im Wechsel (Schritt 8), alle drei Arten: Warpsprung, Schott und Holo-Scan bei 30, 50 und
+     * 80 %; oben die Kapitelmarke mit den HUD-Klammern.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h560dp")
+    fun kreuzerWechsel() {
+        for (art in KreuzerWechsel.entries) {
+            for (weg in listOf(30, 50, 80)) {
+                val name = art.name.lowercase()
+                captureRoboImage("src/test/screenshots/stil_kreuzer_${name}_$weg.png", roborazziOptions = FoodyBildvergleich) {
+                    FoodyTheme(stil = FoodyStil.KREUZER, variante = StilVariante.IMMERSIV, unschaerfe = false) {
+                        FoodyHintergrund(Modifier.fillMaxSize()) {
+                            Column(Modifier.fillMaxSize()) {
+                                Kapitelmarke(listOf("Brücke", "Archiv", "Kurs", "Fracht").map { Kapitel(it) }, 0, {}, {}, {})
+                                // Der Pager hält den Bruchteil höchstens eine halbe Seite: 80 % sind Seite 1 mit −20 %
+                                val pager = if (weg <= 50) {
+                                    rememberPagerState(initialPage = 0, initialPageOffsetFraction = weg / 100f) { 2 }
+                                } else {
+                                    rememberPagerState(initialPage = 1, initialPageOffsetFraction = weg / 100f - 1f) { 2 }
+                                }
+                                val gewaehlt = remember { mutableStateOf(art) }
+                                HorizontalPager(pager, Modifier.weight(1f).kreuzerBuehne(pager, gewaehlt)) { seite ->
+                                    FoodyHintergrund(Modifier.kreuzerWechsel(pager, seite, gewaehlt)) {
+                                        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            Seitenkopf(if (seite == 0) "Tagessystem" else "Archiv", ueberzeile = "Kapitel 0${seite + 1}")
+                                            FoodyKnopf(if (seite == 0) "Mission starten" else "Rezept öffnen", {})
+                                        }
                                     }
                                 }
                             }
