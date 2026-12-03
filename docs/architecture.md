@@ -312,10 +312,12 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   ein Tuschestrich mit rotem Stempel darüber (`edoWechsel`, AGSL) oder ein Fächer klappt auf und zu (`edoBuehne`); liegt die neue
   Seite, zupft auf Wunsch eine Shamisen (`LocalSeitenklang`, `rememberShamisen`, Schalter unter Darstellung, Standard aus);
   im Bayrischen bleiben sie ebenso liegen (`seiteLiegt`), und zwei grüne Fensterläden mit Herz klappen darüber zu und
-  wieder auf (`fensterlaeden` am Pager).
+  wieder auf (`fensterlaeden` am Pager); im Sternenkreuzer stürzt die alte meist im Warpsprung in den Fluchtpunkt, ein
+  Blitz, und die neue kommt heran, zufällig nach Gewicht (`WechselWahl`) auch hinter einem Schott oder unter einer
+  Scanlinie (`kreuzerWechsel`, AGSL; `kreuzerBuehne` mit Sternstreifen, Blitz, Schott und Linie).
   Was unterwegs von selbst weiterlebt (Wabern,
   Flackern), läuft auf `wischUhr`, die bei „Animationen entfernen“ steht. Beim Grauen und im Alten Geschmack trägt das
-  aktive Kapitel eine Markierung, die vom oberen Bildrand herabläuft, im Anime ein schräges Etikett, im Edo einen Pinselstrich, im Bayrischen ein Rautenband. Details, Eintragen und Kochen liegen im **einen `FoodyNavHost`** darüber, ohne
+  aktive Kapitel eine Markierung, die vom oberen Bildrand herabläuft, im Anime ein schräges Etikett, im Edo einen Pinselstrich, im Bayrischen ein Rautenband, im Sternenkreuzer HUD-Klammern mit Nummer. Details, Eintragen und Kochen liegen im **einen `FoodyNavHost`** darüber, ohne
   Marke; Drehen und Breitenwechsel lassen den Zustand der Bildschirme (`rememberSaveable`)
   bleibt. Deep Links `foody://rezept/{id}`, `foody://einkauf/{listeId}`, `foody://kochen/{rezeptId}?portionen={n}`,
   `foody://tagebuch/{datum}` (ungültiges Datum → heute), `foody://woche`. Bei laufender App navigiert `deepLinkOeffnen` mit

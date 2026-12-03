@@ -40,6 +40,9 @@ import de.foody.core.designsystem.stil.edo.rememberEdoWechsel
 import de.foody.core.designsystem.stil.grauen.grauenBund
 import de.foody.core.designsystem.stil.grauen.nebel
 import de.foody.core.designsystem.stil.grauen.umblaettern
+import de.foody.core.designsystem.stil.kreuzer.kreuzerBuehne
+import de.foody.core.designsystem.stil.kreuzer.kreuzerWechsel
+import de.foody.core.designsystem.stil.kreuzer.rememberKreuzerWechsel
 import de.foody.core.designsystem.stil.sage.wandteppich
 import de.foody.core.designsystem.stil.sage.wandteppichWand
 import de.foody.core.designsystem.stil.stilText
@@ -63,7 +66,8 @@ internal enum class Hauptseite { HEUTE, REZEPTE, WOCHE, EINKAUF }
  * zufällig mit Panelschnitt oder fliegenden Panels ([animeWechsel], [animeBuehne]); im Edo bleiben sie liegen, und
  * zufällig deckt ein Tuschestrich oder ein Fächer die alte zu und gibt die neue frei ([edoWechsel], [edoBuehne]); im
  * Bayrischen bleiben sie ebenso liegen, und Fensterläden klappen über ihnen zu und wieder auf ([seiteLiegt],
- * [fensterlaeden]);
+ * [fensterlaeden]); im Sternenkreuzer stürzt die alte meist im Warpsprung in die Mitte und die neue kommt heran,
+ * zufällig auch hinter einem Schott oder unter einer Scanlinie ([kreuzerWechsel], [kreuzerBuehne]);
  * sonst gleiten sie ([seitenUebergang]).
  */
 @Composable
@@ -106,6 +110,8 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
     val edo = FoodyTheme.stil.stil == FoodyStil.EDO
     val edoArt = rememberEdoWechsel(pager)
     val bayrisch = FoodyTheme.stil.stil == FoodyStil.BAYRISCH
+    val kreuzer = FoodyTheme.stil.stil == FoodyStil.KREUZER
+    val kreuzerArt = rememberKreuzerWechsel(pager)
     Column(Modifier.fillMaxSize()) {
         Kapitelmarke(
             kapitel, pager.currentPage,
@@ -122,6 +128,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
                 .then(if (anime) Modifier.animeBuehne(pager, animeArt) else Modifier)
                 .then(if (edo) Modifier.edoBuehne(pager, edoArt) else Modifier)
                 .then(if (bayrisch) Modifier.fensterlaeden(pager) else Modifier)
+                .then(if (kreuzer) Modifier.kreuzerBuehne(pager, kreuzerArt) else Modifier)
                 .testTag(Hauptgeruest.SEITEN),
             key = { it },
         ) { seite ->
@@ -144,6 +151,9 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
                 Box(Modifier.fillMaxSize().edoWechsel(pager, seite, edoArt)) { inhalt() }
             } else if (bayrisch) {
                 Box(Modifier.fillMaxSize().seiteLiegt(pager, seite)) { inhalt() }
+            } else if (kreuzer) {
+                // Die stürzende Seite braucht ihren eigenen Sternengrund
+                FoodyHintergrund(Modifier.kreuzerWechsel(pager, seite, kreuzerArt)) { inhalt() }
             } else if (ominoes) {
                 Box(Modifier.fillMaxSize().nebel(pager, seite)) { inhalt() }
             } else {

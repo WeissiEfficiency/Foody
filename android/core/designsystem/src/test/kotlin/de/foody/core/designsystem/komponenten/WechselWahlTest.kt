@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Die zufällige Wahl der Übergangsart je Wechsel (Anime, Edo). */
+/** Die zufällige Wahl der Übergangsart je Wechsel (Anime, Edo, Kreuzer). */
 class WechselWahlTest {
     private enum class Art { A, B }
 
@@ -26,6 +26,22 @@ class WechselWahlTest {
             wahl.naechster(unterwegs = true)
         }
         assertEquals(Art.entries.toSet(), folge.toSet())
+        folge.windowed(3).forEach { assertTrue(it.toSet().size > 1, "dreimal ${it.first()}") }
+    }
+
+    private enum class Drei { HAUPT, NEBEN1, NEBEN2 }
+
+    /** Mit Gewichten (Kreuzer: Warp 3, Schott 1, Scan 1) kommt die Hauptart meist, die anderen auch, nie dreimal gleich. */
+    @Test
+    fun gewichteteWahl() {
+        val wahl = WechselWahl(Drei.entries, Random(11)) { if (it == Drei.HAUPT) 3 else 1 }
+        val folge = (1..3000).map {
+            wahl.naechster(unterwegs = false)
+            wahl.naechster(unterwegs = true)
+        }
+        val haupt = folge.count { it == Drei.HAUPT } / folge.size.toFloat()
+        assertTrue(haupt > 0.5f, "Hauptart nur $haupt")
+        assertEquals(Drei.entries.toSet(), folge.toSet())
         folge.windowed(3).forEach { assertTrue(it.toSet().size > 1, "dreimal ${it.first()}") }
     }
 }
