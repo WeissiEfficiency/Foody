@@ -65,14 +65,39 @@ bauen; vor jedem Stil eine Skizze zur Freigabe.
   gewählt: A und B abwechselnd, zufällig je Wechsel. A: schräge Panelkante mit weißem Steg, Speedlines, „WUSCH!“;
   B: die alte Seite zerfällt in drei Panels, die nacheinander fortfliegen, „ZACK!“. Kapitelmarke: schräges rosa
   Etikett mit Tuschrand und hartem Schatten.
-- **Ergebnis 5 (2026-12-02):** `Panelwechsel.kt` (`stil/anime/`): `AnimeWechselWahl` wählt je Wechsel neu (fest,
+- **Ergebnis 5 (2026-12-02):** `Panelwechsel.kt` (`stil/anime/`): `AnimeWechselWahl` (seit Schritt 6 `WechselWahl`) wählt je Wechsel neu (fest,
   solange gewischt wird; nach zweimal derselben Art die andere), `rememberAnimeWechsel` am Pager. `animeWechsel` je
   Seite: Schnitt über `graphicsLayer`-Clip mit schrägem Umriss (`panelKante`, `schnittX`), Fliegen über AGSL
   `FLIEGEN` (drei Panels mit eigener Verschiebung und Drehung, `streifenFortschritt`, Tuschrand, Schatten).
   `animeBuehne` am Pager: Steg, Speedlines (`wischUhr`), Lautwort. Jede Seite mit eigenem `FoodyHintergrund`.
   Tests: `animeSeiteGleitetNicht`, `PanelwechselTest`, Bilder `stil_anime_schnitt/fliegen_30/50/80`.
 
-### 6 · Edo · 7 · Bayrisch · 8 · Sternenkreuzer
+### 6 · Edo: Tuschestrich und Fächer
+- **Skizze freigegeben (2026-12-03):** Aus vier Vorschlägen (Schiebetür, Tuschestrich, Fächer, Noren) gewählt: B und
+  C, zufällig je Wechsel wie im Anime. B: ein Pinselstrich in Tusche fegt mit trockenen Rändern über die Seite, um die
+  Mitte ein roter Stempel „頁“, dann zerläuft die Tusche fleckig; C: ein Faltfächer mit roter Sonne klappt von unten
+  auf und auf der anderen Seite wieder zu. Kapitelmarke: Pinselstrich in der Zier, das Wort in Papier. Dazu ein
+  Shamisen-Ton beim Blättern (eigener PR, Schritt 6b).
+- **Ergebnis 6 (2026-12-03):** `EdoWechsel.kt` (`stil/edo/`): Die Wahl je Wechsel ist jetzt allgemein
+  (`WechselWahl`, `rememberWechselArt` in `SeitenUebergang.kt`; Anime nutzt sie mit). `edoWechsel` je Seite: Die
+  Seiten bleiben liegen, bis zur Mitte ist die alte zu sehen, danach die neue (`edoSichtbar`); bei der Tusche liegt
+  AGSL `TUSCHE` auf der Seite. `edoBuehne` am Pager: Stempel (`stempelStaerke`) oder Fächer (`faecherBogen`, auf die
+  Seitenfläche beschnitten). Nichts lebt von selbst weiter, also keine `wischUhr`. Kapitelmarke: `kapitelPinsel`
+  dunkelt die Zier ab, bis Papier darauf 4,5 : 1 hat (das helle Moos braucht es). Tests: `edoSeiteBleibtLiegen`,
+  `EdoWechselTest`, `WechselWahlTest`, Bilder `stil_edo_tusche/faecher_30/50/80`.
+
+### 6b · Edo: Shamisen-Ton beim Blättern
+- **Freigegeben (2026-12-03):** Ein gezupfter Ton, wenn die neue Seite liegt, je Kapitel ein eigener (E, A, H, D);
+  Schalter unter Darstellung, nur im Edo, Standard aus.
+- **Ergebnis 6b (2026-12-03):** Der Ton ist selbst berechnet (`werkzeuge/shamisen_erzeugen.py`, Karplus-Strong mit
+  Sawari und Bachi-Anschlag, 1 s, 22 050 Hz) und liegt als `res/raw/edo_shamisen.wav` im Designsystem. `Shamisen.kt`
+  (`stil/edo/`): `Seitenklang` mit `LocalSeitenklang`; `rememberShamisen` lädt ihn in einen `SoundPool` (Bedienton,
+  folgt Lautlos) und spielt ihn je Kapitel schneller (`shamisenRate`). `MainActivity` stellt ihn nur bereit, wenn
+  `DarstellungSpeicher.shamisen()` an ist und der Stil Edo; `Hauptseiten` zupft, wenn `settledPage` wechselt (nicht beim
+  Start). Tests: `seitenklangNurImEdo`, `ShamisenTest`, `DarstellungSpeicherTest.shamisenAusBisEingeschaltet`,
+  `EinstellungenStileTest.shamisenImEdo*`/`shamisenNurImEdo`, Bild `stil_edo_einstellungen_handy` neu.
+
+### 7 · Bayrisch · 8 · Sternenkreuzer
 Je Stil: Skizze → Freigabe → Übergang und Kapitelmarke im Stil, Bilder, Test für reduzierte Bewegung.
 
 ## Danach
