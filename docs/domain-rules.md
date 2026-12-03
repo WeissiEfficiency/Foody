@@ -105,6 +105,13 @@
     nur gezeigt, wenn der Eintrag an seinem Tag angelegt wurde; nachgetragene Einträge zeigen keine. Heute zeigt je
     Mahlzeit die früheste Uhrzeit, „Alle Einträge“ je Eintrag. Ein vom anderen Gerät empfangener Eintrag trägt die
     Zeit seiner letzten Änderung dort (`createdAt = updatedAt` beim ersten Empfang, kein eigenes Protokollfeld).
+36. Zucker im Tagebuch = **Gesamtzucker** (BLS „Zucker“, Packung, Open Food Facts), also auch aus Obst und Milch;
+    freie Zucker lassen sich aus den Daten nicht herausrechnen. Er wird wie die Makros beim Eintragen festgehalten und
+    beim Ändern von Portionen oder Menge skaliert. Fehlt er bei einem Teil der Zutaten, zählt der bekannte Teil und der
+    Eintrag gilt beim Zucker als unvollständig; freie Einträge haben ihn nur, wenn er eingegeben wurde. Die Summe ist
+    unvollständig („mind.“), sobald ein Eintrag keinen oder nur teilweise Zucker hat. Richtwert = 10 % des kcal-Ziels
+    (WHO 2015, DGE/DAG/DDG 2018: freie Zucker unter 10 % der Energie), 4 kcal je g, kaufmännisch auf ganze g; ohne
+    Ziel 2.000 kcal, also 50 g. Weil Gesamtzucker daran gemessen wird, ist er bewusst streng und heißt „Richtwert“.
 
 ## Tests je Regel
 
@@ -147,3 +154,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 33 | `BlsDichteTest`, `BlsDichteNachtragenTest`, `EintragenViewModelTest.blsGetraenkRechnetInMilliliter` |
 | 34 | `StueckSchaetzungTest`, `EintragenViewModelTest.stueckOhneGewichtWirdGeschaetzt`, `EintragenViewModelTest.stueckgewichtAenderbar`, `EintragenViewModelTest.stueckOhneGewichtNichtSpeicherbar`, `EintragenViewModelTest.nurRechenbareEinheiten` |
 | 35 | `EintragsUhrzeitTest`, `UhrzeitTexteTest`, `HeuteScreenTest.uhrzeitAmEintrag`, `TagebuchTagScreenTest.uhrzeitMilchglas`, `TagebuchTagScreenTest.uhrzeitSage`, `TagebuchTagScreenTest.uhrzeitEdo`, `TagebuchTagScreenTest.uhrzeitKreuzer` |
+| 36 | `TagebuchTest.zuckerAusRezeptJePortion`, `TagebuchTest.zuckerTeilweiseBekannt`, `TagebuchTest.zuckerSkaliertMit`, `TagebuchTest.freiMitUndOhneZucker`, `TagebuchTest.zuckerSummeMitLuecken`, `TagebuchTest.zuckerRichtwertZehnProzentVomKcalZiel` |
