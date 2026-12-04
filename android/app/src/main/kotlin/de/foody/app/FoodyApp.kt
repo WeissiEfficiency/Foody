@@ -11,6 +11,7 @@ import de.foody.app.widget.WidgetBeobachter
 import de.foody.core.data.bls.BlsDichteNachtragen
 import de.foody.core.data.rezepte.KuechenmasseNachtragen
 import de.foody.core.data.startdaten.StartdatenLader
+import de.foody.core.data.tagebuch.ZuckerNachtragen
 import de.foody.core.designsystem.AppOffen
 import de.foody.core.sync.SyncAusloeser
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +38,8 @@ class FoodyApp : Application(), Configuration.Provider {
 
     @Inject lateinit var blsDichte: BlsDichteNachtragen
 
+    @Inject lateinit var zucker: ZuckerNachtragen
+
     @Inject lateinit var widgets: WidgetBeobachter
 
     /** Lebt so lange wie der Prozess; Fehler eines Auftrags beenden die anderen nicht. */
@@ -52,6 +55,8 @@ class FoodyApp : Application(), Configuration.Provider {
             startdaten.ladenWennNoetig()
             kuechenmasse.nachtragen()
             blsDichte.nachtragen()
+            // Nach der Dichte: Zutaten in ml rechnen sich erst mit ihr.
+            zucker.nachtragen()
         }
         widgets.sicherstellen(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(
