@@ -94,15 +94,19 @@ Spec: `docs/superpowers/archiv/v3/specs/2026-10-18-v3-phase3-app-daten-sync-desi
   `SavedStateHandle.nachProzessende()` (`Prozessende.kt`): ein neues Handle aus dem Bundle, das Android
   sichern würde (Werte samt `saveable`-Zuständen, einmal durch ein Parcel) – Tests für Entwürfe und den Scan-Knopf,
   die ein Prozessende überstehen müssen.
-- **Datenbank `foody.db`, Version 10** (`FoodyDatenbank`, Schemata 1–9 aus der v1 unter `android/core/data/schemas`):
+- **Datenbank `foody.db`, Version 11** (`FoodyDatenbank`, Schemata 1–9 aus der v1 unter `android/core/data/schemas`).
+  Version 10:
   Schema 9 ohne `pantry_item`, `sync_state.kontoId` (nullable) statt `householdId`; ein Schema-Vergleichstest erzwingt,
-  dass sonst alles gleich ist. `baueDatenbank` registriert nur `MIGRATION_9_10` und den Callback für neue Datenbanken,
+  dass sonst alles gleich ist. `baueDatenbank` registriert `MIGRATION_9_10`, `MIGRATION_10_11` und den Callback für neue Datenbanken,
   **nie** einen destruktiven Fallback. Die Migration (eine Transaktion) entfernt Vorrat samt Triggern und
   `pantry_item`-Zeilen in Outbox/Revisionen/Problemen, baut `sync_state` mit `kontoId = NULL` neu (Cursor, `active`,
   `serverUrl`, `lastSyncAt` bleiben; `lastError` der v1 wird abgebildet: `unauthorized` → `anmeldung_abgelaufen`,
   `protocol_too_old` → `app_zu_alt`, `protocol_server_too_old` → `server_zu_alt`, alles andere `NULL`) und ersetzt alle
   Trigger durch `SyncTrigger.anweisungen`. Ungesendete
   Outbox-Einträge (auch Löschungen) bleiben und gehen danach über Protokoll 3 hinaus.
+  Version 11 (Zucker): `tagebuch_eintrag.zucker` (Text, `NULL` = unbekannt) und `zuckerVollstaendig` (Standard 0);
+  `MIGRATION_10_11` fügt nur die Spalten an, merkt nichts für den Sync vor. Sicherung und `TagebuchPayload` tragen
+  beide Felder optional; ältere Sicherungen und Payloads ohne sie ergeben „unbekannt“, nicht 0 g.
 - **Sync-Trigger:** wie v1 für `ingredient`, `recipe`, `meal_slot`, `shopping_list`, `shopping_item`,
   `tagebuch_eintrag` und die Kindtabellen (`recipe_ingredient`, `instruction_step` → Rezept; `shopping_item_source` →
   Einkaufsartikel); nur bei `active = 1` und `applyingRemote = 0`. `@Upsert` statt `REPLACE`.

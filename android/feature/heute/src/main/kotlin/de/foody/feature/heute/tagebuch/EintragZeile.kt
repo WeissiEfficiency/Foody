@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.tagebuch.naehrwerte
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.kcalText
 import de.foody.core.designsystem.token.FoodyAbstaende
@@ -23,7 +24,7 @@ import de.foody.domain.Naehrwerte
 /** Mahlzeit eines Eintrags; alte Freitext-Mahlzeiten („Sonstiges“) zählen als Snack. */
 internal fun TagebuchEintragEntity.eintragMahlzeit(): Mahlzeit = Mahlzeit.ausText(mahlzeit) ?: Mahlzeit.SNACK
 
-internal fun TagebuchEintragEntity.werte() = Naehrwerte(energieKj, eiweiss, kohlenhydrate, fett, vollstaendig)
+internal fun TagebuchEintragEntity.werte(): Naehrwerte = naehrwerte()
 
 /** Höchstlänge eines Namens (wie der Server). */
 internal const val MAX_NAME = 200

@@ -6,7 +6,7 @@ Status: angenommen (2026-10-10). Spec: `docs/superpowers/archiv/specs/2026-10-10
 oder frei. Rezepte und Zutaten ändern sich später (Korrekturen, neue Nährwerte) oder werden gelöscht.
 
 **Entscheidung:** Eigene Tabelle `tagebuch_eintrag`. Jeder Eintrag speichert beim Anlegen kcal (als kJ), Eiweiß,
-Kohlenhydrate und Fett sowie `vollstaendig`. Verweise auf Rezept, Zutat und Plan-Eintrag sind lose (ohne
+Kohlenhydrate und Fett sowie `vollstaendig` (seit Version 11 auch Zucker, siehe Regel 36). Verweise auf Rezept, Zutat und Plan-Eintrag sind lose (ohne
 Fremdschlüssel). Bearbeiten rechnet bei Rezept- und Zutat-Einträgen aus Portionen bzw. Menge neu, sofern die Quelle
 noch existiert.
 

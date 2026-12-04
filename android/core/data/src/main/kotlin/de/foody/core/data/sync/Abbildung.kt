@@ -352,6 +352,8 @@ object Abbildung {
         kohlenhydrate = e.kohlenhydrate?.wire(),
         fett = e.fett?.wire(),
         vollstaendig = e.vollstaendig,
+        zucker = e.zucker?.wire(),
+        zuckerVollstaendig = e.zuckerVollstaendig,
     )
 
     private fun tagebuch(id: String, p: TagebuchPayload, updatedAt: Long, vorhanden: TagebuchEintragEntity?) = TagebuchEintragEntity(
@@ -373,5 +375,7 @@ object Abbildung {
         vollstaendig = p.vollstaendig,
         createdAt = vorhanden?.createdAt ?: updatedAt,
         updatedAt = updatedAt,
+        zucker = p.zucker?.let(::BigDecimal),
+        zuckerVollstaendig = p.zucker != null && p.zuckerVollstaendig,
     )
 }

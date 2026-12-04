@@ -83,6 +83,8 @@ internal data class SicherungDaten(
         val zutatId: String? = null, val menge: String? = null, val einheit: String? = null,
         val energieKj: String? = null, val eiweiss: String? = null, val kohlenhydrate: String? = null,
         val fett: String? = null, val vollstaendig: Boolean = true, val createdAt: Long, val updatedAt: Long,
+        // Seit Zucker im Tagebuch; ältere Sicherungen haben beides nicht (unbekannt).
+        val zucker: String? = null, val zuckerVollstaendig: Boolean = false,
     )
 
     companion object {

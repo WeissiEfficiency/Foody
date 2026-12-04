@@ -8,6 +8,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.MIGRATION_10_11
 import de.foody.core.data.db.MIGRATION_9_10
 import de.foody.core.data.einkauf.EinkaufRepository
 import de.foody.core.data.einkauf.IgnorierteSchluessel
@@ -30,13 +31,13 @@ import javax.inject.Singleton
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Baut die Datenbank `foody.db`: nur Migration 9 → 10 (v1 → V3), Callback für neue Datenbanken, **nie** ein
+ * Baut die Datenbank `foody.db`: Migrationen 9 → 10 (v1 → V3) und 10 → 11 (Zucker), Callback für neue Datenbanken, **nie** ein
  * destruktiver Fallback – ohne Migrationspfad (z. B. Version 8) scheitert das Öffnen, die Daten bleiben unberührt.
  * [name] nur für Tests abweichend.
  */
 fun baueDatenbank(context: Context, name: String = FoodyDatenbank.NAME): FoodyDatenbank =
     Room.databaseBuilder(context, FoodyDatenbank::class.java, name)
-        .addMigrations(MIGRATION_9_10)
+        .addMigrations(MIGRATION_9_10, MIGRATION_10_11)
         .addCallback(FoodyDatenbank.CALLBACK)
         .build()
 

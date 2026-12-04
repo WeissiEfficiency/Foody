@@ -115,7 +115,7 @@ class AbbildungTest {
         id = "t1", datum = tag, mahlzeit = "ABENDESSEN", art = TagebuchArt.REZEPT, name = "Pfannkuchen",
         rezeptId = "r1", planEintragId = "p1", portionen = BigDecimal("1.5"), energieKj = BigDecimal("1200.5"),
         eiweiss = BigDecimal("12"), kohlenhydrate = BigDecimal("40"), fett = BigDecimal("8"), vollstaendig = false,
-        createdAt = 70, updatedAt = 70,
+        zucker = BigDecimal("6.25"), zuckerVollstaendig = true, createdAt = 70, updatedAt = 70,
     )
 
     private suspend fun befuellen(db: FoodyDatenbank) {

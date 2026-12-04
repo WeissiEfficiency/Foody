@@ -18,7 +18,7 @@ internal suspend fun FoodyDatenbank.bestand() {
         ZutatEntity(
             id = "z-reis", canonicalName = "Reis", nutrientBasis = NutrientBasis.PER_100_G,
             energyKj = BigDecimal("1500"), protein = BigDecimal("7"), carbs = BigDecimal("78"), fat = BigDecimal("1"),
-            createdAt = 1, updatedAt = 1,
+            sugar = BigDecimal("0.5"), createdAt = 1, updatedAt = 1,
         ),
     )
     rezeptDao().upsert(rezept("r1", "Reispfanne"))
