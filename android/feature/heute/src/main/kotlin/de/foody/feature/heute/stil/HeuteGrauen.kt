@@ -308,7 +308,7 @@ private fun DasAuge(t: TagebuchHeute, uebergang: AugenUebergang, onTagebuch: () 
  * dünner Faden bis zum Richtwert; darüber Satz und Faden in der Warnfarbe (Necronomicon Blut).
  */
 @Composable
-private fun ZuckerGrauen(z: Zuckerstand) {
+internal fun ZuckerGrauen(z: Zuckerstand) {
     val f = FoodyTheme.farben
     val warnung = FoodyTheme.stil.warnung
     val satz = grauenZucker(z)

@@ -470,7 +470,7 @@ private fun Speisefolge(t: TagebuchHeute, aktionen: HeuteAktionen, titel: String
  * Linie zinnoberrot und das Siegel 過 (zu viel) steht dahinter.
  */
 @Composable
-private fun ZuckerEdo(z: Zuckerstand) {
+internal fun ZuckerEdo(z: Zuckerstand) {
     val f = FoodyTheme.farben
     val warnung = FoodyTheme.stil.warnung
     ZuckerInfo(z, Modifier.fillMaxWidth()) {

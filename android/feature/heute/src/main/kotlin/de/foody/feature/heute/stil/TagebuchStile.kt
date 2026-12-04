@@ -81,6 +81,7 @@ import de.foody.domain.zielAnteil
 import de.foody.feature.heute.TAGEBUCH_INHALT
 import de.foody.feature.heute.tagebuch.TagAbschnitt
 import de.foody.feature.heute.tagebuch.TagZustand
+import de.foody.feature.heute.tagebuch.mahlzeitZucker
 import de.foody.feature.heute.tagebuch.werte
 import de.foody.feature.heute.uhrzeit
 import de.foody.feature.heute.uhrzeitText
@@ -259,6 +260,7 @@ internal fun TagebuchStil(
                 Tageswahl(art, datum, heute, onDatum, onWahl)
                 val tag: @Composable (TagZustand) -> Unit = { z ->
                     if (stil == FoodyStil.KREUZER) Balken(art, z) else Ring(art, z)
+                    ZuckerSzene(stil, z.zucker)
                     when (stil) {
                         FoodyStil.BAYRISCH -> bayrischSpruch(z, FoodyTheme.stil.inszeniert)?.let {
                             Text(it, style = art.klein(15f), color = FoodyTheme.farben.primaer)
@@ -522,7 +524,12 @@ private fun Gruppe(
             } else {
                 Text(name, Modifier.weight(1f), style = art.klein(13.5f), color = f.nebentext)
             }
-            if (a.eintraege.isNotEmpty()) Text(kcalText(summe, vollstaendig), style = art.klein(13f), color = f.nebentext)
+            if (a.eintraege.isNotEmpty()) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(kcalText(summe, vollstaendig), style = art.klein(13f), color = f.nebentext)
+                    mahlzeitZucker(a.eintraege)?.let { Text(it, style = art.klein(13f), color = f.nebentext) }
+                }
+            }
         }
         a.eintraege.forEach { e ->
             val an = e.id == offenId
@@ -545,6 +552,7 @@ private fun Eintrag(art: TagebuchArt, e: TagebuchEintragEntity, an: Boolean, onK
     val akzent = FoodyTheme.stil.zier
     val kcal = e.werte().kcal?.let { if (e.vollstaendig) ganzzahlDeutsch(it) else "≥ ${ganzzahlDeutsch(it)}" }
     val wert = listOfNotNull(eintragMenge(e), kcal).joinToString(" · ")
+    val zucker = mahlzeitZucker(listOf(e))
     val zeit = e.uhrzeit()?.let(::uhrzeitText)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -552,7 +560,8 @@ private fun Eintrag(art: TagebuchArt, e: TagebuchEintragEntity, an: Boolean, onK
             .drawBehind { drawLine(f.balkenSpur, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
             .clickable(onClickLabel = "Eintrag bearbeiten", onClick = onKlick)
             .semantics(mergeDescendants = true) {
-                contentDescription = listOfNotNull(e.name, zeit?.let { "um $it" }, eintragMenge(e), kcalText(e.werte().kcal, e.vollstaendig)).joinToString(", ")
+                contentDescription = listOfNotNull(e.name, zeit?.let { "um $it" }, eintragMenge(e), kcalText(e.werte().kcal, e.vollstaendig), zucker)
+                    .joinToString(", ")
                 stateDescription = if (an) "geöffnet" else ""
                 onClick("ändern oder löschen") { onKlick(); true }
             }
@@ -562,7 +571,10 @@ private fun Eintrag(art: TagebuchArt, e: TagebuchEintragEntity, an: Boolean, onK
     ) {
         zeit?.let { Text(it, style = art.klein(13.5f), color = f.nebentext) }
         Text(e.name, Modifier.weight(1f), style = art.text(16f), color = f.text)
-        if (wert.isNotEmpty()) Text(wert, style = art.klein(13.5f), color = f.nebentext, textAlign = TextAlign.End)
+        Column(horizontalAlignment = Alignment.End) {
+            if (wert.isNotEmpty()) Text(wert, style = art.klein(13.5f), color = f.nebentext, textAlign = TextAlign.End)
+            zucker?.let { Text(it, style = art.klein(13f), color = f.nebentext, textAlign = TextAlign.End) }
+        }
     }
 }
 

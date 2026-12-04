@@ -488,7 +488,7 @@ internal fun segmentFuellung(i: Int, anzahl: Int, anteil: Float): Float = (antei
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ZuckerWuerfel(z: Zuckerstand) {
+internal fun ZuckerWuerfel(z: Zuckerstand) {
     val f = FoodyTheme.farben
     val warnung = FoodyTheme.stil.warnung
     ZuckerInfo(z, Modifier.fillMaxWidth()) {

@@ -520,7 +520,7 @@ private fun Lebensleiste(anteil: Float, grenzen: Pair<Float, Float>?, glut: Colo
  * KH), darüber „64 g · darüber“ in Glutrot; darunter der gestreifte Balken bis zum Richtwert.
  */
 @Composable
-private fun ZuckerSage(z: Zuckerstand) {
+internal fun ZuckerSage(z: Zuckerstand) {
     val f = FoodyTheme.farben
     ZuckerInfo(z, Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

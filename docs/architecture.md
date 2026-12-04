@@ -420,8 +420,10 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   Segmenten (`segmentFuellung`) in Bernstein (Ruhig Holo), darüber „ZUCKER · ÜBER RICHTWERT“. Bei Lücken „mind.“, über dem Richtwert in
   `StilWerte.warnung`. Jede Zeile liegt in `ZuckerInfo` (TalkBack liest einen Satz, Tipp erklärt den Richtwert).
   In den Einstellungen nennt das Tagesziel den Richtwert zum eingegebenen Ziel (`zuckerZumZiel`).
+  Im Tagebuch steht dieselbe Zeile unter der Tagesbilanz (`ZuckerSzene`, Milchglas in `TagBilanz`), dazu je Mahlzeit
+  und je Eintrag „12 g Zucker“ (`mahlzeitZucker`; teilweise bekannt „≥“, unbekannt nichts).
   Tests: `HeuteZuckerTest` (Stand, Lücken, darüber, Ziel, Tipp, Tablet, 130 %), `ZuckerTest`,
-  `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`.
+  `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`, `TagebuchZuckerTest`.
 - **`:feature:einstellungen`**: „Server verbinden“ über `KontoZugriff` (Anmelden; mit lokalen Daten Wahl
   „Zusammenführen/Ersetzen“, bei bestehender Verbindung sofort aktivieren; verbunden: Adresse, „zuletzt
   synchronisiert“, letzter Fehler als Klartext, „Jetzt synchronisieren“, „Neu anmelden“ nach abgelaufener Anmeldung,

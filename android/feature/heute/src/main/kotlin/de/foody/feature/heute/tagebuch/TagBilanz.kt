@@ -35,6 +35,8 @@ import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.GlasFlaeche
 import de.foody.core.designsystem.komponenten.LeererZustandZeile
+import de.foody.core.designsystem.komponenten.Zuckerstand
+import de.foody.core.designsystem.komponenten.Zuckerzeile
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.komponenten.kcalStand
@@ -53,7 +55,7 @@ import de.foody.feature.heute.uhrzeitText
  * als Balken. Makroziele gibt es nicht; die Balken zeigen den Anteil an der Energie des Tages.
  */
 @Composable
-internal fun TagBilanz(kcal: Int, ziel: Int?, eiweiss: Int, kh: Int, fett: Int, vollstaendig: Boolean = true) {
+internal fun TagBilanz(kcal: Int, ziel: Int?, eiweiss: Int, kh: Int, fett: Int, vollstaendig: Boolean = true, zucker: Zuckerstand? = null) {
     val f = FoodyTheme.farben
     val hatZiel = ziel != null && ziel > 0
     val anteil = zielAnteil(kcal, ziel) ?: if (kcal > 0) 1f else 0f
@@ -61,33 +63,36 @@ internal fun TagBilanz(kcal: Int, ziel: Int?, eiweiss: Int, kh: Int, fett: Int, 
         ": " + makroSatz(eiweiss, kh, fett)
     val energie = (eiweiss * 4 + kh * 4 + fett * 9).coerceAtLeast(1)
     GlasFlaeche(GlasStufe.DICHT, Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(FoodyAbstaende.s4).semantics(mergeDescendants = true) { contentDescription = beschreibung },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s5),
-        ) {
-            Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(128.dp)) {
-                    val strich = 14.dp.toPx()
-                    val stil = Stroke(strich, cap = StrokeCap.Round)
-                    drawArc(f.balkenSpur, -90f, 360f, false, style = Stroke(strich))
-                    if (anteil > 0f) drawArc(f.primaer, -90f, 360f * anteil, false, style = stil)
+        Column(Modifier.padding(FoodyAbstaende.s4), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
+            Row(
+                Modifier.semantics(mergeDescendants = true) { contentDescription = beschreibung },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s5),
+            ) {
+                Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(128.dp)) {
+                        val strich = 14.dp.toPx()
+                        val stil = Stroke(strich, cap = StrokeCap.Round)
+                        drawArc(f.balkenSpur, -90f, 360f, false, style = Stroke(strich))
+                        if (anteil > 0f) drawArc(f.primaer, -90f, 360f * anteil, false, style = stil)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(kcalZahl(kcal, vollstaendig), style = MaterialTheme.typography.headlineSmall, color = f.text)
+                        Text(
+                            if (hatZiel) "von ${ganzzahlDeutsch(ziel)} kcal" else "kcal",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = f.nebentext,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(kcalZahl(kcal, vollstaendig), style = MaterialTheme.typography.headlineSmall, color = f.text)
-                    Text(
-                        if (hatZiel) "von ${ganzzahlDeutsch(ziel)} kcal" else "kcal",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = f.nebentext,
-                        textAlign = TextAlign.Center,
-                    )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
+                    MakroBalken("Eiweiß", eiweiss, eiweiss * 4f / energie, f.makro.eiweiss)
+                    MakroBalken("KH", kh, kh * 4f / energie, f.makro.kohlenhydrate)
+                    MakroBalken("Fett", fett, fett * 9f / energie, f.makro.fett)
                 }
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
-                MakroBalken("Eiweiß", eiweiss, eiweiss * 4f / energie, f.makro.eiweiss)
-                MakroBalken("KH", kh, kh * 4f / energie, f.makro.kohlenhydrate)
-                MakroBalken("Fett", fett, fett * 9f / energie, f.makro.fett)
-            }
+            zucker?.let { Zuckerzeile(it) }
         }
     }
 }
@@ -127,7 +132,12 @@ internal fun MahlzeitKarte(
                     style = MaterialTheme.typography.titleLarge,
                     color = FoodyTheme.farben.text,
                 )
-                Text(kcalText(summe, vollstaendig), style = MaterialTheme.typography.labelLarge, color = FoodyTheme.farben.nebentext)
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(kcalText(summe, vollstaendig), style = MaterialTheme.typography.labelLarge, color = FoodyTheme.farben.nebentext)
+                    mahlzeitZucker(a.eintraege)?.let {
+                        Text(it, style = MaterialTheme.typography.labelMedium, color = FoodyTheme.farben.nebentext)
+                    }
+                }
             }
             a.eintraege.forEach { e ->
                 HorizontalDivider(color = FoodyTheme.farben.balkenSpur)
@@ -151,7 +161,10 @@ internal fun EintragKartenZeile(e: TagebuchEintragEntity, onAendern: () -> Unit,
             Text(it, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext)
         }
         Text(e.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
-        Text(kcalText(e.werte().kcal, e.vollstaendig), style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text)
+        Column(horizontalAlignment = Alignment.End) {
+            Text(kcalText(e.werte().kcal, e.vollstaendig), style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text)
+            mahlzeitZucker(listOf(e))?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = FoodyTheme.farben.nebentext) }
+        }
         IconButton(onClick = onLoeschen) {
             Icon(Icons.Outlined.Delete, contentDescription = "${e.name} löschen", tint = FoodyTheme.farben.nebentext)
         }

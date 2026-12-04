@@ -460,7 +460,7 @@ private fun Bilanz(t: TagebuchHeute, onTagebuch: () -> Unit) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ZuckerBayrisch(z: Zuckerstand) {
+internal fun ZuckerBayrisch(z: Zuckerstand) {
     val f = FoodyTheme.farben
     val warnung = FoodyTheme.stil.warnung
     val blau = bayrischBlau()
