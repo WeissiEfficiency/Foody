@@ -484,6 +484,17 @@ class EintragenSchritteTest {
     }
 
     @Test
+    fun zuckerUeberstehtProzessende() = runTest {
+        val frei = SavedStateHandle()
+        vm(frei).apply {
+            oeffnen(tag, null)
+            freiEintragen()
+            freiZucker("12,5")
+        }
+        assertEquals("12,5", vm(frei.nachProzessende()).e().freiZucker)
+    }
+
+    @Test
     fun prozessendeInBeidenSchritten() = runTest {
         haferImKatalog()
 

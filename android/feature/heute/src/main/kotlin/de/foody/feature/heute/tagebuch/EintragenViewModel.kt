@@ -104,6 +104,8 @@ data class Eingaben(
     val freiEiweiss: String = "",
     val freiKh: String = "",
     val freiFett: String = "",
+    /** Zucker in g, optional; die Fotoerkennung schätzt ihn nicht, das Feld bleibt nach einem Foto, wie es ist. */
+    val freiZucker: String = "",
     /** Gescannte Packung auf dem Weg [EintragenWeg.FREI] (Phase 6e3); die p-Felder sind ihr Formular, Werte je 100 g/ml. */
     val packung: Packungswerte? = null,
     val pName: String = "",
@@ -385,6 +387,7 @@ class EintragenViewModel @Inject constructor(
     fun freiEiweiss(text: String) = eingaben.update { it.copy(freiEiweiss = text) }
     fun freiKh(text: String) = eingaben.update { it.copy(freiKh = text) }
     fun freiFett(text: String) = eingaben.update { it.copy(freiFett = text) }
+    fun freiZucker(text: String) = eingaben.update { it.copy(freiZucker = text) }
 
     /** Geplantes gewählt: mit der Mahlzeit des Plans (so speichert es [TagebuchRepository.ausPlan] ohnehin). */
     fun planWaehlen(id: String) {
@@ -564,7 +567,10 @@ class EintragenViewModel @Inject constructor(
             } else {
                 val kcal = e.freiKcal.trim().toInt()
                 val gespeichert = FotoVorschlag(e.freiName.trim(), kcal, optional(e.freiEiweiss), optional(e.freiKh), optional(e.freiFett))
-                tagebuch.frei(e.datum, e.mahlzeit, gespeichert.name, kcal, gespeichert.eiweiss, gespeichert.kohlenhydrate, gespeichert.fett)
+                tagebuch.frei(
+                    e.datum, e.mahlzeit, gespeichert.name, kcal, gespeichert.eiweiss, gespeichert.kohlenhydrate, gespeichert.fett,
+                    optional(e.freiZucker),
+                )
                     .also { e.foto?.let { f -> gedaechtnis.merken(f.modell, f.ausGedaechtnis, f.portion, gespeichert) } }
             }
         }
@@ -620,14 +626,14 @@ private fun optional(text: String): BigDecimal? = zahlAus(text)
 
 private fun optionalGueltig(text: String) = text.isBlank() || zahlAus(text)?.let { it.signum() >= 0 } == true
 
-/** Portionen > 0, Menge > 0, frei mit Name und kcal ≥ 0 (ganzzahlig), Makros leer oder ≥ 0; Packung: [packungGueltig]. */
+/** Portionen > 0, Menge > 0, frei mit Name und kcal ≥ 0 (ganzzahlig), Makros und Zucker leer oder ≥ 0; Packung: [packungGueltig]. */
 internal fun gueltig(e: Eingaben): Boolean = when (e.weg) {
     EintragenWeg.REZEPT -> e.rezeptId != null && zahlAus(e.portionen).positiv()
     EintragenWeg.ZUTAT -> e.zutatId != null && zahlAus(e.menge).positiv() && (e.einheit != MeasureUnit.PIECE || zahlAus(e.stueckG).positiv())
     EintragenWeg.PLAN -> e.planEintragId != null
     EintragenWeg.FREI if e.packung != null -> packungGueltig(e)
     EintragenWeg.FREI -> e.freiName.isNotBlank() && e.freiName.trim().length <= MAX_NAME && (e.freiKcal.trim().toIntOrNull() ?: -1) >= 0 &&
-        optionalGueltig(e.freiEiweiss) && optionalGueltig(e.freiKh) && optionalGueltig(e.freiFett)
+        optionalGueltig(e.freiEiweiss) && optionalGueltig(e.freiKh) && optionalGueltig(e.freiFett) && optionalGueltig(e.freiZucker)
 }
 
 private val HUNDERT = BigDecimal(100)

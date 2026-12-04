@@ -64,13 +64,14 @@ internal fun EintragBearbeiten(
     var eiweiss by rememberSaveable { mutableStateOf(zahlText(e.eiweiss)) }
     var kh by rememberSaveable { mutableStateOf(zahlText(e.kohlenhydrate)) }
     var fett by rememberSaveable { mutableStateOf(zahlText(e.fett)) }
+    var zucker by rememberSaveable { mutableStateOf(zahlText(e.zucker)) }
     var mahlzeit by rememberSaveable { mutableStateOf(e.eintragMahlzeit()) }
     var tag by rememberSaveable { mutableStateOf(e.datum) }
 
     val frei = e.art == TagebuchArt.FREI
     fun makroOk(t: String) = t.isBlank() || zahlAus(t)?.let { it.signum() >= 0 } == true
     val gueltig = if (frei) {
-        (kcal.trim().toIntOrNull() ?: -1) >= 0 && makroOk(eiweiss) && makroOk(kh) && makroOk(fett)
+        (kcal.trim().toIntOrNull() ?: -1) >= 0 && makroOk(eiweiss) && makroOk(kh) && makroOk(fett) && makroOk(zucker)
     } else {
         zahlAus(menge)?.let { it.signum() > 0 } == true
     }
@@ -88,6 +89,7 @@ internal fun EintragBearbeiten(
                         Zahlfeld("Eiweiß (g)", eiweiss) { eiweiss = it }
                         Zahlfeld("Kohlenhydrate (g)", kh) { kh = it }
                         Zahlfeld("Fett (g)", fett) { fett = it }
+                        Zahlfeld("Zucker (g)", zucker) { zucker = it }
                     }
                 }
                 FlowRow(
@@ -109,7 +111,11 @@ internal fun EintragBearbeiten(
         },
         confirmButton = {
             FoodyKnopf("Speichern", {
-                val werte = if (frei) Tagebuch.freiWerte(kcal.trim().toInt(), zahlAus(eiweiss), zahlAus(kh), zahlAus(fett)) else null
+                val werte = if (frei) {
+                    Tagebuch.freiWerte(kcal.trim().toInt(), zahlAus(eiweiss), zahlAus(kh), zahlAus(fett), zahlAus(zucker))
+                } else {
+                    null
+                }
                 onSpeichern(if (frei) null else zahlAus(menge), mahlzeit, tag, werte)
             }, aktiv = gueltig)
         },

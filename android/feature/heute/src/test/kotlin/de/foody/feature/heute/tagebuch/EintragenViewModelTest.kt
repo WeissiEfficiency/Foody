@@ -125,6 +125,30 @@ class EintragenViewModelTest {
     }
 
     @Test
+    fun freiMitZucker() = runTest {
+        vm.freiEintragen()
+        vm.freiName("Kakao")
+        vm.freiKcal("180")
+        vm.freiZucker("-1")
+        assertFalse(vm.speichernMoeglich.first(), "negativer Zucker")
+        vm.freiZucker("18,5")
+        assertTrue(vm.speichernMoeglich.first())
+        val e = gespeichert(vm.speichern())
+        assertEquals(0, BigDecimal("18.5").compareTo(e.zucker))
+        assertTrue(e.zuckerVollstaendig)
+    }
+
+    @Test
+    fun freiOhneZuckerUnbekannt() = runTest {
+        vm.freiEintragen()
+        vm.freiName("Apfel")
+        vm.freiKcal("52")
+        val e = gespeichert(vm.speichern())
+        assertNull(e.zucker)
+        assertFalse(e.zuckerVollstaendig)
+    }
+
+    @Test
     fun mengeNullGesperrt() = runTest {
         db.bestand()
         vm.zutatWaehlen("z-reis")

@@ -144,6 +144,19 @@ class TagebuchTagScreenTest {
         compose.warteAufText("1.434 kcal")
     }
 
+    // Ohne Breitenangabe wie bei eintragAendernSkaliert (Textfeld im Dialog)
+    @Test
+    @Config(qualifiers = "h891dp")
+    fun freiAendernMitZucker() {
+        val id = runBlocking { tagebuch.frei(heute, Mahlzeit.SNACK, "Kakao", 180, null, null, null) }
+        zeigen()
+        compose.onNodeWithContentDescription("Kakao ändern").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Zucker (g)")).performTextReplacement("9,5")
+        compose.onNodeWithText("Speichern").performClick()
+        compose.waitUntil { runBlocking { db.tagebuchDao().nachId(id)?.zucker } != null }
+        assertEquals(0, BigDecimal("9.5").compareTo(runBlocking { db.tagebuchDao().nachId(id)?.zucker }))
+    }
+
     @Test
     fun loeschenMitRueckgaengig() {
         runBlocking { tagebuch.frei(heute, Mahlzeit.SNACK, "Apfel", 52, null, null, null) }
