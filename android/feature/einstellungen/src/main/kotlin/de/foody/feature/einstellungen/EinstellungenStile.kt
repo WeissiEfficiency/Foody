@@ -442,7 +442,8 @@ internal fun ZielStil(text: String, fehler: Boolean, onText: (String) -> Unit, o
     }
     if (fehler) {
         Text(ZIEL_HINWEIS, style = zeilenSchrift().second, color = MaterialTheme.colorScheme.error)
-    } else if (text.isBlank()) {
-        Text("Kein Ziel gesetzt", style = zeilenSchrift().second, color = FoodyTheme.farben.nebentext)
+    } else {
+        if (text.isBlank()) Text("Kein Ziel gesetzt", style = zeilenSchrift().second, color = FoodyTheme.farben.nebentext)
+        zuckerZumZiel(text)?.let { Text(it, style = zeilenSchrift().second, color = FoodyTheme.farben.nebentext) }
     }
 }

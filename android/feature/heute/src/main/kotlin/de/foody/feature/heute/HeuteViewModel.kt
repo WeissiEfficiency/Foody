@@ -13,6 +13,7 @@ import de.foody.core.data.heute.RezeptKurz
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.designsystem.SolangeAppOffen
 import de.foody.core.designsystem.komponenten.SyncAnzeige
+import de.foody.core.designsystem.komponenten.Zuckerstand
 import de.foody.core.erkennung.ErkennungEinstellung
 import de.foody.core.sync.SyncLage
 import de.foody.core.sync.SyncLageQuelle
@@ -21,6 +22,7 @@ import de.foody.domain.EintragWerte
 import de.foody.domain.Mahlzeit
 import de.foody.domain.Summe
 import de.foody.domain.Tagebuch
+import de.foody.domain.zuckerRichtwert
 import de.foody.feature.heute.tagebuch.MAHLZEITEN
 import de.foody.feature.heute.tagebuch.eintragMahlzeit
 import de.foody.feature.heute.tagebuch.werte
@@ -51,7 +53,10 @@ data class HeuteZustand(
 )
 
 /** Tagebuch des Tages: Summe gegen das Ziel und die vier Mahlzeiten mit Einträgen und offenen Plan-Vorschlägen. */
-data class TagebuchHeute(val summe: Summe, val ziel: Int?, val mahlzeiten: List<MahlzeitAbschnitt>)
+data class TagebuchHeute(val summe: Summe, val ziel: Int?, val mahlzeiten: List<MahlzeitAbschnitt>) {
+    /** Zucker des Tages gegen den Richtwert aus dem kcal-Ziel (Regel 36). */
+    val zucker: Zuckerstand get() = Zuckerstand(summe.zucker, zuckerRichtwert(ziel), summe.zuckerVollstaendig)
+}
 
 data class MahlzeitAbschnitt(val mahlzeit: Mahlzeit, val eintraege: List<EintragKurz>, val vorschlaege: List<GeplanteMahlzeit>) {
     /** Uhrzeit des ersten Eintrags der Mahlzeit; `null`, wenn keiner eine hat. */

@@ -316,7 +316,17 @@ internal fun TageszielAbschnitt(text: String, fehler: Boolean, onFertig: () -> U
         suffix = { Text("kcal") },
         singleLine = true,
         isError = fehler,
-        supportingText = { Text(if (fehler) ZIEL_HINWEIS else "Leer lassen = kein Ziel") },
+        supportingText = {
+            val zucker = zuckerZumZiel(text)
+            if (fehler || zucker == null) {
+                Text(if (fehler) ZIEL_HINWEIS else "Leer lassen = kein Ziel")
+            } else {
+                Column {
+                    Text("Leer lassen = kein Ziel")
+                    Text(zucker)
+                }
+            }
+        },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onFertig() }),
     )

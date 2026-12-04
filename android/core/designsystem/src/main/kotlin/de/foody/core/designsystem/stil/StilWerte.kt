@@ -45,6 +45,7 @@ import de.foody.core.designsystem.token.foodyTypografie
 import de.foody.core.designsystem.token.glasWerte
 import de.foody.core.designsystem.token.kontrast
 import de.foody.core.designsystem.token.mischen
+import de.foody.core.designsystem.token.ungünstigsteUntergruende
 
 /** Zeichnung auf dem Hintergrund, nur in [StilVariante.IMMERSIV]; reine Textur, Text liegt nie direkt auf dem Muster. */
 enum class Hintergrundmuster { KEINS, PUNKTE, RAUTEN, STERNE, FASERN, PERGAMENT }
@@ -81,6 +82,11 @@ data class StilWerte(
      * `kreuzerAmber()`): wie im Entwurf, solange er als Text auf Grund und Karten 4,5:1 hält, sonst angeglichen.
      */
     val akzentFarbe: Color = werte.farben.primaer,
+    /**
+     * Warnfarbe für Text und Balken, etwa Zucker über dem Richtwert: ein gedämpftes Rot bzw. Orange je Stil, angeglichen
+     * an 4,5:1 auf allen Flächen ([warnUntergruende]). Ohne Alarm – sie zeigt nur, dass ein Wert darüber liegt.
+     */
+    val warnung: Color = werte.farben.primaer,
 ) {
     val farben: FoodyFarben get() = werte.farben
 
@@ -119,7 +125,7 @@ fun milchglasWerte(farbwelt: Farbwelt, dunkel: Boolean): StilWerte {
         formen = FoodyFormen.Rund, typografie = FoodyTypografie, augenbraue = AugenbraueStil, flaeche = Flaechenart.GLAS,
         kante = 1.dp, schatten = null, muster = Hintergrundmuster.KEINS, zier = werte.farben.primaer,
         herz = farbwelt.werte(dunkel = false).farben.primaer, deckend = null,
-    )
+    ).mitWarnung()
 }
 
 /**
@@ -153,7 +159,28 @@ fun stilWerte(
         // Anime: deckend weiß statt grau getöntem Glas über dem rosa Punktmuster
         deckend = if (stil == FoodyStil.ANIME) Color.White else null,
         akzentFarbe = akzentFarbe,
-    )
+    ).mitWarnung()
+}
+
+/** Warnfarbe aus dem Entwurf je Stil (Skizze Zucker, 2026-12-04), angeglichen wie der Akzent. */
+private fun StilWerte.mitWarnung(): StilWerte {
+    val roh = when (stil) {
+        FoodyStil.MILCHGLAS -> if (dunkel) Color(0xFFFF8A65) else Color(0xFFB4441C)
+        FoodyStil.SAGE -> Color(0xFFE8734F)
+        FoodyStil.ANIME -> Color(0xFFD0154F)
+        FoodyStil.EDO -> Color(0xFFB7282E)
+        FoodyStil.BAYRISCH -> Color(0xFFB0262A)
+        FoodyStil.GRAUEN -> if (grauenBuch) Color(0xFF8E1414) else Color(0xFFE05656)
+        FoodyStil.KREUZER -> Color(0xFFFF5A36)
+    }
+    return copy(warnung = angleichen(roh, warnUntergruende(this), TEXT, if (dunkel) Color.White else Color.Black))
+}
+
+/** Flächen, auf denen Warntext steht: Grund und Verlauf, darauf jede Glasstufe, und die deckende Fläche des Stils. */
+fun warnUntergruende(s: StilWerte): List<Color> {
+    val untergruende = ungünstigsteUntergruende(s.farben, s.werte.verlauf)
+    return untergruende + untergruende.flatMap { u -> GlasStufe.entries.map { mischen(glasWerte(it, s).toenung, u) } } +
+        listOfNotNull(s.deckend)
 }
 
 /** Holo-Blau des Sternenkreuzers: zweite Farbe neben dem Akzent (Grafik, Linien). */

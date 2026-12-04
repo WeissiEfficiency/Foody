@@ -18,6 +18,7 @@ import de.foody.core.data.sicherung.LoeschErgebnis
 import de.foody.core.data.sicherung.Sicherung
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.designsystem.SolangeAppOffen
+import de.foody.core.designsystem.komponenten.zuckerHinweis
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilAkzent
 import de.foody.core.designsystem.stil.StilVariante
@@ -26,6 +27,7 @@ import de.foody.core.erkennung.ErkennungEinstellung
 import de.foody.core.erkennung.ModellDateien
 import de.foody.core.erkennung.ModellVerwaltung
 import de.foody.core.scan.ScanEinstellung
+import de.foody.domain.zuckerRichtwert
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -167,15 +169,6 @@ class EinstellungenViewModel @Inject constructor(
         return true
     }
 
-    /** `null` = ungültig; sonst das Ziel (`kcal` null = kein Ziel). */
-    private fun tageszielLesen(text: String): Ziel? {
-        val ziffern = text.replace(".", "").replace(" ", "").trim()
-        if (ziffern.isEmpty()) return Ziel(null)
-        return ziffern.toIntOrNull()?.takeIf { it in TAGESZIEL_MIN..TAGESZIEL_MAX }?.let(::Ziel)
-    }
-
-    private data class Ziel(val kcal: Int?)
-
     fun dateiname(): String = "foody-sicherung-${LocalDate.now(clock)}.zip"
 
     fun sicherungErstellen(uri: Uri) = starten(Aktion.ERSTELLEN) {
@@ -249,3 +242,16 @@ class EinstellungenViewModel @Inject constructor(
 }
 
 private fun ModellDateien.Stand.bytes(): Long? = (this as? ModellDateien.Stand.Bereit)?.bytes
+
+/** Gelesenes Tagesziel; [kcal] `null` = kein Ziel. */
+internal data class Ziel(val kcal: Int?)
+
+/** `null` = ungültig; sonst das Ziel. Leer = kein Ziel; Tausenderpunkte und Leerzeichen erlaubt. */
+internal fun tageszielLesen(text: String): Ziel? {
+    val ziffern = text.replace(".", "").replace(" ", "").trim()
+    if (ziffern.isEmpty()) return Ziel(null)
+    return ziffern.toIntOrNull()?.takeIf { it in TAGESZIEL_MIN..TAGESZIEL_MAX }?.let(::Ziel)
+}
+
+/** Zucker-Richtwert zum eingegebenen Ziel (Regel 36), ohne Ziel 50 g; `null` bei ungültiger Eingabe. */
+internal fun zuckerZumZiel(text: String): String? = tageszielLesen(text)?.let { zuckerHinweis(zuckerRichtwert(it.kcal)) }

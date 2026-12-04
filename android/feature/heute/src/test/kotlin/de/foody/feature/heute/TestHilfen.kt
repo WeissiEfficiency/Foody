@@ -98,9 +98,9 @@ fun MitSchrift(faktor: Float, inhalt: @Composable () -> Unit) {
  * Wie in :core:designsystem: zu viele Zeilen, gekürzte Zeile oder zu wenig Höhe; dazu bei Text ohne Umbruch zu wenig
  * Breite (er läuft sonst unbemerkt rechts über). Nur dort ist die Breite des Absatzes die des Textes; mit Umbruch ist
  * sie die verfügbare Breite. Außerdem ein Umbruch mitten im Wort ohne Silbentrennung (etwa „SCAN / NEN“ bei 130 %);
- * mit [Hyphens.Auto] steht dort ein Bindestrich, das ist gewollt.
+ * mit [Hyphens.Auto] steht dort ein Bindestrich, das ist gewollt. [nur]: nur Texte, für die es `true` liefert.
  */
-fun ComposeTestRule.pruefeNichtsAbgeschnitten() {
+fun ComposeTestRule.pruefeNichtsAbgeschnitten(nur: (String) -> Boolean = { true }) {
     val abgeschnitten = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
         .fetchSemanticsNodes()
         .mapNotNull { node ->
@@ -113,6 +113,7 @@ fun ComposeTestRule.pruefeNichtsAbgeschnitten() {
                     it.brichtMittenImWort()
             }?.layoutInput?.text?.text
         }
+        .filter(nur)
     assertTrue(abgeschnitten.isEmpty(), "abgeschnitten: $abgeschnitten")
 }
 
