@@ -136,7 +136,7 @@ object PayloadValidator {
                 name(payload.name)
                 listOf(payload.rezeptId, payload.planEintragId, payload.zutatId).forEach { ensure(it == null || isValidId(it)) }
                 ensure(payload.einheit == null || payload.einheit in UNITS)
-                listOf(payload.portionen, payload.menge, payload.energieKj, payload.eiweiss, payload.kohlenhydrate, payload.fett)
+                listOf(payload.portionen, payload.menge, payload.energieKj, payload.eiweiss, payload.kohlenhydrate, payload.fett, payload.zucker)
                     .forEach { nonNegative(it) }
             }
             else -> fail()

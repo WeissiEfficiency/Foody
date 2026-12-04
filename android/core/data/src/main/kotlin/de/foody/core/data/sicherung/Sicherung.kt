@@ -184,6 +184,7 @@ class Sicherung(
                 rezeptId = it.rezeptId, planEintragId = it.planEintragId, portionen = it.portionen.text(), zutatId = it.zutatId,
                 menge = it.menge.text(), einheit = it.einheit?.name, energieKj = it.energieKj.text(), eiweiss = it.eiweiss.text(),
                 kohlenhydrate = it.kohlenhydrate.text(), fett = it.fett.text(), vollstaendig = it.vollstaendig,
+                zucker = it.zucker.text(), zuckerVollstaendig = it.zuckerVollstaendig,
                 createdAt = it.createdAt, updatedAt = it.updatedAt,
             )
         },
@@ -383,6 +384,7 @@ class Sicherung(
                 energieKj = it.energieKj.zahlOderNull(), eiweiss = it.eiweiss.zahlOderNull(),
                 kohlenhydrate = it.kohlenhydrate.zahlOderNull(), fett = it.fett.zahlOderNull(), vollstaendig = it.vollstaendig,
                 createdAt = it.createdAt, updatedAt = it.updatedAt,
+                zucker = it.zucker.zahlOderNull(), zuckerVollstaendig = it.zucker != null && it.zuckerVollstaendig,
             )
         },
     )

@@ -75,8 +75,10 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
 
     suspend fun frei(
         datum: LocalDate, mahlzeit: Mahlzeit, name: String, kcal: Int,
-        eiweiss: BigDecimal?, kohlenhydrate: BigDecimal?, fett: BigDecimal?,
-    ): String = speichern(neu(datum, mahlzeit, TagebuchArt.FREI, name.trim(), Tagebuch.freiWerte(kcal, eiweiss, kohlenhydrate, fett)))
+        eiweiss: BigDecimal?, kohlenhydrate: BigDecimal?, fett: BigDecimal?, zucker: BigDecimal? = null,
+    ): String = speichern(
+        neu(datum, mahlzeit, TagebuchArt.FREI, name.trim(), Tagebuch.freiWerte(kcal, eiweiss, kohlenhydrate, fett, zucker)),
+    )
 
     /**
      * Trägt eine gescannte Packung ein (wie v1). [werte]: je 100 g/ml, wie sie im Formular stehen (kJ schon nach der
@@ -119,7 +121,7 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
     suspend fun aendern(id: String, menge: BigDecimal?, mahlzeit: Mahlzeit, datum: LocalDate, freiWerte: Naehrwerte?) {
         db.withTransaction {
             val alt = dao.nachId(id) ?: return@withTransaction
-            val werte = Naehrwerte(alt.energieKj, alt.eiweiss, alt.kohlenhydrate, alt.fett, alt.vollstaendig)
+            val werte = alt.naehrwerte()
             val neu = when (alt.art) {
                 TagebuchArt.REZEPT -> alt.mit(Tagebuch.skaliert(alt.art, werte, alt.portionen, menge)).copy(portionen = menge ?: alt.portionen)
                 TagebuchArt.ZUTAT -> alt.mit(Tagebuch.skaliert(alt.art, werte, alt.menge, menge)).copy(menge = menge ?: alt.menge)
@@ -149,6 +151,7 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
             id = neueId(), datum = datum, mahlzeit = mahlzeit.name, art = art, name = name,
             energieKj = w.energieKj, eiweiss = w.eiweiss, kohlenhydrate = w.kohlenhydrate, fett = w.fett,
             vollstaendig = w.vollstaendig, createdAt = jetzt, updatedAt = jetzt,
+            zucker = w.zucker, zuckerVollstaendig = w.zucker != null && w.zuckerVollstaendig,
         )
     }
 
@@ -158,5 +161,11 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
     }
 }
 
-private fun TagebuchEintragEntity.mit(w: Naehrwerte) =
-    copy(energieKj = w.energieKj, eiweiss = w.eiweiss, kohlenhydrate = w.kohlenhydrate, fett = w.fett, vollstaendig = w.vollstaendig)
+/** Die festgehaltenen Nährwerte des Eintrags. */
+fun TagebuchEintragEntity.naehrwerte() =
+    Naehrwerte(energieKj, eiweiss, kohlenhydrate, fett, vollstaendig, zucker, zucker != null && zuckerVollstaendig)
+
+private fun TagebuchEintragEntity.mit(w: Naehrwerte) = copy(
+    energieKj = w.energieKj, eiweiss = w.eiweiss, kohlenhydrate = w.kohlenhydrate, fett = w.fett, vollstaendig = w.vollstaendig,
+    zucker = w.zucker, zuckerVollstaendig = w.zucker != null && w.zuckerVollstaendig,
+)

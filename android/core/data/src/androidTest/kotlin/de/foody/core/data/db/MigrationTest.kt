@@ -17,8 +17,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Migration 9 → 10 gegen die exportierten Schemata (9.json als Ausgangsstand, 10.json als Ziel). Die v9-Datenbank
- * bekommt Daten in allen Tabellen und Sync-Trigger wie auf dem Handy – samt Vorrats-Triggern und einem veralteten.
+ * Migrationen gegen die exportierten Schemata. 9 → 10: Die v9-Datenbank bekommt Daten in allen Tabellen und
+ * Sync-Trigger wie auf dem Handy – samt Vorrats-Triggern und einem veralteten. 10 → 11: Zucker im Tagebuch.
  */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -79,6 +79,41 @@ class MigrationTest {
     }
 
     @Test
+    fun zehnAufElf() {
+        legeV10An()
+        helper.runMigrationsAndValidate(DB, 11, true, MIGRATION_10_11).use { db ->
+            // Bestehende Einträge: Zucker unbekannt, alle anderen Werte unverändert.
+            assertEquals(
+                listOf(listOf("t1", "REZEPT", "Pfannkuchen", "2", "1464", "12.5", 1L, null, 0L, 1L, 5L)),
+                zeilen(
+                    db,
+                    "SELECT id, art, name, portionen, energieKj, eiweiss, vollstaendig, zucker, zuckerVollstaendig, " +
+                        "createdAt, updatedAt FROM tagebuch_eintrag",
+                ),
+            )
+            // Die Migration selbst merkt nichts für den Sync vor; die Trigger wirken weiter.
+            assertEquals(0, zahl(db, "SELECT count(*) FROM sync_outbox"))
+            db.execSQL("UPDATE tagebuch_eintrag SET zucker = '3.5', zuckerVollstaendig = 1 WHERE id = 't1'")
+            assertEquals(listOf(listOf("tagebuch_eintrag", "t1", 0L)), zeilen(db, "SELECT type, recordId, deleted FROM sync_outbox"))
+            assertEquals(SyncTrigger.namen.toSet(), triggerNamen(db))
+        }
+    }
+
+    /** Die App selbst ([baueDatenbank]) öffnet eine Datenbank der Version 10 – die Migration ist eingetragen. */
+    @Test
+    fun appOeffnetVersionZehn() {
+        legeV10An()
+        val room = baueDatenbank(kontext, DB)
+        try {
+            val db = room.openHelper.writableDatabase
+            assertEquals(11, db.version)
+            assertEquals(listOf(listOf("t1", null, 0L)), zeilen(db, "SELECT id, zucker, zuckerVollstaendig FROM tagebuch_eintrag"))
+        } finally {
+            room.close()
+        }
+    }
+
+    @Test
     fun aeltereVersionScheitert() {
         // Wie auf dem Handy: Die v1 (Room, JournalMode.AUTOMATIC) hat foody.db im WAL-Modus angelegt. Sonst stellt
         // Room beim Öffnen den Dateikopf auf WAL um – eine Änderung, die mit den Daten nichts zu tun hat. Das Schema 8
@@ -102,6 +137,19 @@ class MigrationTest {
             room.close()
         }
         assertEquals(vorher, pruefsummen(datei))
+    }
+
+    /** v10-Datenbank mit einem Tagebucheintrag und aktivem Sync (Trigger wie in Version 10). */
+    private fun legeV10An() {
+        helper.createDatabase(DB, 10).use { db ->
+            SyncTrigger.anlegen(db)
+            listOf(
+                "INSERT INTO sync_state (id, active, applyingRemote, serverUrl, cursor) VALUES (1, 1, 0, 'https://foody.homeserver.lan', 9)",
+                "INSERT INTO tagebuch_eintrag (id, datum, mahlzeit, art, name, portionen, energieKj, eiweiss, vollstaendig, createdAt, updatedAt) " +
+                    "VALUES ('t1', 20379, 'ABENDESSEN', 'REZEPT', 'Pfannkuchen', '2', '1464', '12.5', 1, 1, 5)",
+                "DELETE FROM sync_outbox",
+            ).forEach(db::execSQL)
+        }
     }
 
     /** v9-Datenbank wie auf dem Handy: Daten in allen Tabellen, Sync aktiv, Trigger der v1 (hier markiert). */

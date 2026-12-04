@@ -200,4 +200,8 @@ data class TagebuchEintragEntity(
     val vollstaendig: Boolean = true,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Gesamtzucker in g (seit Version 11); `null` = unbekannt, etwa bei freien Einträgen ohne Angabe. */
+    val zucker: BigDecimal? = null,
+    /** Zucker für alles im Eintrag bekannt; `false` ohne [zucker] oder wenn er nur für einen Teil bekannt ist. */
+    @ColumnInfo(defaultValue = "0") val zuckerVollstaendig: Boolean = false,
 )

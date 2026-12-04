@@ -16,6 +16,7 @@ import de.foody.domain.Naehrwerte
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.NutritionResult
+import de.foody.domain.Tagebuch
 import de.foody.domain.TagebuchArt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -116,6 +117,42 @@ class TagebuchRepositoryTest {
         assertEquals(0, BigDecimal(2).compareTo(e.portionen))
         assertEquals(Mahlzeit.MITTAGESSEN.name, e.mahlzeit)
         assertEquals(heute.plusDays(1), e.datum)
+    }
+
+    @Test
+    fun zuckerWirdFestgehaltenUndSkaliert() = runTest {
+        db.bestand() // eine Portion Reispfanne = 200 g Reis mit 0,5 g Zucker je 100 g
+        val id = assertNotNull(repo.ausRezept(heute, Mahlzeit.ABENDESSEN, "r1", BigDecimal.ONE))
+        val vorher = assertNotNull(db.tagebuchDao().nachId(id))
+        assertEquals(0, BigDecimal.ONE.compareTo(vorher.zucker))
+        assertTrue(vorher.zuckerVollstaendig)
+        repo.aendern(id, BigDecimal(3), Mahlzeit.ABENDESSEN, heute, null)
+        val e = assertNotNull(db.tagebuchDao().nachId(id))
+        assertEquals(0, BigDecimal(3).compareTo(e.zucker))
+        assertTrue(e.zuckerVollstaendig)
+    }
+
+    @Test
+    fun zuckerUnbekanntBleibtUnbekannt() = runTest {
+        db.zutatDao().upsert(ZutatEntity(id = "z-x", canonicalName = "Unbekannt", createdAt = 1, updatedAt = 1))
+        val id = assertNotNull(repo.ausZutat(heute, Mahlzeit.SNACK, "z-x", BigDecimal("50"), MeasureUnit.GRAM))
+        repo.aendern(id, BigDecimal("100"), Mahlzeit.SNACK, heute, null)
+        val e = assertNotNull(db.tagebuchDao().nachId(id))
+        assertNull(e.zucker)
+        assertFalse(e.zuckerVollstaendig)
+    }
+
+    @Test
+    fun freiMitUndOhneZucker() = runTest {
+        val mit = assertNotNull(db.tagebuchDao().nachId(repo.frei(heute, Mahlzeit.SNACK, "Kakao", 180, null, null, null, BigDecimal("18.5"))))
+        assertEquals(0, BigDecimal("18.5").compareTo(mit.zucker))
+        assertTrue(mit.zuckerVollstaendig)
+        val ohne = assertNotNull(db.tagebuchDao().nachId(repo.frei(heute, Mahlzeit.SNACK, "Apfel", 52, null, null, null)))
+        assertNull(ohne.zucker)
+        assertFalse(ohne.zuckerVollstaendig)
+        // Ändern eines freien Eintrags übernimmt die neuen Werte samt Zucker.
+        repo.aendern(ohne.id, null, Mahlzeit.SNACK, heute, Tagebuch.freiWerte(52, null, null, null, BigDecimal("10")))
+        assertEquals(0, BigDecimal("10").compareTo(db.tagebuchDao().nachId(ohne.id)?.zucker))
     }
 
     @Test

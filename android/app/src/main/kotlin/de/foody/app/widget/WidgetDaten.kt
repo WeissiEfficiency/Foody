@@ -20,9 +20,9 @@ import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.heute.OffenerEinkauf
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.tagebuch.naehrwerte
 import de.foody.domain.EintragWerte
 import de.foody.domain.Mahlzeit
-import de.foody.domain.Naehrwerte
 import de.foody.domain.Summe
 import de.foody.domain.Tagebuch
 import de.foody.feature.heute.NaechsteMahlzeit
@@ -124,7 +124,7 @@ class WidgetDatenQuelle @Inject constructor(
 
 /** Summe aller Einträge des Tages wie im Tagebuch. */
 internal fun tagesSumme(eintraege: List<TagebuchEintragEntity>): Summe = Tagebuch.bilanz(
-    eintraege.map { EintragWerte(Mahlzeit.SNACK, Naehrwerte(it.energieKj, it.eiweiss, it.kohlenhydrate, it.fett, it.vollstaendig)) },
+    eintraege.map { EintragWerte(Mahlzeit.SNACK, it.naehrwerte()) },
 ).tag
 
 /** Zugang zur [WidgetDatenQuelle] für die Widget-Empfänger (sie werden vom System angelegt, nicht von Hilt). */

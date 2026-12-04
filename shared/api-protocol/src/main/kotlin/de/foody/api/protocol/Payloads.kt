@@ -121,6 +121,9 @@ data class TagebuchPayload(
     val kohlenhydrate: String? = null,
     val fett: String? = null,
     val vollstaendig: Boolean = true,
+    /** Gesamtzucker in g; fehlt bei älteren Apps (unbekannt). */
+    val zucker: String? = null,
+    val zuckerVollstaendig: Boolean = false,
 )
 
 /** Dekodiert [payload] in den zum Typ passenden Payload-Typ; wirft [SerializationException] bei Formfehlern. */

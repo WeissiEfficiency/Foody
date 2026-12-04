@@ -224,7 +224,7 @@ class SicherungTest {
             TagebuchEintragEntity(
                 id = "t1", datum = LocalDate.of(2026, 10, 10), mahlzeit = "SNACK", art = TagebuchArt.ZUTAT, name = "Joghurt",
                 zutatId = "z1", menge = BigDecimal("150"), einheit = MeasureUnit.GRAM, energieKj = BigDecimal("380.5"),
-                vollstaendig = false, createdAt = 1, updatedAt = 2,
+                vollstaendig = false, zucker = BigDecimal("6.0"), zuckerVollstaendig = true, createdAt = 1, updatedAt = 2,
             ),
         )
 
@@ -287,7 +287,11 @@ class SicherungTest {
         assertEquals("FRUEHSTUECK", db.planEintragDao().nachId("m1")?.slotType, "Alter Freitext wird zugeordnet")
         assertEquals("Bio", db.einkaufsartikelDao().nachId("a1")?.note)
         assertEquals(1, db.einkaufsartikelQuelleDao().alle().size)
-        assertEquals(BigDecimal("113.25"), db.tagebuchDao().nachId("t1")?.energieKj)
+        val t1 = assertNotNull(db.tagebuchDao().nachId("t1"))
+        assertEquals(BigDecimal("113.25"), t1.energieKj)
+        // Ältere Sicherungen kennen keinen Zucker: unbekannt, nicht 0 g.
+        assertNull(t1.zucker)
+        assertFalse(t1.zuckerVollstaendig)
         assertTrue(db.syncDao().outbox().isEmpty())
     }
 
