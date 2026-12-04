@@ -53,21 +53,22 @@ fun beispielZustand(bild: String? = null) = HeuteZustand(
 
 val KEINE_AKTIONEN = HeuteAktionen({ _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {})
 
-private fun eintrag(id: String, m: Mahlzeit, name: String, kj: String, art: TagebuchArt = TagebuchArt.FREI, um: LocalTime) = TagebuchEintragEntity(
+private fun eintrag(id: String, m: Mahlzeit, name: String, kj: String, art: TagebuchArt = TagebuchArt.FREI, um: LocalTime, zucker: String? = null) = TagebuchEintragEntity(
     id = id, datum = BEISPIEL_TAG, mahlzeit = m.name, art = art, name = name, energieKj = BigDecimal(kj),
     portionen = if (art == TagebuchArt.REZEPT) BigDecimal.ONE else null,
     menge = if (art == TagebuchArt.ZUTAT) BigDecimal("150") else null, einheit = if (art == TagebuchArt.ZUTAT) MeasureUnit.GRAM else null,
     createdAt = BEISPIEL_TAG.atTime(um).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), updatedAt = 1,
+    zucker = zucker?.let(::BigDecimal), zuckerVollstaendig = zucker != null,
 )
 
-/** Der Beispieltag aus „Alle Einträge“: Einträge um 7:30, 12:40 und 16:05, Abendessen leer. */
+/** Der Beispieltag aus „Alle Einträge“: Einträge um 7:30, 12:40 und 16:05 (Walnüsse ohne Zucker), Abendessen leer. */
 fun beispielTagZustand() = TagZustand(
     datum = BEISPIEL_TAG,
-    summe = Summe(kcal = 1_420, eiweiss = 68, kohlenhydrate = 160, fett = 52, vollstaendig = false),
+    summe = Summe(kcal = 1_420, eiweiss = 68, kohlenhydrate = 160, fett = 52, vollstaendig = false, zucker = 20, zuckerVollstaendig = false),
     ziel = 2000,
     abschnitte = listOf(
-        TagAbschnitt(Mahlzeit.FRUEHSTUECK, listOf(eintrag("e1", Mahlzeit.FRUEHSTUECK, "Haferflocken mit Apfel und Zimt", "1590", um = LocalTime.of(7, 30)))),
-        TagAbschnitt(Mahlzeit.MITTAGESSEN, listOf(eintrag("e2", Mahlzeit.MITTAGESSEN, "Linsensuppe", "2008", TagebuchArt.REZEPT, LocalTime.of(12, 40)))),
+        TagAbschnitt(Mahlzeit.FRUEHSTUECK, listOf(eintrag("e1", Mahlzeit.FRUEHSTUECK, "Haferflocken mit Apfel und Zimt", "1590", um = LocalTime.of(7, 30), zucker = "14"))),
+        TagAbschnitt(Mahlzeit.MITTAGESSEN, listOf(eintrag("e2", Mahlzeit.MITTAGESSEN, "Linsensuppe", "2008", TagebuchArt.REZEPT, LocalTime.of(12, 40), zucker = "6"))),
         TagAbschnitt(Mahlzeit.SNACK, listOf(eintrag("e3", Mahlzeit.SNACK, "Walnüsse", "1300", TagebuchArt.ZUTAT, LocalTime.of(16, 5)))),
         TagAbschnitt(Mahlzeit.ABENDESSEN, emptyList()),
     ),

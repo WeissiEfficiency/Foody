@@ -7,11 +7,13 @@ import de.foody.core.data.TageszielSpeicher
 import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.designsystem.SolangeAppOffen
+import de.foody.core.designsystem.komponenten.Zuckerstand
 import de.foody.domain.EintragWerte
 import de.foody.domain.Mahlzeit
 import de.foody.domain.Naehrwerte
 import de.foody.domain.Summe
 import de.foody.domain.Tagebuch
+import de.foody.domain.zuckerRichtwert
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +31,10 @@ internal val MAHLZEITEN = listOf(Mahlzeit.FRUEHSTUECK, Mahlzeit.MITTAGESSEN, Mah
 
 data class TagAbschnitt(val mahlzeit: Mahlzeit, val eintraege: List<TagebuchEintragEntity>)
 
-data class TagZustand(val datum: LocalDate, val summe: Summe, val ziel: Int?, val abschnitte: List<TagAbschnitt>)
+data class TagZustand(val datum: LocalDate, val summe: Summe, val ziel: Int?, val abschnitte: List<TagAbschnitt>) {
+    /** Zucker des Tages gegen den Richtwert zum Ziel (Regel 36). */
+    val zucker: Zuckerstand get() = Zuckerstand(summe.zucker, zuckerRichtwert(ziel), summe.zuckerVollstaendig)
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel

@@ -654,7 +654,7 @@ private const val SEGMENTE = 10
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ZuckerKreuzer(z: Zuckerstand) {
+internal fun ZuckerKreuzer(z: Zuckerstand) {
     val f = FoodyTheme.farben
     val warnung = FoodyTheme.stil.warnung
     val farbe = if (FoodyTheme.stil.inszeniert) kreuzerAmber() else FoodyTheme.stil.zier

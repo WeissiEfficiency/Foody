@@ -73,6 +73,7 @@ import de.foody.domain.zielAnteil
 import de.foody.feature.heute.TAGEBUCH_INHALT
 import de.foody.feature.heute.tagebuch.TagAbschnitt
 import de.foody.feature.heute.tagebuch.TagZustand
+import de.foody.feature.heute.tagebuch.mahlzeitZucker
 import de.foody.feature.heute.tagebuch.werte
 import de.foody.feature.heute.uhrzeit
 import de.foody.feature.heute.uhrzeitText
@@ -122,6 +123,7 @@ internal fun TagebuchSage(
                 Tageswahl(datum, heute, onDatum, onWahl)
                 val z = zustand?.takeIf { it.datum == datum } ?: return@Column
                 Bilanz(z)
+                ZuckerSage(z.zucker)
                 TagebuchSageGruppen(z, onAendern, onLoeschen, onEintragen = { onEintragen(it) }, offen = offen)
             }
         }
@@ -293,7 +295,10 @@ private fun Gruppe(a: TagAbschnitt, offenId: String?, onWahl: (TagebuchEintragEn
     Column(Modifier.fillMaxWidth().drawBehind { drawLine(f.lichtkante, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }.padding(vertical = 6.dp)) {
         Row(Modifier.semantics(mergeDescendants = true) { heading(); contentDescription = a.mahlzeit.anzeigename() }) {
             Text(a.mahlzeit.chronikName(!FoodyTheme.stil.inszeniert), Modifier.weight(1f), style = Sage.titel(SageTitel.ETIKETT, 0.18f), color = f.nebentext)
-            Text(if (a.eintraege.isEmpty()) "–" else kcalText(summe, vollstaendig), style = Sage.text(SageText.KLEIN), color = f.nebentext)
+            Column(horizontalAlignment = Alignment.End) {
+                Text(if (a.eintraege.isEmpty()) "–" else kcalText(summe, vollstaendig), style = Sage.text(SageText.KLEIN), color = f.nebentext)
+                mahlzeitZucker(a.eintraege)?.let { Text(it, style = Sage.text(SageText.KLEIN), color = f.nebentext) }
+            }
         }
         a.eintraege.forEach { e -> Eintrag(e, an = e.id == offenId) { onWahl(e) } }
         if (a.eintraege.isEmpty()) {
@@ -316,12 +321,14 @@ private fun Eintrag(e: TagebuchEintragEntity, an: Boolean, onKlick: () -> Unit) 
     val glut = FoodyTheme.stil.zier
     val kcal = e.werte().kcal?.let { if (e.vollstaendig) ganzzahlDeutsch(it) else "≥ ${ganzzahlDeutsch(it)}" }
     val wert = listOfNotNull(eintragMenge(e), kcal).joinToString(" · ")
+    val zucker = mahlzeitZucker(listOf(e))
     val zeit = e.uhrzeit()?.let(::uhrzeitText)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).background(if (an) glut.copy(alpha = 0.12f) else Color.Transparent)
             .clickable(onClickLabel = "Eintrag berichtigen", onClick = onKlick)
             .semantics(mergeDescendants = true) {
-                contentDescription = listOfNotNull(e.name, zeit?.let { "um $it" }, eintragMenge(e), kcalText(e.werte().kcal, e.vollstaendig)).joinToString(", ")
+                contentDescription = listOfNotNull(e.name, zeit?.let { "um $it" }, eintragMenge(e), kcalText(e.werte().kcal, e.vollstaendig), zucker)
+                    .joinToString(", ")
                 stateDescription = if (an) "geöffnet" else ""
                 onClick("ändern oder löschen") { onKlick(); true }
             }
@@ -331,7 +338,10 @@ private fun Eintrag(e: TagebuchEintragEntity, an: Boolean, onKlick: () -> Unit) 
     ) {
         zeit?.let { Text(it, style = Sage.text(SageText.KLEIN), color = f.nebentext) }
         Text(e.name, Modifier.weight(1f), style = Sage.text(SageText.BETONT), color = f.text)
-        if (wert.isNotEmpty()) Text(wert, style = Sage.text(SageText.KLEIN), color = f.nebentext, textAlign = TextAlign.End)
+        Column(horizontalAlignment = Alignment.End) {
+            if (wert.isNotEmpty()) Text(wert, style = Sage.text(SageText.KLEIN), color = f.nebentext, textAlign = TextAlign.End)
+            zucker?.let { Text(it, style = Sage.text(SageText.KLEIN), color = f.nebentext, textAlign = TextAlign.End) }
+        }
     }
 }
 
