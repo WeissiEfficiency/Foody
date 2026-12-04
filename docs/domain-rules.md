@@ -112,6 +112,9 @@
     unvollständig („mind.“), sobald ein Eintrag keinen oder nur teilweise Zucker hat. Richtwert = 10 % des kcal-Ziels
     (WHO 2015, DGE/DAG/DDG 2018: freie Zucker unter 10 % der Energie), 4 kcal je g, kaufmännisch auf ganze g; ohne
     Ziel 2.000 kcal, also 50 g. Weil Gesamtzucker daran gemessen wird, ist er bewusst streng und heißt „Richtwert“.
+    Angezeigt wird der Tag als „32 / 50 g“ (bei Lücken „mind. 32 / 50 g“); erst über dem Richtwert (nicht genau
+    daran) in der Warnfarbe. Mahlzeit und Eintrag zeigen „12 g Zucker“, bei Lücken „≥ 12 g Zucker“ wie ihre kcal; ist
+    bei keinem Eintrag Zucker bekannt, steht dort nichts.
 
 ## Tests je Regel
 

@@ -1,6 +1,7 @@
 # Zucker als eigene Tageskennzahl
 
-Stand 2026-12-03. Folgt auf „Seiten wischen“ (ADR 0023, fertig mit #390).
+Stand 2026-12-03. Folgt auf „Seiten wischen“ (ADR 0023, fertig mit #390). **Umgesetzt** bis 2026-12-05 (#392–#398);
+den Ist-Stand beschreiben `docs/architecture.md` und Regel 36 in `docs/domain-rules.md`.
 
 ## Absicht
 
@@ -38,7 +39,8 @@ bisher verloren, weil ein Eintrag nur Energie und die drei Makros festhält (ADR
    - Der Nachtrag läuft einmal je Gerät (Merker in den Prefs, wie `BlsDichteNachtragen`). Er setzt `updatedAt`, damit
      der Wert synchronisiert; beide Geräte rechnen aus denselben Daten dasselbe.
 3. **Summen:** Tag und Mahlzeit summieren Zucker. Fehlt er bei einem Eintrag mit Essen, ist die Summe
-   unvollständig und wird als „mind. 32 g“ angezeigt, wie die kcal mit „≥“ (Regel 24).
+   unvollständig und wird als „mind. 32 g“ angezeigt, wie die kcal mit „≥“ (Regel 24). Umgesetzt: der Tag mit „mind.“,
+   Mahlzeit und Eintrag mit „≥“ neben ihren kcal.
 4. **Anzeige:**
    - **Heute** in allen sieben Stilen (Immersiv und Ruhig, Handy und Tablet): Zucker steht neben bzw. unter Eiweiß,
      KH und Fett, mit Balken oder der Bildsprache des Stils bis zum Richtwert, etwa „Zucker 32 / 50 g“. Über dem
