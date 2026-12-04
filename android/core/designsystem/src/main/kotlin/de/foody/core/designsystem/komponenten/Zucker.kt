@@ -139,12 +139,11 @@ fun ZuckerBalken(
     )
 }
 
-/** Zeichnet [anteil] der Breite in [farbe] mit hellen Schrägstreifen. */
-fun DrawScope.zuckerStreifen(farbe: Color, anteil: Float) {
+/** Zeichnet [anteil] der Breite in [farbe] mit Schrägstreifen in [hell] (Standard: [farbe] aufgehellt). */
+fun DrawScope.zuckerStreifen(farbe: Color, anteil: Float, hell: Color = lerp(farbe, Color.White, 0.45f)) {
     val breite = size.width * anteil.coerceIn(0f, 1f)
     if (breite <= 0f) return
     drawRect(farbe, size = Size(breite, size.height))
-    val hell = lerp(farbe, Color.White, 0.45f)
     val abstand = 7.dp.toPx()
     val strich = 2.5.dp.toPx()
     clipRect(right = breite) {

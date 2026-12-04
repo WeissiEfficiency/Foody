@@ -414,11 +414,14 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   der `Zuckerstand` des Tages gegen `zuckerRichtwert(ziel)`. Je Stil eine eigene Zeile, auf Handy und Tablet gleich:
   Milchglas `Zuckerzeile` unter dem `Naehrwertbalken` der Bilanz, Sage unter den Makros der Vitalität (dünner
   Balken), Anime fünf Würfel unter den Chips der Energie (`wuerfelFuellung`, ein roter Würfel mehr darüber), Edo
-  „甘“ mit Tuschelinie unter der Speisefolge, darüber ein Siegel „過“. Bei Lücken „mind.“, über dem Richtwert in
+  „甘“ mit Tuschelinie unter der Speisefolge, darüber ein Siegel „過“; Bayrisch eine vierte Rautenzeile mit weiß-blauem
+  Rautenband, darüber „a bissl z'vui“; Grauen (beide Gesichter) unter dem Auge der Satz „Vom Süßen 32 von 50 g.“
+  (`grauenZucker`) mit dünnem Faden, darüber „– mehr, als gut ist.“; Kreuzer eine HUD-Zeile unter den Makros mit zehn
+  Segmenten (`segmentFuellung`) in Bernstein (Ruhig Holo), darüber „ZUCKER · ÜBER RICHTWERT“. Bei Lücken „mind.“, über dem Richtwert in
   `StilWerte.warnung`. Jede Zeile liegt in `ZuckerInfo` (TalkBack liest einen Satz, Tipp erklärt den Richtwert).
   In den Einstellungen nennt das Tagesziel den Richtwert zum eingegebenen Ziel (`zuckerZumZiel`).
   Tests: `HeuteZuckerTest` (Stand, Lücken, darüber, Ziel, Tipp, Tablet, 130 %), `ZuckerTest`,
-  `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`. Bayrisch, Grauen und Kreuzer folgen (Schritt 5b).
+  `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`.
 - **`:feature:einstellungen`**: „Server verbinden“ über `KontoZugriff` (Anmelden; mit lokalen Daten Wahl
   „Zusammenführen/Ersetzen“, bei bestehender Verbindung sofort aktivieren; verbunden: Adresse, „zuletzt
   synchronisiert“, letzter Fehler als Klartext, „Jetzt synchronisieren“, „Neu anmelden“ nach abgelaufener Anmeldung,

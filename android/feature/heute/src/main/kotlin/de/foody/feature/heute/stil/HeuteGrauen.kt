@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -84,6 +85,8 @@ import de.foody.core.designsystem.animationenErlaubt
 import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.SyncStatus
+import de.foody.core.designsystem.komponenten.ZuckerInfo
+import de.foody.core.designsystem.komponenten.Zuckerstand
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.komponenten.kcalStand
@@ -232,6 +235,11 @@ internal fun augenSatz(kcal: Int, ziel: Int?, vollstaendig: Boolean = true): Str
     else -> "Es hat ${kcalStand(kcal, ziel, vollstaendig)} gesehen."
 }
 
+/** Zucker als Satz unter dem Auge: „Vom Süßen 32 von 50 g.“, darüber „– mehr, als gut ist.“ */
+internal fun grauenZucker(z: Zuckerstand): String =
+    "Vom Süßen ${if (z.vollstaendig) "" else "mindestens "}${ganzzahlDeutsch(z.gramm)} von ${ganzzahlDeutsch(z.richtwert)} g" +
+        if (z.ueber) " – mehr, als gut ist." else "."
+
 /**
  * Das Auge mit dem Ring (Anteil am Ziel) und der Satz darunter, die Nährwerte in ihren Farben; TalkBack hört einen
  * nüchternen Satz. Antippen öffnet das Energietagebuch ([onTagebuch], mit dem Blick aus [uebergang]); ohne Ziel steht
@@ -291,7 +299,36 @@ private fun DasAuge(t: TagebuchHeute, uebergang: AugenUebergang, onTagebuch: () 
             style = Grauen.text(GrauenText.ZEILE), color = f.nebentext, textAlign = TextAlign.Center,
         )
     }
+    ZuckerGrauen(t.zucker)
     if (ziel == null) Verweis("Tagesziel festlegen ›", "Tagesziel festlegen", onKlick = onZiel)
+}
+
+/**
+ * Zucker als eigener Satz unter dem Auge ([grauenZucker]), die Zahl in der Farbe der Kohlenhydrate, darunter ein
+ * dünner Faden bis zum Richtwert; darüber Satz und Faden in der Warnfarbe (Necronomicon Blut).
+ */
+@Composable
+private fun ZuckerGrauen(z: Zuckerstand) {
+    val f = FoodyTheme.farben
+    val warnung = FoodyTheme.stil.warnung
+    val satz = grauenZucker(z)
+    val zahl = ganzzahlDeutsch(z.gramm)
+    ZuckerInfo(z, Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            buildAnnotatedString {
+                val i = satz.indexOf(zahl)
+                append(satz.substring(0, i))
+                withStyle(SpanStyle(fontStyle = FontStyle.Normal, color = if (z.ueber) warnung else f.makro.kohlenhydrate)) { append(zahl) }
+                append(satz.substring(i + zahl.length))
+            },
+            style = Grauen.text(GrauenText.BETONT, kursiv = true), color = if (z.ueber) warnung else f.text, textAlign = TextAlign.Center,
+        )
+        Box(
+            Modifier.fillMaxWidth(0.7f).height(2.dp).background(f.text.copy(alpha = if (FoodyTheme.stil.grauenBuch) 0.22f else 0.15f)).drawBehind {
+                drawRect(if (z.ueber) warnung else f.makro.kohlenhydrate, size = Size(size.width * z.anteil, size.height))
+            },
+        )
+    }
 }
 
 /**
