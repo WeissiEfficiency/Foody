@@ -106,7 +106,7 @@ internal fun blsInfo(t: BlsTreffer): String? {
 }
 
 /**
- * Die freien Felder Name, kcal, Eiweiß, Kohlenhydrate und Fett; nach einem Foto darüber der Hinweis („bitte prüfen“
+ * Die freien Felder Name, kcal, Eiweiß, Kohlenhydrate, Fett und Zucker (nie aus dem Foto); nach einem Foto darüber der Hinweis („bitte prüfen“
  * bzw. „wie beim letzten Mal“) und die Portionen zum Vorschlag. Werte aus dem Foto sind markiert, solange sie dem
  * Vorschlag gleichen.
  */
@@ -130,4 +130,5 @@ internal fun FreieFelder(e: Eingaben, vm: EintragenViewModel) {
     Zahlfeld("Eiweiß (g, optional)", e.freiEiweiss, markiert = wieImFoto(e.freiEiweiss, f?.eiweiss), onWert = vm::freiEiweiss)
     Zahlfeld("Kohlenhydrate (g, optional)", e.freiKh, markiert = wieImFoto(e.freiKh, f?.kh), onWert = vm::freiKh)
     Zahlfeld("Fett (g, optional)", e.freiFett, markiert = wieImFoto(e.freiFett, f?.fett), onWert = vm::freiFett)
+    Zahlfeld("Zucker (g, optional)", e.freiZucker, onWert = vm::freiZucker)
 }

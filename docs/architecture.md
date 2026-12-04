@@ -451,7 +451,9 @@ gespeichert wird wie vorher (`EintragenViewModel.schreiben`).
   `ausPlan`); nach einem Scan die Packung (`PackungEingabe`), während Katalog bzw. Open Food Facts suchen mit
   Fortschritt, ohne Werte (auch nach Fehler, ohne Play-Dienste oder Prozessende während der Suche) mit der Meldung
   und den Knöpfen zur Nährwerttabelle; nach einem Foto das Vorschaubild mit
-  dem Vorschlag der Erkennung; sonst die freien Felder. Darunter die Mahlzeit als Zeile mit `FoodyMenue`, fest unten
+  dem Vorschlag der Erkennung; sonst die freien Felder (Name, kcal, Eiweiß, KH, Fett und „Zucker (g, optional)“; Zucker
+  schätzt die Erkennung nicht, das Feld bleibt leer). Ändern eines freien Eintrags (`EintragBearbeiten`) hat dasselbe
+  Zuckerfeld. Darunter die Mahlzeit als Zeile mit `FoodyMenue`, fest unten
   „Eintragen“ (`speichernMoeglich` nur bei gültigen Eingaben, gegen Doppeltipp gesperrt). Speichern schließt die Seite.
 - **Sofort-Start** (`SofortStart.FOTO`, `SCANNEN`): `oeffnen` startet gleich den Strichcode-Scan (ohne Play-Dienste
   bleibt es bei Erfassen) bzw. fragt die Kamera an (`ErkennungLauf.kameraAnfragen()`, im `SavedStateHandle`). Die Kamera

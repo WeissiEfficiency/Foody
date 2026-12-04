@@ -601,6 +601,19 @@ class EintragenSeiteTest {
         assertEquals(0, anzahl(ErkennungTexte.BITTE_PRUEFEN))
     }
 
+    /** Zucker schätzt das Foto nicht: Das Feld bleibt leer und ist auch bei 130 % Schrift erreich- und füllbar. */
+    @Test
+    fun zuckerNachFotoLeerUndBei130Erreichbar() {
+        zeigen(vm(erkenner = erkannt), schrift = 1.3f)
+        fotoMachen()
+        compose.warteAufText(ErkennungTexte.BITTE_PRUEFEN)
+        val zucker = hasSetTextAction() and hasText("Zucker (g, optional)")
+        compose.onNode(zucker).performScrollTo()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+            .performTextReplacement("4,5")
+        compose.onNode(zucker and hasText("4,5")).assertExists()
+    }
+
     @Test
     fun portionsChipsRechnenUm() {
         zeigen(vm(erkenner = erkannt))
