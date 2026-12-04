@@ -31,6 +31,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.data.TAGESZIEL_MAX
 import de.foody.core.data.TAGESZIEL_MIN
 import de.foody.core.designsystem.FoodyTheme
+import de.foody.core.designsystem.komponenten.zuckerHinweis
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import kotlinx.coroutines.flow.first
@@ -129,6 +130,7 @@ class EinstellungenStileTest {
         feld.performTextReplacement("2400")
         feld.performImeAction()
         compose.waitUntil(5_000) { ziel() == 2400 }
+        compose.onNodeWithText(zuckerHinweis(60)).performScrollTo().assertExists()
         // Schalter-Zeile
         val schalter = compose.onNodeWithText("Online-Produktsuche").performScrollTo()
         schalter.assertIsOn()

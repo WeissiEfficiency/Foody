@@ -29,7 +29,7 @@ fun beispielZustand(bild: String? = null) = HeuteZustand(
     naechste = NaechsteMahlzeit(beispielGeplant(bild), morgen = false),
     inspiration = null,
     tagebuch = TagebuchHeute(
-        summe = Summe(kcal = 860, eiweiss = 42, kohlenhydrate = 96, fett = 31, vollstaendig = true),
+        summe = Summe(kcal = 860, eiweiss = 42, kohlenhydrate = 96, fett = 31, vollstaendig = true, zucker = 32, zuckerVollstaendig = true),
         ziel = 2000,
         mahlzeiten = listOf(
             MahlzeitAbschnitt(Mahlzeit.FRUEHSTUECK, listOf(EintragKurz("e1", "Haferflocken mit Apfel", 380, true, uhrzeit = LocalTime.of(7, 30))), emptyList()),

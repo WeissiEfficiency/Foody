@@ -74,6 +74,8 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.SyncStatus
+import de.foody.core.designsystem.komponenten.ZuckerInfo
+import de.foody.core.designsystem.komponenten.Zuckerstand
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.balkenanteile
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
@@ -456,10 +458,40 @@ private fun Speisefolge(t: TagebuchHeute, aktionen: HeuteAktionen, titel: String
             val rest = 1f - a.eiweiss - a.kh - a.fett
             if (rest > 0.001f) Spacer(Modifier.weight(rest))
         }
+        ZuckerEdo(t.zucker)
         if (mitZeilen) t.mahlzeiten.forEach { abschnitt -> Folgezeile(abschnitt, aktionen) { frage = it } }
     }
     val offen = t.mahlzeiten.flatMap { m -> m.vorschlaege.map { m.mahlzeit to it } }.firstOrNull { it.second.planEintragId == frage }
     offen?.let { (mahlzeit, v) -> GegessenFrage(mahlzeit, v, aktionen) { frage = null } }
+}
+
+/**
+ * Zucker als Pinsellinie: 甘 (süß), „Zucker“, die Linie in Tusche bis zum Richtwert und „32 / 50 g“. Darüber ist die
+ * Linie zinnoberrot und das Siegel 過 (zu viel) steht dahinter.
+ */
+@Composable
+private fun ZuckerEdo(z: Zuckerstand) {
+    val f = FoodyTheme.farben
+    val warnung = FoodyTheme.stil.warnung
+    ZuckerInfo(z, Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("甘", style = Edo.titel(EdoTitel.KAPITEL), color = f.text)
+            Text("Zucker", style = Edo.text(EdoText.TEXT), color = f.nebentext)
+            Box(
+                Modifier.weight(1f).height(5.dp).background(Edo.papierLinie).drawBehind {
+                    val breite = size.width * z.anteil
+                    if (breite > 0f) {
+                        // Pinselstrich: rechts rund auslaufend
+                        drawRoundRect(if (z.ueber) warnung else f.text, size = Size(breite, size.height), cornerRadius = CornerRadius(size.height / 2))
+                    }
+                },
+            )
+            Text(z.stand, style = Edo.text(EdoText.TEXT), color = if (z.ueber) warnung else f.text)
+            if (z.ueber) {
+                Text("過", Modifier.background(warnung).padding(horizontal = 4.dp, vertical = 1.dp), style = Edo.text(EdoText.TEXT), color = Color.White)
+            }
+        }
+    }
 }
 
 /** Die kcal rechts in einer Zeile der Speisefolge: gegessen die Summe, sonst die geplante Portion, ohne Plan „–“. */

@@ -39,6 +39,7 @@ import de.foody.core.designsystem.komponenten.Naehrwertbalken
 import de.foody.core.designsystem.komponenten.RezeptkarteGross
 import de.foody.core.designsystem.komponenten.SyncAnzeige
 import de.foody.core.designsystem.komponenten.SyncStatus
+import de.foody.core.designsystem.komponenten.Zuckerzeile
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.kcalText
 import de.foody.core.designsystem.komponenten.portionenText
@@ -140,6 +141,7 @@ internal fun TagebuchBilanzKarte(t: TagebuchHeute, aktionen: HeuteAktionen) {
 private fun TagebuchBilanz(t: TagebuchHeute, titel: String, aktionen: HeuteAktionen) {
     Abschnittskopf(titel, linkText = "Alle Einträge", onLink = aktionen.onAlleEintraege)
     Naehrwertbalken(t.summe.kcal, t.ziel, t.summe.eiweiss, t.summe.kohlenhydrate, t.summe.fett, vollstaendig = t.summe.vollstaendig)
+    Zuckerzeile(t.zucker)
 }
 
 /** Geplant, noch nicht eingetragen: hervorgehoben mit „Gegessen?“ wie im Entwurf ([name] ist die Mahlzeit). */

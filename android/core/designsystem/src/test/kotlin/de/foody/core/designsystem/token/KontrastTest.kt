@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.stilWerte
+import de.foody.core.designsystem.stil.warnUntergruende
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,6 +57,25 @@ class KontrastTest {
         val alle = milchglas + stile
         for ((name, s) in alle) assertEquals(1f, s.werte.glas.alpha, "$name: Menüfläche nicht deckend")
         pruefe(alle.map { (name, s) -> KontrastPaar("$name: Text im Menü", s.farben.text, s.werte.glas, 4.5) })
+    }
+
+    /** Zucker über dem Richtwert: Zahl in [StilWerte.warnung] hält 4,5:1 auf Grund, Verlauf, Glas und deckenden Flächen. */
+    @Test
+    fun warnungAlsText() {
+        val milchglas = Farbwelt.entries.flatMap { w ->
+            listOf(false, true).map { dunkel -> "MILCHGLAS/${w.name}/dunkel=$dunkel" to stilWerte(FoodyStil.MILCHGLAS, dunkel = dunkel, farbwelt = w) }
+        }
+        val stile = FoodyStil.entries.filter { it != FoodyStil.MILCHGLAS }.flatMap { stil ->
+            StilVariante.entries.flatMap { v -> stil.akzente.map { a -> "${stil.name}/${v.name}/${a.name}" to stilWerte(stil, v, a.name) } }
+        }
+        pruefe(
+            (milchglas + stile).flatMap { (name, s) ->
+                warnUntergruende(s).mapIndexed { i, u -> KontrastPaar("$name: Warnung @$i", s.warnung, u, 4.5) }
+            },
+        )
+        // Rot bzw. Orange wie im Entwurf, nicht der Akzent: Die Warnung muss sich vom Rest abheben.
+        val grauenBuch = stilWerte(FoodyStil.GRAUEN, StilVariante.IMMERSIV, FoodyStil.GRAUEN.akzente.first().name)
+        assertTrue(grauenBuch.warnung.red > grauenBuch.warnung.green * 2, "Necronomicon: Warnung rot")
     }
 
     @Test

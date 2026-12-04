@@ -76,6 +76,8 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.animationenErlaubt
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.SyncStatus
+import de.foody.core.designsystem.komponenten.ZuckerInfo
+import de.foody.core.designsystem.komponenten.Zuckerstand
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.komponenten.kcalRest
@@ -466,6 +468,46 @@ private fun Energie(t: TagebuchHeute, onTagebuch: () -> Unit, onZiel: () -> Unit
                     Text(text, Modifier.padding(start = 5.dp), style = Anime.text(AnimeText.TEXT), color = f.text)
                 }
             }
+        }
+        ZuckerWuerfel(t.zucker)
+    }
+}
+
+/** Zuckerwürfel: [WUERFEL] Würfel bis zum Richtwert, jeder ein Teil davon (bei 50 g je 10 g). */
+private const val WUERFEL = 5
+
+/** Füllung des Würfels [i] (0–1) bei [anteil] des Richtwerts. */
+internal fun wuerfelFuellung(i: Int, anteil: Float): Float = (anteil * WUERFEL - i).coerceIn(0f, 1f)
+
+/**
+ * „ZUCKER“, fünf Zuckerwürfel bis zum Richtwert in Gelb und „32 / 50 g“; über dem Richtwert kommt ein sechster Würfel
+ * in der Warnfarbe dazu, die Zahl steht in ihr. Bei großer Schrift bricht die Zahl unter die Würfel.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ZuckerWuerfel(z: Zuckerstand) {
+    val f = FoodyTheme.farben
+    val warnung = FoodyTheme.stil.warnung
+    ZuckerInfo(z, Modifier.fillMaxWidth()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("ZUCKER", Modifier.align(Alignment.CenterVertically), style = Anime.text(AnimeText.TEXT, FontWeight.ExtraBold), color = f.text)
+            Row(Modifier.align(Alignment.CenterVertically), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val form = RoundedCornerShape(4.dp)
+                repeat(WUERFEL) { i ->
+                    Box(
+                        Modifier.size(18.dp).clip(form).background(Color.White).drawBehind {
+                            drawRect(Anime.gelb, size = Size(size.width * wuerfelFuellung(i, z.anteil), size.height))
+                        }.border(2.dp, f.text, form),
+                    )
+                }
+                if (z.ueber) Box(Modifier.size(18.dp).background(warnung.copy(alpha = 0.55f), form).border(2.dp, warnung, form))
+            }
+            Text(
+                z.stand,
+                Modifier.align(Alignment.CenterVertically),
+                style = Anime.text(AnimeText.TEXT, FontWeight.ExtraBold),
+                color = if (z.ueber) warnung else f.text,
+            )
         }
     }
 }

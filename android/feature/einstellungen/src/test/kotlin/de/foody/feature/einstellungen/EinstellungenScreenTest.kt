@@ -4,12 +4,14 @@ import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -24,6 +26,7 @@ import de.foody.core.data.Darstellung
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.SyncProblemMitName
 import de.foody.core.designsystem.FoodyTheme
+import de.foody.core.designsystem.komponenten.zuckerHinweis
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -284,6 +287,21 @@ class EinstellungenScreenTest {
         compose.onNodeWithText("500 bis 10.000 kcal").assertDoesNotExist()
         compose.onNode(hasSetTextAction()).performImeAction()
         compose.warteAufText("500 bis 10.000 kcal")
+    }
+
+    /** Unter dem Ziel steht der Zucker-Richtwert (Regel 36), beim Tippen schon zum neuen Ziel; ungültig keiner. */
+    @Test
+    fun tageszielNenntDenZuckerRichtwert() {
+        u.ziel.setzen(2000)
+        zeigen()
+        compose.warteAufText("TAGESZIEL")
+        compose.onNodeWithText(zuckerHinweis(50)).performScrollTo().assertExists()
+        compose.onNode(hasSetTextAction()).performTextReplacement("2.500")
+        compose.onNodeWithText(zuckerHinweis(63)).assertExists()
+        compose.onNode(hasSetTextAction()).performTextReplacement("")
+        compose.onNodeWithText(zuckerHinweis(50)).assertExists()
+        compose.onNode(hasSetTextAction()).performTextReplacement("99")
+        compose.onAllNodes(hasText("Zucker-Richtwert", substring = true)).assertCountEquals(0)
     }
 
     @Test

@@ -217,7 +217,8 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`). Einzige Quelle für 
   - `komponenten/`: `RezeptkarteGross`/`RezeptkarteRaster`, `Kachel`, `Naehrwertbalken`, `SyncStatus` (`SyncAnzeige`),
     `LeererZustandZeile`/`LeererZustandFlaeche`, `FoodyKnopf`, `FoodyChip`, `Abschnittskopf`, `Augenbraue`,
     `Kapitelmarke` (Kapitel als Reiter, Eintragen, Zahnrad; ADR 0023), `seitenUebergang`, `FoodyTextfeld`, `FoodyFrage` (Rückfrage-Dialog, darauf
-    `VerwerfenFrage`), `kcalText`/`ganzzahlDeutsch` (überall „1.234 kcal“). Bausteine aus dem Entwurf (seit #180):
+    `VerwerfenFrage`), `kcalText`/`ganzzahlDeutsch` (überall „1.234 kcal“), `Zucker.kt` (`Zuckerstand` mit Text
+    und TalkBack-Satz, `ZuckerInfo` – antippbar, erklärt den Richtwert –, `ZuckerBalken` gestreift, `Zuckerzeile`). Bausteine aus dem Entwurf (seit #180):
     `Seitenkopf` (Überzeile, Titel in Fraunces, optional runder Zurück-Knopf, rechts runde Aktionen), `RunderKnopf`
     (48-dp-Fläche, sichtbar Glas- oder Primärkreis), `FoodyFab` (Pille mit Symbol und Text), `Suchfeld` (Glas-Pille
     mit Leeren-Knopf; Tests finden das Feld über den Platzhalter als Beschreibung), `Tagesleiste` (`LeistenTag`, Rolle
@@ -278,6 +279,8 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`). Einzige Quelle für 
     Den Modus Hell/Dunkel und die Farbwelten gibt es nur bei Milchglas, die Systemleisten folgen dem Grund des Stils.
     `StilWerte.deckend` füllt die Glasflächen deckend (nur Anime: Weiß, sonst `null` = Glas);
     `GlasFlaeche(…, deckend = farbe)` zeichnet dann ohne Unschärfe, mit Rand und Schatten.
+    `StilWerte.warnung` ist die Warnfarbe je Stil (Zucker über dem Richtwert; Necronomicon Blut, Kreuzer Rotorange),
+    als Text auf Grund, Glas und Karten auf 4,5:1 angeglichen (`warnUntergruende`, `KontrastTest.warnungAlsText`).
 - **Kontrast:** WCAG 2.2 AA (Text 4,5:1, Grafik 3:1) gilt ohne Unschärfe gegen die ungünstigste Stelle des Verlaufs;
   `KontrastTest` rechnet jedes Paar aus `kontrastPaare` nach, für jede Farbwelt hell und dunkel und für jeden Stil
   mit Variante und Akzent.
@@ -407,6 +410,15 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
     mit „Rückgängig“; „Alle Einträge“ und Tablet-Heute nutzen sie gemeinsam.
   - Tests: `HeuteTabletTest` (zwei Spalten, Ändern, „Gegessen?“, Einkauf rechts und 130 % je Stil),
     `HeuteTabletRouteTest` (Route mit ViewModel), Referenzbilder `stil_*_tablet` und `heute_*_tablet`.
+- **Zucker auf Heute** (Plan `docs/superpowers/plans/2026-12-03-zucker.md`, Regel 36): `TagebuchHeute.zucker` ist
+  der `Zuckerstand` des Tages gegen `zuckerRichtwert(ziel)`. Je Stil eine eigene Zeile, auf Handy und Tablet gleich:
+  Milchglas `Zuckerzeile` unter dem `Naehrwertbalken` der Bilanz, Sage unter den Makros der Vitalität (dünner
+  Balken), Anime fünf Würfel unter den Chips der Energie (`wuerfelFuellung`, ein roter Würfel mehr darüber), Edo
+  „甘“ mit Tuschelinie unter der Speisefolge, darüber ein Siegel „過“. Bei Lücken „mind.“, über dem Richtwert in
+  `StilWerte.warnung`. Jede Zeile liegt in `ZuckerInfo` (TalkBack liest einen Satz, Tipp erklärt den Richtwert).
+  In den Einstellungen nennt das Tagesziel den Richtwert zum eingegebenen Ziel (`zuckerZumZiel`).
+  Tests: `HeuteZuckerTest` (Stand, Lücken, darüber, Ziel, Tipp, Tablet, 130 %), `ZuckerTest`,
+  `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`. Bayrisch, Grauen und Kreuzer folgen (Schritt 5b).
 - **`:feature:einstellungen`**: „Server verbinden“ über `KontoZugriff` (Anmelden; mit lokalen Daten Wahl
   „Zusammenführen/Ersetzen“, bei bestehender Verbindung sofort aktivieren; verbunden: Adresse, „zuletzt
   synchronisiert“, letzter Fehler als Klartext, „Jetzt synchronisieren“, „Neu anmelden“ nach abgelaufener Anmeldung,

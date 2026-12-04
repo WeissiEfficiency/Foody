@@ -84,6 +84,9 @@ import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.SyncAnzeige
 import de.foody.core.designsystem.komponenten.SyncStatus
+import de.foody.core.designsystem.komponenten.ZuckerBalken
+import de.foody.core.designsystem.komponenten.ZuckerInfo
+import de.foody.core.designsystem.komponenten.Zuckerstand
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.balkenanteile
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
@@ -468,6 +471,7 @@ private fun Vitalitaet(t: TagebuchHeute, onTagebuch: () -> Unit, onZiel: () -> U
                 Makro("Fett", s.fett, a.fett, f.makro.fett, Modifier.weight(1f))
             }
         }
+        ZuckerSage(t.zucker)
         if (ziel == null && inszeniert) NebenWeg("TAGESZIEL FESTLEGEN ▸", "Tagesziel festlegen", Modifier.fillMaxWidth(), onZiel)
     }
 }
@@ -509,6 +513,30 @@ private fun Lebensleiste(anteil: Float, grenzen: Pair<Float, Float>?, glut: Colo
                 drawRect(glut.copy(alpha = 0.8f), Offset(size.width, -rand), Size(kappe, size.height + 2 * rand))
             },
     )
+}
+
+/**
+ * Zucker als eigene, ganze Zeile unter den Makros: „Zucker · Richtwert 50 g“ und die Gramm (Immersiv in Honig wie
+ * KH), darüber „64 g · darüber“ in Glutrot; darunter der gestreifte Balken bis zum Richtwert.
+ */
+@Composable
+private fun ZuckerSage(z: Zuckerstand) {
+    val f = FoodyTheme.farben
+    ZuckerInfo(z, Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Zucker · Richtwert ${z.richtwert} g", Modifier.weight(1f), style = Sage.text(SageText.KLEIN), color = f.nebentext)
+            Text(
+                if (z.ueber) "${z.zahl} g · darüber" else "${z.zahl} g",
+                style = Sage.text(SageText.KLEIN),
+                color = when {
+                    z.ueber -> FoodyTheme.stil.warnung
+                    FoodyTheme.stil.inszeniert -> f.makro.kohlenhydrate
+                    else -> f.text
+                },
+            )
+        }
+        ZuckerBalken(z, FoodyTheme.werte.glas, hoehe = 4.dp)
+    }
 }
 
 @Composable
