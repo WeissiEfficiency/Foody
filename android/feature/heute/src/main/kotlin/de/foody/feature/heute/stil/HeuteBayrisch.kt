@@ -7,11 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -64,12 +67,15 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.SyncStatus
+import de.foody.core.designsystem.komponenten.ZuckerInfo
+import de.foody.core.designsystem.komponenten.Zuckerstand
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.komponenten.kcalRest
 import de.foody.core.designsystem.komponenten.kcalStand
 import de.foody.core.designsystem.komponenten.kcalText
 import de.foody.core.designsystem.komponenten.kcalZahl
+import de.foody.core.designsystem.komponenten.zuckerStreifen
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.bayrisch.Bayrisch
 import de.foody.core.designsystem.stil.bayrisch.BayrischKnopf
@@ -444,6 +450,33 @@ private fun Bilanz(t: TagebuchHeute, onTagebuch: () -> Unit) {
                 Text("$gramm g", style = Bayrisch.text(BayrischText.TEXT, FontWeight.Bold), color = f.text)
             }
         }
+        ZuckerBayrisch(t.zucker)
+    }
+}
+
+/**
+ * Vierte Rautenzeile „Zucker“ mit „32 / 50 g“, darunter ein weiß-blaues Rautenband bis zum Richtwert; darüber
+ * „a bissl z'vui“ und ein volles Band in der Warnfarbe.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ZuckerBayrisch(z: Zuckerstand) {
+    val f = FoodyTheme.farben
+    val warnung = FoodyTheme.stil.warnung
+    val blau = bayrischBlau()
+    ZuckerInfo(z, Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).rotate(45f).drawBehind { zuckerStreifen(f.makro.kohlenhydrate, 1f) })
+            FlowRow(Modifier.weight(1f).padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Zucker", style = Bayrisch.text(BayrischText.TEXT), color = f.text)
+                if (z.ueber) Text("· a bissl z'vui", style = Bayrisch.text(BayrischText.KLEIN), color = warnung)
+            }
+            Text(z.stand, style = Bayrisch.text(BayrischText.TEXT, FontWeight.Bold), color = if (z.ueber) warnung else f.text)
+        }
+        Box(
+            Modifier.padding(start = 18.dp).fillMaxWidth().height(7.dp).background(Color.White).border(1.dp, blau.copy(alpha = 0.5f))
+                .drawBehind { if (z.ueber) drawRect(warnung) else zuckerStreifen(blau, z.anteil, hell = Color.White) },
+        )
     }
 }
 

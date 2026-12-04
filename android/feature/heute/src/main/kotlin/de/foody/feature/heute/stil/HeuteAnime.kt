@@ -477,7 +477,10 @@ private fun Energie(t: TagebuchHeute, onTagebuch: () -> Unit, onZiel: () -> Unit
 private const val WUERFEL = 5
 
 /** Füllung des Würfels [i] (0–1) bei [anteil] des Richtwerts. */
-internal fun wuerfelFuellung(i: Int, anteil: Float): Float = (anteil * WUERFEL - i).coerceIn(0f, 1f)
+internal fun wuerfelFuellung(i: Int, anteil: Float): Float = segmentFuellung(i, WUERFEL, anteil)
+
+/** Füllung des Stücks [i] von [anzahl] gleichen Stücken bis zum Richtwert (0–1) bei [anteil] des Richtwerts. */
+internal fun segmentFuellung(i: Int, anzahl: Int, anteil: Float): Float = (anteil * anzahl - i).coerceIn(0f, 1f)
 
 /**
  * „ZUCKER“, fünf Zuckerwürfel bis zum Richtwert in Gelb und „32 / 50 g“; über dem Richtwert kommt ein sechster Würfel

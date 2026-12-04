@@ -14,9 +14,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.FoodyHintergrund
 import de.foody.core.designsystem.komponenten.ZUCKER_INFO
+import de.foody.core.designsystem.komponenten.Zuckerstand
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.domain.Summe
+import de.foody.feature.heute.stil.grauenZucker
+import de.foody.feature.heute.stil.segmentFuellung
 import de.foody.feature.heute.stil.wuerfelFuellung
 import org.junit.Before
 import org.junit.Rule
@@ -28,7 +31,7 @@ import kotlin.math.roundToInt
 import kotlin.test.assertEquals
 
 /**
- * Zucker auf Heute (Plan Zucker, Schritt 5): je Stil und Variante der Stand gegen den Richtwert als eine Zeile, die
+ * Zucker auf Heute (Plan Zucker, Schritt 5a und 5b): je Stil und Variante der Stand gegen den Richtwert als eine Zeile, die
  * TalkBack als Satz liest und die beim Antippen den Richtwert erklärt; „mind.“ bei Lücken, „über dem Richtwert“.
  */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -74,19 +77,17 @@ class HeuteZuckerTest {
 
     /** Texte der Zuckerzeilen (die übrigen prüfen die Tests der Szenen). */
     private fun zuckerText(t: String) =
-        t.contains("ucker", ignoreCase = true) || (t.contains(" / ") && t.endsWith(" g")) || t.contains("darüber") || t in setOf("甘", "過")
+        t.contains("ucker", ignoreCase = true) || (t.contains(" / ") && t.endsWith(" g")) || t.contains("darüber") ||
+            t in setOf("甘", "過") || t.contains("Süßen") || t.contains("z'vui") || Regex("""(mind\. )?\d+ g""").matches(t)
 
-    private val varianten5a = listOf(
-        FoodyStil.MILCHGLAS to StilVariante.IMMERSIV,
-        FoodyStil.SAGE to StilVariante.IMMERSIV, FoodyStil.SAGE to StilVariante.RUHIG,
-        FoodyStil.ANIME to StilVariante.IMMERSIV, FoodyStil.ANIME to StilVariante.RUHIG,
-        FoodyStil.EDO to StilVariante.IMMERSIV, FoodyStil.EDO to StilVariante.RUHIG,
-    )
+    /** Alle Stile in beiden Varianten; Milchglas hat nur eine (Grauen: Necronomicon und Ominös). */
+    private val varianten = listOf(FoodyStil.MILCHGLAS to StilVariante.IMMERSIV) +
+        FoodyStil.entries.filter { it != FoodyStil.MILCHGLAS }.flatMap { s -> StilVariante.entries.map { s to it } }
 
     @Test
-    fun standLueckenUndDarueberInAllenStilen5a() {
+    fun standLueckenUndDarueberInAllenStilen() {
         zeigen()
-        for ((s, v) in varianten5a) {
+        for ((s, v) in varianten) {
             stil = s
             variante = v
             summe = summe(32)
@@ -110,7 +111,7 @@ class HeuteZuckerTest {
     @Test
     fun antippenErklaertDenRichtwert() {
         zeigen()
-        for ((s, v) in varianten5a) {
+        for ((s, v) in varianten) {
             stil = s
             variante = v
             compose.onNode(hasContentDescription("Zucker 32 von 50 Gramm Richtwert")).performScrollTo().performClick()
@@ -124,7 +125,7 @@ class HeuteZuckerTest {
         schrift = 1.3f
         summe = summe(64, vollstaendig = false)
         zeigen()
-        for ((s, v) in varianten5a) {
+        for ((s, v) in varianten) {
             stil = s
             variante = v
             gesehen("Zucker mindestens 64 von 50 Gramm Richtwert, über dem Richtwert", "$s/$v bei 130 %")
@@ -137,7 +138,7 @@ class HeuteZuckerTest {
     @Config(qualifiers = "w1170dp-h1000dp")
     fun aufDemTablet() {
         zeigen(beispielHeuteTag())
-        for ((s, v) in varianten5a) {
+        for ((s, v) in varianten) {
             stil = s
             variante = v
             summe = summe(64)
@@ -154,5 +155,20 @@ class HeuteZuckerTest {
         assertEquals(listOf(1f, 1f, 1f, 0.2f, 0f), (0 until 5).map { wuerfelFuellung(it, 0.64f) }.map { (it * 100).roundToInt() / 100f })
         assertEquals(List(5) { 0f }, (0 until 5).map { wuerfelFuellung(it, 0f) })
         assertEquals(List(5) { 1f }, (0 until 5).map { wuerfelFuellung(it, 1f) })
+    }
+
+    /** Kreuzer: zehn Segmente, 32 von 50 g = sechs volle und ein angebrochenes. */
+    @Test
+    fun segmenteFuellen() {
+        val f = (0 until 10).map { segmentFuellung(it, 10, 0.64f) }.map { (it * 100).roundToInt() / 100f }
+        assertEquals(listOf(1f, 1f, 1f, 1f, 1f, 1f, 0.4f, 0f, 0f, 0f), f)
+    }
+
+    /** Die Sätze im Grauen. */
+    @Test
+    fun grauenSatz() {
+        assertEquals("Vom Süßen 32 von 50 g.", grauenZucker(Zuckerstand(32, 50)))
+        assertEquals("Vom Süßen mindestens 32 von 50 g.", grauenZucker(Zuckerstand(32, 50, vollstaendig = false)))
+        assertEquals("Vom Süßen 64 von 50 g – mehr, als gut ist.", grauenZucker(Zuckerstand(64, 50)))
     }
 }

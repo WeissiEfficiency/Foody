@@ -89,6 +89,8 @@ import de.foody.core.designsystem.animationenErlaubt
 import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.SyncStatus
+import de.foody.core.designsystem.komponenten.ZuckerInfo
+import de.foody.core.designsystem.komponenten.Zuckerstand
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.balkenanteile
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
@@ -184,6 +186,7 @@ private fun KreuzerSzene(
                 if (mitListe) Planetenliste(planeten, aktionen)
             }
             Makros(zustand.tagebuch)
+            ZuckerKreuzer(zustand.tagebuch.zucker)
             Mission(zustand, aktionen)
             danach(zustand)
         }
@@ -635,6 +638,43 @@ private fun Makros(t: TagebuchHeute) {
                 Box(
                     Modifier.fillMaxWidth().height(4.dp).background(f.lichtkante).drawBehind {
                         drawRect(farbe, size = Size(size.width * werte.second.coerceIn(0f, 1f), size.height))
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Segmente der Zuckerzeile bis zum Richtwert. */
+private const val SEGMENTE = 10
+
+/**
+ * Zucker als ganze HUD-Zeile unter den Makros: „ZUCKER · RICHTWERT 50 g“ und „32 g“, darunter [SEGMENTE] Segmente in
+ * Bernstein (Ruhig: Holo); darüber „ZUCKER · ÜBER RICHTWERT“, „64 / 50 g“ und alle Segmente in der Warnfarbe.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ZuckerKreuzer(z: Zuckerstand) {
+    val f = FoodyTheme.farben
+    val warnung = FoodyTheme.stil.warnung
+    val farbe = if (FoodyTheme.stil.inszeniert) kreuzerAmber() else FoodyTheme.stil.zier
+    ZuckerInfo(z, Modifier.fillMaxWidth()) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                if (z.ueber) "ZUCKER · ÜBER RICHTWERT" else "ZUCKER · RICHTWERT ${ganzzahlDeutsch(z.richtwert)} g",
+                style = Kreuzer.mono(KreuzerMono.KLEIN), color = if (z.ueber) warnung else f.nebentext,
+            )
+            Text(if (z.ueber) z.stand else "${z.zahl} g", style = Kreuzer.mono(KreuzerMono.KLEIN, 0f), color = if (z.ueber) warnung else f.text)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            repeat(SEGMENTE) { i ->
+                Box(
+                    Modifier.weight(1f).height(6.dp).background(f.lichtkante).drawBehind {
+                        if (z.ueber) {
+                            drawRect(warnung)
+                        } else {
+                            drawRect(farbe, size = Size(size.width * segmentFuellung(i, SEGMENTE, z.anteil), size.height))
+                        }
                     },
                 )
             }
