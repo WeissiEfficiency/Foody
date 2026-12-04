@@ -107,6 +107,10 @@ Spec: `docs/superpowers/archiv/v3/specs/2026-10-18-v3-phase3-app-daten-sync-desi
   Version 11 (Zucker): `tagebuch_eintrag.zucker` (Text, `NULL` = unbekannt) und `zuckerVollstaendig` (Standard 0);
   `MIGRATION_10_11` fügt nur die Spalten an, merkt nichts für den Sync vor. Sicherung und `TagebuchPayload` tragen
   beide Felder optional; ältere Sicherungen und Payloads ohne sie ergeben „unbekannt“, nicht 0 g.
+  `ZuckerNachtragen` (`:core:data`, aus `FoodyApp` nach `BlsDichteNachtragen`) rechnet einmal je Gerät den Zucker
+  alter Rezept- und Zutateinträge aus dem heutigen Rezept bzw. der heutigen Zutat nach. Es setzt nur `zucker`,
+  `zuckerVollstaendig` und `updatedAt` (nie kleiner als vorher), dann den Merker `zuckerNachgetragen` in den Prefs.
+  Was später ohne Zucker kommt (Sync von einer alten App, alte Sicherung), bleibt unbekannt.
 - **Sync-Trigger:** wie v1 für `ingredient`, `recipe`, `meal_slot`, `shopping_list`, `shopping_item`,
   `tagebuch_eintrag` und die Kindtabellen (`recipe_ingredient`, `instruction_step` → Rezept; `shopping_item_source` →
   Einkaufsartikel); nur bei `active = 1` und `applyingRemote = 0`. `@Upsert` statt `REPLACE`.
