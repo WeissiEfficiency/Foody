@@ -1,5 +1,8 @@
 # Rezept einlesen im Editor – Plan
 
+**Zurückgestellt am 2026-12-05 (Nutzer):** Nicht nötig – neue Rezepte kommen über den Import aus OpenCloud oder
+werden im Formular getippt, das reicht. Nichts davon ist gebaut. Wieder aufgreifen nur auf Wunsch.
+
 Entwurf: `docs/superpowers/specs/2026-12-05-editor-einlesen-design.md`. Je Schritt ein kleiner PR gegen `main` mit
 Auto-Merge, jede Regel mit einem Test, der vorher fehlschlägt. Kein Schritt braucht eine Room-Migration oder einen
 Server-Rebuild.

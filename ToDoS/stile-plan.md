@@ -211,7 +211,8 @@ Gemeinsame liegt in `:core:designsystem`.
   Rezept, Uhrzeiten in Heute und Tagebuch, Timer-Bogen (V), „Jetzt abgleichen“/„Trennen“ auf der Konto-Karte.
 - ✅ Tablet-Heute, 2026-11-29 (#374–#376), siehe „Ergebnis“: zwei Spalten in allen Stilen, links die Szene, rechts
   der Tag mit „Gegessen?“ und Einkauf. Abnahme auf dem Tablet macht der Nutzer mit 3.12.0.
-- Noch offen, eigenes Projekt: die Reiter „Selbst · Link · Foto · Text“ im Editor.
+- ➖ Die Reiter „Selbst · Link · Foto · Text“ im Editor: Spec und Plan geschrieben (#415), am 2026-12-05
+  zurückgestellt (Nutzer: Import und Formular reichen).
 - ✅ Benannte Schriftskala je Stil (Review N2), 2026-11-28: Stufen statt freier Größen, siehe `docs/architecture.md`.
 - ✅ Aus dem Review offen: sechs Lint-Hinweise. Am 2026-12-05 meldet `./gradlew check` in keinem Modul mehr einen
   Hinweis (mit den Stil-Umbauten seither weggefallen).
