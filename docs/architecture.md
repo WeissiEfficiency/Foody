@@ -468,10 +468,11 @@ gespeichert wird wie vorher (`EintragenViewModel.schreiben`).
   `ausPlan`); nach einem Scan die Packung (`PackungEingabe`), während Katalog bzw. Open Food Facts suchen mit
   Fortschritt, ohne Werte (auch nach Fehler, ohne Play-Dienste oder Prozessende während der Suche) mit der Meldung
   und den Knöpfen zur Nährwerttabelle; nach einem Foto das Vorschaubild mit
-  dem Vorschlag der Erkennung; sonst die freien Felder (Name, kcal, Eiweiß, KH, Fett und „Zucker (g, optional)“; Zucker
-  schätzt die Erkennung nicht, das Feld bleibt leer). Ändern eines freien Eintrags (`EintragBearbeiten`) hat dasselbe
-  Zuckerfeld. Darunter die Mahlzeit als Zeile mit `FoodyMenue`, fest unten
-  „Eintragen“ (`speichernMoeglich` nur bei gültigen Eingaben, gegen Doppeltipp gesperrt). Speichern schließt die Seite.
+  dem Vorschlag der Erkennung; sonst die freien Felder (Name, Menge, „1 Stück = … g“, kcal, Eiweiß, KH, Fett und Zucker;
+  Zucker schätzt die Erkennung nicht, das Feld bleibt leer). Ändern eines freien Eintrags (`EintragBearbeiten`) hat
+  dasselbe Zuckerfeld. Darunter die Mahlzeit als Zeile mit `FoodyMenue`, auf den freien Wegen (Packung, Foto, frei) der
+  Knopf „Als Produkt anlegen“ (siehe unten), fest unten „Eintragen“ (`speichernMoeglich` nur bei gültigen Eingaben,
+  gegen Doppeltipp gesperrt). Speichern schließt die Seite.
 - **Sofort-Start** (`SofortStart.FOTO`, `SCANNEN`): `oeffnen` startet gleich den Strichcode-Scan (ohne Play-Dienste
   bleibt es bei Erfassen) bzw. fragt die Kamera an (`ErkennungLauf.kameraAnfragen()`, im `SavedStateHandle`). Die Kamera
   kommt auch ohne Modell; Bestätigen zeigt dann das Foto, leere Felder und die Meldung der Erkennung. Die Launcher für
@@ -507,6 +508,32 @@ gespeichert wird wie vorher (`EintragenViewModel.schreiben`).
   `DeepLinkTest`, `LinkEingangTest`. Roborazzi: `EintragenScreenshotTest` je Stil bei 360 dp, Erfassen und Bestätigen
   mit Foto bzw. Rezept (`eintragen_<stil>_<zustand>.png`). `ReleaseStartTest` öffnet Eintragen und wartet auf
   „Scannen“.
+
+## Als Produkt anlegen (`:feature:heute`, `:core:data`, `:domain`)
+
+Spec `docs/superpowers/specs/2026-12-05-produkt-anlegen-design.md`, Regel 37. Was in Bestätigen auf den freien Wegen
+steht (Scan, Nährwerttabelle, Foto, frei), wird mit einem Tipp eine eigene Zutat, die die Suche beim nächsten Mal
+findet. Keine neue Tabelle und keine Schemaänderung: Produkte sind Zutaten, Sync und Sicherung wie bisher.
+
+- **Knopf** (`ProduktKnopf.kt`): `EintragenZustand.produkt` (Text, aktiv, angelegt) aus `produktKnopf`. „Als Produkt
+  anlegen“, „Produkt aktualisieren“, wenn eine Zutat schon so heißt (ohne Groß/klein, nicht über Katalog-Schreibweisen),
+  danach „✓ Angelegt“. Volle Breite, Umriss, unter der Mahlzeit über „Eintragen“; Text einzeilig und mittig in allen
+  Stilen (`ProduktKnopfStileTest`).
+- **Pflichtfelder:** `produktAusEingaben` liefert erst ein Produkt, wenn Name, Menge, kcal, Eiweiß, KH, Fett und Zucker
+  da sind; leere Felder, die nur das Produkt braucht, sagen „Zum Anlegen nötig“ (`zumAnlegen`). „1 Stück = … g“ ist
+  optional (mit Packung nur bei je 100 g). Eintragen geht auch ohne sie.
+- **Werte:** Mit Packung die Werte je 100 wie im Formular (`formularWerte`, Zucker aus dem Feld). Foto und frei rechnen
+  die Werte der Menge mit `Produktwerte.je100`/`kjJe100` (`:domain`, auf 0,01) auf 100 g um; Quelle „Eigene Angabe“.
+- **Speichern:** `EintragenViewModel.produktAnlegen()` (gegen Doppeltipp gesperrt) ruft
+  `ZutatenRepository.produktAnlegen(name, werte, stueckG)`: neu oder die gleichnamige Zutat aktualisieren, der Name
+  bleibt, wie getippt; Stückgewicht nur, wenn angegeben, Strichcode nur, wenn frei. Die ID liegt in
+  `Eingaben.produktId`; jede Feldänderung setzt sie zurück. Mit ihr trägt „Eintragen“ die Zutat über `ausZutat` ein,
+  sonst wie bisher frei (`ausPackung` legt nichts mehr an).
+- **Das nächste Mal:** Eine Zutat mit Stückgewicht, die sich in Stück rechnen lässt, startet mit „1 Stück“
+  (`zutatWaehlen`, `imKatalog`, ebenso ein BLS-Treffer mit Stückgewicht).
+- **Tests:** `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest`, `EintragenProduktTest`,
+  `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `ProduktKnopfStileTest` (Bilder
+  `eintragen_<stil>_produkt.png`).
 
 ## BLS nachschlagen (`:core:data`, `:domain`)
 
@@ -759,8 +786,8 @@ Keine Schema- und keine Protokolländerung (nur die Abfrage `ZutatDao.mitStrichc
   `feldText`). `ZutatEntwurf.mitPackung` übernimmt Zahlen, Basis, Quelle und einen fehlenden Strichcode und nennt die
   markierten Felder. `ZutatenRepository.speichern(…, scan)`: unverändertes kcal-Feld → genaue kJ der Packung, Scan-Quelle
   gilt nicht als „Eigene Angabe“; `anlegen(name, packung)` mit Werten und freiem Strichcode. `zutatMitNamen` (roher, dann
-  kanonischer Name) für Tagebuch und „Neue Zutat“. `TagebuchRepository.ausPackung` in einer Transaktion: ohne Häkchen
-  „Frei“ mit den Werten der Menge, mit Häkchen Zutat anlegen oder als Block aktualisieren, dann Eintrag „Zutat“.
+  kanonischer Name) für „Neue Zutat“. `TagebuchRepository.ausPackung` trägt „Frei“ mit den Werten der Menge ein;
+  eine Zutat entsteht nur über „Als Produkt anlegen“ (`ZutatenRepository.produktAnlegen`).
 - **`:core:scan`:** Ablauf `PackungScan` wie v1 (Strichcode → eigener Katalog → Open Food Facts, wenn erlaubt → Foto der
   Nährwerttabelle, ML Kit) hinter Schnittstellen, die `ScanModul` bindet und Tests durch Fakes ersetzen; dazu
   `online(code)` für „Online abrufen“. `OffProduktSuche` (eigener Ktor-Client, 8 s, nur Produktnummer und User-Agent mit
@@ -775,7 +802,7 @@ Keine Schema- und keine Protokolländerung (nur die Abfrage `ZutatDao.mitStrichc
   öffnen gleich den Strichcode-Scanner, „Nährwerttabelle fotografieren“ ist ein Nebenweg (siehe „Eintragen (Teil B)“).
   Schon der gelesene Strichcode öffnet Bestätigen mit der leeren Packung, die sich füllt, sobald Katalog bzw. Open Food
   Facts antworten: `PackungEingabe` (Name, Menge in g/ml nach der Basis, ohne Basis Chips, Werte je 100 markiert,
-  Vorschau „= 359 kcal“, Häkchen „Als Zutat speichern“ bzw. „Zutat „…“ aktualisieren“). „Im Katalog“ führt zu
+  Zucker, „1 Stück = … g“, Vorschau „= 359 kcal“; darunter der Knopf „Als Produkt anlegen“). „Im Katalog“ führt zu
   Bestätigen mit der Zutat, Fokus auf der Menge.
 - **`:feature:zutaten`:** Editor mit Scan-Knopf im Abschnitt „Nährwerte“, Markierung endet beim Ändern; „Im Katalog“
   mit dieser Zutat → „Online abrufen“, mit einer anderen → Zusammenführen. „Neue Zutat“ mit Scan-Knopf; Packung bzw.
@@ -820,7 +847,8 @@ und `2026-11-02-foto-erkennung-phase3-4-design.md`. Alles auf dem Gerät; kein S
   unter dem Namen des Modells (`filesDir/fotoerkennung/gedaechtnis.json`, höchstens 300) und hängt eine Zeile an
   `protokoll.jsonl` (Vorschlag gegen Gespeichertes, für die Abnahme). `EintragenViewModel.fotoUebernehmen` schlägt dort
   zuerst nach („Wie beim letzten Mal – bitte prüfen“). `Eingaben.foto` ist ein `FotoStand` (Modell, Basis, Herkunft,
-  Portion); die Chips „klein · normal · groß“ rechnen mit `FotoVorschlag.mal` (`:domain`) um. Über den Zutatenkatalog
+  Gramm). Die Menge schätzt die Summe der Zutat-Gramm aus der Antwort (`FotoVorschlag.gramm`); eine neue Menge rechnet
+  mit `FotoVorschlag.fuerGramm` (`:domain`) um, das Gedächtnis merkt die Gramm mit. Über den Zutatenkatalog
   wird nicht gerechnet: Selbst mit perfekter kcal-Dichte wäre der Fehler nicht kleiner, er steckt in der Menge.
 - **Tests:** `ModellErkennerTest` (Fake-Modell), `ModellDateienTest`, `ErkennungLaufTest`, `ModellVerwaltungTest`,
   `FotoGedaechtnisTest`, `EintragenFotoTest`, `EintragenSeiteTest`, `EintragenScreenshotTest`
