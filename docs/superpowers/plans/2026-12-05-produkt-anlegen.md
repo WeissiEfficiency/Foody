@@ -1,5 +1,7 @@
 # Als Produkt anlegen – Plan
 
+**Abgeschlossen am 2026-12-05.**
+
 Entwurf: `docs/superpowers/specs/2026-12-05-produkt-anlegen-design.md`. Je Schritt ein kleiner PR gegen `main` mit
 Auto-Merge, jede Rechenregel mit einem Test, der vorher fehlschlägt. Kein Schritt braucht eine Room-Migration oder
 einen Server-Rebuild (Produkte sind Zutaten; Stückgewicht und Zucker gehen schon durch Sync und Sicherung).
@@ -87,3 +89,5 @@ einen Server-Rebuild (Produkte sind Zutaten; Stückgewicht und Zucker gehen scho
 
 ### 7 · Doku
 - `docs/architecture.md`, Regel 29/37 mit Tests, README-Zeile, Spec „Umgesetzt“, Plan abschließen.
+- **Ergebnis 7 (2026-12-05):** Abschnitt „Als Produkt anlegen“ in `docs/architecture.md`, Scan- und Fotoabschnitt
+  nachgezogen, README, Spec „Umgesetzt“ mit den Abweichungen.

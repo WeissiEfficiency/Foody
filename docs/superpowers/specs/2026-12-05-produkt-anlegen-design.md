@@ -1,7 +1,10 @@
 # Als Produkt anlegen
 
 Stand 2026-12-05. Folgt auf „Zucker“ (#392–#399). Skizze 3 (Knöpfe volle Breite, Text mittig in einer Zeile) vom
-Nutzer am 2026-12-05 freigegeben.
+Nutzer am 2026-12-05 freigegeben. **Umgesetzt** am 2026-12-05 (#403–#409); den Ist-Stand beschreiben
+`docs/architecture.md` („Als Produkt anlegen“) und Regel 37. Abweichungen: Der Knopf heißt „Produkt aktualisieren“
+ohne Namen (mit Namen brach er bei 130 % um), der Name wird nur ohne Groß/klein verglichen, und je 100 wird auf 0,01
+gerundet.
 
 ## Absicht
 

@@ -21,7 +21,9 @@ Alle Phasen und der Umstieg sind fertig; Offenes (Messungen, TalkBack, Review-Be
   beim Eintragen festgehaltenen Nährwerten (ADR 0007) und Tagesziel; Zucker als Tageskennzahl gegen einen Richtwert
   (10 % des kcal-Ziels, Regel 36). **Eintragen** ist eine eigene Seite: erst Foto,
   Scan oder Suche, dann bestätigen (ADR 0021); die Suche findet auch Einträge im **Bundeslebensmittelschlüssel**
-  (offline, mit bairischen Namen wie Breze, Semmel, Leberkas; ADR 0018).
+  (offline, mit bairischen Namen wie Breze, Semmel, Leberkas; ADR 0018). Was nach Scan, Foto oder frei bestätigt wird,
+  lässt sich mit einem Tipp **als Produkt anlegen** und beim nächsten Mal finden (Regel 37); das Foto schätzt die
+  Menge in Gramm.
 - **Rezepte:** Liste mit Suche und Filtern, Favoriten und „Oft gekocht“, Detail mit Portionen skalieren, Editor,
   **Import aus Markdown** (einzelne Dateien oder ganzer Ordner, bereits importierte Quellen werden übersprungen);
   auf Tablets zweispaltig.
