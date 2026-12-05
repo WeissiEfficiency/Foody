@@ -37,8 +37,8 @@ android {
     defaultConfig {
         applicationId = "de.foody.app"
         // Vor jedem Release erhöhen; muss über dem der v1 (1) liegen, sonst lehnt Android das Update ab
-        versionCode = 3120
-        versionName = "3.12.0"
+        versionCode = 3121
+        versionName = "3.12.1"
     }
 
     androidResources {
