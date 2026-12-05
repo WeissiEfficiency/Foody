@@ -18,7 +18,8 @@ Alle Phasen und der Umstieg sind fertig; Offenes (Messungen, TalkBack, Review-Be
 über den Server ist gestrichen (ADR 0019). Abnahmeliste: [`v3-abnahme.md`](ToDoS/archiv/v3-abnahme.md) (archiviert).
 
 - **Heute:** Plan für heute und morgen mit kcal je Portion, Rezeptvorschläge, offene Einkaufsartikel; **Tagebuch** mit
-  beim Eintragen festgehaltenen Nährwerten (ADR 0007) und Tagesziel. **Eintragen** ist eine eigene Seite: erst Foto,
+  beim Eintragen festgehaltenen Nährwerten (ADR 0007) und Tagesziel; Zucker als Tageskennzahl gegen einen Richtwert
+  (10 % des kcal-Ziels, Regel 36). **Eintragen** ist eine eigene Seite: erst Foto,
   Scan oder Suche, dann bestätigen (ADR 0021); die Suche findet auch Einträge im **Bundeslebensmittelschlüssel**
   (offline, mit bairischen Namen wie Breze, Semmel, Leberkas; ADR 0018).
 - **Rezepte:** Liste mit Suche und Filtern, Favoriten und „Oft gekocht“, Detail mit Portionen skalieren, Editor,
