@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17: Verbindungen ins Heimnetz (Server unter *.lan); erfragt in „Server verbinden“ (Heimnetz.kt) -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <application
         android:name=".FoodyApp"

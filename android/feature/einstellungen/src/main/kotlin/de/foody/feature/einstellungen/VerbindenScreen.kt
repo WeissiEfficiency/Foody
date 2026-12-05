@@ -50,21 +50,21 @@ object Verbinden {
 }
 
 @Composable
-fun VerbindenRoute(onZurueck: () -> Unit, vm: VerbindenViewModel = hiltViewModel()) {
+fun VerbindenRoute(onZurueck: () -> Unit, vm: VerbindenViewModel = hiltViewModel(), heimnetz: HeimnetzZugang = rememberHeimnetzZugang()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    VerbindenScreen(ui, vm, onZurueck)
+    VerbindenScreen(ui, vm, heimnetz, onZurueck)
 }
 
 /** Nicht verbunden: Anmeldeformular (und ggf. die Wahl beim ersten Abgleich); verbunden: Status, Jetzt, Trennen. */
 @Composable
-private fun VerbindenScreen(ui: VerbindenUi, vm: VerbindenViewModel, onZurueck: () -> Unit) {
+private fun VerbindenScreen(ui: VerbindenUi, vm: VerbindenViewModel, heimnetz: HeimnetzZugang, onZurueck: () -> Unit) {
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-        VerbindenInhalt(ui, vm, onZurueck)
+        VerbindenInhalt(ui, vm, heimnetz, onZurueck)
     }
 }
 
 @Composable
-private fun VerbindenInhalt(ui: VerbindenUi, vm: VerbindenViewModel, onZurueck: () -> Unit) {
+private fun VerbindenInhalt(ui: VerbindenUi, vm: VerbindenViewModel, heimnetz: HeimnetzZugang, onZurueck: () -> Unit) {
     val verbindung = ui.verbindung?.takeIf { it.verbunden }
     Column(
         Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().safeDrawingPadding()
@@ -74,14 +74,14 @@ private fun VerbindenInhalt(ui: VerbindenUi, vm: VerbindenViewModel, onZurueck: 
         Seitenkopf("Server verbinden", ueberzeile = "Einstellungen", onZurueck = onZurueck)
         when {
             ui.schritt == Schritt.WAHL -> ErsterAbgleich(vm)
-            verbindung != null && !ui.neuAnmelden -> Verbunden(verbindung, vm, onNeuAnmelden = { vm.neuAnmelden(true) })
-            else -> Anmelden(ui, vorbelegt = verbindung?.adresse.orEmpty(), vm)
+            verbindung != null && !ui.neuAnmelden -> Verbunden(verbindung, vm, heimnetz, onNeuAnmelden = { vm.neuAnmelden(true) })
+            else -> Anmelden(ui, vorbelegt = verbindung?.adresse.orEmpty(), vm, heimnetz)
         }
     }
 }
 
 @Composable
-private fun Anmelden(ui: VerbindenUi, vorbelegt: String, vm: VerbindenViewModel) {
+private fun Anmelden(ui: VerbindenUi, vorbelegt: String, vm: VerbindenViewModel, heimnetz: HeimnetzZugang) {
     var adresse by rememberSaveable { mutableStateOf(vorbelegt) }
     var benutzer by rememberSaveable { mutableStateOf("") }
     // Das Passwort überlebt bewusst keinen Prozess-Neustart (nicht rememberSaveable, auch nicht rememberTextFieldState)
@@ -98,9 +98,10 @@ private fun Anmelden(ui: VerbindenUi, vorbelegt: String, vm: VerbindenViewModel)
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
     )
     ui.fehler?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+    if (!heimnetz.erlaubt && heimnetz.abgelehnt) HeimnetzHinweis(heimnetz) {}
     if (laeuft) Text(Verbinden.LAEUFT, style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext)
     FoodyKnopf(
-        "Anmelden", { vm.anmelden(adresse, benutzer, passwort.text.toString()) }, Modifier.fillMaxWidth(),
+        "Anmelden", { heimnetz.anfragen { vm.anmelden(adresse, benutzer, passwort.text.toString()) } }, Modifier.fillMaxWidth(),
         aktiv = !laeuft && adresse.isNotBlank() && benutzer.isNotBlank() && passwort.text.isNotEmpty(),
     )
 }
@@ -129,7 +130,7 @@ private fun Wahl(titel: String, erklaerung: String, onWahl: () -> Unit) {
 }
 
 @Composable
-private fun Verbunden(z: VerbindungsZustand, vm: VerbindenViewModel, onNeuAnmelden: () -> Unit) {
+private fun Verbunden(z: VerbindungsZustand, vm: VerbindenViewModel, heimnetz: HeimnetzZugang, onNeuAnmelden: () -> Unit) {
     var fragen by remember { mutableStateOf(false) }
     GlasFlaeche(GlasStufe.DICHT, Modifier.fillMaxWidth()) {
         Column(Modifier.padding(FoodyAbstaende.s4), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
@@ -141,7 +142,8 @@ private fun Verbunden(z: VerbindungsZustand, vm: VerbindenViewModel, onNeuAnmeld
             z.letzterFehler?.let { Text(syncFehlerText(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
         }
     }
-    FoodyKnopf("Jetzt synchronisieren", vm::jetzt, Modifier.fillMaxWidth())
+    if (!heimnetz.erlaubt) HeimnetzHinweis(heimnetz) { vm.jetzt() }
+    FoodyKnopf("Jetzt synchronisieren", { heimnetz.anfragen(vm::jetzt) }, Modifier.fillMaxWidth())
     if (z.letzterFehler == "anmeldung_abgelaufen") FoodyKnopf("Neu anmelden", onNeuAnmelden, Modifier.fillMaxWidth(), art = KnopfArt.UMRISS)
     FoodyKnopf("Trennen", { fragen = true }, Modifier.fillMaxWidth(), art = KnopfArt.UMRISS)
     if (fragen) {
@@ -149,5 +151,19 @@ private fun Verbunden(z: VerbindungsZustand, vm: VerbindenViewModel, onNeuAnmeld
             "Sync trennen?", "Dieses Gerät wird beim Server abgemeldet. Die Daten auf dem Gerät bleiben erhalten.",
             Verbinden.TRENNEN_BESTAETIGEN, onJa = { fragen = false; vm.trennen() }, onNein = { fragen = false },
         )
+    }
+}
+
+/**
+ * Hinweis, dass Android 17 Foody das Heimnetz sperrt, mit dem Weg dorthin: erst der Dialog ([Heimnetz.ERLAUBEN], danach
+ * [danach]), nach einem Nein die App-Einstellungen.
+ */
+@Composable
+private fun HeimnetzHinweis(heimnetz: HeimnetzZugang, danach: () -> Unit) {
+    Text(Heimnetz.HINWEIS, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+    if (heimnetz.abgelehnt) {
+        FoodyKnopf(Heimnetz.EINSTELLUNGEN, heimnetz.einstellungenOeffnen, Modifier.fillMaxWidth(), art = KnopfArt.UMRISS)
+    } else {
+        FoodyKnopf(Heimnetz.ERLAUBEN, { heimnetz.anfragen(danach) }, Modifier.fillMaxWidth(), art = KnopfArt.UMRISS)
     }
 }
