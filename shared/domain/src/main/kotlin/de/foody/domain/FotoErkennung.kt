@@ -5,8 +5,8 @@ import java.math.RoundingMode
 
 /**
  * Vorschlag für einen freien Tagebucheintrag aus einem Foto: was es ist und wie viele kcal. Nur ein Vorschlag –
- * vorausgefüllt, gespeichert erst mit dem Häkchen. Werte sind `null`, wenn das Modell nichts Plausibles geliefert hat;
- * [gramm] ist die geschätzte Menge (Summe der Zutaten). Serializable, weil er im `SavedStateHandle` des Blatts liegt.
+ * vorausgefüllt, gespeichert erst mit „Eintragen“. Werte sind `null`, wenn das Modell nichts Plausibles geliefert hat;
+ * [gramm] ist die geschätzte Menge (Summe der Zutaten). Serializable, weil er im `SavedStateHandle` von Eintragen liegt.
  */
 data class FotoVorschlag(
     val name: String,

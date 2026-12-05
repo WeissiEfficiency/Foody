@@ -3,6 +3,9 @@
 Stand 2026-11-02. Plan: `ToDoS/foto-erkennung-plan.md`, Phase 6. Baut auf Phase 3/4 auf
 (`2026-11-02-foto-erkennung-phase3-4-design.md`). Kein Server, kein Schema, nichts wird gesynct.
 
+**Teilweise überholt (2026-12-05):** Die Portions-Chips klein · normal · groß und `FotoPortion` sind durch die
+Menge in Gramm ersetzt (`2026-12-05-produkt-anlegen-design.md`). Das Gedächtnis eigener Korrekturen gilt weiter.
+
 ## Warum
 
 Die Messung (ADR 0017) zeigt: Den Namen trifft das Modell oft, die kcal liegen im Median um 65 % daneben. Der Fehler

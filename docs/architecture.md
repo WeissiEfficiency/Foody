@@ -785,8 +785,8 @@ Keine Schema- und keine Protokolländerung (nur die Abfrage `ZutatDao.mitStrichc
 - **`:core:data/zutaten`:** `Packungswerte` (Name, Basis oder `null`, Werte je 100 g/ml, Strichcode, Quelle; `kcalText`,
   `feldText`). `ZutatEntwurf.mitPackung` übernimmt Zahlen, Basis, Quelle und einen fehlenden Strichcode und nennt die
   markierten Felder. `ZutatenRepository.speichern(…, scan)`: unverändertes kcal-Feld → genaue kJ der Packung, Scan-Quelle
-  gilt nicht als „Eigene Angabe“; `anlegen(name, packung)` mit Werten und freiem Strichcode. `zutatMitNamen` (roher, dann
-  kanonischer Name) für „Neue Zutat“. `TagebuchRepository.ausPackung` trägt „Frei“ mit den Werten der Menge ein;
+  gilt nicht als „Eigene Angabe“; `anlegen(name, packung)` mit Werten und freiem Strichcode („Neue Zutat“).
+  `TagebuchRepository.ausPackung` trägt „Frei“ mit den Werten der Menge ein;
   eine Zutat entsteht nur über „Als Produkt anlegen“ (`ZutatenRepository.produktAnlegen`).
 - **`:core:scan`:** Ablauf `PackungScan` wie v1 (Strichcode → eigener Katalog → Open Food Facts, wenn erlaubt → Foto der
   Nährwerttabelle, ML Kit) hinter Schnittstellen, die `ScanModul` bindet und Tests durch Fakes ersetzen; dazu
