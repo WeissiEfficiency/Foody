@@ -63,6 +63,7 @@ internal fun Bestaetigen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: 
         }
     }
     MahlzeitZeile(e.mahlzeit, onWahl = if (e.weg == EintragenWeg.PLAN) null else vm::mahlzeit)
+    z.produkt?.let { ProduktAnlegenKnopf(it) { vm.produktAnlegen() } }
 }
 
 /** „= 600 kcal“: was der Eintrag dazubringt; ohne Wert (keine Menge, keine Energiewerte) nichts. */
@@ -95,7 +96,7 @@ private fun PackungBestaetigen(z: EintragenZustand, vm: EintragenViewModel, aufn
             FoodyKnopf(ScanTexte.GALERIE, aufnahme.tabelleGalerie, art = KnopfArt.TEXT)
         }
     }
-    PackungEingabe(z.eingaben, z.vorhandeneZutat, vm)
+    PackungEingabe(z.eingaben, vm)
 }
 
 /** Mahlzeitfoto: Vorschaubild, Fortschritt der Erkennung mit „Abbrechen“ bzw. ihre Meldung und die Felder. */
