@@ -206,7 +206,7 @@ class EintragenProduktTest {
         assertNotNull(vm.e.produktId)
         vm.freiKcal("190")
         assertNull(vm.e.produktId)
-        assertEquals("„MY-Müsli Riegel“ aktualisieren", vm.knopf.text)
+        assertEquals("Produkt aktualisieren", vm.knopf.text)
     }
 
     @Test

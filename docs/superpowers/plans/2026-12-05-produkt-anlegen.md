@@ -79,6 +79,11 @@ einen Server-Rebuild (Produkte sind Zutaten; Stückgewicht und Zucker gehen scho
 - Knöpfe „Als Produkt anlegen“ und „Eintragen“ in voller Breite untereinander, Text mittig in einer Zeile
   (`FoodyKnopf` und Stilknöpfe prüfen), Handy und Tablet, Schrift 130 %.
 - Test `pruefeNichtsAbgeschnitten` je Stil, Bilder neu aufnehmen.
+- **Ergebnis 6 (2026-12-05):** `ProduktKnopfStileTest` prüft alle Stile und Varianten (Handy 100/130 %, Tablet 130 %):
+  beide Knöpfe gleich breit, Text in einer Zeile, waagrecht und senkrecht mittig. Er schlug zuerst fehl: Sage Immersiv
+  brach „„MY-Müsli Riegel“ aktualisieren“ bei 130 % um. Der Knopf heißt darum **„Produkt aktualisieren“** (der Name
+  steht darüber). Grauen: „Eintragen“ steht mit dem Siegel davor, mittig ist beides zusammen; der Schwung unter dem
+  Text gehört zum Text. Bilder `eintragen_<stil>_produkt.png`.
 
 ### 7 · Doku
 - `docs/architecture.md`, Regel 29/37 mit Tests, README-Zeile, Spec „Umgesetzt“, Plan abschließen.
