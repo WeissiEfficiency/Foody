@@ -213,7 +213,8 @@ Gemeinsame liegt in `:core:designsystem`.
   der Tag mit „Gegessen?“ und Einkauf. Abnahme auf dem Tablet macht der Nutzer mit 3.12.0.
 - Noch offen, eigenes Projekt: die Reiter „Selbst · Link · Foto · Text“ im Editor.
 - ✅ Benannte Schriftskala je Stil (Review N2), 2026-11-28: Stufen statt freier Größen, siehe `docs/architecture.md`.
-- Aus dem Review offen: sechs Lint-Hinweise.
+- ✅ Aus dem Review offen: sechs Lint-Hinweise. Am 2026-12-05 meldet `./gradlew check` in keinem Modul mehr einen
+  Hinweis (mit den Stil-Umbauten seither weggefallen).
 
 ### Einheitlicher Rahmen (Alltagstest 3.9.0, 2026-11-20)
 - [x] Teil A: Zahnrad, Stilkacheln, Anime-Leiste, Einkauf-Listen, Menüs und Abteilungen (Spec
