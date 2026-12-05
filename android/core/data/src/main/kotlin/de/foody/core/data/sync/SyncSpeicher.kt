@@ -6,7 +6,6 @@ import androidx.room.withTransaction
 import de.foody.api.protocol.IngredientPayload
 import de.foody.api.protocol.PayloadValidator
 import de.foody.api.protocol.PhotoHash
-import de.foody.api.protocol.Protocol
 import de.foody.api.protocol.RecipePayload
 import de.foody.api.protocol.RecordType
 import de.foody.api.protocol.SyncRecord
@@ -24,13 +23,9 @@ import de.foody.core.data.fotos.FotoIndex
 import de.foody.core.data.startdaten.Startdaten
 import de.foody.core.data.startdaten.wieStart
 import de.foody.core.data.zutaten.zusammenfuehrenSchritte
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObject
 import java.io.File
-import java.io.IOException
 import java.time.DateTimeException
 
 /** Sync-Zustand für Sync-Lauf und Oberfläche (aus `sync_state`). [letzterFehler] ist eine feste Kennung. */
@@ -53,6 +48,8 @@ data class SyncZustand(
  *
  * Fotos: Nur eigene Dateien im Fotoordner werden übertragen. Fremde Links (`content:` aus der Galerie) gehen nie hinaus
  * und bleiben stehen, wenn ein Server-Datensatz ohne Foto kommt.
+ *
+ * Den Paketbau übernimmt [SyncPaketbau], die Fragen an die lokalen Datensätze [LokaleDatensaetze].
  */
 class SyncSpeicher(
     private val db: FoodyDatenbank,
@@ -61,6 +58,8 @@ class SyncSpeicher(
     private val uhr: () -> Long = System::currentTimeMillis,
 ) {
     private val dao get() = db.syncDao()
+    private val paketbau = SyncPaketbau(db, ablage, index)
+    private val datensaetze = LokaleDatensaetze(db)
 
     /**
      * Ein Sync-Lauf zur Zeit. [deaktivieren] wartet darauf, damit ein laufender Abgleich nach dem Aufräumen keine
@@ -134,137 +133,7 @@ class SyncSpeicher(
      */
     suspend fun naechstesPaket(maxDatensaetze: Int, maxBytes: Long, ausser: Set<Fassung> = emptySet()): List<Ausstehend> {
         if (!zustand().aktiv) return emptyList()
-        // Fotos vor der Lese-Transaktion prüfen und hashen: Datei-I/O darf keine Transaktion halten.
-        val fotos = fotosPruefen(ausser)
-        return db.withTransaction { paketBauen(maxDatensaetze, maxBytes, ausser, fotos) }
-    }
-
-    private enum class FotoLage { VORHANDEN, FEHLT, NICHT_UEBERTRAGBAR, UNLESBAR }
-
-    /** Foto eines vorgemerkten Rezepts zum Zeitpunkt der Prüfung. */
-    private class GeprueftesFoto(val link: String, val lage: FotoLage, val hash: String? = null, val datei: File? = null)
-
-    /** Prüft und hasht die eigenen Fotos der lebend vorgemerkten Rezepte (Schlüssel: Rezept-ID). Ohne Transaktion. */
-    private suspend fun fotosPruefen(ausser: Set<Fassung>): Map<String, GeprueftesFoto> {
-        val ergebnis = HashMap<String, GeprueftesFoto>()
-        for (e in dao.outbox()) {
-            if (e.type != RecordType.RECIPE.wire || e.deleted) continue
-            if (Fassung(RecordType.RECIPE, e.recordId, e.queuedAt) in ausser) continue
-            val link = db.rezeptDao().nachId(e.recordId)?.imageUri ?: continue
-            val datei = ablage.datei(link) ?: continue // fremder Link: wird nie gesendet
-            if (!datei.isFile) {
-                ergebnis[e.recordId] = GeprueftesFoto(link, FotoLage.FEHLT)
-                continue
-            }
-            // Was der Server dauerhaft ablehnt (zu groß, kein JPEG), erst verkleinern; hilft das nicht, geht das Rezept
-            // ohne Foto hinaus (Problem photo_unsyncable), statt den Abgleich zu blockieren.
-            var uebertragbar = withContext(Dispatchers.IO) { uebertragbar(datei) }
-            if (uebertragbar == false && withContext(Dispatchers.IO) { ablage.verkleinern(datei) }) {
-                uebertragbar = withContext(Dispatchers.IO) { uebertragbar(datei) }
-            }
-            ergebnis[e.recordId] = when (uebertragbar) {
-                null -> GeprueftesFoto(link, FotoLage.UNLESBAR)
-                false -> GeprueftesFoto(link, FotoLage.NICHT_UEBERTRAGBAR)
-                true -> index.hash(link)?.let { GeprueftesFoto(link, FotoLage.VORHANDEN, it, datei) }
-                    ?: GeprueftesFoto(link, FotoLage.UNLESBAR)
-            }
-        }
-        return ergebnis
-    }
-
-    /**
-     * Nimmt der Server die Datei an? Nicht leer, höchstens [Protocol.MAX_PHOTO_BYTES] und mit JPEG-Signatur `FF D8 FF`.
-     * `null` = gerade nicht lesbar (kein Dauerzustand: zurückstellen).
-     */
-    private fun uebertragbar(datei: File): Boolean? = try {
-        val groesse = datei.length()
-        groesse in 1..Protocol.MAX_PHOTO_BYTES && datei.inputStream().use { ein ->
-            val kopf = ByteArray(3)
-            ein.read(kopf) == 3 && kopf[0] == 0xFF.toByte() && kopf[1] == 0xD8.toByte() && kopf[2] == 0xFF.toByte()
-        }
-    } catch (_: IOException) {
-        null
-    }
-
-    private sealed interface Gebaut {
-        data class Fertig(val ausstehend: Ausstehend) : Gebaut
-        data object Weg : Gebaut
-        data object Zurueckgestellt : Gebaut
-    }
-
-    private suspend fun paketBauen(
-        maxDatensaetze: Int,
-        maxBytes: Long,
-        ausser: Set<Fassung>,
-        fotos: Map<String, GeprueftesFoto>,
-    ): List<Ausstehend> {
-        // Innerhalb eines Typs bleibt die Outbox-Reihenfolge (queuedAt) erhalten.
-        val eintraege = dao.outbox().mapNotNull { e ->
-            val typ = RecordType.entries.firstOrNull { it.wire == e.type } ?: return@mapNotNull null
-            (typ to e).takeIf { Fassung(typ, e.recordId, e.queuedAt) !in ausser }
-        }
-        val lebend = eintraege.filter { !it.second.deleted }.sortedBy { it.first.ordinal }
-        val geloescht = eintraege.filter { it.second.deleted }
-
-        val paket = ArrayList<Ausstehend>()
-        var bytes = HUELLE_BYTES
-
-        /** Nimmt [a] auf, wenn es noch passt; sonst ist das Paket voll. */
-        fun aufnehmen(a: Ausstehend): Boolean {
-            if (paket.size >= maxDatensaetze) return false
-            val groesse = Protocol.json.encodeToString(SyncRecord.serializer(), a.record).toByteArray().size + 1L
-            if (paket.isNotEmpty() && bytes + groesse > maxBytes) return false
-            bytes += groesse
-            paket += a
-            return true
-        }
-
-        val verschwunden = ArrayList<Pair<RecordType, SyncOutboxEntity>>()
-        for ((typ, e) in lebend) {
-            if (paket.size >= maxDatensaetze) break
-            when (val g = bauen(typ, e, fotos)) {
-                is Gebaut.Fertig -> if (!aufnehmen(g.ausstehend)) return paket
-                Gebaut.Weg -> verschwunden += typ to e
-                Gebaut.Zurueckgestellt -> Unit // Foto gerade nicht bestimmbar: bleibt in der Outbox
-            }
-        }
-        val loeschungen = (geloescht + verschwunden).sortedWith(
-            compareByDescending<Pair<RecordType, SyncOutboxEntity>> { it.first.ordinal }.thenBy { it.second.queuedAt },
-        )
-        for ((typ, e) in loeschungen) {
-            val record = Abbildung.zuSyncRecord(db, typ, e.recordId, geloescht = true) ?: continue
-            if (!aufnehmen(Ausstehend(record, e.queuedAt, null, null, null))) break
-        }
-        return paket
-    }
-
-    /** Baut den lebenden Datensatz (ein Schnappschuss in der Transaktion des Paketbaus) samt Foto. */
-    private suspend fun bauen(typ: RecordType, e: SyncOutboxEntity, fotos: Map<String, GeprueftesFoto>): Gebaut {
-        val id = e.recordId
-        val record = Abbildung.zuSyncRecord(db, typ, id, geloescht = false) ?: return Gebaut.Weg
-        fun fertig(r: SyncRecord = record, problem: String? = null, hash: String? = null, datei: File? = null) =
-            Gebaut.Fertig(Ausstehend(r, e.queuedAt, problem, hash, datei))
-        if (typ != RecordType.RECIPE) return fertig()
-
-        // Ein offener Fotowunsch geht vor: das Gerät hat das Foto noch nicht geladen und darf den Server-Stand nicht
-        // mit „kein Foto“ überschreiben.
-        dao.fotoGewuenscht(id)?.let { return fertig(mitFoto(record, it.sha256), hash = it.sha256) }
-        val link = db.rezeptDao().nachId(id)?.imageUri
-        if (link == null || !ablage.istEigeneDatei(link)) return fertig() // kein Foto oder fremder Link
-        // Seit der Prüfung geändert oder nicht lesbar: zurückstellen – nie `photo = null` für ein eigenes Foto senden.
-        val foto = fotos[id]?.takeIf { it.link == link } ?: return Gebaut.Zurueckgestellt
-        return when (foto.lage) {
-            FotoLage.FEHLT -> fertig() // das Gerät hat das Foto nicht (mehr)
-            FotoLage.NICHT_UEBERTRAGBAR -> fertig(problem = FOTO_NICHT_UEBERTRAGBAR)
-            FotoLage.UNLESBAR -> Gebaut.Zurueckgestellt
-            FotoLage.VORHANDEN -> fertig(mitFoto(record, foto.hash!!), hash = foto.hash, datei = foto.datei)
-        }
-    }
-
-    private fun mitFoto(record: SyncRecord, hash: String): SyncRecord {
-        val payload = RecordType.RECIPE.decode(requireNotNull(record.payload)) as RecipePayload
-        val neu = Protocol.json.encodeToJsonElement(RecipePayload.serializer(), payload.copy(photo = hash)) as JsonObject
-        return record.copy(payload = neu)
+        return paketbau.naechstes(maxDatensaetze, maxBytes, ausser)
     }
 
     // ---- Push-Ergebnisse --------------------------------------------------------------------------------------
@@ -321,7 +190,7 @@ class SyncSpeicher(
             return // auch SerializationException
         }
         for ((typ, id) in verweise) {
-            if (dao.outboxEintrag(typ.wire, id) != null || !existiert(typ, id)) continue
+            if (dao.outboxEintrag(typ.wire, id) != null || !datensaetze.existiert(typ, id)) continue
             dao.upsertOutbox(SyncOutboxEntity(typ.wire, id, deleted = false, queuedAt = uhr()))
         }
     }
@@ -439,7 +308,7 @@ class SyncSpeicher(
     private suspend fun bekannteRevision(r: SyncRecord): Boolean {
         val rev = r.rev ?: return false
         val bekannt = dao.revision(r.type.wire, r.id)?.rev ?: return false
-        return rev <= bekannt && existiert(r.type, r.id)
+        return rev <= bekannt && datensaetze.existiert(r.type, r.id)
     }
 
     private suspend fun problem(r: SyncRecord, code: String, jetzt: Long) {
@@ -448,7 +317,7 @@ class SyncSpeicher(
 
     private suspend fun lebendAnwenden(r: SyncRecord, jetzt: Long, selbstVorgemerkt: MutableMap<Pair<String, String>, Long>) {
         if (PayloadValidator.validate(r) != null) return problem(r, UNGUELTIGER_PAYLOAD, jetzt)
-        if (PayloadValidator.references(r).any { (typ, id) -> !existiert(typ, id) }) return problem(r, FEHLENDER_VERWEIS, jetzt)
+        if (PayloadValidator.references(r).any { (typ, id) -> !datensaetze.existiert(typ, id) }) return problem(r, FEHLENDER_VERWEIS, jetzt)
         val problemBehalten = when (r.type) {
             RecordType.INGREDIENT -> {
                 zutatSchreiben(r, selbstVorgemerkt)
@@ -536,12 +405,12 @@ class SyncSpeicher(
 
     private suspend fun loeschungAnwenden(r: SyncRecord) {
         val rev = SyncRevisionEntity(r.type.wire, r.id, r.rev ?: 0L)
-        if (!existiert(r.type, r.id)) {
+        if (!datensaetze.existiert(r.type, r.id)) {
             dao.upsertRevision(rev)
             dao.loeschenProblem(r.type.wire, r.id)
             return
         }
-        if (nochGebraucht(r.type, r.id)) {
+        if (datensaetze.nochGebraucht(r.type, r.id)) {
             // Von Rezeptzeilen verwendet oder von einer Kaskade über offene lokale Änderungen betroffen: nicht löschen,
             // beim nächsten Push wiederbeleben (baseRev = rev)
             dao.upsertRevision(rev)
@@ -551,17 +420,6 @@ class SyncSpeicher(
         loeschenLokal(r.type, r.id)
         dao.upsertRevision(rev)
         dao.loeschenProblem(r.type.wire, r.id)
-    }
-
-    /**
-     * Würde das Löschen lokal noch gebrauchte Daten reißen (Fremdschlüssel RESTRICT oder Kaskade über offene
-     * Änderungen)? Gilt für Server-Löschungen und den Voll-Abgleich.
-     */
-    private suspend fun nochGebraucht(typ: RecordType, id: String): Boolean = when (typ) {
-        RecordType.INGREDIENT -> dao.zutatVerwendungen(id) > 0 || dao.wartendeArtikelZurZutat(id)
-        RecordType.RECIPE -> dao.wartendePlanEintraegeZumRezept(id)
-        RecordType.SHOPPING_LIST -> dao.wartendeArtikelDerListe(id)
-        else -> false
     }
 
     /** Löscht den lokalen Datensatz (Kinder per Kaskade); `applyingRemote` setzt der Aufrufer. */
@@ -582,15 +440,6 @@ class SyncSpeicher(
             RecordType.SHOPPING_ITEM -> db.einkaufsartikelDao().loeschen(id)
             RecordType.TAGEBUCH_EINTRAG -> db.tagebuchDao().loeschen(id)
         }
-    }
-
-    private suspend fun existiert(typ: RecordType, id: String): Boolean = when (typ) {
-        RecordType.INGREDIENT -> db.zutatDao().nachId(id) != null
-        RecordType.RECIPE -> db.rezeptDao().nachId(id) != null
-        RecordType.MEAL_SLOT -> db.planEintragDao().nachId(id) != null
-        RecordType.SHOPPING_LIST -> db.einkaufslisteDao().nachId(id) != null
-        RecordType.SHOPPING_ITEM -> db.einkaufsartikelDao().nachId(id) != null
-        RecordType.TAGEBUCH_EINTRAG -> db.tagebuchDao().nachId(id) != null
     }
 
     // ---- Voll-Abgleich ----------------------------------------------------------------------------------------------
@@ -626,7 +475,7 @@ class SyncSpeicher(
             }
         }
         for (typ in LOESCH_REIHENFOLGE) {
-            for (id in ids(typ)) {
+            for (id in datensaetze.ids(typ)) {
                 if ((typ to id) !in beimServer) veraltetEntfernen(typ, id, verwiesen, verloren)
             }
         }
@@ -644,18 +493,9 @@ class SyncSpeicher(
         val bekannt = dao.revision(r.type.wire, r.id)?.rev ?: return@withTransaction false
         if (bekannt !in verloren || bekannt <= (r.rev ?: 0L)) return@withTransaction false
         if (dao.outboxEintrag(r.type.wire, r.id) == null) {
-            dao.upsertOutbox(SyncOutboxEntity(r.type.wire, r.id, deleted = !existiert(r.type, r.id), queuedAt = uhr()))
+            dao.upsertOutbox(SyncOutboxEntity(r.type.wire, r.id, deleted = !datensaetze.existiert(r.type, r.id), queuedAt = uhr()))
         }
         true
-    }
-
-    private suspend fun ids(typ: RecordType): List<String> = when (typ) {
-        RecordType.INGREDIENT -> dao.zutatIds()
-        RecordType.RECIPE -> dao.rezeptIds()
-        RecordType.MEAL_SLOT -> dao.planEintragIds()
-        RecordType.SHOPPING_LIST -> dao.einkaufslisteIds()
-        RecordType.SHOPPING_ITEM -> dao.einkaufsartikelIds()
-        RecordType.TAGEBUCH_EINTRAG -> dao.tagebuchIds()
     }
 
     private suspend fun veraltetEntfernen(
@@ -669,7 +509,7 @@ class SyncSpeicher(
             if (dao.problem(typ.wire, id) != null) return@withTransaction
             // Nach dem Einspielen einer Server-Sicherung: dem Server fehlt dieser Datensatz, das Gerät hat ihn
             val nachDerSicherung = verloren != null && dao.revision(typ.wire, id)?.rev?.let { it in verloren } == true
-            if (nachDerSicherung || (typ to id) in verwiesen || nochGebraucht(typ, id)) {
+            if (nachDerSicherung || (typ to id) in verwiesen || datensaetze.nochGebraucht(typ, id)) {
                 dao.upsertOutbox(SyncOutboxEntity(typ.wire, id, deleted = false, queuedAt = uhr()))
                 return@withTransaction
             }
@@ -793,9 +633,6 @@ class SyncSpeicher(
 
         /** Abstand zwischen zwei erneuten Abholungen. */
         private const val ERNEUT_HOLEN_NACH_MS = 24 * 60 * 60 * 1000L
-
-        /** `{"records":[]}` – die Hülle des Push-Bodys. */
-        private const val HUELLE_BYTES = 14L
 
         /** Kinder vor Eltern (umgekehrte Abhängigkeitsreihenfolge). */
         private val LOESCH_REIHENFOLGE = RecordType.entries.reversed()
