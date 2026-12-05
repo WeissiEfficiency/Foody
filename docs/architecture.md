@@ -447,7 +447,9 @@ gespeichert wird wie vorher (`EintragenViewModel.schreiben`).
   Eingaben stehen. Heute (Zeilen, Eintragen-Knöpfe, Szenen) und das Tagebuch („+ Eintragen“, Mahlzeitkarten) öffnen das
   Ziel mit der Mahlzeit der Zeile oder ohne; ohne gilt die Uhrzeit (`mahlzeitNachUhrzeit`). Beide gehen über
   `eintragenOeffnen`: Liegt Eintragen schon oben, navigiert ein zweiter Tipp während der Überblendung nicht noch
-  einmal (Doppeltipp-Schutz). Vollbild ohne
+  einmal (Doppeltipp-Schutz). Alle anderen Tipps, die eine Seite öffnen (Rezept, Kochen, Einstellungen …), gehen über
+  `oeffnen`: navigiert nur von einer Seite, die RESUMED ist, also nicht während einer Überblendung
+  (`NavigationTest.doppeltippOeffnetEinRezeptEinmal`). Ersetzen nach Speichern oder Blättern bleibt `navigate`. Vollbild ohne
   Kapitelmarke (liegt über den `Hauptseiten`). `onFertig` schließt die Seite nur, solange ihr Eintrag oben auf dem
   Stapel liegt: Ein zweites „fertig“ (Speichern und Zurück fast zugleich) räumt nicht auch noch Heute ab. Die Prüfung
   hängt bewusst nicht an `RESUMED`, denn nach einem abgebrochenen Sofort-Scan liegt die Scanner-Activity noch obenauf.
@@ -785,8 +787,8 @@ Keine Schema- und keine Protokolländerung (nur die Abfrage `ZutatDao.mitStrichc
 - **`:core:data/zutaten`:** `Packungswerte` (Name, Basis oder `null`, Werte je 100 g/ml, Strichcode, Quelle; `kcalText`,
   `feldText`). `ZutatEntwurf.mitPackung` übernimmt Zahlen, Basis, Quelle und einen fehlenden Strichcode und nennt die
   markierten Felder. `ZutatenRepository.speichern(…, scan)`: unverändertes kcal-Feld → genaue kJ der Packung, Scan-Quelle
-  gilt nicht als „Eigene Angabe“; `anlegen(name, packung)` mit Werten und freiem Strichcode. `zutatMitNamen` (roher, dann
-  kanonischer Name) für „Neue Zutat“. `TagebuchRepository.ausPackung` trägt „Frei“ mit den Werten der Menge ein;
+  gilt nicht als „Eigene Angabe“; `anlegen(name, packung)` mit Werten und freiem Strichcode („Neue Zutat“).
+  `TagebuchRepository.ausPackung` trägt „Frei“ mit den Werten der Menge ein;
   eine Zutat entsteht nur über „Als Produkt anlegen“ (`ZutatenRepository.produktAnlegen`).
 - **`:core:scan`:** Ablauf `PackungScan` wie v1 (Strichcode → eigener Katalog → Open Food Facts, wenn erlaubt → Foto der
   Nährwerttabelle, ML Kit) hinter Schnittstellen, die `ScanModul` bindet und Tests durch Fakes ersetzen; dazu

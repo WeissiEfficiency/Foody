@@ -598,6 +598,26 @@ class NavigationTest {
     }
 
     /**
+     * Auch sonst öffnet ein Doppeltipp nur eine Seite: zweimal schnell auf ein Rezept, dann führt „Zurück“ gleich nach
+     * Heute statt auf dasselbe Rezept.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun doppeltippOeffnetEinRezeptEinmal() {
+        starten(
+            Bildschirme.platzhalter.mitHeute { nav ->
+                Platzhalter("Heute", aktionText = "Rezept öffnen", onAktion = { nav.oeffnen(RezeptDetail("r1")) })
+            },
+        )
+        doppeltippInDerUeberblendung("Rezept öffnen")
+        compose.runOnUiThread {
+            val rezepte = nav.currentBackStack.value.count { it.destination.hasRoute<RezeptDetail>() }
+            assertEquals(1, rezepte, "Rezeptseiten auf dem Stapel")
+            assertTrue(nav.previousBackStackEntry!!.destination.hasRoute<Heute>(), "darunter: ${nav.previousBackStackEntry?.destination}")
+        }
+    }
+
+    /**
      * Tippt [knopf] an und noch einmal, während die Seite in der Überblendung ausblendet. Semantik statt Tippen: Beide
      * Seiten liegen dann übereinander.
      */

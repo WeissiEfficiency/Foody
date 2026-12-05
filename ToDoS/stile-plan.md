@@ -210,10 +210,11 @@ Gemeinsame liegt in `:core:designsystem`.
 - ✅ Entwurfsreste, 2026-11-29 (#368–#370 und Uhrzeiten), siehe „Ergebnis“: „In die Woche“ auf Rezeptkarte und
   Rezept, Uhrzeiten in Heute und Tagebuch, Timer-Bogen (V), „Jetzt abgleichen“/„Trennen“ auf der Konto-Karte.
 - ✅ Tablet-Heute, 2026-11-29 (#374–#376), siehe „Ergebnis“: zwei Spalten in allen Stilen, links die Szene, rechts
-  der Tag mit „Gegessen?“ und Einkauf. Abnahme auf dem Tablet macht der Nutzer.
+  der Tag mit „Gegessen?“ und Einkauf. Abnahme auf dem Tablet macht der Nutzer mit 3.12.0.
 - Noch offen, eigenes Projekt: die Reiter „Selbst · Link · Foto · Text“ im Editor.
 - ✅ Benannte Schriftskala je Stil (Review N2), 2026-11-28: Stufen statt freier Größen, siehe `docs/architecture.md`.
-- Aus dem Review offen: sechs Lint-Hinweise.
+- ✅ Aus dem Review offen: sechs Lint-Hinweise. Am 2026-12-05 meldet `./gradlew check` in keinem Modul mehr einen
+  Hinweis (mit den Stil-Umbauten seither weggefallen).
 
 ### Einheitlicher Rahmen (Alltagstest 3.9.0, 2026-11-20)
 - [x] Teil A: Zahnrad, Stilkacheln, Anime-Leiste, Einkauf-Listen, Menüs und Abteilungen (Spec
@@ -954,15 +955,14 @@ ADR 0021; Anlass: Alltagstest von 3.9.0 auf dem Handy):
   Optionsfelder. Neue Seitentests: Foto und Tabellenfoto überstehen Neuaufbau und Prozessende. Die Wörter
   „Blatt“ und „Frei“ sind aus Code, KDoc und Tests von Eintragen raus.
 - Offen:
-  - Am Handy ansehen (Nutzer): Heute blitzt beim Widget-Kaltstart nicht auf, Speichern blendet normal aus, „Schnell
-    eintragen“ öffnet Erfassen.
-  - Doppeltipp: Für Eintragen erledigt (s. o.); die übrigen `navigate`-Aufrufe der App (etwa Rezept öffnen) haben
-    keinen Schutz.
+  - ✅ Am Handy angesehen (Nutzer 2026-12-05): Der Widget-Kaltstart funktioniert.
+  - ✅ Doppeltipp: Für Eintragen erledigt (s. o.); die übrigen Tipps gehen seit 2026-12-05 über `oeffnen` (nur von
+    einer Seite, die RESUMED ist; `NavigationTest.doppeltippOeffnetEinRezeptEinmal`, vorher rot).
   - ✅ Sage: „+ SCANNEN“ brach bei Schrift 130 % zwischen „+“ und dem Wort um (Knopf bei 360 dp 93 px breit).
     Entscheidung des Nutzers 2026-11-28: ohne „+“. Jetzt „SCANNEN“ und „FOTO“; `HeuteSageTest` prüft bei 130 % und
     360 dp eine Zeile (vorher rot).
-  - `verdeckt` in `MainActivity` erst bei RESUMED zurücknehmen? Unbestätigt, hängt an der Sichtprüfung am Handy: Bei
-    offener Kamera wird die Seite nie RESUMED, die Oberfläche könnte unsichtbar bleiben.
+  - ✅ `verdeckt` in `MainActivity` erst bei RESUMED zurücknehmen? Nicht nötig: Der Widget-Kaltstart funktioniert am
+    Handy (Nutzer 2026-12-05).
   - ✅ Bayrisch und Grauen zeichneten auch vor Knopf-Zeilen (`WahlZeile(knopf = true)`, etwa die Treffer in Erfassen)
     den leeren Stil-Punkt; er sah wie ein Optionsfeld aus. Jetzt nur noch bei Auswahl und Haken (`WahlZeileTest`,
     vorher rot), 2026-11-28.

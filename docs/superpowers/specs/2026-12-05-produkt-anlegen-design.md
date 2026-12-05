@@ -18,8 +18,8 @@ Nährwerttabelle, Foto (KI) und Frei eintragen. Der Umweg über Einstellungen �
    „Als Zutat speichern“; es gibt kein Häkchen und keinen eigenen Kasten.
    - Er speichert den Namen und die Werte, die darüber stehen, als Zutat im Katalog (ein Produkt ist eine Zutat).
    - Danach zeigt er „✓ Angelegt“ und ist gesperrt, bis sich ein Feld ändert.
-   - Gibt es den Namen schon (ohne Groß/klein, wie `zutatMitNamen`), heißt er „„MY-Müsli Riegel“ aktualisieren“ und
-     überschreibt die Werte dieser Zutat.
+   - Gibt es den Namen schon (ohne Groß/klein, wie `zutatMitNamen`), heißt er „Produkt aktualisieren“ (umgesetzt; geplant
+     war „„MY-Müsli Riegel“ aktualisieren“) und überschreibt die Werte dieser Zutat.
    - „Eintragen“ bleibt davon getrennt. Ist das Produkt angelegt, wird es als Zutateneintrag in der Menge eingetragen
      (wie heute nach dem Häkchen), sonst wie bisher.
 2. **Zum Anlegen nötig:** Name, Menge (g bzw. ml), kcal, Eiweiß, Kohlenhydrate, Fett und Zucker. Fehlt etwas, ist der

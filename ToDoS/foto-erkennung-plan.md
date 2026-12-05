@@ -1,7 +1,8 @@
 # Foody – Mahlzeit aus Foto (auf dem Gerät)
 
-Stand: 2026-11-08 (4B-Modell, erster Handytest gut). Phase 0–4 erledigt (Modell: [ADR 0017](../docs/adr/0017-fotoerkennung-auf-dem-geraet.md)),
-offen sind der erste Test auf dem Handy, danach die Messung mit einer Frage, und die Abnahme (Phase 5). Ersetzt die KI-Hilfe über den Server (ADR 0019, [`archiv/ki-plan.md`](archiv/ki-plan.md)).
+Stand: 2026-12-05. Phase 0–4 und 6 erledigt (Modell: [ADR 0017](../docs/adr/0017-fotoerkennung-auf-dem-geraet.md)),
+seit „Als Produkt anlegen“ mit der Menge in Gramm statt klein · normal · groß. **In Arbeit:** Langzeittest im Alltag;
+der Nutzer sagt, wann die Abnahme (Phase 5) abgeschlossen ist (Nutzer 2026-12-05: „passt einigermaßen“). Ersetzt die KI-Hilfe über den Server (ADR 0019, [`archiv/ki-plan.md`](archiv/ki-plan.md)).
 Die Phasen werden der Reihe nach abgearbeitet; die nächste beginnt, wenn die vorige abgehakt ist.
 
 **Oberfläche nach dem neuen Design:** Phase 3 und 4 kamen nach dem Milchglas-Umbau (in `main` seit #180–#188); der
@@ -204,8 +205,9 @@ Nutzer, 2026-11-02: Ideen 1–3 ja, schneller nur falls über 60 s, eigenes Nach
 
 - [x] Eigene Korrekturen merken (`FotoGedaechtnis`): Nach dem Speichern merkt Foody die Werte unter dem Namen des
       Modells; beim nächsten gleichen Namen kommen sie statt der Schätzung („Wie beim letzten Mal – bitte prüfen“).
-      Dazu das Protokoll für die Abnahme (`protokoll.jsonl`: Vorschlag, Herkunft, Portion, Gespeichertes).
-- [x] Portions-Chips „klein · normal · groß“ (× 0,7 / 1 / 1,4); Getipptes bleibt.
+      Dazu das Protokoll für die Abnahme (`protokoll.jsonl`: Vorschlag, Herkunft, Gespeichertes; seit 2026-12-05 mit Gramm statt Portion).
+- [x] Portions-Chips „klein · normal · groß“ (× 0,7 / 1 / 1,4); Getipptes bleibt. **Ersetzt** am 2026-12-05 durch die
+      Menge in Gramm (Summe der Zutat-Gramm des Modells, `FotoVorschlag.fuerGramm`).
 - [x] ~~kcal über den Zutatenkatalog~~ verworfen: An den 100 Nutrition5k-Bildern wäre selbst mit perfekter
       kcal-Dichte der Median-Fehler 67 % (Modell: 65 %), besser nur bei 49 von 100. Der Fehler steckt in der Menge.
 - [ ] Später: Adapter mit ~100 eigenen Fotos und den Werten aus `protokoll.jsonl` nachtrainieren.
