@@ -82,6 +82,28 @@ class ZutatenRepository(private val db: FoodyDatenbank, private val uhr: () -> L
     }
 
     /**
+     * Produkt anlegen aus Eintragen (Regel 37): [werte] je 100 g bzw. ml. Heißt schon eine Zutat so (ohne Groß/klein,
+     * nicht über Katalog-Schreibweisen), bekommt sie diese Werte, sonst entsteht eine neue; der Name bleibt, wie getippt
+     * (bereinigt). Nährwerte, die [werte] nicht hat, bleiben, außer die Basis wechselt ([mitPackungswerten]). [stueckG]
+     * ersetzt das Stückgewicht nur, wenn angegeben; der Strichcode kommt nur dazu, wenn die Zutat keinen hat und keine
+     * andere ihn trägt.
+     */
+    suspend fun produktAnlegen(name: String, werte: Packungswerte, stueckG: BigDecimal? = null): ZutatErgebnis = namensschutz(name) {
+        val n = nameBereinigt(name)
+        nameFehler(n)?.let { return@namensschutz ZutatErgebnis.Ungueltig(mapOf(ZutatFeld.NAME to it)) }
+        db.withTransaction {
+            val jetzt = uhr()
+            val basis = andereMitNamen(n, ausser = null) ?: ZutatEntity(
+                id = neueId(), canonicalName = n, category = IngredientCatalog.guessCategory(n), createdAt = jetzt, updatedAt = jetzt,
+            )
+            val code = basis.barcode ?: werte.strichcode?.takeIf { dao.mitStrichcode(it) == null }
+            val stueck = stueckG?.takeIf { it.signum() > 0 } ?: basis.pieceWeightG
+            dao.upsert(basis.mitPackungswerten(werte).copy(pieceWeightG = stueck, barcode = code, updatedAt = jetzt))
+            ZutatErgebnis.Gespeichert(basis.id)
+        }
+    }
+
+    /**
      * Schreibt die gegenüber [vorher] geänderten Felder von [nachher] auf den aktuellen Stand der Zutat. [scan]: die im
      * Editor übernommene Packung (genaue kJ, Quelle bleibt; siehe [mitAenderungen]).
      */
