@@ -139,7 +139,9 @@ class EintragenScreenshotTest {
     @Test
     fun erfassenZuletzt() {
         runBlocking {
-            val t = TagebuchRepository(db) { 1L }
+            // Feste Reihenfolge: Bei gleicher Zeit entschiede die zufällige ID, und das Bild wäre mal so, mal so
+            var uhr = 0L
+            val t = TagebuchRepository(db) { ++uhr }
             t.ausZutat(tag.minusDays(1), Mahlzeit.MITTAGESSEN, "z-reis", BigDecimal("250"), MeasureUnit.GRAM)
             t.frei(tag.minusDays(1), Mahlzeit.FRUEHSTUECK, "Cappuccino", 120, null, null, null)
         }
