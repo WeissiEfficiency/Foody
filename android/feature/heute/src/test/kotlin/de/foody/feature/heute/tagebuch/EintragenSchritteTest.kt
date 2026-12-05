@@ -334,7 +334,8 @@ class EintragenSchritteTest {
         vm.pName("Müsli")
         vm.pMenge("50")
         vm.pKcal("380")
-        vm.alsZutat(true)
+        listOf(vm::pEiweiss, vm::pKh, vm::pFett, vm::pZucker).forEach { it("1") }
+        vm.produktAnlegen().join()
         assertNotNull(vm.speichern())
         val zutat = db.zutatDao().alle().single()
         assertEquals("Müsli", zutat.canonicalName)
@@ -368,7 +369,8 @@ class EintragenSchritteTest {
 
         vm.pName("Müsli")
         vm.pMenge("50")
-        vm.alsZutat(true)
+        listOf(vm::pEiweiss, vm::pKh, vm::pFett, vm::pZucker).forEach { it("1") }
+        vm.produktAnlegen().join()
         assertNotNull(vm.speichern())
         assertEquals("4001", db.zutatDao().alle().single().barcode)
     }

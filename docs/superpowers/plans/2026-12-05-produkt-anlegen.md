@@ -41,6 +41,17 @@ einen Server-Rebuild (Produkte sind Zutaten; Stückgewicht und Zucker gehen scho
 - `freiMenge` nach Foto: rechnet unveränderte Felder um (`fuerGramm`); Gedächtnis mit Gramm.
 - Tests in `EintragenViewModelTest`, `EintragenFotoTest`, Prozessende mit `nachProzessende()`.
 
+- **Ergebnis 3 (2026-12-05):** Schritte 3 und 4 neu geschnitten, damit jeder PR für sich läuft: Schritt 3 macht den
+  Weg mit Packung (Scan und Tabelle) fertig, ViewModel und Oberfläche zusammen; Schritt 4 Foto und Frei.
+  - Eingaben `pZucker`, `pStueckG`, `produktId`; Häkchen `alsZutat` und `haekchenText` entfernt.
+  - `EintragenZustand.produkt: ProduktKnopf` (Text, aktiv, angelegt), `produktAnlegen()` gegen Doppeltipp gesperrt;
+    jede Feldänderung setzt `produktId` zurück. `formularWerte` nimmt Zucker aus dem Feld.
+  - `ausPackung` ohne `alsZutat`: immer frei; mit `produktId` trägt Eintragen die Zutat über `ausZutat` ein.
+  - Bestätigen: Felder ohne „optional“, leere Pflichtfelder sagen „Zum Anlegen nötig“, Stückfeld nur bei je 100 g,
+    der Knopf (Umriss, volle Breite) unter der Mahlzeit.
+  - Tests: `EintragenPackungTest` (Knopftext, Pflichtfelder, Anlegen und Eintragen, Ändern danach, Doppeltipp,
+    Prozessende), `ProduktAnlegenTest.basisMlUndGenaueKj`.
+
 ### 4 · Bestätigen: Scan, Tabelle, Foto, Frei
 - `PackungEingabe`: Felder Zucker und „1 Stück = … g (optional)“, Knopf statt Häkchen, „Zum Anlegen nötig“ am leeren
   Pflichtfeld.

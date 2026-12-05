@@ -91,6 +91,15 @@ class ProduktAnlegenTest {
     }
 
     @Test
+    fun basisMlUndGenaueKj() = runTest {
+        val saft = Packungswerte(null, NutrientBasis.PER_100_ML, mapOf(Nutrient.ENERGY_KJ to BigDecimal("1502.3")), null, "Open Food Facts")
+        val z = angelegt(repo.produktAnlegen("Saft", saft))
+        assertEquals(NutrientBasis.PER_100_ML, z.nutrientBasis)
+        assertEquals(BigDecimal("1502.3"), z.energyKj)
+        assertEquals("Open Food Facts", z.nutrientSource)
+    }
+
+    @Test
     fun ohneNamenUngueltig() = runTest {
         assertIs<ZutatErgebnis.Ungueltig>(repo.produktAnlegen("   ", werte()))
         assertIs<ZutatErgebnis.Ungueltig>(repo.produktAnlegen("x".repeat(201), werte()))

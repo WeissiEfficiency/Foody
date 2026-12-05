@@ -50,7 +50,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Bestätigen mit gescannter Packung: Übernahme, Häkchen-Vorgabe, Prüfregeln und Speichern über `ausPackung`. */
+/** Bestätigen mit gescannter Packung: Übernahme, Prüfregeln, „Als Produkt anlegen“ und Speichern. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = android.app.Application::class)
@@ -141,39 +141,114 @@ class EintragenPackungTest {
         assertEquals(200, e.pName.length)
     }
 
+    private val knopf get() = assertNotNull(vm.zustand.value.produkt)
+
     @Test
-    fun haekchenNeuAn() = runTest {
+    fun knopfNeuOderAktualisieren() = runTest {
         db.bestand()
-        vm.packungUebernehmen(haferflocken())
-        assertTrue(e.alsZutat)
-        assertNull(vm.zustand.first().vorhandeneZutat)
-        assertEquals("Als Zutat speichern", haekchenText(null))
-    }
-
-    @Test
-    fun haekchenVorhandenAus() = runTest {
+        vm.packungUebernehmen(haferflocken(name = "MY-Müsli Riegel"))
+        assertEquals("Als Produkt anlegen", knopf.text)
         katalogMit("Haferflocken")
-        vm.packungUebernehmen(haferflocken(name = "haferflocken"))
-        assertFalse(e.alsZutat)
-        val vorhanden = vm.zustand.first().vorhandeneZutat
-        assertEquals("Haferflocken", vorhanden)
-        assertEquals("Zutat „Haferflocken“ aktualisieren", haekchenText(vorhanden))
-    }
-
-    @Test
-    fun haekchenFolgtNameBisNutzer() = runTest {
-        katalogMit("Haferflocken")
-        vm.packungUebernehmen(haferflocken(name = "Hafer"))
-        assertTrue(e.alsZutat)
-        vm.pName("Haferflocken")
-        assertFalse(e.alsZutat)
+        vm.pName("haferflocken")
+        assertEquals("„Haferflocken“ aktualisieren", knopf.text)
+        // Nur gleicher Name ohne Groß/klein, keine Katalog-Schreibweise
         vm.pName("Haferflocken fein")
-        assertTrue(e.alsZutat)
-        // Eigene Wahl geht vor
-        vm.alsZutat(false)
-        assertTrue(e.alsZutatVomNutzer)
-        vm.pName("Ganz neu")
-        assertFalse(e.alsZutat)
+        assertEquals("Als Produkt anlegen", knopf.text)
+    }
+
+    @Test
+    fun anlegenBrauchtAllePflichtfelder() = runTest {
+        vm.packungUebernehmen(haferflocken())
+        vm.pMenge("50")
+        assertTrue(knopf.aktiv, "Scan bringt kcal, Makros und Zucker mit")
+        for (feld in listOf(vm::pEiweiss, vm::pKh, vm::pFett, vm::pZucker)) {
+            feld("")
+            assertFalse(knopf.aktiv)
+            assertTrue(vm.speichernMoeglich.first(), "Eintragen geht trotzdem")
+            feld("1")
+            assertTrue(knopf.aktiv)
+        }
+        vm.pMenge("")
+        assertFalse(knopf.aktiv, "Menge fehlt")
+        vm.pMenge("50")
+        vm.pStueckG("0")
+        assertFalse(knopf.aktiv, "Stückgewicht 0")
+        vm.pStueckG("")
+        assertTrue(knopf.aktiv, "Stückgewicht ist optional")
+        assertEquals(ZUM_ANLEGEN_NOETIG, zumAnlegen(" "))
+        assertNull(zumAnlegen("0"))
+    }
+
+    @Test
+    fun anlegenUndEintragen() = runTest {
+        vm.packungUebernehmen(haferflocken(name = "MY-Müsli Riegel"))
+        vm.pMenge("50")
+        vm.pKcal("360")
+        vm.pEiweiss("14")
+        vm.pZucker("21,5")
+        vm.pStueckG("25")
+        assertTrue(db.zutatDao().alle().isEmpty(), "erst der Knopf legt an")
+        vm.produktAnlegen().join()
+        val zutat = db.zutatDao().alle().single()
+        assertEquals("MY-Müsli Riegel", zutat.canonicalName)
+        assertEquals(zutat.id, e.produktId)
+        assertEquals(ProduktKnopf("✓ Angelegt", aktiv = false, angelegt = true), knopf)
+        // kcal geändert → umgerechnet (360 × 4,184); Eiweiß und Zucker aus den Feldern
+        assertEquals(0, BigDecimal("1506.24").compareTo(zutat.energyKj))
+        assertEquals(0, BigDecimal("14").compareTo(zutat.protein))
+        assertEquals(0, BigDecimal("21.5").compareTo(zutat.sugar))
+        assertEquals(0, BigDecimal("25").compareTo(zutat.pieceWeightG))
+        assertEquals("4000000000000", zutat.barcode)
+        assertEquals("Open Food Facts", zutat.nutrientSource)
+
+        val eintrag = assertNotNull(db.tagebuchDao().nachId(assertNotNull(vm.speichern())))
+        assertEquals(TagebuchArt.ZUTAT, eintrag.art)
+        assertEquals(zutat.id, eintrag.zutatId)
+        assertEquals(MeasureUnit.GRAM, eintrag.einheit)
+        assertEquals(1, db.zutatDao().alle().size)
+    }
+
+    @Test
+    fun aendernNachAnlegenZeigtAktualisieren() = runTest {
+        vm.packungUebernehmen(haferflocken())
+        vm.pMenge("50")
+        vm.produktAnlegen().join()
+        vm.pMenge("50")
+        assertNotNull(e.produktId, "gleicher Wert ändert nichts")
+        vm.pZucker("3")
+        assertNull(e.produktId)
+        assertEquals(ProduktKnopf("„Haferflocken“ aktualisieren", aktiv = true, angelegt = false), knopf)
+        // Eintragen ohne erneutes Anlegen: frei mit den Feldern, das Produkt bleibt, wie es war
+        val eintrag = assertNotNull(db.tagebuchDao().nachId(assertNotNull(vm.speichern())))
+        assertEquals(TagebuchArt.FREI, eintrag.art)
+        assertEquals(0, BigDecimal("1.5").compareTo(eintrag.zucker))
+        assertEquals(0, BigDecimal("1.2").compareTo(db.zutatDao().alle().single().sugar))
+    }
+
+    @Test
+    fun anlegenDoppeltippEinmal() = runTest {
+        vm.packungUebernehmen(haferflocken())
+        vm.pMenge("50")
+        listOf(vm.produktAnlegen(), vm.produktAnlegen()).forEach { it.join() }
+        assertEquals(1, db.zutatDao().alle().size)
+    }
+
+    @Test
+    fun anlegenUeberstehtProzessende() {
+        val h = SavedStateHandle()
+        val vor = halter.behalten(EintragenViewModel(h, HeuteRepository(db, EmptyCoroutineContext), TagebuchRepository(db) { 1L }, db, testScan(), keinErkenner, testErkennung(), testGedaechtnis(), testBls(), ZutatenRepository(db) { 1L })).sichtbar()
+        vor.oeffnen(heute, Mahlzeit.SNACK, auftrag = "seite-1")
+        vor.packungUebernehmen(haferflocken())
+        vor.pMenge("50")
+        vor.pZucker("2")
+        vor.pStueckG("30")
+        kotlinx.coroutines.runBlocking { vor.produktAnlegen().join() }
+        val id = assertNotNull(vor.zustand.value.eingaben.produktId)
+
+        val nach = halter.behalten(EintragenViewModel(h.nachProzessende(), HeuteRepository(db, EmptyCoroutineContext), TagebuchRepository(db) { 1L }, db, testScan(), keinErkenner, testErkennung(), testGedaechtnis(), testBls(), ZutatenRepository(db) { 1L })).sichtbar()
+        nach.oeffnen(heute, Mahlzeit.SNACK, auftrag = "seite-1")
+        val wieder = nach.zustand.value.eingaben
+        assertEquals(listOf("2", "30", id), listOf(wieder.pZucker, wieder.pStueckG, wieder.produktId))
     }
 
     @Test
@@ -204,9 +279,8 @@ class EintragenPackungTest {
     }
 
     @Test
-    fun speichernFreiOhneHaekchen() = runTest {
+    fun speichernFreiOhneAnlegen() = runTest {
         vm.packungUebernehmen(haferflocken())
-        vm.alsZutat(false)
         vm.pMenge("200")
         val eintrag = assertNotNull(db.tagebuchDao().nachId(assertNotNull(vm.speichern())))
         assertEquals(TagebuchArt.FREI, eintrag.art)
@@ -219,33 +293,17 @@ class EintragenPackungTest {
     }
 
     @Test
-    fun speichernMitHaekchen() = runTest {
-        vm.packungUebernehmen(haferflocken())
-        vm.pMenge("50")
-        vm.pKcal("360")
-        vm.pEiweiss("14")
-        val eintrag = assertNotNull(db.tagebuchDao().nachId(assertNotNull(vm.speichern())))
-        val zutat = db.zutatDao().alle().single()
-        assertEquals("Haferflocken", zutat.canonicalName)
-        assertEquals(TagebuchArt.ZUTAT, eintrag.art)
-        assertEquals(zutat.id, eintrag.zutatId)
-        assertEquals(MeasureUnit.GRAM, eintrag.einheit)
-        // kcal geändert → umgerechnet (360 × 4,184); Eiweiß aus dem Feld, Zucker unverändert aus der Packung
-        assertEquals(0, BigDecimal("1506.24").compareTo(zutat.energyKj))
-        assertEquals(0, BigDecimal("14").compareTo(zutat.protein))
-        assertEquals(0, BigDecimal("1.2").compareTo(zutat.sugar))
-        assertEquals("4000000000000", zutat.barcode)
-        assertEquals("Open Food Facts", zutat.nutrientSource)
-    }
-
-    @Test
     fun speichernMlBeiGewaehlterBasis() = runTest {
         vm.packungUebernehmen(haferflocken(name = "Milch", basis = null))
         vm.pBasis(NutrientBasis.PER_100_ML)
         vm.pMenge("200")
+        vm.pStueckG("30")
+        vm.produktAnlegen().join()
         val eintrag = assertNotNull(db.tagebuchDao().nachId(assertNotNull(vm.speichern())))
         assertEquals(MeasureUnit.MILLILITER, eintrag.einheit)
-        assertEquals(NutrientBasis.PER_100_ML, db.zutatDao().alle().single().nutrientBasis)
+        val produkt = db.zutatDao().alle().single()
+        assertEquals(NutrientBasis.PER_100_ML, produkt.nutrientBasis)
+        assertNull(produkt.pieceWeightG, "Stück nur bei je 100 g")
     }
 
     @Test
@@ -270,14 +328,14 @@ class EintragenPackungTest {
         }
         assertEquals(1, ids.filterNotNull().size)
         assertEquals(1, db.tagebuchDao().alle().size)
-        assertEquals(1, db.zutatDao().alle().size)
     }
 
-    /** Gescannte Produkte stehen beim nächsten Mal in der Suche wie andere Zutaten, mit der Einheit nach ihrer Basis. */
+    /** Angelegte Produkte stehen beim nächsten Mal in der Suche wie andere Zutaten, mit der Einheit nach ihrer Basis. */
     @Test
-    fun gescanntesProduktBeimNaechstenMalInDerSuche() = runTest {
+    fun angelegtesProduktBeimNaechstenMalInDerSuche() = runTest {
         vm.packungUebernehmen(haferflocken(name = "Corny Classic", basis = NutrientBasis.PER_100_ML))
         vm.pMenge("25")
+        vm.produktAnlegen().join()
         assertNotNull(vm.speichern())
         val produkt = db.zutatDao().alle().single { it.barcode == "4000000000000" }
 

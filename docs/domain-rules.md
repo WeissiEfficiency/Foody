@@ -53,9 +53,9 @@
 26. Packung scannen: Gescannte Werte (Strichcode/Open Food Facts oder Foto) sind nur ein Vorschlag – vorausgefüllt und
     markiert, übernommen erst beim Speichern. Unplausibles wird verworfen (Energie über 4000 kJ, Gramm über 100,
     Zucker über Kohlenhydraten). Ein Strichcode, den eine Zutat schon hat, führt zu dieser Zutat (ohne Online-Abfrage).
-    Eine vorhandene Zutat wird im Tagebuch nur mit gesetztem Häkchen „Werte aktualisieren“ überschrieben. Mit Häkchen
-    gespeicherte Packungen findet die Suche beim Eintragen wie andere Zutaten
-    (`EintragenPackungTest.gescanntesProduktBeimNaechstenMalInDerSuche`).
+    Eine Zutat entsteht oder wird überschrieben nur mit „Als Produkt anlegen“ bzw. „„…“ aktualisieren“ (Regel 37);
+    sonst wird die Packung ein freier Eintrag. Angelegte Produkte findet die Suche beim Eintragen wie andere Zutaten
+    (`EintragenPackungTest.angelegtesProduktBeimNaechstenMalInDerSuche`).
 27. Import: Nennt die Datei ihre Portionen („Portionen: 4 · …“ in der Kopfzeile), gilt diese Zahl. Ohne Angabe oder mit
     „Portionen: 1“ zählt zuerst eine Stückzahl im Text („Ergibt 12 - 14 Stück“, „24 Stücke abstechen“, bei Backwaren
     auch „in 12 Stücke schneiden“; 2 bis 48). Sonst wird geschätzt: ohne Angabe, bei Backwaren mit „Portionen: 1“ (ganzer
@@ -154,7 +154,7 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 23 | `WocheLesenTest.auswahlOhneArchivierte`, `WocheVorschlagTest.leereTageNurAbHeute`, `WocheVorschlagTest.belegterTagFehlt` |
 | 24 | `TagebuchTest.rezeptPortionenSkalieren`, `TagebuchRepositoryTest.ausRezeptHaeltWerteFest`, `TagebuchRepositoryTest.ausPlanEinePortionUndNurEinmal`, `TagebuchRepositoryTest.geloeschtesRezeptBehaeltEintrag`, `TagessummeMindestensTest`, `HeuteWidgetTest.unvollstaendigZeigtMindestens` |
 | 25 | `PlanDurchschnittTest` |
-| 26 | `PackungScanTest.katalogTrefferOhneOnlineAbfrage`, `ZutatEditorScanTest.uebernimmtUndMarkiert`, `TagebuchRepositoryTest.packungOhneHaekchenFrei`, `TagebuchRepositoryTest.packungAktualisiertVorhandene` |
+| 26 | `PackungScanTest.katalogTrefferOhneOnlineAbfrage`, `ZutatEditorScanTest.uebernimmtUndMarkiert`, `TagebuchRepositoryTest.packungFrei`, `ProduktAnlegenTest.gleicherNameAktualisiertStattDoppelt`, `EintragenPackungTest.anlegenUndEintragen` |
 | 27 | `MarkdownImportTest.servingsFromHeaderLine`, `RezeptImportTest.portionenAusDerDateiStattSchaetzung`, `RezeptImportTest.eineGanzeBackwareWirdGeschaetzt`, `KcalJePortionTest`, `PortionenNachtragenTest` |
 | 28 | `LeereTageFuellenTest`, `AbwechslungTest` |
 | 29 | `FotoErkennungTest` (u. a. `unplausibleWerteBleibenLeer`, `ohneNameUndKcalKeinVorschlag`, `portionRechnetKcalGanzzahligUndMakrosAufEinZehntel`, `grammAusDerSummeDerZutaten`, `grammUnplausibelOderUnvollstaendigBleibtLeer`, `neueGrammRechnenKcalGanzzahligUndMakrosAufEinZehntel`, `neueGrammOhneGeschaetzteGrammAendernNichts`, `schluesselIgnoriertGrossKleinUndLeerraum`), `ModellJsonTest`, `ModellErkennerTest`, `FotoGedaechtnisTest`, `EintragenFotoTest.portionRechnetNurUnveraenderteFelderUm`, `EintragenFotoTest.gespeicherteKorrekturKommtBeimNaechstenMal` |
@@ -165,4 +165,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 34 | `StueckSchaetzungTest`, `EintragenViewModelTest.stueckOhneGewichtWirdGeschaetzt`, `EintragenViewModelTest.stueckgewichtAenderbar`, `EintragenViewModelTest.stueckOhneGewichtNichtSpeicherbar`, `EintragenViewModelTest.nurRechenbareEinheiten` |
 | 35 | `EintragsUhrzeitTest`, `UhrzeitTexteTest`, `HeuteScreenTest.uhrzeitAmEintrag`, `TagebuchTagScreenTest.uhrzeitMilchglas`, `TagebuchTagScreenTest.uhrzeitSage`, `TagebuchTagScreenTest.uhrzeitEdo`, `TagebuchTagScreenTest.uhrzeitKreuzer` |
 | 36 | `TagebuchTest.zuckerAusRezeptJePortion`, `TagebuchTest.zuckerTeilweiseBekannt`, `TagebuchTest.zuckerSkaliertMit`, `TagebuchTest.freiMitUndOhneZucker`, `TagebuchTest.zuckerSummeMitLuecken`, `TagebuchTest.zuckerRichtwertZehnProzentVomKcalZiel`, `TagebuchRepositoryTest.zuckerWirdFestgehaltenUndSkaliert`, `TagebuchRepositoryTest.zuckerUnbekanntBleibtUnbekannt`, `TagebuchRepositoryTest.freiMitUndOhneZucker`, `SicherungTest.formatDreiWirdGelesen`, `ZuckerNachtragenTest`, `ZuckerTest`, `HeuteZuckerTest`, `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`, `TagebuchZuckerTest` |
-| 37 | `ProduktwerteTest` |
+| 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren` |

@@ -27,10 +27,6 @@ import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.NutritionResult
 
-/** Text des Häkchens: „Zutat „Haferflocken“ aktualisieren“, wenn es die Zutat schon gibt, sonst „Als Zutat speichern“. */
-internal fun haekchenText(vorhandeneZutat: String?): String =
-    vorhandeneZutat?.let { "Zutat „$it“ aktualisieren" } ?: "Als Zutat speichern"
-
 /** kcal für die eingegebene Menge, so wie gespeichert (kJ nach der Energie-Regel); `null` ohne Menge > 0 oder kcal. */
 internal fun vorschauKcal(e: Eingaben): Int? {
     val p = e.packung ?: return null
@@ -44,12 +40,13 @@ private fun wieGescannt(feld: String, scan: String) = scan.isNotEmpty() && feld.
 
 /**
  * Bestätigen mit gescannter Packung (Spec 6e3, 3.): Herkunft (nur mit Werten; eine leere Packung ist noch nichts zum
- * Prüfen), Name, Menge mit Einheit nach der Basis (ohne Basis Chips g/ml), Werte je 100 g/ml – markiert, solange sie
- * dem Scan gleichen –, Vorschau und Häkchen.
+ * Prüfen), Name, Menge mit Einheit nach der Basis (ohne Basis Chips g/ml), bei je 100 g das Gewicht eines Stücks, Werte
+ * je 100 g/ml – markiert, solange sie dem Scan gleichen – und die Vorschau. Leere Felder, die nur das Produkt braucht,
+ * sagen „Zum Anlegen nötig“; den Knopf zeigt Bestätigen unter der Mahlzeit.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PackungEingabe(e: Eingaben, vorhandeneZutat: String?, vm: EintragenViewModel) {
+internal fun PackungEingabe(e: Eingaben, vm: EintragenViewModel) {
     val p = e.packung ?: return
     val farben = FoodyTheme.farben
     val einheit = packungsEinheit(e.pBasis).symbol
@@ -63,22 +60,20 @@ internal fun PackungEingabe(e: Eingaben, vorhandeneZutat: String?, vm: Eintragen
             }
         }
     }
+    if (e.pBasis == NutrientBasis.PER_100_G) Zahlfeld(STUECK_FELD, e.pStueckG, einheit = "g", onWert = vm::pStueckG)
     Text("je 100 $einheit", style = MaterialTheme.typography.labelLarge, color = farben.text)
     Zahlfeld("kcal", e.pKcal, markiert = wieGescannt(e.pKcal, p.kcalText), onWert = vm::pKcal)
-    Zahlfeld("Eiweiß (g, optional)", e.pEiweiss, markiert = wieGescannt(e.pEiweiss, p.feldText(Nutrient.PROTEIN_G)), onWert = vm::pEiweiss)
-    Zahlfeld("Kohlenhydrate (g, optional)", e.pKh, markiert = wieGescannt(e.pKh, p.feldText(Nutrient.CARBS_G)), onWert = vm::pKh)
-    Zahlfeld("Fett (g, optional)", e.pFett, markiert = wieGescannt(e.pFett, p.feldText(Nutrient.FAT_G)), onWert = vm::pFett)
+    @Composable
+    fun Wert(name: String, wert: String, n: Nutrient, onWert: (String) -> Unit) =
+        Zahlfeld(name, wert, markiert = wieGescannt(wert, p.feldText(n)), hinweis = zumAnlegen(wert), onWert = onWert)
+    Wert("Eiweiß (g)", e.pEiweiss, Nutrient.PROTEIN_G, vm::pEiweiss)
+    Wert("Kohlenhydrate (g)", e.pKh, Nutrient.CARBS_G, vm::pKh)
+    Wert("Fett (g)", e.pFett, Nutrient.FAT_G, vm::pFett)
+    Wert("Zucker (g)", e.pZucker, Nutrient.SUGAR_G, vm::pZucker)
     vorschauKcal(e)?.let {
         Text("= ${ganzzahlDeutsch(it)} kcal", style = MaterialTheme.typography.titleMedium, color = farben.primaer)
     }
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(e.alsZutat, role = Role.Checkbox, onValueChange = vm::alsZutat),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(e.alsZutat, onCheckedChange = null)
-        Text(
-            haekchenText(vorhandeneZutat), Modifier.weight(1f).padding(start = FoodyAbstaende.s2),
-            style = MaterialTheme.typography.bodyLarge, color = farben.text,
-        )
-    }
 }
+
+/** Gewicht eines Stücks fürs Produkt; das nächste Mal startet es dann mit „1 Stück“. */
+internal const val STUECK_FELD = "1 Stück = … g (optional)"

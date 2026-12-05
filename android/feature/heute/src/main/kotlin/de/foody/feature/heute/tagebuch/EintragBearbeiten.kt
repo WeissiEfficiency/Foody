@@ -135,12 +135,15 @@ internal fun Zahlfeld(
     markiert: Boolean = false,
     einheit: String? = null,
     focusRequester: FocusRequester? = null,
+    /** Text unter dem Feld, etwa „Zum Anlegen nötig“. */
+    hinweis: String? = null,
     onWert: (String) -> Unit,
 ) {
     OutlinedTextField(
         value = wert,
         onValueChange = onWert,
         label = { Text(beschriftung) },
+        supportingText = if (hinweis != null) { { Text(hinweis) } } else null,
         suffix = if (einheit != null) { { Text(einheit) } } else null,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = if (ganzzahlig) KeyboardType.Number else KeyboardType.Decimal),

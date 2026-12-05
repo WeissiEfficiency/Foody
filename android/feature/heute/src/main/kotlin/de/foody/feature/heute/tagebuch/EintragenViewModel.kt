@@ -18,7 +18,6 @@ import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.data.zutaten.nameBereinigt
 import de.foody.core.data.zutaten.zahlAus
 import de.foody.core.data.zutaten.zahlText
-import de.foody.core.data.zutaten.zutatMitNamen
 import de.foody.core.designsystem.SolangeAppOffen
 import de.foody.core.erkennung.ErkennungEinstellung
 import de.foody.core.erkennung.ErkennungLauf
@@ -115,9 +114,15 @@ data class Eingaben(
     val pEiweiss: String = "",
     val pKh: String = "",
     val pFett: String = "",
-    val alsZutat: Boolean = false,
-    /** Hat der Nutzer das Häkchen selbst gesetzt, bestimmt der Name die Vorgabe nicht mehr. */
-    val alsZutatVomNutzer: Boolean = false,
+    /** Zucker je 100 g/ml; zum Eintragen optional, zum Anlegen nötig. */
+    val pZucker: String = "",
+    /** Gramm je Stück fürs Produkt, optional (nur bei je 100 g). */
+    val pStueckG: String = "",
+    /**
+     * Die Zutat, die „Als Produkt anlegen“ aus diesen Eingaben angelegt bzw. aktualisiert hat; „Eintragen“ trägt dann
+     * sie ein. Jede Änderung an Name, Menge oder Werten setzt es zurück (der Knopf zeigt wieder „aktualisieren“).
+     */
+    val produktId: String? = null,
     /** Vorschlag der Fotoerkennung; markiert die freien Felder, solange sie dem angezeigten Wert gleichen. */
     val foto: FotoStand? = null,
     /** Uri des Fotos fürs Vorschaubild in Bestätigen. */
@@ -164,8 +169,8 @@ data class EintragenZustand(
     val rezepte: List<RezeptKurz>,
     val zutaten: List<ZutatKurz>,
     val plan: List<GeplanteMahlzeit>,
-    /** Name der Katalog-Zutat zum Packungsnamen ([zutatMitNamen]); `null`: Das Häkchen legt eine neue an. */
-    val vorhandeneZutat: String? = null,
+    /** Knopf „Als Produkt anlegen“; `null`, wo es keinen gibt (bisher nur mit Packung). */
+    val produkt: ProduktKnopf? = null,
     /** Treffer im BLS zur Zutatensuche, ohne die, die schon so im Katalog stehen. */
     val bls: List<BlsTreffer> = emptyList(),
     /** Titel des gewählten Rezepts bzw. Geplanten oder Name der Zutat; `null` bei [EintragenWeg.FREI] oder ohne Wahl. */
@@ -231,6 +236,9 @@ class EintragenViewModel @Inject constructor(
     /** Während des Speicherns und nach Erfolg gesperrt (bis zum nächsten [oeffnen]): ein Doppeltipp legt nichts doppelt an. */
     private val gesperrt = MutableStateFlow(false)
 
+    /** Während „Als Produkt anlegen“ schreibt: Ein Doppeltipp legt nichts doppelt an. */
+    private val legtAn = MutableStateFlow(false)
+
     /** Einmal gerechnet für Plan und Rezeptsuche; nur solange die Seite offen ist. */
     private val rezepte = heute.rezepteKurz().shareIn(viewModelScope, SolangeAppOffen, replay = 1)
 
@@ -242,7 +250,7 @@ class EintragenViewModel @Inject constructor(
         }
     }
 
-    /** Der ganze Katalog, auch für die Häkchen-Vorgabe beim Packungsnamen. */
+    /** Der ganze Katalog, auch für den Stückgewicht-Vorschlag. */
     private val katalog = db.zutatDao().alleFlow().stateIn(viewModelScope, SolangeAppOffen, emptyList())
 
     /** Katalog für die Suche: alle Zutaten, gescannte Produkte (mit Strichcode) eingeschlossen. */
@@ -273,7 +281,7 @@ class EintragenViewModel @Inject constructor(
                 rezepte = rezepte.filter { it.titel.contains(s, ignoreCase = true) }.take(MAX_TREFFER),
                 zutaten = gefunden,
                 plan = plan,
-                vorhandeneZutat = e.packung?.let { vorhandene(e.pName) },
+                produkt = e.packung?.let { produktKnopf(e, k.zutaten) },
                 bls = bls.filterNot { it.vorschlagName.lowercase() in namen },
                 auswahlName = auswahlName(e, rezepte, k.nachId, plan),
                 kcalDazu = kcalDazu(e, rezepte, k.nachId, plan),
@@ -457,7 +465,7 @@ class EintragenViewModel @Inject constructor(
             it.bestaetigen().copy(
                 weg = EintragenWeg.FREI, packung = packung, pName = name, pBasis = p.basis ?: NutrientBasis.PER_100_G,
                 pKcal = p.kcalText, pEiweiss = p.feldText(Nutrient.PROTEIN_G), pKh = p.feldText(Nutrient.CARBS_G),
-                pFett = p.feldText(Nutrient.FAT_G), alsZutat = vorhandene(name) == null, alsZutatVomNutzer = false,
+                pFett = p.feldText(Nutrient.FAT_G), pZucker = p.feldText(Nutrient.SUGAR_G), produktId = null,
             )
         }
     }
@@ -523,20 +531,37 @@ class EintragenViewModel @Inject constructor(
         fokus.trySend(Unit)
     }
 
-    /** Neuer Name: Die Häkchen-Vorgabe folgt ihm, bis der Nutzer selbst gewählt hat. */
-    fun pName(text: String) = eingaben.update {
-        it.copy(pName = text, alsZutat = if (it.alsZutatVomNutzer) it.alsZutat else vorhandene(text) == null)
+    fun pName(text: String) = produktFeld { it.copy(pName = text) }
+    fun pMenge(text: String) = produktFeld { it.copy(pMenge = text) }
+    fun pBasis(b: NutrientBasis) = produktFeld { it.copy(pBasis = b) }
+    fun pKcal(text: String) = produktFeld { it.copy(pKcal = text) }
+    fun pEiweiss(text: String) = produktFeld { it.copy(pEiweiss = text) }
+    fun pKh(text: String) = produktFeld { it.copy(pKh = text) }
+    fun pFett(text: String) = produktFeld { it.copy(pFett = text) }
+    fun pZucker(text: String) = produktFeld { it.copy(pZucker = text) }
+    fun pStueckG(text: String) = produktFeld { it.copy(pStueckG = text) }
+
+    /** Ein Feld des Produkts ändert sich: Das angelegte Produkt stimmt nicht mehr, „Eintragen“ nimmt wieder die Felder. */
+    private fun produktFeld(aendern: (Eingaben) -> Eingaben) = eingaben.update { alt ->
+        aendern(alt).let { if (it == alt) it else it.copy(produktId = null) }
     }
 
-    fun pMenge(text: String) = eingaben.update { it.copy(pMenge = text) }
-    fun pBasis(b: NutrientBasis) = eingaben.update { it.copy(pBasis = b) }
-    fun pKcal(text: String) = eingaben.update { it.copy(pKcal = text) }
-    fun pEiweiss(text: String) = eingaben.update { it.copy(pEiweiss = text) }
-    fun pKh(text: String) = eingaben.update { it.copy(pKh = text) }
-    fun pFett(text: String) = eingaben.update { it.copy(pFett = text) }
-    fun alsZutat(an: Boolean) = eingaben.update { it.copy(alsZutat = an, alsZutatVomNutzer = true) }
-
-    private fun vorhandene(name: String): String? = zutatMitNamen(katalog.value, name)?.canonicalName
+    /**
+     * „Als Produkt anlegen“ (Regel 37): legt die Zutat mit Namen, Werten je 100 und Stückgewicht an bzw. aktualisiert
+     * die gleichnamige. Danach zeigt der Knopf „Angelegt“, und „Eintragen“ trägt die Zutat ein. Ändert sich währenddessen
+     * etwas, gilt das Anlegen nicht für die neuen Eingaben. Läuft im viewModelScope zu Ende.
+     */
+    fun produktAnlegen(): Job = viewModelScope.launch {
+        val e = eingaben.value
+        val p = produktAusEingaben(e) ?: return@launch
+        if (!legtAn.compareAndSet(expect = false, update = true)) return@launch
+        try {
+            val r = withContext(NonCancellable) { zutatenRepo.produktAnlegen(p.name, p.werte, p.stueckG) }
+            if (r is ZutatErgebnis.Gespeichert) eingaben.update { if (it == e) it.copy(produktId = r.id) else it }
+        } finally {
+            legtAn.value = false
+        }
+    }
 
     /** Teilstring ohne Groß/klein oder der Katalogname zur Eingabe („Semmel“ findet „Brötchen“). */
     private fun passt(name: String, suche: String): Boolean =
@@ -563,7 +588,10 @@ class EintragenViewModel @Inject constructor(
             EintragenWeg.ZUTAT -> tagebuch.ausZutat(e.datum, e.mahlzeit, e.zutatId!!, zahlAus(e.menge)!!, e.einheit, stueckGewicht(e))
             EintragenWeg.PLAN -> tagebuch.ausPlan(e.planEintragId!!)
             EintragenWeg.FREI -> if (e.packung != null) {
-                tagebuch.ausPackung(e.datum, e.mahlzeit, e.pName, zahlAus(e.pMenge)!!, packungsEinheit(e.pBasis), formularWerte(e), e.alsZutat)
+                val menge = zahlAus(e.pMenge)!!
+                val einheit = packungsEinheit(e.pBasis)
+                e.produktId?.let { tagebuch.ausZutat(e.datum, e.mahlzeit, it, menge, einheit) }
+                    ?: tagebuch.ausPackung(e.datum, e.mahlzeit, e.pName, menge, einheit, formularWerte(e))
             } else {
                 val kcal = e.freiKcal.trim().toInt()
                 val gespeichert = FotoVorschlag(e.freiName.trim(), kcal, optional(e.freiEiweiss), optional(e.freiKh), optional(e.freiFett))
@@ -641,11 +669,36 @@ private val TAUSEND = BigDecimal(1000)
 
 private fun imBereich(text: String, max: BigDecimal) = zahlAus(text)?.let { it.signum() >= 0 && it <= max } == true
 
-/** Wie der Zutateneditor (6e2): Name 1–200 Zeichen, Menge > 0, kcal Pflicht 0–1.000, Makros leer oder 0–100. */
+/**
+ * Wie der Zutateneditor (6e2): Name 1–200 Zeichen, Menge > 0, kcal Pflicht 0–1.000, Makros und Zucker leer oder
+ * 0–100, Stückgewicht leer oder > 0.
+ */
 private fun packungGueltig(e: Eingaben): Boolean {
     val name = nameBereinigt(e.pName)
     return name.isNotEmpty() && name.length <= MAX_NAME && zahlAus(e.pMenge).positiv() && imBereich(e.pKcal, TAUSEND) &&
-        listOf(e.pEiweiss, e.pKh, e.pFett).all { it.isBlank() || imBereich(it, HUNDERT) }
+        listOf(e.pEiweiss, e.pKh, e.pFett, e.pZucker).all { it.isBlank() || imBereich(it, HUNDERT) } &&
+        (e.pStueckG.isBlank() || zahlAus(e.pStueckG).positiv())
+}
+
+/** Was „Als Produkt anlegen“ speichert: Name, Werte je 100 g/ml und Stückgewicht. */
+internal data class ProduktDaten(val name: String, val werte: Packungswerte, val stueckG: BigDecimal?)
+
+/**
+ * Das Produkt aus den Eingaben; `null`, solange etwas fehlt (Regel 37): gültig zum Eintragen und dazu Eiweiß,
+ * Kohlenhydrate, Fett und Zucker. Das Stückgewicht nur bei je 100 g.
+ */
+internal fun produktAusEingaben(e: Eingaben): ProduktDaten? {
+    if (e.packung == null || !packungGueltig(e) || listOf(e.pEiweiss, e.pKh, e.pFett, e.pZucker).any { it.isBlank() }) return null
+    val stueck = if (e.pBasis == NutrientBasis.PER_100_G) zahlAus(e.pStueckG)?.takeIf { it.signum() > 0 } else null
+    return ProduktDaten(nameBereinigt(e.pName), formularWerte(e), stueck)
+}
+
+/** Der Knopf zu den Eingaben: Text nach gleichnamiger Zutat (ohne Groß/klein) bzw. „Angelegt“, aktiv mit allen Pflichtfeldern. */
+private fun produktKnopf(e: Eingaben, zutaten: List<ZutatKurz>): ProduktKnopf {
+    val name = nameBereinigt(e.pName)
+    val vorhanden = zutaten.firstOrNull { name.isNotEmpty() && it.name.equals(name, ignoreCase = true) }?.name
+    val angelegt = e.produktId != null
+    return ProduktKnopf(produktText(vorhanden, angelegt), aktiv = !angelegt && produktAusEingaben(e) != null, angelegt = angelegt)
 }
 
 /** Gramm je Stück aus den Eingaben, nur beim Eintragen in Stück und wenn > 0. */
@@ -671,8 +724,8 @@ private fun einheiten(zutat: ZutatEntity?): List<MeasureUnit> {
 internal fun packungsEinheit(b: NutrientBasis): MeasureUnit = if (b == NutrientBasis.PER_100_ML) MeasureUnit.MILLILITER else MeasureUnit.GRAM
 
 /**
- * Packungswerte, wie sie im Formular stehen: kJ nach der Energie-Regel ([Packungswerte.kjFuer]), Eiweiß, KH und Fett
- * aus den Feldern (leer → keiner), alles andere (Zucker, Ballaststoffe, Salz) unverändert aus der Packung.
+ * Packungswerte, wie sie im Formular stehen: kJ nach der Energie-Regel ([Packungswerte.kjFuer]), Eiweiß, KH, Fett und
+ * Zucker aus den Feldern (leer → keiner), alles andere (Ballaststoffe, Salz) unverändert aus der Packung.
  */
 internal fun formularWerte(e: Eingaben): Packungswerte {
     val p = requireNotNull(e.packung)
@@ -682,6 +735,7 @@ internal fun formularWerte(e: Eingaben): Packungswerte {
         Nutrient.PROTEIN_G to zahlAus(e.pEiweiss),
         Nutrient.CARBS_G to zahlAus(e.pKh),
         Nutrient.FAT_G to zahlAus(e.pFett),
+        Nutrient.SUGAR_G to zahlAus(e.pZucker),
     )
     for ((n, wert) in felder) if (wert == null) werte.remove(n) else werte[n] = wert
     return p.copy(basis = e.pBasis, werte = werte)
