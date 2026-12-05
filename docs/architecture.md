@@ -312,7 +312,8 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   (`zumEinkauf`, Link `foody://woche`, Widgets). Oben die `Kapitelmarke` (`:core:designsystem`): die vier Kapitel als
   Reiter in den Wörtern des Stils, daneben „Eintragen“ (`eintragenOeffnen`, heute) und das Zahnrad – auf jeder Seite,
   auch auf dem Tablet; das Zahnrad steht nicht mehr im Kopf von Heute. Zurück auf einer anderen Seite blättert zu Heute.
-  Der Übergang zwischen den Seiten (`seitenUebergang`) ist vorerst für die meisten Stile der von Milchglas (gleiten,
+  Ein Seitenwechsel dauert nach Kapitel-Tipp wie nach dem Loslassen beim Wischen 1,2 s (`SEITENWECHSEL_MS`, `tween` statt
+  der Federung von Compose); alle Übergänge folgen dem Stand des Pagers und laufen damit gleich lang. Der Übergang zwischen den Seiten (`seitenUebergang`) ist vorerst für die meisten Stile der von Milchglas (gleiten,
   die gehende Seite verschwimmt leicht); im Necronomicon ist jede Seite ein Blatt mit Pergament und Bund
   (`grauenBund`), das sich beim Wischen einrollt (`umblaettern`); im Ominösen bleiben die Seiten liegen und wechseln
   hinter schwarzem Nebel mit grün glimmender Kante (`nebel`, AGSL); im Alten Geschmack hängen sie unterwegs kleiner

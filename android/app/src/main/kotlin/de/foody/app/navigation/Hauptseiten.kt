@@ -1,6 +1,8 @@
 package de.foody.app.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +29,7 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.FoodyHintergrund
 import de.foody.core.designsystem.komponenten.Kapitel
 import de.foody.core.designsystem.komponenten.Kapitelmarke
+import de.foody.core.designsystem.komponenten.SEITENWECHSEL_MS
 import de.foody.core.designsystem.komponenten.seiteLiegt
 import de.foody.core.designsystem.komponenten.seitenUebergang
 import de.foody.core.designsystem.stil.FoodyStil
@@ -68,7 +72,7 @@ internal enum class Hauptseite { HEUTE, REZEPTE, WOCHE, EINKAUF }
  * Bayrischen bleiben sie ebenso liegen, und Fensterläden klappen über ihnen zu und wieder auf ([seiteLiegt],
  * [fensterlaeden]); im Sternenkreuzer stürzt die alte meist im Warpsprung in die Mitte und die neue kommt heran,
  * zufällig auch hinter einem Schott oder unter einer Scanlinie ([kreuzerWechsel], [kreuzerBuehne]);
- * sonst gleiten sie ([seitenUebergang]).
+ * sonst gleiten sie ([seitenUebergang]). Jeder Wechsel dauert gut eine Sekunde ([SEITENWECHSEL_MS]).
  */
 @Composable
 internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bildschirme: Bildschirme) {
@@ -79,7 +83,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
     var frisch by remember { mutableStateOf(true) }
     LaunchedEffect(gewuenscht) {
         if (pager.targetPage != gewuenscht) {
-            if (frisch) pager.scrollToPage(gewuenscht) else pager.animateScrollToPage(gewuenscht)
+            if (frisch) pager.scrollToPage(gewuenscht) else pager.animateScrollToPage(gewuenscht, animationSpec = seitenwechsel)
         }
         frisch = false
     }
@@ -112,6 +116,8 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
     val bayrisch = FoodyTheme.stil.stil == FoodyStil.BAYRISCH
     val kreuzer = FoodyTheme.stil.stil == FoodyStil.KREUZER
     val kreuzerArt = rememberKreuzerWechsel(pager)
+    // Nach dem Loslassen gleitet die Seite wie nach einem Kapitel-Tipp in [SEITENWECHSEL_MS] ans Ziel
+    val schnappen = PagerDefaults.flingBehavior(pager, snapAnimationSpec = seitenwechsel)
     Column(Modifier.fillMaxSize()) {
         Kapitelmarke(
             kapitel, pager.currentPage,
@@ -131,6 +137,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
                 .then(if (kreuzer) Modifier.kreuzerBuehne(pager, kreuzerArt) else Modifier)
                 .testTag(Hauptgeruest.SEITEN),
             key = { it },
+            flingBehavior = schnappen,
         ) { seite ->
             val inhalt = @Composable {
                 when (Hauptseite.entries[seite]) {
@@ -162,6 +169,9 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
         }
     }
 }
+
+/** Gemächlicher Seitenwechsel, gut eine Sekunde ([SEITENWECHSEL_MS]). */
+private val seitenwechsel = tween<Float>(SEITENWECHSEL_MS, easing = FastOutSlowInEasing)
 
 /**
  * Zur Hauptseite [seite]: alles über [Heute] schließen (Details, Eintragen) und dorthin blättern. Heute bleibt die
