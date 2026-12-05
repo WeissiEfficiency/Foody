@@ -59,6 +59,15 @@ einen Server-Rebuild (Produkte sind Zutaten; Stückgewicht und Zucker gehen scho
 - `FotoPortion`, `mal(faktor)` und Gedächtnisfeld `portion` entfernen.
 - Robolectric-Tests der vier Wege, Bilder.
 
+- **Ergebnis 4 (2026-12-05):**
+  - Eingaben `freiMenge` und `freiStueckG`; `FotoStand.gramm` statt `portion`, `FotoPortion` und `mal(faktor)` entfernt.
+  - Eine neue Menge rechnet nach einem Foto unveränderte Felder um (`fuerGramm`). Die Menge gilt nur so lange als
+    geschätzt (Beschriftung „Menge (geschätzt)“, Markierung, Hinweis „bitte prüfen“), wie sie der Schätzung gleicht.
+  - Frei und Foto rechnen die Werte der Menge mit `Produktwerte` auf 100 g um; Quelle „Eigene Angabe“.
+  - `FotoGedaechtnis.merken` ohne Portion, merkt die Gramm mit; alte Einträge ohne Gramm bleiben lesbar.
+  - Tests: `EintragenProduktTest`, `EintragenFotoTest.mengeAusDemFoto…`/`ohneGeschaetzteMenge…`,
+    `EintragenSeiteTest.mengeInGrammRechnetUm`, `FotoGedaechtnisTest.alterEintragOhneGramm`.
+
 ### 5 · Das nächste Mal
 - `zutatWaehlen` und `imKatalog`: Zutat mit eigenem Stückgewicht startet in Stück mit Menge „1“.
 - Test: angelegter Riegel mit 40 g je Stück → Suche findet ihn, „1 Stück“, = 180 kcal.

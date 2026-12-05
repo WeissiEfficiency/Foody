@@ -17,17 +17,6 @@ data class FotoVorschlag(
     val gramm: Int? = null,
 ) : java.io.Serializable {
     /**
-     * Umgerechnet für eine andere Portion: kcal ganzzahlig, Makros auf 0,1 g, jeweils kaufmännisch gerundet (Regel 29).
-     * Faktor 1 lässt den Vorschlag, wie er ist.
-     */
-    fun mal(faktor: BigDecimal): FotoVorschlag = if (faktor.compareTo(BigDecimal.ONE) == 0) this else copy(
-        kcal = kcal?.let { BigDecimal(it).multiply(faktor).setScale(0, RoundingMode.HALF_UP).toInt() },
-        eiweiss = eiweiss?.malGerundet(faktor),
-        kohlenhydrate = kohlenhydrate?.malGerundet(faktor),
-        fett = fett?.malGerundet(faktor),
-    )
-
-    /**
      * Umgerechnet auf [neu] statt der geschätzten [gramm]: kcal ganzzahlig, Makros auf 0,1 g, jeweils kaufmännisch
      * gerundet (Regel 29). Ohne geschätzte Gramm oder bei gleichen Gramm bleibt der Vorschlag, wie er ist.
      */
@@ -43,15 +32,6 @@ data class FotoVorschlag(
             gramm = neu,
         )
     }
-
-    private fun BigDecimal.malGerundet(faktor: BigDecimal) = multiply(faktor).setScale(1, RoundingMode.HALF_UP)
-}
-
-/** Portion zum Vorschlag aus dem Foto: Die Menge schätzt das Modell am schlechtesten (Regel 29). */
-enum class FotoPortion(val faktor: BigDecimal) {
-    KLEIN(BigDecimal("0.7")),
-    NORMAL(BigDecimal.ONE),
-    GROSS(BigDecimal("1.4")),
 }
 
 /** Macht aus der Antwort des Bild-Sprach-Modells einen [FotoVorschlag] (Regel 29). */

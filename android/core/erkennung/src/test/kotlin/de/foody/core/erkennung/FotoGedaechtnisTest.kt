@@ -1,7 +1,6 @@
 package de.foody.core.erkennung
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import de.foody.domain.FotoPortion
 import de.foody.domain.FotoVorschlag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -28,10 +27,10 @@ class FotoGedaechtnisTest {
     private fun gedaechtnis() = FotoGedaechtnis(ordner, Dispatchers.Unconfined) { zeit++ }
 
     private val modell = FotoVorschlag("Leberkässemmel", 480, BigDecimal("18"), null, null)
-    private val korrigiert = FotoVorschlag("Leberkässemmel mit Senf", 520, BigDecimal("19.5"), BigDecimal("41"), BigDecimal("28"))
+    private val korrigiert = FotoVorschlag("Leberkässemmel mit Senf", 520, BigDecimal("19.5"), BigDecimal("41"), BigDecimal("28"), gramm = 250)
 
     @Test fun gemerktUnterDemModellnamenUndNachNeustartDa() = runTest {
-        gedaechtnis().merken(modell, ausGedaechtnis = false, FotoPortion.NORMAL, korrigiert)
+        gedaechtnis().merken(modell, ausGedaechtnis = false, korrigiert)
         assertEquals(korrigiert, gedaechtnis().nachschlagen("  LEBERKÄSSEMMEL "), "neu gelesen, Name bereinigt verglichen")
         assertNull(gedaechtnis().nachschlagen("Leberkässemmel mit Senf"), "Schlüssel ist der Modellname, nicht der gespeicherte")
         assertNull(gedaechtnis().nachschlagen(""))
@@ -39,15 +38,15 @@ class FotoGedaechtnisTest {
 
     @Test fun spaeteresSpeichernErsetzt() = runTest {
         val g = gedaechtnis()
-        g.merken(modell, false, FotoPortion.NORMAL, korrigiert)
+        g.merken(modell, false, korrigiert)
         val wieder = korrigiert.copy(kcal = 600)
-        g.merken(modell, true, FotoPortion.GROSS, wieder)
+        g.merken(modell, true, wieder)
         assertEquals(wieder, g.nachschlagen("Leberkässemmel"))
     }
 
     @Test fun hoechstensDreihundertDerAeltesteFaelltWeg() = runTest {
         val g = gedaechtnis()
-        repeat(FotoGedaechtnis.MAX_EINTRAEGE + 1) { g.merken(modell.copy(name = "Gericht $it"), false, FotoPortion.NORMAL, korrigiert) }
+        repeat(FotoGedaechtnis.MAX_EINTRAEGE + 1) { g.merken(modell.copy(name = "Gericht $it"), false, korrigiert) }
         assertNull(g.nachschlagen("Gericht 0"))
         assertEquals(korrigiert, g.nachschlagen("Gericht 1"))
         assertEquals(korrigiert, gedaechtnis().nachschlagen("Gericht ${FotoGedaechtnis.MAX_EINTRAEGE}"))
@@ -57,22 +56,30 @@ class FotoGedaechtnisTest {
         File(ordner, "gedaechtnis.json").writeText("{kaputt")
         val g = gedaechtnis()
         assertNull(g.nachschlagen("Leberkässemmel"))
-        g.merken(modell, false, FotoPortion.NORMAL, korrigiert)
+        g.merken(modell, false, korrigiert)
         assertEquals(korrigiert, gedaechtnis().nachschlagen("Leberkässemmel"), "danach wieder lesbar")
     }
 
     @Test fun protokollZeigtVorschlagUndGespeichertes() = runTest {
-        gedaechtnis().merken(modell, ausGedaechtnis = true, FotoPortion.KLEIN, korrigiert)
+        gedaechtnis().merken(modell, ausGedaechtnis = true, korrigiert)
         val zeile = JSONObject(File(ordner, "protokoll.jsonl").readLines().single())
         assertEquals(480, zeile.getJSONObject("vorschlag").getInt("kcal"))
         assertEquals(520, zeile.getJSONObject("gespeichert").getInt("kcal"))
         assertEquals("19.5", zeile.getJSONObject("gespeichert").getString("eiweiss"))
-        assertEquals("KLEIN", zeile.getString("portion"))
+        assertEquals(250, zeile.getJSONObject("gespeichert").getInt("gramm"))
         assertEquals(true, zeile.getBoolean("ausGedaechtnis"))
     }
 
+    /** Gedächtnis von vor „Gramm statt Portion“: ohne Gramm, weiter lesbar. */
+    @Test fun alterEintragOhneGramm() = runTest {
+        File(ordner, "gedaechtnis.json").writeText(
+            """{"eintraege": {"leberkässemmel": {"werte": {"name": "Semmel", "kcal": 500, "eiweiss": null, "kohlenhydrate": null, "fett": "20"}, "zeit": 1}}}""",
+        )
+        assertEquals(FotoVorschlag("Semmel", 500, null, null, BigDecimal("20")), gedaechtnis().nachschlagen("Leberkässemmel"))
+    }
+
     @Test fun ohneModellnamenNurProtokoll() = runTest {
-        gedaechtnis().merken(modell.copy(name = " "), false, FotoPortion.NORMAL, korrigiert)
+        gedaechtnis().merken(modell.copy(name = " "), false, korrigiert)
         assertEquals(false, File(ordner, "gedaechtnis.json").exists())
         assertEquals(1, File(ordner, "protokoll.jsonl").readLines().size)
     }

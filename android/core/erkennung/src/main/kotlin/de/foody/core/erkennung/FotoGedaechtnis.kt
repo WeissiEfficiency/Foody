@@ -3,7 +3,6 @@ package de.foody.core.erkennung
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.foody.domain.FotoErkennung
-import de.foody.domain.FotoPortion
 import de.foody.domain.FotoVorschlag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -50,7 +49,7 @@ class FotoGedaechtnis(
      * Ohne Modellnamen wird nichts gemerkt, protokolliert aber schon. Schreibfehler gehen verloren statt das
      * Speichern im Tagebuch zu stören.
      */
-    suspend fun merken(modell: FotoVorschlag, ausGedaechtnis: Boolean, portion: FotoPortion, gespeichert: FotoVorschlag) = withContext(io) {
+    suspend fun merken(modell: FotoVorschlag, ausGedaechtnis: Boolean, gespeichert: FotoVorschlag) = withContext(io) {
         sperre.withLock {
             val jetzt = uhr()
             try {
@@ -66,7 +65,6 @@ class FotoGedaechtnis(
                         .put("zeit", jetzt)
                         .put("vorschlag", modell.json())
                         .put("ausGedaechtnis", ausGedaechtnis)
-                        .put("portion", portion.name)
                         .put("gespeichert", gespeichert.json()),
                 )
             } catch (_: IOException) {
@@ -121,6 +119,7 @@ class FotoGedaechtnis(
         .put("eiweiss", eiweiss?.toPlainString() ?: JSONObject.NULL)
         .put("kohlenhydrate", kohlenhydrate?.toPlainString() ?: JSONObject.NULL)
         .put("fett", fett?.toPlainString() ?: JSONObject.NULL)
+        .put("gramm", gramm ?: JSONObject.NULL)
 
     private fun vorschlag(o: JSONObject) = FotoVorschlag(
         name = o.getString("name"),
@@ -128,6 +127,8 @@ class FotoGedaechtnis(
         eiweiss = zahl(o, "eiweiss"),
         kohlenhydrate = zahl(o, "kohlenhydrate"),
         fett = zahl(o, "fett"),
+        // Fehlt in Einträgen von vor „Gramm statt Portion“
+        gramm = if (o.isNull("gramm")) null else o.getInt("gramm"),
     )
 
     private fun zahl(o: JSONObject, schluessel: String) = if (o.isNull(schluessel)) null else o.getString(schluessel).toBigDecimal()

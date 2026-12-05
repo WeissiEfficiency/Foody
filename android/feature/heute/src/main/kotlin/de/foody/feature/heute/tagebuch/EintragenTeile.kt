@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import de.foody.core.data.zutaten.zahlAus
+import de.foody.core.data.zutaten.zahlText
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.FoodyChip
 import de.foody.core.designsystem.komponenten.FoodyTextfeld
@@ -30,15 +32,11 @@ import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.erkennung.ErkennungTexte
 import de.foody.domain.BlsTreffer
-import de.foody.domain.FotoPortion
 import de.foody.domain.MeasureUnit
 import de.foody.domain.Nutrient
 import de.foody.domain.NutritionResult
 
 // Teile der Seite Eintragen, die Erfassen und Bestätigen nutzen
-
-/** Portionen zum Vorschlag aus dem Foto (Phase 6). */
-private val PORTIONEN = listOf(FotoPortion.KLEIN to "klein", FotoPortion.NORMAL to "normal", FotoPortion.GROSS to "groß")
 
 /** Titel von Eintragen im Stil („Mahl eintragen“, „Eintragen!“ …). */
 @Composable
@@ -106,11 +104,11 @@ internal fun blsInfo(t: BlsTreffer): String? {
 }
 
 /**
- * Die freien Felder Name, kcal, Eiweiß, Kohlenhydrate, Fett und Zucker (nie aus dem Foto); nach einem Foto darüber der Hinweis („bitte prüfen“
- * bzw. „wie beim letzten Mal“) und die Portionen zum Vorschlag. Werte aus dem Foto sind markiert, solange sie dem
- * Vorschlag gleichen.
+ * Die freien Felder: Name, Menge (nach einem Foto geschätzt; eine neue Menge rechnet um), Gewicht eines Stücks,
+ * „für die … g“, kcal, Eiweiß, Kohlenhydrate, Fett und Zucker (nie aus dem Foto). Nach einem Foto darüber der Hinweis
+ * („bitte prüfen“ bzw. „wie beim letzten Mal“); Werte aus dem Foto sind markiert, solange sie dem Vorschlag gleichen.
+ * Leere Felder, die nur das Produkt braucht, sagen „Zum Anlegen nötig“.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FreieFelder(e: Eingaben, vm: EintragenViewModel) {
     e.foto?.let { stand ->
@@ -120,15 +118,21 @@ internal fun FreieFelder(e: Eingaben, vm: EintragenViewModel) {
                 style = MaterialTheme.typography.labelLarge, color = FoodyTheme.farben.primaer,
             )
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
-            PORTIONEN.forEach { (p, text) -> FoodyChip(text, p == stand.portion, { vm.fotoPortion(p) }) }
-        }
     }
     val f = e.foto?.angezeigt
+    val mengeGeschaetzt = wieImFoto(e.freiMenge, f?.menge)
     FoodyTextfeld("Name", e.freiName, farben = vorausgefuelltFarben(wieImFoto(e.freiName, f?.name)), onWert = vm::freiName)
+    Zahlfeld(
+        if (mengeGeschaetzt) "Menge (geschätzt)" else "Menge", e.freiMenge, einheit = "g", markiert = mengeGeschaetzt,
+        hinweis = zumAnlegen(e.freiMenge), onWert = vm::freiMenge,
+    )
+    Zahlfeld(STUECK_FELD, e.freiStueckG, einheit = "g", onWert = vm::freiStueckG)
+    zahlAus(e.freiMenge)?.takeIf { it.signum() > 0 }?.let {
+        Text("für die ${zahlText(it)} g", style = MaterialTheme.typography.labelLarge, color = FoodyTheme.farben.text)
+    }
     Zahlfeld("kcal", e.freiKcal, ganzzahlig = true, markiert = wieImFoto(e.freiKcal, f?.kcal), onWert = vm::freiKcal)
-    Zahlfeld("Eiweiß (g, optional)", e.freiEiweiss, markiert = wieImFoto(e.freiEiweiss, f?.eiweiss), onWert = vm::freiEiweiss)
-    Zahlfeld("Kohlenhydrate (g, optional)", e.freiKh, markiert = wieImFoto(e.freiKh, f?.kh), onWert = vm::freiKh)
-    Zahlfeld("Fett (g, optional)", e.freiFett, markiert = wieImFoto(e.freiFett, f?.fett), onWert = vm::freiFett)
-    Zahlfeld("Zucker (g, optional)", e.freiZucker, onWert = vm::freiZucker)
+    Zahlfeld("Eiweiß (g)", e.freiEiweiss, markiert = wieImFoto(e.freiEiweiss, f?.eiweiss), hinweis = zumAnlegen(e.freiEiweiss), onWert = vm::freiEiweiss)
+    Zahlfeld("Kohlenhydrate (g)", e.freiKh, markiert = wieImFoto(e.freiKh, f?.kh), hinweis = zumAnlegen(e.freiKh), onWert = vm::freiKh)
+    Zahlfeld("Fett (g)", e.freiFett, markiert = wieImFoto(e.freiFett, f?.fett), hinweis = zumAnlegen(e.freiFett), onWert = vm::freiFett)
+    Zahlfeld("Zucker (g)", e.freiZucker, hinweis = zumAnlegen(e.freiZucker), onWert = vm::freiZucker)
 }
