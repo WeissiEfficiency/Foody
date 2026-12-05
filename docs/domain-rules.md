@@ -123,6 +123,8 @@
     Menge über 0 wird nichts umgerechnet. Zum Anlegen nötig sind Name, Menge, kcal, Eiweiß, Kohlenhydrate, Fett und
     Zucker; „1 Stück = … g“ ist optional. Der Name bleibt, wie getippt; heißt schon eine Zutat so (ohne Groß/klein),
     wird sie aktualisiert. Angelegt, trägt „Eintragen“ die Zutat in der Menge ein, sonst entsteht ein freier Eintrag.
+    Kennt eine Zutat ihr Stückgewicht (und lässt sich in Stück rechnen), startet sie beim Eintragen mit „1 Stück“,
+    ebenso ein BLS-Treffer mit Stückgewicht.
 
 ## Tests je Regel
 
@@ -166,4 +168,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 34 | `StueckSchaetzungTest`, `EintragenViewModelTest.stueckOhneGewichtWirdGeschaetzt`, `EintragenViewModelTest.stueckgewichtAenderbar`, `EintragenViewModelTest.stueckOhneGewichtNichtSpeicherbar`, `EintragenViewModelTest.nurRechenbareEinheiten` |
 | 35 | `EintragsUhrzeitTest`, `UhrzeitTexteTest`, `HeuteScreenTest.uhrzeitAmEintrag`, `TagebuchTagScreenTest.uhrzeitMilchglas`, `TagebuchTagScreenTest.uhrzeitSage`, `TagebuchTagScreenTest.uhrzeitEdo`, `TagebuchTagScreenTest.uhrzeitKreuzer` |
 | 36 | `TagebuchTest.zuckerAusRezeptJePortion`, `TagebuchTest.zuckerTeilweiseBekannt`, `TagebuchTest.zuckerSkaliertMit`, `TagebuchTest.freiMitUndOhneZucker`, `TagebuchTest.zuckerSummeMitLuecken`, `TagebuchTest.zuckerRichtwertZehnProzentVomKcalZiel`, `TagebuchRepositoryTest.zuckerWirdFestgehaltenUndSkaliert`, `TagebuchRepositoryTest.zuckerUnbekanntBleibtUnbekannt`, `TagebuchRepositoryTest.freiMitUndOhneZucker`, `SicherungTest.formatDreiWirdGelesen`, `ZuckerNachtragenTest`, `ZuckerTest`, `HeuteZuckerTest`, `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`, `TagebuchZuckerTest` |
-| 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren`, `EintragenProduktTest` |
+| 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren`, `EintragenProduktTest`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck` |

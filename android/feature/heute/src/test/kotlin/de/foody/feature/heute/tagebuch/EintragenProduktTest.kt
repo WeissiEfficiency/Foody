@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -120,6 +121,28 @@ class EintragenProduktTest {
         assertEquals(0, BigDecimal("40").compareTo(eintrag.menge))
         assertEquals(0, BigDecimal("753.12").compareTo(eintrag.energieKj), "wieder genau 180 kcal")
         assertEquals(0, BigDecimal("9").compareTo(eintrag.zucker))
+    }
+
+    /** Das nächste Mal: Die Suche findet den Riegel, er startet mit „1 Stück“ = 180 kcal. */
+    @Test
+    fun beimNaechstenMalEinStueck() = runTest {
+        val vm = vm()
+        vm.oeffnen(heute, Mahlzeit.FRUEHSTUECK)
+        vm.freiEintragen()
+        vm.riegel()
+        vm.freiStueckG("40")
+        vm.produktAnlegen().join()
+        assertNotNull(vm.speichern())
+
+        vm.oeffnen(heute, Mahlzeit.SNACK)
+        vm.suche("my-mü")
+        val z = kotlinx.coroutines.withTimeout(5_000) { vm.zustand.first { it.zutaten.isNotEmpty() } }
+        val riegel = z.zutaten.single()
+        assertEquals("MY-Müsli Riegel", riegel.name)
+        vm.zutatWaehlen(riegel.id)
+        val gewaehlt = vm.zustand.first()
+        assertEquals(listOf(MeasureUnit.PIECE, "1", "40"), listOf(gewaehlt.eingaben.einheit, gewaehlt.eingaben.menge, gewaehlt.eingaben.stueckG))
+        assertEquals(180, gewaehlt.kcalDazu)
     }
 
     @Test

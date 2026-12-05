@@ -71,6 +71,9 @@ einen Server-Rebuild (Produkte sind Zutaten; Stückgewicht und Zucker gehen scho
 ### 5 · Das nächste Mal
 - `zutatWaehlen` und `imKatalog`: Zutat mit eigenem Stückgewicht startet in Stück mit Menge „1“.
 - Test: angelegter Riegel mit 40 g je Stück → Suche findet ihn, „1 Stück“, = 180 kcal.
+- **Ergebnis 5 (2026-12-05):** wie geplant; gilt für jede Zutat mit Stückgewicht, die sich in Stück rechnen lässt
+  (je 100 ml braucht die Dichte), und für BLS-Treffer mit Stückgewicht (Menge „1“). Tests
+  `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `EintragenProduktTest.beimNaechstenMalEinStueck`.
 
 ### 6 · Alle Stile
 - Knöpfe „Als Produkt anlegen“ und „Eintragen“ in voller Breite untereinander, Text mittig in einer Zeile
