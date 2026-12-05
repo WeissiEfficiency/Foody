@@ -1,11 +1,12 @@
 # Aufräumliste
 
-Laufende Liste statt Repo-Durchsicht: Am Ende jedes Projekts kommt hier hinzu, was neu ist, was dadurch
-wahrscheinlich veraltet und wann es entfernt werden kann. Beim Aufräumen wird nur diese Liste geprüft und
-abgearbeitet; Erledigtes wandert mit Datum und PR nach unten.
+Ein Hinweis, keine vollständige Liste: Am Ende jedes Projekts kommt hier hinzu, was neu ist, was dadurch
+wahrscheinlich veraltet, was offen blieb und was beim nächsten Mal zu bedenken ist. Beim Aufräumen ist sie der
+Ausgangspunkt: Was sie nennt, wird geprüft, ob es noch stimmt; was dabei sonst auffällt, kommt dazu. Erledigtes
+wandert mit Datum und PR nach unten.
 
 Art: **neu** (bleibt, nur zur Orientierung) · **veraltet** (wahrscheinlich überholt, prüfen) · **entfernbar** (kann
-weg, sobald die Bedingung erfüllt ist).
+weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder beim nächsten Anfassen mitdenken).
 
 ## Offen
 

@@ -35,7 +35,8 @@ Requests“) und die liegengebliebenen Updates aus S13 in vier PRs (#355 Server,
 nur für diese zwei Bilder); P6 geprüft, kein Umbau nötig.
 
 **Stand 2026-12-05:** S11 und S12 erledigt, S3 bewusst gelassen. Was ein Projekt neu bringt, was dadurch veraltet und
-wann es weg kann, steht ab jetzt laufend in [`aufraeumliste.md`](aufraeumliste.md); aufgeräumt wird nach dieser Liste.
+wann es weg kann, steht ab jetzt laufend in [`aufraeumliste.md`](aufraeumliste.md) – ein Hinweis als Ausgangspunkt fürs
+Aufräumen, keine vollständige Liste.
 
 Zusätzlich erledigt: **Z1** Release stürzte bei „Frei“ im Tagebuch ab – R8 entfernte die Konstruktoren der
 ML-Kit-Registrare (`firebase-components` 16.1.0 behält nur die Klasse); Keep-Regel in `proguard-rules.pro` (#139).

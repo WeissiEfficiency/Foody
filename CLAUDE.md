@@ -61,8 +61,9 @@ JDK 21+ (JBR von Android Studio), Android SDK 37.1. Befehle in PowerShell mit `.
   (für die Fotoerkennung `ToDoS/foto-erkennung-plan.md`) und ein Abschnitt in `docs/architecture.md`. Specs und Pläne der V3-Phasen liegen
   in `docs/superpowers/archiv/v3/`.
 - Strukturentscheidungen (neues Modul, Umzug, gestrichene Funktion) als ADR in `docs/adr/`.
-- Am Ende jedes Projekts `ToDoS/aufraeumliste.md` ergänzen: was neu ist, was dadurch wahrscheinlich veraltet und was
-  wann entfernt werden kann. Aufgeräumt wird nach dieser Liste, nicht per Durchsicht des ganzen Repos.
+- Am Ende jedes Projekts `ToDoS/aufraeumliste.md` ergänzen: was neu ist, was dadurch wahrscheinlich veraltet, was
+  offen blieb und was zu bedenken ist. Sie ist ein Hinweis, keine vollständige Liste: Ausgangspunkt beim Aufräumen,
+  geprüft wird, ob es noch stimmt, und was sonst auffällt, kommt dazu.
 - Fachliche Regeln mit zugehörigen Tests: `docs/domain-rules.md`. Sicherheit: `docs/security.md`.
 - Neue Module in die Tabelle in `README.md` und die Befehle oben.
 - Pläne und Specs der v1, v2 und Web-App sind gelöscht (Git-Verlauf). In `docs/superpowers/archiv/v3/` und `ToDoS/archiv/`
