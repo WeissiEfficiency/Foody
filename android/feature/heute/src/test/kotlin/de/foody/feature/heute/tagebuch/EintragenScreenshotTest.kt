@@ -76,7 +76,7 @@ class EintragenScreenshotTest {
     private var stil by mutableStateOf(FoodyStil.MILCHGLAS)
 
     private val erkenner = MahlzeitErkenner {
-        ErkennungStatus.Erkannt(FotoVorschlag("Leberkässemmel", 480, BigDecimal("18"), BigDecimal("40"), BigDecimal("27")), 20_000)
+        ErkennungStatus.Erkannt(FotoVorschlag("Leberkässemmel", 480, BigDecimal("18"), BigDecimal("40"), BigDecimal("27"), gramm = 180), 20_000)
     }
 
     @Before

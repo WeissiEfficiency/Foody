@@ -12,6 +12,7 @@ import de.foody.core.data.heute.GeplanteMahlzeit
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.heute.RezeptKurz
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.zutaten.EIGENE_ANGABE
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatErgebnis
 import de.foody.core.data.zutaten.ZutatenRepository
@@ -28,13 +29,13 @@ import de.foody.core.scan.ScanAusgang
 import de.foody.core.scan.ScanLauf
 import de.foody.domain.BlsDichte
 import de.foody.domain.BlsTreffer
-import de.foody.domain.FotoPortion
 import de.foody.domain.FotoVorschlag
 import de.foody.domain.IngredientCatalog
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
+import de.foody.domain.Produktwerte
 import de.foody.domain.StueckSchaetzung
 import de.foody.domain.Tagebuch
 import de.foody.feature.heute.mahlzeitNachUhrzeit
@@ -105,6 +106,10 @@ data class Eingaben(
     val freiFett: String = "",
     /** Zucker in g, optional; die Fotoerkennung schätzt ihn nicht, das Feld bleibt nach einem Foto, wie es ist. */
     val freiZucker: String = "",
+    /** Menge in g, für die kcal und Werte gelten; zum Eintragen optional, zum Anlegen nötig. Nach einem Foto geschätzt. */
+    val freiMenge: String = "",
+    /** Gramm je Stück fürs Produkt, optional. */
+    val freiStueckG: String = "",
     /** Gescannte Packung auf dem Weg [EintragenWeg.FREI] (Phase 6e3); die p-Felder sind ihr Formular, Werte je 100 g/ml. */
     val packung: Packungswerte? = null,
     val pName: String = "",
@@ -133,25 +138,34 @@ data class Eingaben(
 
 /**
  * Vorschlag der Fotoerkennung (Phase 6): [modell] wie erkannt (Schlüssel fürs Gedächtnis), [basis] die
- * Ausgangswerte – die eigenen vom letzten Mal, wenn [ausGedaechtnis] –, [portion] die gewählte Portion.
+ * Ausgangswerte – die eigenen vom letzten Mal, wenn [ausGedaechtnis] –, [gramm] die Menge, für die die Felder gerechnet
+ * sind (anfangs die geschätzte bzw. gemerkte; ohne sie rechnet nichts um).
  */
 data class FotoStand(
     val modell: FotoVorschlag,
     val basis: FotoVorschlag,
     val ausGedaechtnis: Boolean,
-    val portion: FotoPortion = FotoPortion.NORMAL,
+    val gramm: Int? = basis.gramm,
 ) : java.io.Serializable {
-    /** Was in den Feldern steht bzw. stand: [basis] für die [portion]. */
-    val angezeigt: FotoWerte get() = basis.mal(portion.faktor).werte()
+    /**
+     * Was in den Feldern steht bzw. stand: [basis] für die [gramm]. Die Menge bleibt die geschätzte: Selbst getippte
+     * Gramm sind keine Schätzung mehr.
+     */
+    val angezeigt: FotoWerte get() = (gramm?.let(basis::fuerGramm) ?: basis).werte().copy(menge = basis.gramm?.toString().orEmpty())
 }
 
 /** Vorschlag der Fotoerkennung als Feldtexte (`""`: kein Wert geliefert). */
-data class FotoWerte(val name: String, val kcal: String, val eiweiss: String, val kh: String, val fett: String)
+data class FotoWerte(val name: String, val kcal: String, val eiweiss: String, val kh: String, val fett: String, val menge: String = "")
 
 /** Feldtexte: Name bereinigt und höchstens 200 Zeichen, Zahlen wie getippt (mit Komma). */
 internal fun FotoVorschlag.werte() = FotoWerte(
     nameBereinigt(name).take(MAX_NAME), kcal?.toString().orEmpty(), zahlText(eiweiss), zahlText(kohlenhydrate), zahlText(fett),
+    gramm?.toString().orEmpty(),
 )
+
+/** Gramm aus dem Mengenfeld, ganzzahlig gerundet; `null`, wenn leer, ungültig oder nicht über 0. */
+private fun grammAus(text: String): Int? =
+    zahlAus(text)?.setScale(0, RoundingMode.HALF_UP)?.toInt()?.takeIf { it > 0 }
 
 /** Markiert, solange das Feld dem Vorschlag aus dem Foto gleicht (und der Vorschlag den Wert hatte). */
 internal fun wieImFoto(feld: String, foto: String?) = !foto.isNullOrEmpty() && feld.trim() == foto
@@ -159,7 +173,7 @@ internal fun wieImFoto(feld: String, foto: String?) = !foto.isNullOrEmpty() && f
 /** „Geschätzt aus dem Foto – bitte prüfen“, solange noch ein Feld dem Vorschlag gleicht. */
 internal fun fotoHinweis(e: Eingaben): Boolean {
     val f = e.foto?.angezeigt ?: return false
-    return listOf(e.freiName to f.name, e.freiKcal to f.kcal, e.freiEiweiss to f.eiweiss, e.freiKh to f.kh, e.freiFett to f.fett)
+    return listOf(e.freiName to f.name, e.freiKcal to f.kcal, e.freiEiweiss to f.eiweiss, e.freiKh to f.kh, e.freiFett to f.fett, e.freiMenge to f.menge)
         .any { (feld, wert) -> wieImFoto(feld, wert) }
 }
 
@@ -169,7 +183,7 @@ data class EintragenZustand(
     val rezepte: List<RezeptKurz>,
     val zutaten: List<ZutatKurz>,
     val plan: List<GeplanteMahlzeit>,
-    /** Knopf „Als Produkt anlegen“; `null`, wo es keinen gibt (bisher nur mit Packung). */
+    /** Knopf „Als Produkt anlegen“ auf dem Weg [EintragenWeg.FREI] (Packung, Foto, frei); sonst `null`. */
     val produkt: ProduktKnopf? = null,
     /** Treffer im BLS zur Zutatensuche, ohne die, die schon so im Katalog stehen. */
     val bls: List<BlsTreffer> = emptyList(),
@@ -281,7 +295,7 @@ class EintragenViewModel @Inject constructor(
                 rezepte = rezepte.filter { it.titel.contains(s, ignoreCase = true) }.take(MAX_TREFFER),
                 zutaten = gefunden,
                 plan = plan,
-                produkt = e.packung?.let { produktKnopf(e, k.zutaten) },
+                produkt = if (e.weg == EintragenWeg.FREI) produktKnopf(e, k.zutaten) else null,
                 bls = bls.filterNot { it.vorschlagName.lowercase() in namen },
                 auswahlName = auswahlName(e, rezepte, k.nachId, plan),
                 kcalDazu = kcalDazu(e, rezepte, k.nachId, plan),
@@ -390,12 +404,31 @@ class EintragenViewModel @Inject constructor(
     fun menge(text: String) = eingaben.update { it.copy(menge = text) }
     fun einheit(u: MeasureUnit) = eingaben.update { it.copy(einheit = u) }
     fun stueckG(text: String) = eingaben.update { it.copy(stueckG = text) }
-    fun freiName(text: String) = eingaben.update { it.copy(freiName = text) }
-    fun freiKcal(text: String) = eingaben.update { it.copy(freiKcal = text) }
-    fun freiEiweiss(text: String) = eingaben.update { it.copy(freiEiweiss = text) }
-    fun freiKh(text: String) = eingaben.update { it.copy(freiKh = text) }
-    fun freiFett(text: String) = eingaben.update { it.copy(freiFett = text) }
-    fun freiZucker(text: String) = eingaben.update { it.copy(freiZucker = text) }
+    fun freiName(text: String) = produktFeld { it.copy(freiName = text) }
+    fun freiKcal(text: String) = produktFeld { it.copy(freiKcal = text) }
+    fun freiEiweiss(text: String) = produktFeld { it.copy(freiEiweiss = text) }
+    fun freiKh(text: String) = produktFeld { it.copy(freiKh = text) }
+    fun freiFett(text: String) = produktFeld { it.copy(freiFett = text) }
+    fun freiZucker(text: String) = produktFeld { it.copy(freiZucker = text) }
+    fun freiStueckG(text: String) = produktFeld { it.copy(freiStueckG = text) }
+
+    /**
+     * Menge in g. Nach einem Foto mit geschätzter Menge rechnet eine neue Menge kcal und Makros um, die noch dem bisher
+     * angezeigten Wert gleichen (Regel 29); Getipptes bleibt. Leer oder ungültig rechnet nichts um.
+     */
+    fun freiMenge(text: String) = produktFeld {
+        val stand = it.foto
+        val gramm = grammAus(text)
+        if (stand?.gramm == null || gramm == null) return@produktFeld it.copy(freiMenge = text)
+        val alt = stand.angezeigt
+        val neuerStand = stand.copy(gramm = gramm)
+        val neu = neuerStand.angezeigt
+        fun feld(wert: String, vorher: String, nachher: String) = if (wieImFoto(wert, vorher)) nachher else wert
+        it.copy(
+            freiMenge = text, freiKcal = feld(it.freiKcal, alt.kcal, neu.kcal), freiEiweiss = feld(it.freiEiweiss, alt.eiweiss, neu.eiweiss),
+            freiKh = feld(it.freiKh, alt.kh, neu.kh), freiFett = feld(it.freiFett, alt.fett, neu.fett), foto = neuerStand,
+        )
+    }
 
     /** Geplantes gewählt: mit der Mahlzeit des Plans (so speichert es [TagebuchRepository.ausPlan] ohnehin). */
     fun planWaehlen(id: String) {
@@ -502,20 +535,12 @@ class EintragenViewModel @Inject constructor(
         val gemerkt = gedaechtnis.nachschlagen(v.name)
         val stand = FotoStand(v, gemerkt ?: v, ausGedaechtnis = gemerkt != null)
         val w = stand.angezeigt
-        eingaben.update { it.copy(freiName = w.name, freiKcal = w.kcal, freiEiweiss = w.eiweiss, freiKh = w.kh, freiFett = w.fett, foto = stand) }
-    }
-
-    /** Portion zum Vorschlag: rechnet kcal und Makros um, die noch dem bisher angezeigten Wert gleichen; Getipptes bleibt. */
-    fun fotoPortion(p: FotoPortion) = eingaben.update {
-        val stand = it.foto ?: return@update it
-        val alt = stand.angezeigt
-        val neuerStand = stand.copy(portion = p)
-        val neu = neuerStand.angezeigt
-        fun feld(wert: String, vorher: String, nachher: String) = if (wieImFoto(wert, vorher)) nachher else wert
-        it.copy(
-            freiKcal = feld(it.freiKcal, alt.kcal, neu.kcal), freiEiweiss = feld(it.freiEiweiss, alt.eiweiss, neu.eiweiss),
-            freiKh = feld(it.freiKh, alt.kh, neu.kh), freiFett = feld(it.freiFett, alt.fett, neu.fett), foto = neuerStand,
-        )
+        eingaben.update {
+            it.copy(
+                freiName = w.name, freiKcal = w.kcal, freiEiweiss = w.eiweiss, freiKh = w.kh, freiFett = w.fett, freiMenge = w.menge,
+                foto = stand, produktId = null,
+            )
+        }
     }
 
     /**
@@ -594,12 +619,15 @@ class EintragenViewModel @Inject constructor(
                     ?: tagebuch.ausPackung(e.datum, e.mahlzeit, e.pName, menge, einheit, formularWerte(e))
             } else {
                 val kcal = e.freiKcal.trim().toInt()
-                val gespeichert = FotoVorschlag(e.freiName.trim(), kcal, optional(e.freiEiweiss), optional(e.freiKh), optional(e.freiFett))
-                tagebuch.frei(
-                    e.datum, e.mahlzeit, gespeichert.name, kcal, gespeichert.eiweiss, gespeichert.kohlenhydrate, gespeichert.fett,
-                    optional(e.freiZucker),
+                val gespeichert = FotoVorschlag(
+                    e.freiName.trim(), kcal, optional(e.freiEiweiss), optional(e.freiKh), optional(e.freiFett), grammAus(e.freiMenge),
                 )
-                    .also { e.foto?.let { f -> gedaechtnis.merken(f.modell, f.ausGedaechtnis, f.portion, gespeichert) } }
+                val id = e.produktId?.let { tagebuch.ausZutat(e.datum, e.mahlzeit, it, zahlAus(e.freiMenge)!!, MeasureUnit.GRAM) }
+                    ?: tagebuch.frei(
+                        e.datum, e.mahlzeit, gespeichert.name, kcal, gespeichert.eiweiss, gespeichert.kohlenhydrate, gespeichert.fett,
+                        optional(e.freiZucker),
+                    )
+                id.also { e.foto?.let { f -> gedaechtnis.merken(f.modell, f.ausGedaechtnis, gespeichert) } }
             }
         }
         if (id == null) gesperrt.value = false
@@ -654,14 +682,20 @@ private fun optional(text: String): BigDecimal? = zahlAus(text)
 
 private fun optionalGueltig(text: String) = text.isBlank() || zahlAus(text)?.let { it.signum() >= 0 } == true
 
-/** Portionen > 0, Menge > 0, frei mit Name und kcal ≥ 0 (ganzzahlig), Makros und Zucker leer oder ≥ 0; Packung: [packungGueltig]. */
+private fun optionalPositiv(text: String) = text.isBlank() || zahlAus(text).positiv()
+
+/**
+ * Portionen > 0, Menge > 0, frei mit Name und kcal ≥ 0 (ganzzahlig), Makros und Zucker leer oder ≥ 0, Menge und
+ * Stückgewicht leer oder > 0; Packung: [packungGueltig].
+ */
 internal fun gueltig(e: Eingaben): Boolean = when (e.weg) {
     EintragenWeg.REZEPT -> e.rezeptId != null && zahlAus(e.portionen).positiv()
     EintragenWeg.ZUTAT -> e.zutatId != null && zahlAus(e.menge).positiv() && (e.einheit != MeasureUnit.PIECE || zahlAus(e.stueckG).positiv())
     EintragenWeg.PLAN -> e.planEintragId != null
     EintragenWeg.FREI if e.packung != null -> packungGueltig(e)
     EintragenWeg.FREI -> e.freiName.isNotBlank() && e.freiName.trim().length <= MAX_NAME && (e.freiKcal.trim().toIntOrNull() ?: -1) >= 0 &&
-        optionalGueltig(e.freiEiweiss) && optionalGueltig(e.freiKh) && optionalGueltig(e.freiFett) && optionalGueltig(e.freiZucker)
+        optionalGueltig(e.freiEiweiss) && optionalGueltig(e.freiKh) && optionalGueltig(e.freiFett) && optionalGueltig(e.freiZucker) &&
+        optionalPositiv(e.freiMenge) && optionalPositiv(e.freiStueckG)
 }
 
 private val HUNDERT = BigDecimal(100)
@@ -684,18 +718,28 @@ private fun packungGueltig(e: Eingaben): Boolean {
 internal data class ProduktDaten(val name: String, val werte: Packungswerte, val stueckG: BigDecimal?)
 
 /**
- * Das Produkt aus den Eingaben; `null`, solange etwas fehlt (Regel 37): gültig zum Eintragen und dazu Eiweiß,
- * Kohlenhydrate, Fett und Zucker. Das Stückgewicht nur bei je 100 g.
+ * Das Produkt aus den Eingaben; `null`, solange etwas fehlt (Regel 37): gültig zum Eintragen und dazu Menge, Eiweiß,
+ * Kohlenhydrate, Fett und Zucker. Mit Packung die Werte je 100 wie im Formular, das Stückgewicht nur bei je 100 g;
+ * frei bzw. nach einem Foto die Werte der Menge auf 100 g umgerechnet ([Produktwerte]).
  */
 internal fun produktAusEingaben(e: Eingaben): ProduktDaten? {
-    if (e.packung == null || !packungGueltig(e) || listOf(e.pEiweiss, e.pKh, e.pFett, e.pZucker).any { it.isBlank() }) return null
-    val stueck = if (e.pBasis == NutrientBasis.PER_100_G) zahlAus(e.pStueckG)?.takeIf { it.signum() > 0 } else null
-    return ProduktDaten(nameBereinigt(e.pName), formularWerte(e), stueck)
+    if (e.weg != EintragenWeg.FREI || !gueltig(e)) return null
+    if (e.packung != null) {
+        if (listOf(e.pEiweiss, e.pKh, e.pFett, e.pZucker).any { it.isBlank() }) return null
+        val stueck = if (e.pBasis == NutrientBasis.PER_100_G) zahlAus(e.pStueckG)?.takeIf { it.signum() > 0 } else null
+        return ProduktDaten(nameBereinigt(e.pName), formularWerte(e), stueck)
+    }
+    val menge = zahlAus(e.freiMenge)?.takeIf { it.signum() > 0 } ?: return null
+    val felder = listOf(Nutrient.PROTEIN_G to e.freiEiweiss, Nutrient.CARBS_G to e.freiKh, Nutrient.FAT_G to e.freiFett, Nutrient.SUGAR_G to e.freiZucker)
+    val werte = mutableMapOf(Nutrient.ENERGY_KJ to Produktwerte.kjJe100(e.freiKcal.trim().toInt(), menge))
+    for ((n, text) in felder) werte[n] = Produktwerte.je100(zahlAus(text) ?: return null, menge)
+    val packung = Packungswerte(null, NutrientBasis.PER_100_G, werte, null, EIGENE_ANGABE)
+    return ProduktDaten(nameBereinigt(e.freiName), packung, zahlAus(e.freiStueckG)?.takeIf { it.signum() > 0 })
 }
 
 /** Der Knopf zu den Eingaben: Text nach gleichnamiger Zutat (ohne Groß/klein) bzw. „Angelegt“, aktiv mit allen Pflichtfeldern. */
 private fun produktKnopf(e: Eingaben, zutaten: List<ZutatKurz>): ProduktKnopf {
-    val name = nameBereinigt(e.pName)
+    val name = nameBereinigt(if (e.packung != null) e.pName else e.freiName)
     val vorhanden = zutaten.firstOrNull { name.isNotEmpty() && it.name.equals(name, ignoreCase = true) }?.name
     val angelegt = e.produktId != null
     return ProduktKnopf(produktText(vorhanden, angelegt), aktiv = !angelegt && produktAusEingaben(e) != null, angelegt = angelegt)

@@ -11,7 +11,6 @@ import de.foody.core.erkennung.FotoGedaechtnis
 import de.foody.core.erkennung.MahlzeitErkenner
 import de.foody.core.testing.ViewModelHalter
 import de.foody.core.testing.nachProzessende
-import de.foody.domain.FotoPortion
 import de.foody.domain.FotoVorschlag
 import de.foody.domain.Mahlzeit
 import de.foody.domain.TagebuchArt
@@ -55,7 +54,7 @@ class EintragenFotoTest {
     private val heute = LocalDate.of(2026, 10, 24)
     private lateinit var db: FoodyDatenbank
 
-    private val vorschlag = FotoVorschlag("Leberkässemmel", 480, BigDecimal("18.5"), BigDecimal("40"), null)
+    private val vorschlag = FotoVorschlag("Leberkässemmel", 480, BigDecimal("18.5"), BigDecimal("40"), null, gramm = 200)
     private val erkannt = MahlzeitErkenner { ErkennungStatus.Erkannt(vorschlag, 20_000) }
 
     /** Wie die offene Seite: Im Test ist die App zu, der Zustand rechnet nur mit Zuseher. */
@@ -138,6 +137,8 @@ class EintragenFotoTest {
         vm.freiName("Semmel")
         vm.freiEiweiss("")
         vm.freiKh("41")
+        assertTrue(fotoHinweis(vm.e), "die geschätzte Menge ist noch zu prüfen")
+        vm.freiMenge("210")
         assertFalse(fotoHinweis(vm.e), "alles geändert: kein Hinweis mehr")
     }
 
@@ -185,25 +186,41 @@ class EintragenFotoTest {
     }
 
     @Test
-    fun portionRechnetNurUnveraenderteFelderUm() {
+    fun mengeAusDemFotoRechnetNurUnveraenderteFelderUm() {
         val vm = vm()
         vm.oeffnen(heute, Mahlzeit.SNACK)
         vm.freiEintragen()
         vm.fotoLauf.erkennen("content://foto")
+        assertEquals("200", vm.e.freiMenge, "geschätzte Menge aus dem Foto")
+        assertTrue(wieImFoto(vm.e.freiMenge, assertNotNull(vm.e.foto).angezeigt.menge))
         vm.freiKh("50")
 
-        vm.fotoPortion(FotoPortion.GROSS)
-        assertEquals("672", vm.e.freiKcal, "480 × 1,4")
+        vm.freiMenge("280")
+        assertEquals("672", vm.e.freiKcal, "480 × 280 / 200")
         assertEquals("25,9", vm.e.freiEiweiss, "18,5 × 1,4")
         assertEquals("50", vm.e.freiKh, "selbst getippt bleibt")
-        assertEquals("Leberkässemmel", vm.e.freiName, "Name ändert die Portion nicht")
+        assertEquals("Leberkässemmel", vm.e.freiName, "Name ändert die Menge nicht")
         assertTrue(wieImFoto(vm.e.freiKcal, assertNotNull(vm.e.foto).angezeigt.kcal), "neuer Wert bleibt markiert")
+        assertFalse(wieImFoto(vm.e.freiMenge, assertNotNull(vm.e.foto).angezeigt.menge), "getippte Menge ist keine Schätzung")
 
-        vm.fotoPortion(FotoPortion.KLEIN)
+        vm.freiMenge("")
+        assertEquals("672", vm.e.freiKcal, "leere Menge rechnet nichts um")
+        vm.freiMenge("140")
         assertEquals("336", vm.e.freiKcal)
-        vm.fotoPortion(FotoPortion.NORMAL)
+        vm.freiMenge("200")
         assertEquals("480", vm.e.freiKcal)
-        assertEquals(FotoPortion.NORMAL, vm.e.foto?.portion)
+    }
+
+    @Test
+    fun ohneGeschaetzteMengeRechnetNichtsUm() {
+        val vm = vm(erkenner = { ErkennungStatus.Erkannt(vorschlag.copy(gramm = null), 20_000) })
+        vm.oeffnen(heute, Mahlzeit.SNACK)
+        vm.freiEintragen()
+        vm.fotoLauf.erkennen("content://foto")
+        assertEquals("", vm.e.freiMenge)
+        vm.freiMenge("400")
+        assertEquals("480", vm.e.freiKcal)
+        assertEquals("400", vm.e.freiMenge)
     }
 
     @Test
@@ -215,7 +232,7 @@ class EintragenFotoTest {
         erstes.fotoLauf.erkennen("content://foto")
         assertEquals(false, erstes.e.foto?.ausGedaechtnis)
         erstes.freiName("Leberkässemmel mit Senf")
-        erstes.fotoPortion(FotoPortion.GROSS)
+        erstes.freiMenge("280")
         erstes.freiFett("30")
         assertNotNull(erstes.speichern())
 
@@ -226,10 +243,10 @@ class EintragenFotoTest {
         val stand = assertNotNull(zweites.e.foto)
         assertTrue(stand.ausGedaechtnis)
         assertEquals("Leberkässemmel mit Senf", zweites.e.freiName)
-        assertEquals("672", zweites.e.freiKcal, "die gespeicherte große Portion")
+        assertEquals("672", zweites.e.freiKcal, "die gespeicherte Menge")
+        assertEquals("280", zweites.e.freiMenge)
         assertEquals("30", zweites.e.freiFett)
         assertEquals("Leberkässemmel", stand.modell.name, "Schlüssel bleibt der Name des Modells")
-        assertEquals(FotoPortion.NORMAL, stand.portion)
     }
 
     @Test

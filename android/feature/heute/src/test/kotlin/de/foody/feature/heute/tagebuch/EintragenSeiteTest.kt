@@ -60,7 +60,6 @@ import de.foody.core.scan.StrichcodeStatus
 import de.foody.core.scan.ZutatTreffer
 import de.foody.core.testing.ViewModelHalter
 import de.foody.core.testing.nachProzessende
-import de.foody.domain.FotoPortion
 import de.foody.domain.FotoVorschlag
 import de.foody.domain.Mahlzeit
 import de.foody.domain.Nutrient
@@ -123,7 +122,7 @@ class EintragenSeiteTest {
     private var auswahl by mutableStateOf(FoodyStil.MILCHGLAS to StilVariante.IMMERSIV)
 
     private val erkannt = MahlzeitErkenner {
-        ErkennungStatus.Erkannt(FotoVorschlag("Leberkässemmel", 480, BigDecimal("18.5"), BigDecimal("40"), null), 20_000)
+        ErkennungStatus.Erkannt(FotoVorschlag("Leberkässemmel", 480, BigDecimal("18.5"), BigDecimal("40"), null, gramm = 200), 20_000)
     }
 
     /** Stellt den FileProvider nach dem Test wieder her. */
@@ -598,6 +597,9 @@ class EintragenSeiteTest {
         compose.onNode(hasSetTextAction() and hasText("18,5")).performTextReplacement("10")
         compose.onNode(hasSetTextAction() and hasText("40")).performTextReplacement("41")
         compose.waitForIdle()
+        assertEquals(1, anzahl(ErkennungTexte.BITTE_PRUEFEN), "die geschätzte Menge ist noch zu prüfen")
+        compose.onNode(hasSetTextAction() and hasText("200")).performTextReplacement("210")
+        compose.waitForIdle()
         assertEquals(0, anzahl(ErkennungTexte.BITTE_PRUEFEN))
     }
 
@@ -607,7 +609,7 @@ class EintragenSeiteTest {
         zeigen(vm(erkenner = erkannt), schrift = 1.3f)
         fotoMachen()
         compose.warteAufText(ErkennungTexte.BITTE_PRUEFEN)
-        val zucker = hasSetTextAction() and hasText("Zucker (g, optional)")
+        val zucker = hasSetTextAction() and hasText("Zucker (g)")
         compose.onNode(zucker).performScrollTo()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
             .performTextReplacement("4,5")
@@ -615,21 +617,24 @@ class EintragenSeiteTest {
     }
 
     @Test
-    fun portionsChipsRechnenUm() {
+    fun mengeInGrammRechnetUm() {
         zeigen(vm(erkenner = erkannt))
         fotoMachen()
         compose.warteAufText(ErkennungTexte.BITTE_PRUEFEN)
-        compose.onNode(hasText("groß") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(0, anzahl("klein"), "keine Portions-Chips mehr")
+        val menge = hasSetTextAction() and hasText("Menge (geschätzt)")
+        compose.onNode(menge and hasText("200")).performScrollTo().performTextReplacement("280")
         compose.waitForIdle()
         compose.onNode(hasSetTextAction() and hasText("672")).assertExists()
         compose.onNode(hasSetTextAction() and hasText("25,9")).assertExists()
+        compose.onNodeWithText("für die 280 g").assertExists()
     }
 
     @Test
     fun wieBeimLetztenMal() {
         val gedaechtnis = testGedaechtnis()
         val gespeichert = FotoVorschlag("Leberkässemmel mit Senf", 520, null, null, null)
-        runBlocking { gedaechtnis.merken(FotoVorschlag("Leberkässemmel", 480, null, null, null), false, FotoPortion.NORMAL, gespeichert) }
+        runBlocking { gedaechtnis.merken(FotoVorschlag("Leberkässemmel", 480, null, null, null), false, gespeichert) }
         zeigen(vm(erkenner = erkannt, gedaechtnis = gedaechtnis))
         fotoMachen()
         compose.warteAufText(ErkennungTexte.WIE_LETZTES_MAL)

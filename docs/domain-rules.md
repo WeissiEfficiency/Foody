@@ -71,16 +71,15 @@
     Eiweißquelle wie am Vortag, am selben Tag oder am Folgetag fällt weg, solange es Alternativen gibt; Würzzutaten
     („Fischsauce“, „Hühnerbrühe“) zählen dafür nicht. Nichts, was 14 Tage vor dem ersten leeren Tag oder später
     eingeplant ist; lieber eine Lücke als ein unpassendes Gericht.
-29. Mahlzeit aus Foto (`FotoErkennung`): Das Foto ergibt nur einen Vorschlag für einen freien Eintrag – Name, kcal,
-    Eiweiß, Kohlenhydrate, Fett –, gespeichert wird erst mit dem Häkchen. Kein Abgleich mit Rezepten oder Zutaten.
-    Unplausibles bleibt leer statt falsch: kcal außerhalb 1–3000, Makros außerhalb 0–300 g. Ohne lesbares JSON oder
-    ohne Name und kcal gibt es keinen Vorschlag. Portion „klein“/„normal“/„groß“ rechnet kcal und Makros × 0,7 / 1 /
-    1,4 um (kcal ganzzahlig, Makros auf 0,1 g, kaufmännisch gerundet); nur Felder, die noch dem angezeigten Wert
-    gleichen. Was nach einem Foto gespeichert wurde, kommt beim nächsten Foto mit demselben Modellnamen (getrimmt,
-    ohne Groß/klein, Leerraum zusammengefasst) unverändert statt der Schätzung. Die geschätzte Menge ist die Summe der
-    Gramm aus der Zutatenliste (ganzzahlig gerundet); sie fehlt, sobald eine Zutat keine Gramm in 1–2.000 g hat oder
-    die Summe außerhalb 1–3.000 g liegt. Neue Gramm rechnen kcal und Makros im Verhältnis um (kcal ganzzahlig, Makros
-    auf 0,1 g, kaufmännisch); ohne geschätzte Menge rechnet nichts um.
+29. Mahlzeit aus Foto (`FotoErkennung`): Das Foto ergibt nur einen Vorschlag für einen freien Eintrag – Name, Menge,
+    kcal, Eiweiß, Kohlenhydrate, Fett –, gespeichert wird erst mit „Eintragen“. Kein Abgleich mit Rezepten oder
+    Zutaten. Unplausibles bleibt leer statt falsch: kcal außerhalb 1–3000, Makros außerhalb 0–300 g. Ohne lesbares JSON
+    oder ohne Name und kcal gibt es keinen Vorschlag. Die geschätzte Menge ist die Summe der Gramm aus der Zutatenliste
+    (ganzzahlig gerundet); sie fehlt, sobald eine Zutat keine Gramm in 1–2.000 g hat oder die Summe außerhalb
+    1–3.000 g liegt. Eine neue Menge rechnet kcal und Makros im Verhältnis um (kcal ganzzahlig, Makros auf 0,1 g,
+    kaufmännisch); nur Felder, die noch dem angezeigten Wert gleichen. Ohne geschätzte Menge oder bei leerer Menge
+    rechnet nichts um. Was nach einem Foto gespeichert wurde (mit der Menge), kommt beim nächsten Foto mit demselben
+    Modellnamen (getrimmt, ohne Groß/klein, Leerraum zusammengefasst) unverändert statt der Schätzung.
 30. Import und Rezept-Editor: Küchenmaße ohne Waage werden mit Faustwerten in Gramm bzw. Milliliter gerechnet –
     Prise und Messerspitze ≈ 0,5 g, Schuss ≈ 20 ml, Spritzer ≈ 2 ml, Tasse ≈ 150 ml; „Prise“ ohne Zahl ist eine Prise.
     Die Angabe bleibt als Hinweis stehen, der Editor zeigt weiter „1 Prise Salz“. Beutel und Tüten sind Packungen.
@@ -121,7 +120,9 @@
 37. Produkt anlegen (`Produktwerte`): Was in Bestätigen für eine Menge steht, wird je 100 g bzw. ml gespeichert,
     Wert × 100 ÷ Menge, kaufmännisch auf 0,01 – so ergibt es zurück auf die Menge (bis 999 g) wieder genau, was
     dastand: kcal ganz, Makros und Zucker aufs Zehntel. Energie: erst kcal je 100 (0,01), dann × 4,184 in kJ. Ohne
-    Menge über 0 wird nichts umgerechnet.
+    Menge über 0 wird nichts umgerechnet. Zum Anlegen nötig sind Name, Menge, kcal, Eiweiß, Kohlenhydrate, Fett und
+    Zucker; „1 Stück = … g“ ist optional. Der Name bleibt, wie getippt; heißt schon eine Zutat so (ohne Groß/klein),
+    wird sie aktualisiert. Angelegt, trägt „Eintragen“ die Zutat in der Menge ein, sonst entsteht ein freier Eintrag.
 
 ## Tests je Regel
 
@@ -157,7 +158,7 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 26 | `PackungScanTest.katalogTrefferOhneOnlineAbfrage`, `ZutatEditorScanTest.uebernimmtUndMarkiert`, `TagebuchRepositoryTest.packungFrei`, `ProduktAnlegenTest.gleicherNameAktualisiertStattDoppelt`, `EintragenPackungTest.anlegenUndEintragen` |
 | 27 | `MarkdownImportTest.servingsFromHeaderLine`, `RezeptImportTest.portionenAusDerDateiStattSchaetzung`, `RezeptImportTest.eineGanzeBackwareWirdGeschaetzt`, `KcalJePortionTest`, `PortionenNachtragenTest` |
 | 28 | `LeereTageFuellenTest`, `AbwechslungTest` |
-| 29 | `FotoErkennungTest` (u. a. `unplausibleWerteBleibenLeer`, `ohneNameUndKcalKeinVorschlag`, `portionRechnetKcalGanzzahligUndMakrosAufEinZehntel`, `grammAusDerSummeDerZutaten`, `grammUnplausibelOderUnvollstaendigBleibtLeer`, `neueGrammRechnenKcalGanzzahligUndMakrosAufEinZehntel`, `neueGrammOhneGeschaetzteGrammAendernNichts`, `schluesselIgnoriertGrossKleinUndLeerraum`), `ModellJsonTest`, `ModellErkennerTest`, `FotoGedaechtnisTest`, `EintragenFotoTest.portionRechnetNurUnveraenderteFelderUm`, `EintragenFotoTest.gespeicherteKorrekturKommtBeimNaechstenMal` |
+| 29 | `FotoErkennungTest` (u. a. `unplausibleWerteBleibenLeer`, `ohneNameUndKcalKeinVorschlag`, `grammAusDerSummeDerZutaten`, `grammUnplausibelOderUnvollstaendigBleibtLeer`, `neueGrammRechnenKcalGanzzahligUndMakrosAufEinZehntel`, `neueGrammOhneGeschaetzteGrammAendernNichts`, `schluesselIgnoriertGrossKleinUndLeerraum`), `ModellJsonTest`, `ModellErkennerTest`, `FotoGedaechtnisTest`, `EintragenFotoTest.mengeAusDemFotoRechnetNurUnveraenderteFelderUm`, `EintragenFotoTest.ohneGeschaetzteMengeRechnetNichtsUm`, `EintragenSeiteTest.mengeInGrammRechnetUm`, `EintragenFotoTest.gespeicherteKorrekturKommtBeimNaechstenMal` |
 | 30 | `UnitsAndImportFixesTest.pinchBecomesHalfAGram`, `UnitsAndImportFixesTest.kitchenMeasuresBecomeGramsOrMillilitres`, `UnitsAndImportFixesTest.bagsAndSachetsArePackages`, `ZutatZeileTest.schreibenLesbar`, `RezeptSchreibenTest.priseInGrammMitHinweis`, `KuechenmassNachtragTest`, `KuechenmasseNachtragenTest` |
 | 31 | `RezeptImportTest.gewichtAusDemHinweisFuerUnbekanntePackungen`, `RezeptImportTest.gewichtAusDemHinweisNurWennNoetig` |
 | 32 | `BlsSucheTest`, `BlsNachschlagTest.suchtImEchtenAuszug`, `EintragenViewModelTest.blsTrefferWirdZutatUndStueckZaehlt`, `EintragenViewModelTest.blsTrefferMitVorhandenemNamenNimmtDieZutat` |
@@ -165,4 +166,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 34 | `StueckSchaetzungTest`, `EintragenViewModelTest.stueckOhneGewichtWirdGeschaetzt`, `EintragenViewModelTest.stueckgewichtAenderbar`, `EintragenViewModelTest.stueckOhneGewichtNichtSpeicherbar`, `EintragenViewModelTest.nurRechenbareEinheiten` |
 | 35 | `EintragsUhrzeitTest`, `UhrzeitTexteTest`, `HeuteScreenTest.uhrzeitAmEintrag`, `TagebuchTagScreenTest.uhrzeitMilchglas`, `TagebuchTagScreenTest.uhrzeitSage`, `TagebuchTagScreenTest.uhrzeitEdo`, `TagebuchTagScreenTest.uhrzeitKreuzer` |
 | 36 | `TagebuchTest.zuckerAusRezeptJePortion`, `TagebuchTest.zuckerTeilweiseBekannt`, `TagebuchTest.zuckerSkaliertMit`, `TagebuchTest.freiMitUndOhneZucker`, `TagebuchTest.zuckerSummeMitLuecken`, `TagebuchTest.zuckerRichtwertZehnProzentVomKcalZiel`, `TagebuchRepositoryTest.zuckerWirdFestgehaltenUndSkaliert`, `TagebuchRepositoryTest.zuckerUnbekanntBleibtUnbekannt`, `TagebuchRepositoryTest.freiMitUndOhneZucker`, `SicherungTest.formatDreiWirdGelesen`, `ZuckerNachtragenTest`, `ZuckerTest`, `HeuteZuckerTest`, `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`, `TagebuchZuckerTest` |
-| 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren` |
+| 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren`, `EintragenProduktTest` |
