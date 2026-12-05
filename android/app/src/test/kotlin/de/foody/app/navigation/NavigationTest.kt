@@ -50,6 +50,7 @@ import androidx.navigation.toRoute
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.KAPITELMARKE_TAG
+import de.foody.core.designsystem.komponenten.SEITENWECHSEL_MS
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.edo.LocalSeitenklang
@@ -117,6 +118,44 @@ class NavigationTest {
         compose.onNodeWithText("Rezeptliste").assertExists()
         compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput { swipeRight() }
         tab("Heute").assertIsSelected()
+    }
+
+    /**
+     * Seitenwechsel gemächlich, gut eine Sekunde ([SEITENWECHSEL_MS]) statt einer knappen halben (Federung von Compose):
+     * nach einem Kapitel-Tipp ist die Seite nach 0,8 s noch unterwegs und nach 1,5 s angekommen, nach dem Loslassen beim
+     * Wischen (60 % gezogen) nach 0,6 s noch unterwegs. Mit der Federung lagen beide da schon.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun seitenwechselDauertGutEineSekunde() {
+        starten()
+        compose.waitForIdle()
+        val rezepte = { compose.onNodeWithText("Rezeptliste").getBoundsInRoot().left.value }
+        compose.mainClock.autoAdvance = false
+        tab("Rezepte").performClick()
+        compose.mainClock.advanceTimeBy(800)
+        val unterwegs = rezepte()
+        compose.mainClock.advanceTimeBy(700)
+        val angekommen = rezepte()
+        assertTrue(unterwegs - angekommen > 20f, "Kapitel: nach 0,8 s bei $unterwegs, am Ende $angekommen")
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(angekommen, rezepte(), 1f)
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput {
+            down(center)
+            moveBy(Offset(width * 0.3f, 0f))
+            moveBy(Offset(width * 0.3f, 0f))
+            up()
+        }
+        val heute = { compose.onNodeWithText(Platzhalter.SNACK_EINTRAGEN).getBoundsInRoot().left.value }
+        compose.mainClock.advanceTimeBy(600)
+        val wischUnterwegs = heute()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        tab("Heute").assertIsSelected()
+        assertTrue(heute() - wischUnterwegs > 20f, "Wischen: nach 0,6 s bei $wischUnterwegs, am Ende ${heute()}")
     }
 
     /**

@@ -20,6 +20,13 @@ import kotlin.math.abs
 import kotlin.random.Random
 
 /**
+ * Dauer eines Seitenwechsels der Hauptseiten in ms, nach Kapitel-Tipp wie nach dem Loslassen beim Wischen (Wunsch des
+ * Nutzers 2026-12-05: gut eine Sekunde; die Federung von Compose brauchte eine knappe halbe). Alle Übergänge der Stile
+ * folgen dem Stand des Pagers und werden damit gleich langsamer.
+ */
+const val SEITENWECHSEL_MS = 1200
+
+/**
  * Wie weit [seite] gerade aus der Mitte gewischt ist: 0 = ganz zu sehen, 1 = eine volle Seite daneben; negativ links,
  * positiv rechts. Folgt dem Finger ([PagerState.currentPageOffsetFraction]).
  */
