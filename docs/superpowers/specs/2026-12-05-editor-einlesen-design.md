@@ -1,5 +1,8 @@
 # Rezept einlesen im Editor: Selbst · Link · Foto · Text
 
+**Zurückgestellt am 2026-12-05 (Nutzer):** Nicht nötig – neue Rezepte kommen über den Import aus OpenCloud oder
+werden im Formular getippt, das reicht. Nichts davon ist gebaut. Wieder aufgreifen nur auf Wunsch.
+
 Stand 2026-12-05, Entwurf. Folgt auf „Als Produkt anlegen“ (#403–#409). Die Reiter stehen seit 2026-11-13 in den
 Entwürfen (Canvas) und waren bei den Entwurfsresten und bei Tablet-Heute als eigenes Projekt vorgemerkt
 (`docs/superpowers/specs/2026-11-29-entwurfsreste-design.md`). Entscheidung des Nutzers am 2026-12-05: Der Link wird

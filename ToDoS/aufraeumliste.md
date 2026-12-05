@@ -14,6 +14,7 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 |---|---|---|---|---|
 | neu | „Als Produkt anlegen“: `ProduktKnopf`, `Produktwerte.je100`, `ZutatenRepository.produktAnlegen`, Foto in Gramm (`FotoVorschlag.fuerGramm`) | `:feature:heute`, `:domain`, `:core:data` | – | Produkt anlegen (#403–#409) |
 | veraltet | Alte Gedächtnis-Einträge ohne `gramm` werden noch gelesen | `FotoGedaechtnis.kt` (Lesen von `gramm`) | Kann bleiben (eine Zeile); weg, wenn das Gedächtnis einmal neu angelegt wird | Produkt anlegen |
+| bedenken | Editor-Reiter „Selbst · Link · Foto · Text“ zurückgestellt; Spec und Plan liegen ungebaut in `docs/superpowers/` | `docs/superpowers/{specs,plans}/2026-12-05-editor-einlesen*` | Löschen oder archivieren, wenn klar ist, dass sie nicht mehr kommen | Editor einlesen (#415) |
 | veraltet | Dependabot-PRs #400 (Actions) und #401 (Temurin 24, keine LTS) offen | GitHub | Bewusst gelassen (Nutzer 2026-12-05); schließen oder mergen, wenn Zeit ist | Aufräumplan S3 |
 
 ## Erledigt
