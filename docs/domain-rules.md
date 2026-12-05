@@ -53,7 +53,7 @@
 26. Packung scannen: Gescannte Werte (Strichcode/Open Food Facts oder Foto) sind nur ein Vorschlag – vorausgefüllt und
     markiert, übernommen erst beim Speichern. Unplausibles wird verworfen (Energie über 4000 kJ, Gramm über 100,
     Zucker über Kohlenhydraten). Ein Strichcode, den eine Zutat schon hat, führt zu dieser Zutat (ohne Online-Abfrage).
-    Eine Zutat entsteht oder wird überschrieben nur mit „Als Produkt anlegen“ bzw. „„…“ aktualisieren“ (Regel 37);
+    Eine Zutat entsteht oder wird überschrieben nur mit „Als Produkt anlegen“ bzw. „Produkt aktualisieren“ (Regel 37);
     sonst wird die Packung ein freier Eintrag. Angelegte Produkte findet die Suche beim Eintragen wie andere Zutaten
     (`EintragenPackungTest.angelegtesProduktBeimNaechstenMalInDerSuche`).
 27. Import: Nennt die Datei ihre Portionen („Portionen: 4 · …“ in der Kopfzeile), gilt diese Zahl. Ohne Angabe oder mit
@@ -168,4 +168,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 34 | `StueckSchaetzungTest`, `EintragenViewModelTest.stueckOhneGewichtWirdGeschaetzt`, `EintragenViewModelTest.stueckgewichtAenderbar`, `EintragenViewModelTest.stueckOhneGewichtNichtSpeicherbar`, `EintragenViewModelTest.nurRechenbareEinheiten` |
 | 35 | `EintragsUhrzeitTest`, `UhrzeitTexteTest`, `HeuteScreenTest.uhrzeitAmEintrag`, `TagebuchTagScreenTest.uhrzeitMilchglas`, `TagebuchTagScreenTest.uhrzeitSage`, `TagebuchTagScreenTest.uhrzeitEdo`, `TagebuchTagScreenTest.uhrzeitKreuzer` |
 | 36 | `TagebuchTest.zuckerAusRezeptJePortion`, `TagebuchTest.zuckerTeilweiseBekannt`, `TagebuchTest.zuckerSkaliertMit`, `TagebuchTest.freiMitUndOhneZucker`, `TagebuchTest.zuckerSummeMitLuecken`, `TagebuchTest.zuckerRichtwertZehnProzentVomKcalZiel`, `TagebuchRepositoryTest.zuckerWirdFestgehaltenUndSkaliert`, `TagebuchRepositoryTest.zuckerUnbekanntBleibtUnbekannt`, `TagebuchRepositoryTest.freiMitUndOhneZucker`, `SicherungTest.formatDreiWirdGelesen`, `ZuckerNachtragenTest`, `ZuckerTest`, `HeuteZuckerTest`, `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`, `TagebuchZuckerTest` |
-| 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren`, `EintragenProduktTest`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck` |
+| 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren`, `EintragenProduktTest`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `ProduktKnopfStileTest` |

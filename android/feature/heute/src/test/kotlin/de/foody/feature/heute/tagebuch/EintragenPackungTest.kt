@@ -150,7 +150,7 @@ class EintragenPackungTest {
         assertEquals("Als Produkt anlegen", knopf.text)
         katalogMit("Haferflocken")
         vm.pName("haferflocken")
-        assertEquals("„Haferflocken“ aktualisieren", knopf.text)
+        assertEquals("Produkt aktualisieren", knopf.text)
         // Nur gleicher Name ohne Groß/klein, keine Katalog-Schreibweise
         vm.pName("Haferflocken fein")
         assertEquals("Als Produkt anlegen", knopf.text)
@@ -217,7 +217,7 @@ class EintragenPackungTest {
         assertNotNull(e.produktId, "gleicher Wert ändert nichts")
         vm.pZucker("3")
         assertNull(e.produktId)
-        assertEquals(ProduktKnopf("„Haferflocken“ aktualisieren", aktiv = true, angelegt = false), knopf)
+        assertEquals(ProduktKnopf("Produkt aktualisieren", aktiv = true, angelegt = false), knopf)
         // Eintragen ohne erneutes Anlegen: frei mit den Feldern, das Produkt bleibt, wie es war
         val eintrag = assertNotNull(db.tagebuchDao().nachId(assertNotNull(vm.speichern())))
         assertEquals(TagebuchArt.FREI, eintrag.art)
