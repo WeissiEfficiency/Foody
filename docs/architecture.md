@@ -427,7 +427,9 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
 - **`:feature:einstellungen`**: „Server verbinden“ über `KontoZugriff` (Anmelden; mit lokalen Daten Wahl
   „Zusammenführen/Ersetzen“, bei bestehender Verbindung sofort aktivieren; verbunden: Adresse, „zuletzt
   synchronisiert“, letzter Fehler als Klartext, „Jetzt synchronisieren“, „Neu anmelden“ nach abgelaufener Anmeldung,
-  Trennen mit Rückfrage). Das Passwort liegt nur im Eingabefeld.
+  Trennen mit Rückfrage). Das Passwort liegt nur im Eingabefeld. Ab Android 17 fragen „Anmelden“ und „Jetzt
+  synchronisieren“ zuerst nach der Erlaubnis fürs Heimnetz (`Heimnetz.kt`, `ACCESS_LOCAL_NETWORK`); fehlt sie, steht
+  ein Hinweis mit „Heimnetz erlauben“ bzw. nach einem Nein „App-Einstellungen öffnen“ da.
 - **Tests:** Repository-Tests (Room im Speicher), Navigations- und Deep-Link-Tests, Bildschirmtests mit echtem
   ViewModel (Uhr und Sync-Lage als Flows vorgegeben, Room-Abfragen synchron), Hilt-Graph. Roborazzi-
   Bilder von „Heute“ und „Alle Einträge“ (hell/dunkel × Handy 411 dp/Tablet 1280 dp, erfundene Daten) in

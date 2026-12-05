@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,10 +36,24 @@ class VerbindenScreenTest {
     private val konto = ErsatzKonto()
     private var zurueck = 0
 
-    private fun zeigen() {
+    private fun zeigen(heimnetz: HeimnetzZugang? = null) {
         val vm = VerbindenViewModel(konto)
-        compose.setContent { FoodyTheme { VerbindenRoute(onZurueck = { zurueck++ }, vm = vm) } }
+        compose.setContent {
+            FoodyTheme {
+                if (heimnetz == null) VerbindenRoute(onZurueck = { zurueck++ }, vm = vm) else VerbindenRoute({ zurueck++ }, vm, heimnetz)
+            }
+        }
     }
+
+    /** Heimnetz-Erlaubnis zum Testen: merkt sich Anfragen und macht danach weiter wie die echte. */
+    private fun heimnetz(erlaubt: Boolean, abgelehnt: Boolean = false) = HeimnetzZugang(
+        erlaubt = erlaubt, abgelehnt = abgelehnt,
+        anfragen = { weiter ->
+            konto.aufrufe += "heimnetz"
+            weiter()
+        },
+        einstellungenOeffnen = { konto.aufrufe += "einstellungen" },
+    )
 
     private fun ausfuellen(passwort: String = "geheim-123") {
         compose.onNodeWithText("Server-Adresse").performTextInput("https://foody.example")
@@ -169,5 +184,54 @@ class VerbindenScreenTest {
         neuAnmelden()
         assertFalse(konto.aufrufe.any { it.startsWith("aktivieren") }, "nichts zusammenführen: ${konto.aufrufe}")
         compose.onNodeWithText(anmeldeFehlerText(Verbinden.ERST_TRENNEN)).assertExists()
+    }
+
+    /** Android 17: vor dem Anmelden die Erlaubnis fürs Heimnetz, sonst läuft die Verbindung ins Leere. */
+    @Test
+    fun anmeldenFragtErstNachDemHeimnetz() {
+        zeigen(heimnetz(erlaubt = false))
+        ausfuellen()
+        assertEquals(listOf("heimnetz", "anmelden:https://foody.example:Weissi"), konto.aufrufe.take(2))
+    }
+
+    @Test
+    fun abgelehntZeigtHinweisUndEinstellungen() {
+        konto.anmeldeErgebnis = Ergebnis.Fehler("offline")
+        zeigen(heimnetz(erlaubt = false, abgelehnt = true))
+        compose.onNodeWithText(Heimnetz.HINWEIS).assertExists()
+        compose.onNodeWithText(Heimnetz.EINSTELLUNGEN).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("einstellungen"), konto.aufrufe)
+    }
+
+    @Test
+    fun ohneAblehnungKeinHinweisBeimAnmelden() {
+        zeigen(heimnetz(erlaubt = false))
+        compose.onNodeWithText(Heimnetz.HINWEIS).assertDoesNotExist()
+    }
+
+    @Test
+    fun verbundenOhneErlaubnisBietetSieAn() {
+        konto.stand.value = VerbindungsZustand(true, "https://foody.example", null, "offline")
+        zeigen(heimnetz(erlaubt = false))
+        compose.onNodeWithText(Heimnetz.HINWEIS).assertExists()
+        compose.onNodeWithText(Heimnetz.ERLAUBEN).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("heimnetz", "jetzt"), konto.aufrufe)
+    }
+
+    @Test
+    fun verbundenMitErlaubnisOhneHinweis() {
+        konto.stand.value = VerbindungsZustand(true, "https://foody.example", null, null)
+        zeigen(heimnetz(erlaubt = true))
+        compose.onNodeWithText(Heimnetz.HINWEIS).assertDoesNotExist()
+        compose.onNodeWithText("Jetzt synchronisieren").performClick()
+        assertEquals(listOf("heimnetz", "jetzt"), konto.aufrufe, "auch „Jetzt“ geht über die Erlaubnis")
+    }
+
+    @Test
+    fun erstAbAndroid17Noetig() {
+        assertFalse(Heimnetz.noetig(36))
+        assertTrue(Heimnetz.noetig(37))
     }
 }

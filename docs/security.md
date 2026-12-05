@@ -79,6 +79,10 @@ Server und Protokoll (`:server`, `:api-protocol`); Fremdeingaben sind hier alle 
 - **Kein Token im Log:** Token und Passwörter stehen weder in Logs noch in `sync_state.lastError` (nur feste Kennungen),
   Ausnahmen, `SavedStateHandle` oder Backups.
 - **Bewusst offen:** Server-Daten liegen unverschlüsselt im Volume des Betreibers; Transportschutz ist TLS am Proxy.
+- **Heimnetz (Android 17):** Die App deklariert `ACCESS_LOCAL_NETWORK` (Gruppe „Geräte in der Nähe“) und fragt
+  danach erst, wenn der Nutzer in „Server verbinden“ auf „Anmelden“ oder „Jetzt synchronisieren“ tippt
+  (`Heimnetz.kt`). Ohne sie sperrt Android 17 jede Verbindung ins lokale Netz, der Server unter `*.lan` wäre nicht
+  erreichbar. Sie erlaubt nur Verbindungen ins Heimnetz; Foody sucht dort nichts (kein mDNS, keine Geräteliste).
 
 ## Build und Lieferkette
 
