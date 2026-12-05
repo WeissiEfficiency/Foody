@@ -213,6 +213,7 @@ class EintragenViewModelTest {
         assertEquals("BLS 4.0 (MRI): Laugengebäck mit Hagelsalz", zutat.nutrientSource)
         assertEquals(0, BigDecimal("80").compareTo(zutat.pieceWeightG))
         assertEquals(MeasureUnit.PIECE, z.eingaben.einheit)
+        assertEquals("1", z.eingaben.menge, "startet mit 1 Stück")
         // Jetzt im Katalog: Er zeigt sie, der BLS-Abschnitt nicht mehr
         assertEquals(listOf("Breze"), z.zutaten.map { it.name })
         assertTrue(z.bls.isEmpty())
@@ -320,6 +321,26 @@ class EintragenViewModelTest {
         val e = gespeichert(vm.speichern())
         assertEquals(0, BigDecimal("2929.5").compareTo(e.energieKj))
         assertEquals(0, BigDecimal("350").compareTo(db.zutatDao().nachId(id)?.pieceWeightG))
+    }
+
+    /** Kennt die Zutat ihr Stückgewicht, startet sie mit „1 Stück“; ohne in g bzw. ml mit leerer Menge (Regel 37). */
+    @Test
+    fun zutatMitStueckgewichtStartetMitEinemStueck() = runTest {
+        db.zutatDao().upsert(doener.copy(pieceWeightG = BigDecimal("300")))
+        db.zutatDao().upsert(doener.copy(id = "z-ohne", canonicalName = "Döner ohne"))
+        // Gewählt wird aus der Liste: Sie zeigt den Katalog, wie er jetzt ist
+        vm.suche("Döner")
+        kotlinx.coroutines.withTimeout(5_000) { vm.zustand.first { it.zutaten.size == 2 } }
+        vm.zutatWaehlen("z-doener")
+        var z = vm.zustand.first()
+        assertEquals(listOf(MeasureUnit.PIECE, "1", "300"), listOf(z.eingaben.einheit, z.eingaben.menge, z.eingaben.stueckG))
+        assertEquals(574, z.kcalDazu, "300 g × 800 kJ je 100 g")
+        assertTrue(vm.speichernMoeglich.first())
+
+        vm.zurueck()
+        vm.zutatWaehlen("z-ohne")
+        z = vm.zustand.first()
+        assertEquals(listOf(MeasureUnit.GRAM, ""), listOf(z.eingaben.einheit, z.eingaben.menge))
     }
 
     /** Das geschätzte Gewicht lässt sich ändern; die Zutat übernimmt den geänderten Wert. */

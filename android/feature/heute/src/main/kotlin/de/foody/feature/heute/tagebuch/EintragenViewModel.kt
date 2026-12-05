@@ -360,9 +360,19 @@ class EintragenViewModel @Inject constructor(
         it.copy(portionen = zahlText((if (mehr) alt + SCHRITT else alt - SCHRITT).max(SCHRITT)))
     }
 
-    /** Zutat gewählt: Einheit nach ihrer Nährwert-Basis (je 100 ml → ml, sonst g). */
-    fun zutatWaehlen(id: String) = eingaben.update {
-        it.bestaetigen().copy(zutatId = id, weg = EintragenWeg.ZUTAT, einheit = einheitFuer(id), stueckG = stueckVorgabe(id))
+    /**
+     * Zutat gewählt: Kennt sie ihr Stückgewicht, mit „1 Stück“ (Regel 37), sonst die Einheit nach ihrer Nährwert-Basis
+     * (je 100 ml → ml, sonst g).
+     */
+    fun zutatWaehlen(id: String) = eingaben.update { it.bestaetigen().mitZutat(id).copy(weg = EintragenWeg.ZUTAT) }
+
+    /** Zutat [id] mit Einheit, Menge („1“ in Stück, sonst wie bisher) und Stückgewicht nach dem Katalog. */
+    private fun Eingaben.mitZutat(id: String): Eingaben {
+        val stueck = katalog.value.firstOrNull { it.id == id }?.let(::startetInStueck) == true
+        return copy(
+            zutatId = id, einheit = if (stueck) MeasureUnit.PIECE else einheitFuer(id), menge = if (stueck) "1" else menge,
+            stueckG = stueckVorgabe(id),
+        )
     }
 
     /** Gramm je Stück der Zutat [id] als Text: ihr eigenes, sonst nach [name] bzw. ihrem Namen geschätzt, sonst leer. */
@@ -396,6 +406,7 @@ class EintragenViewModel @Inject constructor(
             val stueck = t.stueckG ?: StueckSchaetzung.gramm(t.vorschlagName) ?: StueckSchaetzung.gramm(t.lebensmittel.name)
             it.bestaetigen().copy(
                 zutatId = id, suche = t.vorschlagName, einheit = einheit, weg = EintragenWeg.ZUTAT, stueckG = stueck?.let(::zahlText).orEmpty(),
+                menge = if (einheit == MeasureUnit.PIECE) "1" else it.menge,
             )
         }
         fokus.trySend(Unit)
@@ -549,9 +560,7 @@ class EintragenViewModel @Inject constructor(
      */
     fun imKatalog(t: ScanAusgang.ImKatalog) {
         eingaben.update {
-            it.bestaetigen().copy(
-                weg = EintragenWeg.ZUTAT, zutatId = t.id, suche = t.name, einheit = einheitFuer(t.id), stueckG = stueckVorgabe(t.id), packung = null,
-            )
+            it.bestaetigen().mitZutat(t.id).copy(weg = EintragenWeg.ZUTAT, suche = t.name, packung = null)
         }
         fokus.trySend(Unit)
     }
@@ -744,6 +753,10 @@ private fun produktKnopf(e: Eingaben, zutaten: List<ZutatKurz>): ProduktKnopf {
     val angelegt = e.produktId != null
     return ProduktKnopf(produktText(vorhanden, angelegt), aktiv = !angelegt && produktAusEingaben(e) != null, angelegt = angelegt)
 }
+
+/** Kennt die Zutat ihr Stückgewicht und lässt sich in Stück rechnen (bei je 100 ml braucht es die Dichte)? */
+private fun startetInStueck(z: ZutatEntity): Boolean =
+    z.pieceWeightG != null && Tagebuch.naehrwerteZutat(z.alsIngredient(), BigDecimal.ONE, MeasureUnit.PIECE) != null
 
 /** Gramm je Stück aus den Eingaben, nur beim Eintragen in Stück und wenn > 0. */
 private fun stueckGewicht(e: Eingaben): BigDecimal? =
