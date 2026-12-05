@@ -15,6 +15,8 @@ einen Server-Rebuild (Produkte sind Zutaten; Stückgewicht und Zucker gehen scho
   der Energie-Regel.
 - Regel 29 angepasst (Gramm statt Portion), neue Regel 37 (Produkt anlegen: Pflichtfelder, je 100, Name bleibt).
 - Tests in `FotoErkennungTest` und neu `ProduktwerteTest`.
+- **Ergebnis 1 (2026-12-05, #403):** wie geplant, aber je 100 auf **0,01** statt 0,1 gerundet: Nur so ergibt die
+  Rückrechnung auf die Menge (bis 999 g) wieder genau, was dastand (`ProduktwerteTest.zurueckAufDieMengeStimmt`).
 
 ### 2 · Anlegen und Aktualisieren (`:core:data`)
 - `ZutatenRepository.produktAnlegen(name, basis, werteJe100, stueckG, strichcode)`:
@@ -24,6 +26,10 @@ einen Server-Rebuild (Produkte sind Zutaten; Stückgewicht und Zucker gehen scho
   - Ergebnis die Zutat-ID.
 - `TagebuchRepository.ausPackung` verliert `alsZutat`; der Zutateneintrag kommt über `ausZutat` mit der ID.
 - Tests: neu, aktualisieren, „MY-Müsli Riegel“ bleibt, Strichcode nicht doppelt, Stückgewicht bleibt ohne Angabe.
+- **Ergebnis 2 (2026-12-05):** `ZutatenRepository.produktAnlegen(name, werte: Packungswerte, stueckG)`, Test
+  `ProduktAnlegenTest`. Der Name wird nur ohne Groß/klein verglichen, nicht über Katalog-Schreibweisen
+  (`zutatMitNamen` fände für „Semmel“ das „Brötchen“). `ausPackung` ohne `alsZutat` kommt mit dem ViewModel in
+  Schritt 3, damit Speichern dazwischen nicht halb umgebaut ist.
 
 ### 3 · ViewModel (`:feature:heute`)
 - Eingaben: `pZucker`, `pStueckG`, `freiMenge`, `freiStueckG`, `produktId` (angelegt), ohne `alsZutat*`.
