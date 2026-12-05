@@ -17,7 +17,7 @@ Server-Rebuild.
 - `RezeptText.lesen(text): ImportedRecipe?` nach Ziel 4 der Spec; `null`, wenn weder Titel noch Zutaten noch Schritte
   erkannt werden.
 - `ImportedRecipe.prepMinutes`/`cookMinutes` (Standard `null`).
-- Regel 38 in `docs/domain-rules.md`.
+- Neue Regel (nächste freie Nummer) in `docs/domain-rules.md`.
 - Tests `RezeptTextTest`: mit Überschriften, ohne Überschriften, Markdown (`#`), Aufzählungszeichen, Zwischenüberschriften,
   nummerierte Schritte, umbrochene Zeilen und Trennungen (wie aus der Texterkennung), Portionen- und Zeitformen,
   Grenzen (0, 100 Portionen, 1.441 Minuten), Adresse als Quelle, leerer Text.

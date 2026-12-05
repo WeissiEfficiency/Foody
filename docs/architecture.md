@@ -461,7 +461,9 @@ gespeichert wird wie vorher (`EintragenViewModel.schreiben`).
   Darunter „Aus der Galerie“ (nur mit „Foto“) und „Nährwerttabelle fotografieren“, die Meldung von Scan oder
   Erkennung, die Suche „Rezept oder Zutat suchen“ und die Treffer: das offene Geplante des Tags, Rezepte (auch ohne
   Suchtext) und Zutaten samt gescannten Produkten (erst mit Suchtext, Teilstring oder Katalogname), je höchstens 30,
-  dazu der BLS (siehe „BLS nachschlagen“). Ganz unten, wenn es „Foto“ gibt, „Nicht dabei? Frei eintragen“. Antippen
+  dazu der BLS (siehe „BLS nachschlagen“). Ohne Suchtext steht unter „Geplant“ der Abschnitt „Zuletzt“ (Regel 38,
+  `zuletzt` in `:core:data`, `EintragenViewModel.zuletztWaehlen`): die jüngsten Einträge, je Rezept, Zutat bzw. freiem
+  Namen einer, mit der Menge vom letzten Mal; Antippen öffnet Bestätigen damit. Ganz unten, wenn es „Foto“ gibt, „Nicht dabei? Frei eintragen“. Antippen
   führt zu Bestätigen. Sage Immersiv (`stil/ErfassenSage.kt`) zeigt die vier Wege als Gegenstände in Inventarfeldern
   unter „Ausrüstung“ (eine Reihe, darunter kurze Namen; TalkBack hört die vollen) und die Treffer als Zeilen mit
   Rune, Name, Nebenzeile und goldenem Pfeil unter Überschriften zwischen Linien (`eintragen_sage_erfassen_suche`).

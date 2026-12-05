@@ -298,6 +298,10 @@ interface TagebuchDao {
     @Query("SELECT * FROM tagebuch_eintrag WHERE datum = :datum ORDER BY createdAt, id")
     fun amTag(datum: LocalDate): Flow<List<TagebuchEintragEntity>>
 
+    /** Die [anzahl] jüngsten Einträge, zuletzt angelegte zuerst (für „Zuletzt“ beim Eintragen). */
+    @Query("SELECT * FROM tagebuch_eintrag ORDER BY createdAt DESC, id DESC LIMIT :anzahl")
+    fun juengste(anzahl: Int): Flow<List<TagebuchEintragEntity>>
+
     /** Gibt es schon einen Eintrag aus diesem Plan-Eintrag? */
     @Query("SELECT EXISTS(SELECT 1 FROM tagebuch_eintrag WHERE planEintragId = :planEintragId)")
     suspend fun gibtEsFuerPlan(planEintragId: String): Boolean

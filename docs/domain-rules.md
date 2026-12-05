@@ -125,6 +125,11 @@
     wird sie aktualisiert. Angelegt, trägt „Eintragen“ die Zutat in der Menge ein, sonst entsteht ein freier Eintrag.
     Kennt eine Zutat ihr Stückgewicht (und lässt sich in Stück rechnen), startet sie beim Eintragen mit „1 Stück“,
     ebenso ein BLS-Treffer mit Stückgewicht.
+38. „Zuletzt“ beim Eintragen (`zuletzt`): ohne Suchtext die höchstens 6 jüngsten Einträge nach dem Anlegen
+    (`createdAt`), je Rezept, Zutat bzw. freiem Namen (ohne Groß/klein) nur der jüngste. Ausgelassen wird, was sich so
+    nicht wieder eintragen lässt: Rezept gelöscht oder archiviert, Zutat nicht mehr im Katalog, keine Portionen bzw.
+    Menge und Einheit, frei ohne Namen oder kcal. Antippen öffnet Bestätigen mit den Portionen bzw. Menge und Einheit
+    vom letzten Mal, frei mit Name, kcal und Makros aufs Zehntel; Tag und Mahlzeit sind die der Seite.
 
 ## Tests je Regel
 
@@ -169,3 +174,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 35 | `EintragsUhrzeitTest`, `UhrzeitTexteTest`, `HeuteScreenTest.uhrzeitAmEintrag`, `TagebuchTagScreenTest.uhrzeitMilchglas`, `TagebuchTagScreenTest.uhrzeitSage`, `TagebuchTagScreenTest.uhrzeitEdo`, `TagebuchTagScreenTest.uhrzeitKreuzer` |
 | 36 | `TagebuchTest.zuckerAusRezeptJePortion`, `TagebuchTest.zuckerTeilweiseBekannt`, `TagebuchTest.zuckerSkaliertMit`, `TagebuchTest.freiMitUndOhneZucker`, `TagebuchTest.zuckerSummeMitLuecken`, `TagebuchTest.zuckerRichtwertZehnProzentVomKcalZiel`, `TagebuchRepositoryTest.zuckerWirdFestgehaltenUndSkaliert`, `TagebuchRepositoryTest.zuckerUnbekanntBleibtUnbekannt`, `TagebuchRepositoryTest.freiMitUndOhneZucker`, `SicherungTest.formatDreiWirdGelesen`, `ZuckerNachtragenTest`, `ZuckerTest`, `HeuteZuckerTest`, `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`, `TagebuchZuckerTest` |
 | 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren`, `EintragenProduktTest`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `ProduktKnopfStileTest` |
+| 38 | `ZuletztTest`, `TagebuchRepositoryTest.juengsteNachAnlegen`, `EintragenZuletztTest` |

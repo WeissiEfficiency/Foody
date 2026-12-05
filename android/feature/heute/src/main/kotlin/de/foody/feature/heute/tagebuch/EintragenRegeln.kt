@@ -1,20 +1,26 @@
 package de.foody.feature.heute.tagebuch
 
 import de.foody.core.data.alsIngredient
+import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.heute.GeplanteMahlzeit
 import de.foody.core.data.heute.RezeptKurz
+import de.foody.core.data.tagebuch.naehrwerte
 import de.foody.core.data.zutaten.EIGENE_ANGABE
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.nameBereinigt
 import de.foody.core.data.zutaten.zahlAus
+import de.foody.core.data.zutaten.zahlText
 import de.foody.core.scan.PackungScan
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.Produktwerte
+import de.foody.domain.Quantity
+import de.foody.domain.QuantityFormatter
 import de.foody.domain.Tagebuch
+import de.foody.domain.TagebuchArt
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -171,3 +177,19 @@ internal fun formularWerte(e: Eingaben): Packungswerte {
     for ((n, wert) in felder) if (wert == null) werte.remove(n) else werte[n] = wert
     return p.copy(basis = e.pBasis, werte = werte)
 }
+
+/**
+ * Nebenzeile eines Eintrags unter „Zuletzt“: Menge vom letzten Mal und ihre kcal, etwa „2 Portionen · 640 kcal“,
+ * „250 g · 180 kcal“; frei nur „420 kcal“.
+ */
+internal fun zuletztInfo(e: TagebuchEintragEntity): String {
+    val menge = when (e.art) {
+        TagebuchArt.REZEPT -> e.portionen?.let { p -> zahlText(p) + if (p.compareTo(BigDecimal.ONE) == 0) " Portion" else " Portionen" }
+        TagebuchArt.ZUTAT -> e.menge?.let { m -> e.einheit?.let { QuantityFormatter.format(Quantity.of(m, it), it) } }
+        TagebuchArt.FREI -> null
+    }
+    return listOfNotNull(menge, e.naehrwerte().kcal?.let { "$it kcal" }).joinToString(" · ")
+}
+
+/** Makro eines Eintrags fürs Formular, aufs Zehntel (berechnete Werte haben mehr Stellen). */
+internal fun zehntelText(wert: BigDecimal?): String = zahlText(wert?.setScale(1, RoundingMode.HALF_UP))

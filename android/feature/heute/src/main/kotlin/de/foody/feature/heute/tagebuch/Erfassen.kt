@@ -57,7 +57,8 @@ const val ERFASSEN_SCANNEN = "erfassen-scannen"
 /**
  * Schritt Erfassen: vier große Knöpfe mit Symbol, oben „Foto“ und „Scannen“ (sie starten sofort, ohne Menü; ohne
  * Erkennungsmodell steht „Frei eintragen“ an der Stelle von „Foto“), darunter „Aus der Galerie“ und „Nährwerttabelle“, ein Hinweis,
- * die Suche über Rezepte, Zutaten und den BLS und das noch offene Geplante des Tags. Antippen führt zu Bestätigen.
+ * die Suche über Rezepte, Zutaten und den BLS, das noch offene Geplante des Tags und ohne Suchtext „Zuletzt“ (die
+ * jüngsten Einträge, Regel 38). Antippen führt zu Bestätigen.
  * Sage Immersiv zeigt dieselben Wege als Inventarfelder und die Treffer als Liste im Stil ([SageWerkzeuge]).
  *
  * Bis die Einstellung gelesen ist, ob es ein Modell gibt, steht neben „Scannen“ ein leerer Platz gleicher Größe; die
@@ -126,6 +127,10 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
             val titel = if (sage) p.titel else "${p.titel} · ${slotName(p.slot)}"
             treffer(titel, slotName(p.slot).takeIf { sage }) { vm.planWaehlen(p.planEintragId) }
         }
+    }
+    if (z.zuletzt.isNotEmpty()) {
+        abschnitt("Zuletzt")
+        z.zuletzt.forEach { e -> treffer(e.name, zuletztInfo(e)) { vm.zuletztWaehlen(e.id) } }
     }
     if (z.rezepte.isNotEmpty()) {
         abschnitt("Rezepte")
