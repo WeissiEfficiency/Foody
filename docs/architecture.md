@@ -447,7 +447,9 @@ gespeichert wird wie vorher (`EintragenViewModel.schreiben`).
   Eingaben stehen. Heute (Zeilen, Eintragen-Knöpfe, Szenen) und das Tagebuch („+ Eintragen“, Mahlzeitkarten) öffnen das
   Ziel mit der Mahlzeit der Zeile oder ohne; ohne gilt die Uhrzeit (`mahlzeitNachUhrzeit`). Beide gehen über
   `eintragenOeffnen`: Liegt Eintragen schon oben, navigiert ein zweiter Tipp während der Überblendung nicht noch
-  einmal (Doppeltipp-Schutz). Vollbild ohne
+  einmal (Doppeltipp-Schutz). Alle anderen Tipps, die eine Seite öffnen (Rezept, Kochen, Einstellungen …), gehen über
+  `oeffnen`: navigiert nur von einer Seite, die RESUMED ist, also nicht während einer Überblendung
+  (`NavigationTest.doppeltippOeffnetEinRezeptEinmal`). Ersetzen nach Speichern oder Blättern bleibt `navigate`. Vollbild ohne
   Kapitelmarke (liegt über den `Hauptseiten`). `onFertig` schließt die Seite nur, solange ihr Eintrag oben auf dem
   Stapel liegt: Ein zweites „fertig“ (Speichern und Zurück fast zugleich) räumt nicht auch noch Heute ab. Die Prüfung
   hängt bewusst nicht an `RESUMED`, denn nach einem abgebrochenen Sofort-Scan liegt die Scanner-Activity noch obenauf.

@@ -117,7 +117,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
             kapitel, pager.currentPage,
             onKapitel = { handle[SEITE] = it },
             onEintragen = { nav.eintragenOeffnen(EintragenStart(LocalDate.now())) },
-            onEinstellungen = { nav.navigate(Einstellungen) },
+            onEinstellungen = { nav.oeffnen(Einstellungen) },
         )
         HorizontalPager(
             pager,

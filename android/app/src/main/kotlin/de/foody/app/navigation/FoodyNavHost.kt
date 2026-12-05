@@ -18,6 +18,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navDeepLink
@@ -66,14 +67,15 @@ class Bildschirme(
     val einkauf: @Composable (String?, NavHostController) -> Unit,
 ) {
     companion object {
+        // Tipps öffnen über [oeffnen] (Doppeltipp-Schutz); was nach Speichern oder Blättern ersetzt, bleibt `navigate`
         val echt = Bildschirme(
             heute = { nav ->
                 HeuteRoute(
-                    onKochen = { id, portionen -> nav.navigate(Kochen(id, portionen)) },
-                    onRezept = { nav.navigate(RezeptDetail(it)) },
-                    onEinkauf = { nav.navigate(EinkaufListe(it)) },
-                    onAlleEintraege = { nav.navigate(TagebuchTag(LocalDate.now().toString())) },
-                    onEinstellungen = { nav.navigate(Einstellungen) },
+                    onKochen = { id, portionen -> nav.oeffnen(Kochen(id, portionen)) },
+                    onRezept = { nav.oeffnen(RezeptDetail(it)) },
+                    onEinkauf = { nav.oeffnen(EinkaufListe(it)) },
+                    onAlleEintraege = { nav.oeffnen(TagebuchTag(LocalDate.now().toString())) },
+                    onEinstellungen = { nav.oeffnen(Einstellungen) },
                     onEintragen = nav::eintragenOeffnen,
                 )
             },
@@ -92,33 +94,33 @@ class Bildschirme(
                 // Der Markdown-Import gehört zu „Rezepte“; die Einstellungen öffnen sein Blatt (Features kennen sich nicht)
                 var importOffen by rememberSaveable { mutableStateOf(false) }
                 EinstellungenRoute(
-                    onServer = { nav.navigate(ServerVerbinden) }, onZutaten = { nav.navigate(Zutaten) }, onZurueck = { nav.popBackStack() },
+                    onServer = { nav.oeffnen(ServerVerbinden) }, onZutaten = { nav.oeffnen(Zutaten) }, onZurueck = { nav.popBackStack() },
                     onRezepteImport = { importOffen = true },
                 )
                 if (importOffen) ImportBlatt(onSchliessen = { importOffen = false })
             },
             serverVerbinden = { nav -> VerbindenRoute(onZurueck = { nav.popBackStack() }) },
-            zutaten = { nav -> ZutatenListeRoute(onZutat = { nav.navigate(Zutat(it)) }, onZurueck = { nav.popBackStack() }) },
+            zutaten = { nav -> ZutatenListeRoute(onZutat = { nav.oeffnen(Zutat(it)) }, onZurueck = { nav.popBackStack() }) },
             zutat = { id, nav -> ZutatEditorRoute(id, onFertig = { nav.popBackStack() }) },
             rezepte = { nav ->
                 RezepteBereich(
-                    onOeffnen = { nav.navigate(RezeptDetail(it)) },
-                    onNeu = { nav.navigate(RezeptNeu) },
-                    onKochen = { id, portionen -> nav.navigate(Kochen(id, portionen)) },
+                    onOeffnen = { nav.oeffnen(RezeptDetail(it)) },
+                    onNeu = { nav.oeffnen(RezeptNeu) },
+                    onKochen = { id, portionen -> nav.oeffnen(Kochen(id, portionen)) },
                     onEinkauf = { nav.zumEinkauf() },
-                    onWoche = { nav.navigate(WochePlanen(it)) },
+                    onWoche = { nav.oeffnen(WochePlanen(it)) },
                 )
             },
             rezeptDetail = { id, nav ->
                 RezeptDetailRoute(
                     id,
-                    onKochen = { r, portionen -> nav.navigate(Kochen(r, portionen)) },
-                    onBearbeiten = { nav.navigate(RezeptBearbeiten(it)) },
+                    onKochen = { r, portionen -> nav.oeffnen(Kochen(r, portionen)) },
+                    onBearbeiten = { nav.oeffnen(RezeptBearbeiten(it)) },
                     // Die Kopie ersetzt das Original im Stapel: „Zurück“ führt dorthin, woher man kam
                     onDupliziert = { kopie -> nav.navigate(RezeptDetail(kopie)) { popUpTo<RezeptDetail> { inclusive = true } } },
                     onZurueck = { nav.popBackStack() },
                     onEinkauf = { nav.zumEinkauf() },
-                    onWoche = { nav.navigate(WochePlanen(it)) },
+                    onWoche = { nav.oeffnen(WochePlanen(it)) },
                 )
             },
             editor = { id, gekochtMit, nav ->
@@ -141,21 +143,21 @@ class Bildschirme(
             },
             woche = { nav ->
                 WocheRoute(
-                    onKochen = { r, p -> nav.navigate(Kochen(r, p)) },
-                    onRezept = { nav.navigate(RezeptDetail(it)) },
+                    onKochen = { r, p -> nav.oeffnen(Kochen(r, p)) },
+                    onRezept = { nav.oeffnen(RezeptDetail(it)) },
                 )
             },
             // „In die Woche“: Planen mit dem Rezept; Einplanen und Zurück führen zum Rezept zurück
             wochePlanen = { rezeptId, nav, fertig ->
                 WocheRoute(
-                    onKochen = { r, p -> nav.navigate(Kochen(r, p)) },
-                    onRezept = { nav.navigate(RezeptDetail(it)) },
+                    onKochen = { r, p -> nav.oeffnen(Kochen(r, p)) },
+                    onRezept = { nav.oeffnen(RezeptDetail(it)) },
                     planenMit = rezeptId,
                     onPlanenFertig = fertig,
                 )
             },
             einkauf = { listeId, nav ->
-                EinkaufRoute(listeId, onListe = { nav.navigate(EinkaufListe(it)) }, onAktuelle = { nav.zumEinkauf() })
+                EinkaufRoute(listeId, onListe = { nav.oeffnen(EinkaufListe(it)) }, onAktuelle = { nav.zumEinkauf() })
             },
         )
     }
@@ -282,6 +284,16 @@ fun NavHostController.deepLinkOeffnen(intent: Intent): Boolean {
 fun NavHostController.eintragenOeffnen(start: EintragenStart) {
     if (currentBackStackEntry?.destination?.hasRoute<Eintragen>() == true) return
     navigate(start.alsZiel())
+}
+
+/**
+ * Öffnet [ziel] auf dem Stapel, aber nur von einer Seite, die ganz da ist (RESUMED). Während einer Überblendung ist die
+ * alte Seite noch bedienbar; ein zweiter schneller Tipp legte sonst dieselbe Seite zweimal auf den Stapel. Nach dem
+ * ersten Tipp ist die neue Seite obenauf und erst nach ihrer Einblendung RESUMED, also greift die Prüfung sofort.
+ */
+fun NavHostController.oeffnen(ziel: Any, optionen: NavOptionsBuilder.() -> Unit = {}) {
+    if (currentBackStackEntry?.lifecycle?.currentState != Lifecycle.State.RESUMED) return
+    navigate(ziel, optionen)
 }
 
 /** „Rezept anpassen“ nach dem Kochen: der Editor ersetzt den Kochmodus, „Zurück“ führt dorthin, woher man kam. */

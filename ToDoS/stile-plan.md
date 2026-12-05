@@ -956,8 +956,8 @@ ADR 0021; Anlass: Alltagstest von 3.9.0 auf dem Handy):
   „Blatt“ und „Frei“ sind aus Code, KDoc und Tests von Eintragen raus.
 - Offen:
   - ✅ Am Handy angesehen (Nutzer 2026-12-05): Der Widget-Kaltstart funktioniert.
-  - Doppeltipp: Für Eintragen erledigt (s. o.); die übrigen `navigate`-Aufrufe der App (etwa Rezept öffnen) haben
-    keinen Schutz.
+  - ✅ Doppeltipp: Für Eintragen erledigt (s. o.); die übrigen Tipps gehen seit 2026-12-05 über `oeffnen` (nur von
+    einer Seite, die RESUMED ist; `NavigationTest.doppeltippOeffnetEinRezeptEinmal`, vorher rot).
   - ✅ Sage: „+ SCANNEN“ brach bei Schrift 130 % zwischen „+“ und dem Wort um (Knopf bei 360 dp 93 px breit).
     Entscheidung des Nutzers 2026-11-28: ohne „+“. Jetzt „SCANNEN“ und „FOTO“; `HeuteSageTest` prüft bei 130 % und
     360 dp eine Zeile (vorher rot).

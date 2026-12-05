@@ -25,5 +25,6 @@ weg, sobald die Bedingung erfüllt ist).
 | 2026-12-05 | `zutatMitNamen` (`ZutatSuche.kt`) samt Test entfernt – seit „Als Produkt anlegen“ ungenutzt | Aufräumen 1 |
 | 2026-12-05 | Spec und Plan „Foto Phase 6“ als teilweise überholt markiert (Chips → Gramm) | Aufräumen 1 |
 | 2026-12-05 | Sechs Lint-Hinweise aus dem Review: geprüft, Lint meldet keine mehr | Aufräumen 1 |
+| 2026-12-05 | Doppeltipp-Schutz für alle Tipps, die eine Seite öffnen (`oeffnen`) | Aufräumen 1 |
 | 2026-12-05 | Gemergte lokale Branches gelöscht, `git gc`; GitHub löscht Head-Branches schon selbst | – |
 | 2026-12-05 | `android.overridePathCheck` aus `~/.gradle/gradle.properties` entfernt (S11) | – |
