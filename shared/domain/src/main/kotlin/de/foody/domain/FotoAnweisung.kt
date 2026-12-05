@@ -6,8 +6,9 @@ package de.foody.domain
  */
 object FotoAnweisung {
     /**
-     * Für Qwen3-VL-4B: Gericht, Zutaten mit Gramm und Nährwerte als JSON. Die Zutatenliste nutzt Foody nicht, mit ihr
-     * schätzt das Modell die kcal aber deutlich besser als ohne (Messung 2026-11-08: 91 % statt 73 % plausibel).
+     * Für Qwen3-VL-4B: Gericht, Zutaten mit Gramm und Nährwerte als JSON. Mit der Zutatenliste schätzt das Modell die
+     * kcal deutlich besser als ohne (Messung 2026-11-08: 91 % statt 73 % plausibel); die Summe ihrer Gramm ist die
+     * geschätzte Menge ([FotoVorschlag.gramm]).
      */
     const val GERICHT = "Look at this photo of a meal. Identify the dish and estimate what was served. " +
         "Answer with JSON only, no other text, in exactly this form: " +

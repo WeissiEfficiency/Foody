@@ -37,7 +37,7 @@ class FotoErkennungTest {
 
     /** Die Anweisung verlangt genau die Felder, die [FotoErkennung] liest, und den Namen auf Deutsch. */
     @Test fun anweisungVerlangtDeutschenNamenUndDieGelesenenFelder() {
-        listOf("\"dish_name\"", "\"calories_kcal\"", "\"protein_g\"", "\"carbs_g\"", "\"fat_g\"", "in German").forEach {
+        listOf("\"dish_name\"", "\"ingredients\"", "\"grams\"", "\"calories_kcal\"", "\"protein_g\"", "\"carbs_g\"", "\"fat_g\"", "in German").forEach {
             assertTrue(it in FotoAnweisung.GERICHT, it)
         }
     }
@@ -93,6 +93,44 @@ class FotoErkennungTest {
 
     @Test fun portionOhneKcalBleibtOhne() {
         assertNull(FotoVorschlag("Salat", null, null, null, null).mal(FotoPortion.GROSS.faktor).kcal)
+    }
+
+    @Test fun grammAusDerSummeDerZutaten() {
+        val v = FotoErkennung.vorschlag(
+            """{"dish_name": "Würstchen mit Sauerkraut", "ingredients": [{"name": "Bratwurst", "grams": 150}, {"name": "Sauerkraut", "grams": "200 g"}], "calories_kcal": 550}""",
+        )!!
+        assertEquals(350, v.gramm)
+        assertEquals(240, FotoErkennung.vorschlag("""{"dish_name": "Reis", "ingredients": [{"name": "Reis", "grams": 239.6}]}""")!!.gramm)
+    }
+
+    @Test fun grammUnplausibelOderUnvollstaendigBleibtLeer() {
+        fun gramm(zutaten: String) = FotoErkennung.vorschlag("""{"dish_name": "Teller", "calories_kcal": 500, "ingredients": $zutaten}""")!!.gramm
+        assertNull(gramm("""["Strawberries"]"""), "Zutaten ohne Gramm")
+        assertNull(gramm("""[]"""), "keine Zutaten")
+        assertNull(gramm("""[{"name": "Reis", "grams": 200}, {"name": "Soße"}]"""), "eine Zutat ohne Gramm")
+        assertNull(gramm("""[{"name": "Reis", "grams": 0}]"""), "0 g")
+        assertNull(gramm("""[{"name": "Suppe", "grams": 2500}]"""), "über 2.000 g je Zutat")
+        assertNull(gramm("""[{"name": "Reis", "grams": 1800}, {"name": "Fleisch", "grams": 1500}]"""), "Summe über 3.000 g")
+        assertNull(FotoErkennung.vorschlag("""{"dish_name": "Suppe", "calories_kcal": 300}""")!!.gramm, "ohne Zutatenliste")
+    }
+
+    @Test fun neueGrammRechnenKcalGanzzahligUndMakrosAufEinZehntel() {
+        val v = FotoVorschlag("Leberkässemmel", 485, BigDecimal("18.5"), BigDecimal("40"), null, gramm = 180)
+        val weniger = v.fuerGramm(126)
+        assertEquals(126, weniger.gramm)
+        assertEquals(340, weniger.kcal, "485 × 126 / 180 = 339,5 → kaufmännisch 340")
+        assertEquals(listOf("13", "28", null), listOf(weniger.eiweiss, weniger.kohlenhydrate, weniger.fett).map { it.klar() }, "18,5 × 0,7 = 12,95 → 13,0")
+        val mehr = v.fuerGramm(250)
+        assertEquals(674, mehr.kcal, "485 × 250 / 180 = 673,6")
+        assertEquals(listOf("25.7", "55.6"), listOf(mehr.eiweiss, mehr.kohlenhydrate).map { it.klar() })
+        assertEquals("Leberkässemmel", mehr.name)
+        assertEquals(v, v.fuerGramm(180), "gleiche Gramm ändern nichts")
+    }
+
+    @Test fun neueGrammOhneGeschaetzteGrammAendernNichts() {
+        val v = FotoVorschlag("Salat", 200, null, null, null)
+        assertEquals(v, v.fuerGramm(300))
+        assertNull(FotoVorschlag("Salat", null, null, null, null, gramm = 100).fuerGramm(200).kcal)
     }
 
     @Test fun schluesselIgnoriertGrossKleinUndLeerraum() {
