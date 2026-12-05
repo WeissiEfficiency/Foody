@@ -34,6 +34,7 @@ import de.foody.core.testing.FoodyBildvergleich
 import de.foody.core.testing.ViewModelHalter
 import de.foody.domain.FotoVorschlag
 import de.foody.domain.Mahlzeit
+import de.foody.domain.MeasureUnit
 import de.foody.feature.heute.bestand
 import de.foody.feature.heute.planen
 import de.foody.feature.heute.testBls
@@ -57,7 +58,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 /**
  * Referenzbilder der Seite Eintragen auf einem kleinen Handy (360 × 800 dp), in jedem Stil (immersiv, hell): Erfassen
  * mit Foto, Scannen, Suche und Geplantem, Bestätigen nach einem Foto (Fake-Erkenner, Hinweis „bitte prüfen“) und
- * Bestätigen mit einem Rezept. Bilder `eintragen_<stil>_<zustand>.png`.
+ * Bestätigen mit einem Rezept, dazu Erfassen mit „Zuletzt“. Bilder `eintragen_<stil>_<zustand>.png`.
  */
 @OptIn(ExperimentalRoborazziApi::class, DelicateCoilApi::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -132,6 +133,19 @@ class EintragenScreenshotTest {
         zeigen()
         compose.warteAufText("Geplant")
         jeStil("erfassen")
+    }
+
+    /** „Zuletzt“ (Regel 38) mit einer Zutat und einem freien Eintrag von gestern, über den Rezepten. */
+    @Test
+    fun erfassenZuletzt() {
+        runBlocking {
+            val t = TagebuchRepository(db) { 1L }
+            t.ausZutat(tag.minusDays(1), Mahlzeit.MITTAGESSEN, "z-reis", BigDecimal("250"), MeasureUnit.GRAM)
+            t.frei(tag.minusDays(1), Mahlzeit.FRUEHSTUECK, "Cappuccino", 120, null, null, null)
+        }
+        zeigen()
+        compose.warteAufText("Zuletzt")
+        jeStil("erfassen_zuletzt")
     }
 
     /** Sage Immersiv (Runde 2 S2): Inventarfelder und die Treffer der Suche als Liste im Stil. */

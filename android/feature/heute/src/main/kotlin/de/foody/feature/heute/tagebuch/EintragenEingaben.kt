@@ -1,6 +1,7 @@
 package de.foody.feature.heute.tagebuch
 
 import androidx.lifecycle.SavedStateHandle
+import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.heute.GeplanteMahlzeit
 import de.foody.core.data.heute.RezeptKurz
 import de.foody.core.data.zutaten.Packungswerte
@@ -146,6 +147,8 @@ data class EintragenZustand(
     val einheiten: List<MeasureUnit> = EINTRAGEN_EINHEITEN,
     /** Die Zutat kennt kein eigenes Stückgewicht: [Eingaben.stueckG] ist geschätzt bzw. noch leer. */
     val stueckGeschaetzt: Boolean = false,
+    /** „Zuletzt“: die jüngsten Einträge zum erneuten Eintragen (Regel 38), nur ohne Suchtext. */
+    val zuletzt: List<TagebuchEintragEntity> = emptyList(),
 ) {
     val mahlzeit: Mahlzeit get() = eingaben.mahlzeit
 }

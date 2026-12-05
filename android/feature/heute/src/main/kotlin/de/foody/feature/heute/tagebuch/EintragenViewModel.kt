@@ -8,6 +8,8 @@ import de.foody.core.data.bls.BlsNachschlag
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.tagebuch.naehrwerte
+import de.foody.core.data.tagebuch.zuletzt
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatErgebnis
 import de.foody.core.data.zutaten.ZutatenRepository
@@ -31,6 +33,7 @@ import de.foody.domain.MeasureUnit
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.StueckSchaetzung
+import de.foody.domain.TagebuchArt
 import de.foody.feature.heute.mahlzeitNachUhrzeit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -128,6 +131,13 @@ class EintragenViewModel @Inject constructor(
         )
     }
 
+    /** „Zuletzt“ (Regel 38): nur, was es noch gibt; zusammen mit dem Geplanten, weil `combine` höchstens fünf Flows nimmt. */
+    private val planUndZuletzt = combine(
+        offenerPlan,
+        combine(tagebuch.juengste(), rezepte, katalog) { e, r, k -> zuletzt(e, r.keys, k.mapTo(HashSet()) { it.id }) },
+        ::Pair,
+    )
+
     /** BLS-Treffer zur Suche, nur im Schritt Erfassen; läuft im Speicher, bricht bei neuer Eingabe ab. */
     private val blsTreffer = eingaben.map { if (it.schritt == EintragenSchritt.ERFASSEN) it.suche.trim() else "" }
         .distinctUntilChanged()
@@ -138,7 +148,7 @@ class EintragenViewModel @Inject constructor(
      * nicht erst Erfassen auf.
      */
     val zustand: StateFlow<EintragenZustand> =
-        combine(eingaben, heute.rezeptVorschlaege(rezepte), katalogSicht, offenerPlan, blsTreffer) { e, rezepte, k, plan, bls ->
+        combine(eingaben, heute.rezeptVorschlaege(rezepte), katalogSicht, planUndZuletzt, blsTreffer) { e, rezepte, k, (plan, letzte), bls ->
             val s = e.suche.trim()
             // Rezepte auch ohne Suchtext, Zutaten (gescannte Produkte eingeschlossen) erst mit
             val gefunden = if (s.isEmpty()) emptyList() else k.zutaten.filter { passt(it.name, s) }.take(MAX_TREFFER)
@@ -154,6 +164,7 @@ class EintragenViewModel @Inject constructor(
                 kcalDazu = kcalDazu(e, rezepte, k.nachId, plan),
                 einheiten = einheiten(e.zutatId?.let(k.nachId::get)),
                 stueckGeschaetzt = e.zutatId?.let(k.nachId::get)?.pieceWeightG == null,
+                zuletzt = if (s.isEmpty()) letzte else emptyList(),
             )
         }.stateIn(viewModelScope, SolangeAppOffen, EintragenZustand(eingaben.value, emptyList(), emptyList(), emptyList()))
 
@@ -298,6 +309,26 @@ class EintragenViewModel @Inject constructor(
     fun planWaehlen(id: String) {
         val mahlzeit = zustand.value.plan.firstOrNull { it.planEintragId == id }?.let { Mahlzeit.ausText(it.slot) }
         eingaben.update { it.bestaetigen().copy(planEintragId = id, weg = EintragenWeg.PLAN, mahlzeit = mahlzeit ?: it.mahlzeit) }
+    }
+
+    /**
+     * Eintrag unter „Zuletzt“ angetippt (Regel 38): Bestätigen wie beim letzten Mal – Rezept mit seinen Portionen, Zutat
+     * mit Menge und Einheit, Freies mit Name und Werten. Datum und Mahlzeit bleiben die der Seite; gespeichert erst mit
+     * „Eintragen“.
+     */
+    fun zuletztWaehlen(id: String) {
+        val e = zustand.value.zuletzt.firstOrNull { it.id == id } ?: return
+        eingaben.update {
+            when (e.art) {
+                TagebuchArt.REZEPT -> it.bestaetigen().copy(rezeptId = e.rezeptId, weg = EintragenWeg.REZEPT, portionen = zahlText(e.portionen))
+                TagebuchArt.ZUTAT -> it.bestaetigen().mitZutat(e.zutatId!!).copy(weg = EintragenWeg.ZUTAT, menge = zahlText(e.menge), einheit = e.einheit!!)
+                TagebuchArt.FREI -> it.erfassenStand().bestaetigen().copy(
+                    weg = EintragenWeg.FREI, freiName = e.name, freiKcal = e.naehrwerte().kcal.toString(),
+                    freiEiweiss = zehntelText(e.eiweiss), freiKh = zehntelText(e.kohlenhydrate), freiFett = zehntelText(e.fett),
+                    freiZucker = zehntelText(e.zucker),
+                )
+            }
+        }
     }
 
     /** „Nicht dabei? Frei eintragen“: Bestätigen mit leeren Feldern. */

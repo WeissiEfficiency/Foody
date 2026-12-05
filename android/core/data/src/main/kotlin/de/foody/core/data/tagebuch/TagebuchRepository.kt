@@ -29,6 +29,9 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
 
     fun amTag(datum: LocalDate): Flow<List<TagebuchEintragEntity>> = dao.amTag(datum)
 
+    /** Die jüngsten Einträge für „Zuletzt“ ([zuletzt]); genug, damit nach dem Zusammenfassen einige übrig bleiben. */
+    fun juengste(): Flow<List<TagebuchEintragEntity>> = dao.juengste(JUENGSTE)
+
     /** Neue ID; `null`, wenn es das Rezept nicht (mehr) gibt. */
     suspend fun ausRezept(datum: LocalDate, mahlzeit: Mahlzeit, rezeptId: String, portionen: BigDecimal): String? {
         val (name, werte) = rezeptWerte(rezeptId, portionen) ?: return null

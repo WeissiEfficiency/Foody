@@ -222,4 +222,14 @@ class TagebuchRepositoryTest {
         val frei = assertNotNull(repo.ausPackung(heute, Mahlzeit.SNACK, "Saft", BigDecimal("250"), MeasureUnit.MILLILITER, p))
         assertEquals(0, BigDecimal("500").compareTo(db.tagebuchDao().nachId(frei)?.energieKj))
     }
+
+    /** „Zuletzt“ liest nach dem Anlegen, nicht nach dem Tag: Nachgetragenes ist das Jüngste (Regel 38). */
+    @Test
+    fun juengsteNachAnlegen() = runTest {
+        var t = 0L
+        val r = TagebuchRepository(db) { ++t }
+        val a = r.frei(heute, Mahlzeit.SNACK, "A", 100, null, null, null)
+        val b = r.frei(heute.minusDays(3), Mahlzeit.SNACK, "B", 100, null, null, null)
+        assertEquals(listOf(b, a), r.juengste().first().map { it.id })
+    }
 }

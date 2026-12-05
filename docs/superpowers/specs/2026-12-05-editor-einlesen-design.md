@@ -78,7 +78,7 @@ selbst getipptes Rezept und speichert.
 ## Technik in Kürze
 
 - **`:domain`:** `RezeptText.lesen(text): ImportedRecipe?` (Titel, Portionen, Zutaten über `ZutatZeile`, Schritte,
-  Quelle) und `ImportedRecipe` um `prepMinutes`/`cookMinutes` ergänzt (Standard `null`). Neue Regel 38 in
+  Quelle) und `ImportedRecipe` um `prepMinutes`/`cookMinutes` ergänzt (Standard `null`). Neue Regel (nächste freie Nummer) in
   `docs/domain-rules.md`.
 - **Neues Modul `:core:einlesen`** (ADR 0024): `RezeptSeite` lädt eine Seite (Ktor mit OkHttp wie in `:core:scan`, mit
   den Grenzen aus Ziel 6) und liest JSON-LD (`kotlinx.serialization`); `TextAusFoto` liefert den Text eines Fotos
