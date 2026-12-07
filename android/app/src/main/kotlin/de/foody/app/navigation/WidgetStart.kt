@@ -39,6 +39,7 @@ fun Intent.widgetStart(): WidgetStart? {
  * auch beim zweiten Tipp einen neuen Scan bzw. ein neues Foto; Zurück führt nach „Heute“.
  */
 fun NavHostController.widgetStartOeffnen(start: WidgetStart) {
+    NavProtokoll.schreiben("Widget-Start $start")
     seiteZeigen(Hauptseite.HEUTE.ordinal)
     navigate(EintragenStart(LocalDate.now(), null, start.sofort).alsZiel())
 }
