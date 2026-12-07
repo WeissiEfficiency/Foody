@@ -63,7 +63,14 @@ internal fun Bestaetigen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: 
         }
     }
     MahlzeitZeile(e.mahlzeit, onWahl = if (e.weg == EintragenWeg.PLAN) null else vm::mahlzeit)
-    z.produkt?.let { ProduktAnlegenKnopf(it) { vm.produktAnlegen() } }
+    z.produkt?.let { knopf ->
+        ProduktAnlegenKnopf(knopf) { vm.produktAnlegen() }
+        if (!knopf.aktiv && !knopf.angelegt) {
+            produktFehlt(e)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
+        }
+    }
+    val fehler by vm.anlegenFehler.collectAsStateWithLifecycle()
+    fehler?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
 }
 
 /** „= 600 kcal“: was der Eintrag dazubringt; ohne Wert (keine Menge, keine Energiewerte) nichts. */

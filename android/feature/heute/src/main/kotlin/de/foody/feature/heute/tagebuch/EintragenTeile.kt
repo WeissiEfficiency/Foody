@@ -135,4 +135,11 @@ internal fun FreieFelder(e: Eingaben, vm: EintragenViewModel) {
     Zahlfeld("Kohlenhydrate (g)", e.freiKh, markiert = wieImFoto(e.freiKh, f?.kh), hinweis = zumAnlegen(e.freiKh), onWert = vm::freiKh)
     Zahlfeld("Fett (g)", e.freiFett, markiert = wieImFoto(e.freiFett, f?.fett), hinweis = zumAnlegen(e.freiFett), onWert = vm::freiFett)
     Zahlfeld("Zucker (g)", e.freiZucker, hinweis = zumAnlegen(e.freiZucker), onWert = vm::freiZucker)
+    WerteHinweis(e)
+}
+
+/** Passen die Werte nicht zusammen, ein Hinweis in der Fehlerfarbe unter den Feldern (Regel 40, [werteHinweis]). */
+@Composable
+internal fun WerteHinweis(e: Eingaben) {
+    werteHinweis(e)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
 }

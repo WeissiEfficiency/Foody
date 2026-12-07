@@ -8,14 +8,17 @@ import de.foody.core.data.heute.RezeptKurz
 import de.foody.core.data.tagebuch.naehrwerte
 import de.foody.core.data.zutaten.EIGENE_ANGABE
 import de.foody.core.data.zutaten.Packungswerte
+import de.foody.core.data.zutaten.ZutatErgebnis
 import de.foody.core.data.zutaten.nameBereinigt
 import de.foody.core.data.zutaten.zahlAus
 import de.foody.core.data.zutaten.zahlText
+import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.scan.PackungScan
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
+import de.foody.domain.Plausibilitaet
 import de.foody.domain.Produktwerte
 import de.foody.domain.Quantity
 import de.foody.domain.QuantityFormatter
@@ -193,3 +196,52 @@ internal fun zuletztInfo(e: TagebuchEintragEntity): String {
 
 /** Makro eines Eintrags fürs Formular, aufs Zehntel (berechnete Werte haben mehr Stellen). */
 internal fun zehntelText(wert: BigDecimal?): String = zahlText(wert?.setScale(1, RoundingMode.HALF_UP))
+
+/** Hinweis, wenn die kcal nicht zu den Makros passen; [ausMakros]: kcal aus Eiweiß, Kohlenhydraten und Fett. */
+internal fun kcalHinweisText(ausMakros: Int): String =
+    "Passt nicht zu Eiweiß, Kohlenhydraten und Fett (≈ ${ganzzahlDeutsch(ausMakros)} kcal) – bitte prüfen."
+
+internal const val UEBER_HUNDERT = "Eiweiß, Kohlenhydrate und Fett ergeben mehr als 100 g je 100 – bitte prüfen."
+
+/**
+ * Werte prüfen in Bestätigen (Regel 40), nur auf dem freien Weg: bei einer Packung die Werte je 100 (zusammen über
+ * 100 g, dann kcal gegen Makros), frei die Werte der Menge. `null`, wenn nichts auffällt oder etwas zum Rechnen fehlt.
+ * Ein Hinweis, „Eintragen“ bleibt möglich.
+ */
+internal fun werteHinweis(e: Eingaben): String? {
+    if (e.weg != EintragenWeg.FREI) return null
+    val packung = e.packung != null
+    val kcal = (if (packung) e.pKcal else e.freiKcal).trim().toIntOrNull() ?: return null
+    val eiweiss = zahlAus(if (packung) e.pEiweiss else e.freiEiweiss)
+    val kh = zahlAus(if (packung) e.pKh else e.freiKh)
+    val fett = zahlAus(if (packung) e.pFett else e.freiFett)
+    if (packung && Plausibilitaet.mehrAlsHundert(eiweiss, kh, fett)) return UEBER_HUNDERT
+    if (!Plausibilitaet.kcalPasstNicht(kcal, eiweiss, kh, fett)) return null
+    val ausMakros = Plausibilitaet.kcalAusMakros(eiweiss, kh, fett) ?: return null
+    return kcalHinweisText(ausMakros.setScale(0, RoundingMode.HALF_UP).toInt())
+}
+
+/**
+ * Was „Als Produkt anlegen“ noch fehlt, solange „Eintragen“ schon geht (Regel 37): leere Pflichtfelder in der Reihenfolge
+ * des Formulars, etwa „Zum Anlegen fehlt: Fett, Zucker“; `null`, wenn sich anlegen lässt oder Eintragen selbst nicht geht.
+ */
+internal fun produktFehlt(e: Eingaben): String? {
+    if (e.weg != EintragenWeg.FREI || !gueltig(e) || produktAusEingaben(e) != null) return null
+    val packung = e.packung != null
+    val felder = buildList {
+        if (!packung && zahlAus(e.freiMenge)?.signum()?.let { it > 0 } != true) add("Menge")
+        if ((if (packung) e.pEiweiss else e.freiEiweiss).isBlank()) add("Eiweiß")
+        if ((if (packung) e.pKh else e.freiKh).isBlank()) add("Kohlenhydrate")
+        if ((if (packung) e.pFett else e.freiFett).isBlank()) add("Fett")
+        if ((if (packung) e.pZucker else e.freiZucker).isBlank()) add("Zucker")
+    }
+    return if (felder.isEmpty()) "Zum Anlegen passt noch ein Wert nicht" else "Zum Anlegen fehlt: ${felder.joinToString()}"
+}
+
+/** Was nach „Als Produkt anlegen“ unter dem Knopf steht, wenn nichts angelegt wurde; `null` bei Erfolg. */
+internal fun anlegenMeldung(r: ZutatErgebnis): String? = when (r) {
+    is ZutatErgebnis.Gespeichert -> null
+    is ZutatErgebnis.Ungueltig -> r.fehler.values.firstOrNull()?.let { "Nicht angelegt: $it" } ?: "Nicht angelegt"
+    is ZutatErgebnis.NameVergeben -> "Nicht angelegt: „${r.name}“ gibt es schon"
+    else -> "Nicht angelegt"
+}
