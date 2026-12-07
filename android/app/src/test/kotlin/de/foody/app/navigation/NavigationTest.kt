@@ -487,6 +487,37 @@ class NavigationTest {
         compose.onNodeWithTag(KAPITELMARKE_TAG).assertExists()
     }
 
+    /**
+     * Nach dem Wischen wirkt ein Tipp, sobald die Seite fast liegt, nicht erst, wenn sie ganz zur Ruhe gekommen ist:
+     * Solange der Pager scrollt, nimmt er sonst jeden Tipp als „Anhalten“ und der Knopf bekommt nichts (2026-12-07).
+     * Die Seite gleitet dabei zu Ende.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun tippenKurzNachDemWischen() {
+        starten()
+        compose.waitForIdle()
+        val knopf = { compose.onNodeWithText(Platzhalter.SNACK_EINTRAGEN).getBoundsInRoot().left.value }
+        val liegt = knopf()
+        tab("Rezepte").performClick()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag(Hauptgeruest.SEITEN).performTouchInput {
+            down(center)
+            moveBy(Offset(width * 0.3f, 0f))
+            moveBy(Offset(width * 0.3f, 0f))
+            up()
+        }
+        compose.mainClock.advanceTimeBy(800)
+        compose.onNodeWithText(Platzhalter.SNACK_EINTRAGEN).performClick()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Eintragen ${Platzhalter.TAG} SNACK").assertExists()
+        compose.runOnUiThread { nav.popBackStack() }
+        compose.waitForIdle()
+        assertEquals(liegt, knopf(), 1f)
+    }
+
     /** Heute öffnet Eintragen als eigenes Ziel; Zurück führt wieder nach Heute. */
     @Test
     @Config(qualifiers = "w411dp-h891dp")

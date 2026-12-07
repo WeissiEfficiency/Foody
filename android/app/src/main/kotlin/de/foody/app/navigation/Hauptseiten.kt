@@ -3,6 +3,7 @@ package de.foody.app.navigation
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,10 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +57,7 @@ import de.foody.core.designsystem.stil.stilText
 import de.foody.feature.heute.tagebuch.EintragenStart
 import kotlinx.coroutines.flow.drop
 import java.time.LocalDate
+import kotlin.math.abs
 
 /** Schlüssel der gezeigten Hauptseite im `SavedStateHandle` von [Heute] (0 Heute, 1 Rezepte, 2 Woche, 3 Einkauf). */
 internal const val SEITE = "seite"
@@ -118,6 +123,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
     val kreuzerArt = rememberKreuzerWechsel(pager)
     // Nach dem Loslassen gleitet die Seite wie nach einem Kapitel-Tipp in [SEITENWECHSEL_MS] ans Ziel
     val schnappen = PagerDefaults.flingBehavior(pager, snapAnimationSpec = seitenwechsel)
+    val liegtFast by rememberLiegtFast(pager)
     Column(Modifier.fillMaxSize()) {
         Kapitelmarke(
             kapitel, pager.currentPage,
@@ -138,6 +144,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
                 .testTag(Hauptgeruest.SEITEN),
             key = { it },
             flingBehavior = schnappen,
+            userScrollEnabled = !liegtFast,
         ) { seite ->
             val inhalt = @Composable {
                 when (Hauptseite.entries[seite]) {
@@ -169,6 +176,26 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
         }
     }
 }
+
+/**
+ * Die Seite gleitet nach dem Loslassen (oder einem Kapitel-Tipp) noch, liegt aber schon fast: weniger als
+ * [FAST_LIEGEND] der Breite vom Ziel. Solange der Pager scrollt, nähme er jeden Tipp als „Anhalten“, und der Knopf
+ * darunter bekäme nichts; im langen Auslauf von [SEITENWECHSEL_MS] sähe das aus wie eine hängende Seite. Darum ist
+ * Wischen dann aus, und Tipps gehen an die Seite; der Auslauf läuft weiter.
+ */
+@Composable
+private fun rememberLiegtFast(pager: PagerState): State<Boolean> {
+    val gezogen by pager.interactionSource.collectIsDraggedAsState()
+    return remember(pager) {
+        derivedStateOf {
+            pager.isScrollInProgress && !gezogen && pager.currentPage == pager.targetPage &&
+                abs(pager.currentPageOffsetFraction) < FAST_LIEGEND
+        }
+    }
+}
+
+/** Anteil der Seitenbreite, ab dem eine gleitende Seite als fast liegend gilt ([rememberLiegtFast]). */
+private const val FAST_LIEGEND = 0.1f
 
 /** Gemächlicher Seitenwechsel, gut eine Sekunde ([SEITENWECHSEL_MS]). */
 private val seitenwechsel = tween<Float>(SEITENWECHSEL_MS, easing = FastOutSlowInEasing)
