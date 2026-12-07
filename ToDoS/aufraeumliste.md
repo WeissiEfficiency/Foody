@@ -20,13 +20,13 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 | neu | „Zuletzt“ beim Erfassen: `TagebuchDao.juengste`, `zuletzt(...)`, `EintragenViewModel.zuletztWaehlen`, `zuletztInfo` | `:core:data`, `:feature:heute` | – | Zuletzt eingetragen |
 | bedenken | „Zuletzt“ ohne Häufigkeit, Anheften oder Entfernen; erst ergänzen, wenn es im Alltag fehlt | `Zuletzt.kt` | Nach ein paar Wochen Nutzung fragen | Zuletzt eingetragen |
 | veraltet | Alte Gedächtnis-Einträge ohne `gramm` werden noch gelesen | `FotoGedaechtnis.kt` (Lesen von `gramm`) | Kann bleiben (eine Zeile); weg, wenn das Gedächtnis einmal neu angelegt wird | Produkt anlegen |
-| bedenken | Editor-Reiter „Selbst · Link · Foto · Text“ zurückgestellt; Spec und Plan liegen ungebaut in `docs/superpowers/` | `docs/superpowers/{specs,plans}/2026-12-05-editor-einlesen*` | Löschen oder archivieren, wenn klar ist, dass sie nicht mehr kommen | Editor einlesen (#415) |
 | veraltet | Dependabot-PRs #400 (Actions) und #401 (Temurin 24, keine LTS) offen | GitHub | Bewusst gelassen (Nutzer 2026-12-05); schließen oder mergen, wenn Zeit ist | Aufräumplan S3 |
 
 ## Erledigt
 
 | Datum | Was | PR |
 |---|---|---|
+| 2026-12-07 | Editor-Reiter gestrichen: Spec und Plan `2026-12-05-editor-einlesen*` gelöscht (Git-Verlauf), Vermerk im Stile-Plan | #426 |
 | 2026-12-05 | KDoc „Häkchen“ in `FotoErkennung.kt` und `EintragenViewModel.packungUebernehmen` auf den Knopf umgestellt | #410 |
 | 2026-12-05 | `zutatMitNamen` (`ZutatSuche.kt`) samt Test entfernt – seit „Als Produkt anlegen“ ungenutzt | #410 |
 | 2026-12-05 | Spec und Plan „Foto Phase 6“ als teilweise überholt markiert (Chips → Gramm) | #410 |
