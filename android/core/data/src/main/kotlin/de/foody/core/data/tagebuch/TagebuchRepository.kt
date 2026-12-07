@@ -72,15 +72,19 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
         speichern(e.copy(rezeptId = p.recipeId, planEintragId = planEintragId, portionen = BigDecimal.ONE))
     }
 
+    /** Freier Eintrag mit den Werten, wie sie dastehen; [mengeG]: Menge in g, gespeichert nur über 0 (Regel 39). */
     suspend fun frei(
         datum: LocalDate, mahlzeit: Mahlzeit, name: String, kcal: Int,
         eiweiss: BigDecimal?, kohlenhydrate: BigDecimal?, fett: BigDecimal?, zucker: BigDecimal? = null,
+        mengeG: BigDecimal? = null,
     ): String = speichern(
-        neu(datum, mahlzeit, TagebuchArt.FREI, name.trim(), Tagebuch.freiWerte(kcal, eiweiss, kohlenhydrate, fett, zucker)),
+        neu(datum, mahlzeit, TagebuchArt.FREI, name.trim(), Tagebuch.freiWerte(kcal, eiweiss, kohlenhydrate, fett, zucker))
+            .mitMenge(mengeG, MeasureUnit.GRAM),
     )
 
     /**
-     * Trägt eine gescannte Packung als freien Eintrag mit den Werten der Menge ein (wie v1). [werte]: je 100 g/ml, wie
+     * Trägt eine gescannte Packung als freien Eintrag mit den Werten der Menge ein, Menge und Einheit bleiben dabei
+     * (Regel 39). [werte]: je 100 g/ml, wie
      * sie im Formular stehen (kJ schon nach der Energie-Regel). Als Produkt angelegt, trägt Eintragen die Zutat über
      * [ausZutat] ein. `null` (nichts geschrieben) ohne Namen oder wenn die Menge nicht berechenbar ist.
      */
@@ -91,12 +95,13 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
         if (n.isEmpty()) return null
         val profil = NutrientProfile(werte.basis ?: NutrientBasis.PER_100_G, werte.werte, werte.quelle)
         val w = Tagebuch.naehrwerteZutat(Ingredient("", n, nutrients = profil), menge, einheit) ?: return null
-        return speichern(neu(datum, mahlzeit, TagebuchArt.FREI, n, w))
+        return speichern(neu(datum, mahlzeit, TagebuchArt.FREI, n, w).mitMenge(menge, einheit))
     }
 
     /**
      * Ändert Menge (Portionen bzw. Zutatmenge), Mahlzeit und Tag. Rezept- und Zutatwerte werden im Verhältnis
-     * skaliert ([Tagebuch.skaliert]); freie Einträge übernehmen [freiWerte], wenn angegeben.
+     * skaliert ([Tagebuch.skaliert]); freie Einträge übernehmen [freiWerte], wenn angegeben, und eine neue Menge in
+     * ihrer Einheit (ohne Einheit in g); `null` lässt sie, wie sie ist (Regel 39).
      */
     suspend fun aendern(id: String, menge: BigDecimal?, mahlzeit: Mahlzeit, datum: LocalDate, freiWerte: Naehrwerte?) {
         db.withTransaction {
@@ -105,7 +110,7 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
             val neu = when (alt.art) {
                 TagebuchArt.REZEPT -> alt.mit(Tagebuch.skaliert(alt.art, werte, alt.portionen, menge)).copy(portionen = menge ?: alt.portionen)
                 TagebuchArt.ZUTAT -> alt.mit(Tagebuch.skaliert(alt.art, werte, alt.menge, menge)).copy(menge = menge ?: alt.menge)
-                TagebuchArt.FREI -> alt.mit(freiWerte ?: werte)
+                TagebuchArt.FREI -> alt.mit(freiWerte ?: werte).mitMenge(menge ?: alt.menge, alt.einheit ?: MeasureUnit.GRAM)
             }
             dao.upsert(neu.copy(mahlzeit = mahlzeit.name, datum = datum, updatedAt = uhr()))
         }
@@ -134,6 +139,10 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
             zucker = w.zucker, zuckerVollstaendig = w.zucker != null && w.zuckerVollstaendig,
         )
     }
+
+    /** Menge und Einheit, nur mit einer Menge über 0; sonst beides leer. */
+    private fun TagebuchEintragEntity.mitMenge(menge: BigDecimal?, einheit: MeasureUnit): TagebuchEintragEntity =
+        if (menge != null && menge.signum() > 0) copy(menge = menge, einheit = einheit) else copy(menge = null, einheit = null)
 
     private suspend fun speichern(e: TagebuchEintragEntity): String {
         dao.upsert(e)

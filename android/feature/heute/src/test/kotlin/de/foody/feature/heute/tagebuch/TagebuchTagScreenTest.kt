@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -43,6 +44,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -155,6 +157,23 @@ class TagebuchTagScreenTest {
         compose.onNodeWithText("Speichern").performClick()
         compose.waitUntil { runBlocking { db.tagebuchDao().nachId(id)?.zucker } != null }
         assertEquals(0, BigDecimal("9.5").compareTo(runBlocking { db.tagebuchDao().nachId(id)?.zucker }))
+    }
+
+    /** Regel 39: Frei mit Menge zeigt sie in der Zeile; eine neue Menge im Dialog rechnet die Werte um. */
+    @Test
+    @Config(qualifiers = "h891dp")
+    fun freiMitMengeAendern() {
+        val id = runBlocking { tagebuch.frei(heute, Mahlzeit.SNACK, "Shake", 178, BigDecimal("44"), null, null, mengeG = BigDecimal("50")) }
+        zeigen()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("50 g", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Shake ändern").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Menge (g)")).performTextReplacement("100")
+        compose.onNode(hasSetTextAction() and hasText("356")).assertExists()
+        compose.onNode(hasSetTextAction() and hasText("88")).assertExists()
+        compose.onNodeWithText("Speichern").performClick()
+        compose.waitUntil { runBlocking { db.tagebuchDao().nachId(id)?.menge }?.compareTo(BigDecimal("100")) == 0 }
+        val e = assertNotNull(runBlocking { db.tagebuchDao().nachId(id) })
+        assertEquals(0, BigDecimal("88").compareTo(e.eiweiss))
     }
 
     @Test

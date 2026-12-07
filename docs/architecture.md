@@ -470,6 +470,11 @@ gespeichert wird wie vorher (`EintragenViewModel.schreiben`).
   führt zu Bestätigen. Sage Immersiv (`stil/ErfassenSage.kt`) zeigt die vier Wege als Gegenstände in Inventarfeldern
   unter „Ausrüstung“ (eine Reihe, darunter kurze Namen; TalkBack hört die vollen) und die Treffer als Zeilen mit
   Rune, Name, Nebenzeile und goldenem Pfeil unter Überschriften zwischen Linien (`eintragen_sage_erfassen_suche`).
+- **Freie Einträge mit Menge** (Regel 39, seit 2026-12-07): `TagebuchRepository.ausPackung` hält Menge und Einheit
+  (g bzw. ml nach der Basis), `frei(..., mengeG)` die Menge der freien Felder in g. Die Zeile zeigt sie wie bei
+  Zutaten (`eintragMenge`), „Zuletzt“ zeigt und übernimmt sie. Ändern (`EintragBearbeiten`) zeigt die Menge über den
+  Werten; eine neue Menge rechnet die Felder vom zuletzt getippten Stand aus um (`FreiWerteText.fuer`), gespeichert
+  wird, was dasteht. Ältere freie Einträge ohne Menge bleiben, wie sie sind.
 - **Bestätigen** (`Bestaetigen.kt`): je nach Quelle Portionen (− / Feld / +) oder Menge und Einheit, beides mit
   „= … kcal“ (`kcalDazu`); Geplantes nur zur Ansicht („1 Portion · … kcal“, Mahlzeit des Plans fest, gespeichert über
   `ausPlan`); nach einem Scan die Packung (`PackungEingabe`), während Katalog bzw. Open Food Facts suchen mit

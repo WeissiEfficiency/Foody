@@ -223,6 +223,44 @@ class TagebuchRepositoryTest {
         assertEquals(0, BigDecimal("500").compareTo(db.tagebuchDao().nachId(frei)?.energieKj))
     }
 
+    /** Regel 39: Ein freier Eintrag aus einer Packung behält Menge und Einheit nach der Basis. */
+    @Test
+    fun packungBehaeltMengeUndEinheit() = runTest {
+        val g = packung(mapOf(Nutrient.ENERGY_KJ to kjAus(300), Nutrient.PROTEIN_G to BigDecimal("88")))
+        val shake = assertNotNull(db.tagebuchDao().nachId(assertNotNull(repo.ausPackung(heute, Mahlzeit.SNACK, "Protein Shake", BigDecimal("50"), MeasureUnit.GRAM, g))))
+        assertEquals(0, BigDecimal("50").compareTo(shake.menge))
+        assertEquals(MeasureUnit.GRAM, shake.einheit)
+        val ml = packung(mapOf(Nutrient.ENERGY_KJ to BigDecimal("200")), basis = NutrientBasis.PER_100_ML)
+        val saft = assertNotNull(db.tagebuchDao().nachId(assertNotNull(repo.ausPackung(heute, Mahlzeit.SNACK, "Saft", BigDecimal("250"), MeasureUnit.MILLILITER, ml))))
+        assertEquals(0, BigDecimal("250").compareTo(saft.menge))
+        assertEquals(MeasureUnit.MILLILITER, saft.einheit)
+    }
+
+    /** Regel 39: Frei mit Menge über 0 hält sie in g; ohne Menge bleibt sie leer. */
+    @Test
+    fun freiMitMengeInGramm() = runTest {
+        val mit = assertNotNull(db.tagebuchDao().nachId(repo.frei(heute, Mahlzeit.SNACK, "Kuchen", 300, null, null, null, mengeG = BigDecimal("120"))))
+        assertEquals(0, BigDecimal("120").compareTo(mit.menge))
+        assertEquals(MeasureUnit.GRAM, mit.einheit)
+        val ohne = assertNotNull(db.tagebuchDao().nachId(repo.frei(heute, Mahlzeit.SNACK, "Apfel", 52, null, null, null, mengeG = BigDecimal.ZERO)))
+        assertNull(ohne.menge)
+        assertNull(ohne.einheit)
+    }
+
+    /** Regel 39: Ändern eines freien Eintrags setzt die neue Menge mit den Werten, die dastanden; ohne Menge bleibt sie. */
+    @Test
+    fun aendernFreiMitMenge() = runTest {
+        val id = repo.frei(heute, Mahlzeit.SNACK, "Kuchen", 300, BigDecimal("6"), null, null, mengeG = BigDecimal("100"))
+        repo.aendern(id, BigDecimal("50"), Mahlzeit.SNACK, heute, Tagebuch.freiWerte(150, BigDecimal("3"), null, null, null))
+        val halb = assertNotNull(db.tagebuchDao().nachId(id))
+        assertEquals(0, BigDecimal("50").compareTo(halb.menge))
+        assertEquals(MeasureUnit.GRAM, halb.einheit)
+        assertEquals(150, kcal(halb))
+        assertEquals(0, BigDecimal("3").compareTo(halb.eiweiss))
+        repo.aendern(id, null, Mahlzeit.ABENDESSEN, heute, null)
+        assertEquals(0, BigDecimal("50").compareTo(db.tagebuchDao().nachId(id)?.menge))
+    }
+
     /** „Zuletzt“ liest nach dem Anlegen, nicht nach dem Tag: Nachgetragenes ist das Jüngste (Regel 38). */
     @Test
     fun juengsteNachAnlegen() = runTest {

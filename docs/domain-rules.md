@@ -130,6 +130,11 @@
     nicht wieder eintragen lässt: Rezept gelöscht oder archiviert, Zutat nicht mehr im Katalog, keine Portionen bzw.
     Menge und Einheit, frei ohne Namen oder kcal. Antippen öffnet Bestätigen mit den Portionen bzw. Menge und Einheit
     vom letzten Mal, frei mit Name, kcal und Makros aufs Zehntel; Tag und Mahlzeit sind die der Seite.
+39. Freie Einträge mit Menge: Aus einer Packung behält der Eintrag Menge und Einheit (g bzw. ml nach der Basis), aus
+    den freien Feldern die Menge in g, wenn sie über 0 ist; sonst bleibt die Menge leer. Die Werte sind die für diese
+    Menge. Beim Ändern rechnet eine neue Menge die Felder im Verhältnis um (kcal ganz, Makros und Zucker aufs Zehntel,
+    kaufmännisch, vom zuletzt getippten Stand aus); gespeichert werden Menge und Werte, wie sie dastehen. Ohne neue Menge
+    bleibt die alte.
 
 ## Tests je Regel
 
@@ -175,3 +180,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 36 | `TagebuchTest.zuckerAusRezeptJePortion`, `TagebuchTest.zuckerTeilweiseBekannt`, `TagebuchTest.zuckerSkaliertMit`, `TagebuchTest.freiMitUndOhneZucker`, `TagebuchTest.zuckerSummeMitLuecken`, `TagebuchTest.zuckerRichtwertZehnProzentVomKcalZiel`, `TagebuchRepositoryTest.zuckerWirdFestgehaltenUndSkaliert`, `TagebuchRepositoryTest.zuckerUnbekanntBleibtUnbekannt`, `TagebuchRepositoryTest.freiMitUndOhneZucker`, `SicherungTest.formatDreiWirdGelesen`, `ZuckerNachtragenTest`, `ZuckerTest`, `HeuteZuckerTest`, `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`, `TagebuchZuckerTest` |
 | 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren`, `EintragenProduktTest`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `ProduktKnopfStileTest` |
 | 38 | `ZuletztTest`, `TagebuchRepositoryTest.juengsteNachAnlegen`, `EintragenZuletztTest` |
+| 39 | `TagebuchRepositoryTest.packungBehaeltMengeUndEinheit`, `TagebuchRepositoryTest.freiMitMengeInGramm`, `TagebuchRepositoryTest.aendernFreiMitMenge`, `FreiWerteTextTest`, `EintragenZuletztTest.freiMitMenge`, `TagebuchTagScreenTest.freiMitMengeAendern` |
