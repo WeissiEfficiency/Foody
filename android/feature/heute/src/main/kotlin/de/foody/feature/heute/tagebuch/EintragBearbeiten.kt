@@ -42,6 +42,7 @@ import de.foody.domain.Naehrwerte
 import de.foody.domain.Tagebuch
 import de.foody.domain.TagebuchArt
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -50,7 +51,8 @@ private val TAG_KURZ = DateTimeFormatter.ofPattern("EE, d. MMMM", Locale.GERMAN)
 
 /**
  * Ändern eines Eintrags: Portionen (Rezept) bzw. Menge (Zutat) – die Werte skaliert das Repository –, Mahlzeit und Tag;
- * bei freien Einträgen die Werte selbst. „Speichern“ nur mit gültigen Eingaben.
+ * bei freien Einträgen die Werte selbst, mit Menge darüber auch sie: Eine neue Menge rechnet die Felder vom zuletzt
+ * getippten Stand aus um ([FreiWerteText.fuer], Regel 39). „Speichern“ nur mit gültigen Eingaben.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -60,20 +62,30 @@ internal fun EintragBearbeiten(
     onAbbrechen: () -> Unit,
 ) {
     var menge by rememberSaveable { mutableStateOf(zahlText(if (e.art == TagebuchArt.REZEPT) e.portionen else e.menge)) }
-    var kcal by rememberSaveable { mutableStateOf(e.werte().kcal?.toString().orEmpty()) }
-    var eiweiss by rememberSaveable { mutableStateOf(zahlText(e.eiweiss)) }
-    var kh by rememberSaveable { mutableStateOf(zahlText(e.kohlenhydrate)) }
-    var fett by rememberSaveable { mutableStateOf(zahlText(e.fett)) }
-    var zucker by rememberSaveable { mutableStateOf(zahlText(e.zucker)) }
+    val anfang = FreiWerteText(
+        e.werte().kcal?.toString().orEmpty(), zahlText(e.eiweiss), zahlText(e.kohlenhydrate), zahlText(e.fett), zahlText(e.zucker),
+    )
+    var werte by rememberSaveable { mutableStateOf(anfang) }
+    // Stand, von dem aus eine neue Menge umrechnet: die Werte nach dem letzten Tippen und die Menge dazu
+    var basis by rememberSaveable { mutableStateOf(anfang) }
+    var basisMenge by rememberSaveable { mutableStateOf(menge) }
     var mahlzeit by rememberSaveable { mutableStateOf(e.eintragMahlzeit()) }
     var tag by rememberSaveable { mutableStateOf(e.datum) }
 
     val frei = e.art == TagebuchArt.FREI
+    val freiMitMenge = frei && e.menge != null
     fun makroOk(t: String) = t.isBlank() || zahlAus(t)?.let { it.signum() >= 0 } == true
+    val mengeOk = zahlAus(menge)?.let { it.signum() > 0 } == true
     val gueltig = if (frei) {
-        (kcal.trim().toIntOrNull() ?: -1) >= 0 && makroOk(eiweiss) && makroOk(kh) && makroOk(fett) && makroOk(zucker)
+        (werte.kcal.trim().toIntOrNull() ?: -1) >= 0 && makroOk(werte.eiweiss) && makroOk(werte.kh) && makroOk(werte.fett) &&
+            makroOk(werte.zucker) && (!freiMitMenge || mengeOk)
     } else {
-        zahlAus(menge)?.let { it.signum() > 0 } == true
+        mengeOk
+    }
+    fun wert(neu: FreiWerteText) {
+        werte = neu
+        basis = neu
+        basisMenge = menge
     }
 
     AlertDialog(
@@ -85,11 +97,19 @@ internal fun EintragBearbeiten(
                     TagebuchArt.REZEPT -> Zahlfeld("Portionen", menge) { menge = it }
                     TagebuchArt.ZUTAT -> Zahlfeld("Menge (${e.einheit?.symbol.orEmpty()})", menge) { menge = it }
                     TagebuchArt.FREI -> {
-                        Zahlfeld("kcal", kcal, ganzzahlig = true) { kcal = it }
-                        Zahlfeld("Eiweiß (g)", eiweiss) { eiweiss = it }
-                        Zahlfeld("Kohlenhydrate (g)", kh) { kh = it }
-                        Zahlfeld("Fett (g)", fett) { fett = it }
-                        Zahlfeld("Zucker (g)", zucker) { zucker = it }
+                        if (freiMitMenge) {
+                            Zahlfeld("Menge (${e.einheit?.symbol ?: "g"})", menge) {
+                                menge = it
+                                val von = zahlAus(basisMenge)?.takeIf { v -> v.signum() > 0 }
+                                val nach = zahlAus(it)?.takeIf { n -> n.signum() > 0 }
+                                if (von != null && nach != null) werte = basis.fuer(von, nach)
+                            }
+                        }
+                        Zahlfeld("kcal", werte.kcal, ganzzahlig = true) { wert(werte.copy(kcal = it)) }
+                        Zahlfeld("Eiweiß (g)", werte.eiweiss) { wert(werte.copy(eiweiss = it)) }
+                        Zahlfeld("Kohlenhydrate (g)", werte.kh) { wert(werte.copy(kh = it)) }
+                        Zahlfeld("Fett (g)", werte.fett) { wert(werte.copy(fett = it)) }
+                        Zahlfeld("Zucker (g)", werte.zucker) { wert(werte.copy(zucker = it)) }
                     }
                 }
                 FlowRow(
@@ -111,16 +131,29 @@ internal fun EintragBearbeiten(
         },
         confirmButton = {
             FoodyKnopf("Speichern", {
-                val werte = if (frei) {
-                    Tagebuch.freiWerte(kcal.trim().toInt(), zahlAus(eiweiss), zahlAus(kh), zahlAus(fett), zahlAus(zucker))
+                val neu = if (frei) {
+                    Tagebuch.freiWerte(werte.kcal.trim().toInt(), zahlAus(werte.eiweiss), zahlAus(werte.kh), zahlAus(werte.fett), zahlAus(werte.zucker))
                 } else {
                     null
                 }
-                onSpeichern(if (frei) null else zahlAus(menge), mahlzeit, tag, werte)
+                onSpeichern(if (frei && !freiMitMenge) null else zahlAus(menge), mahlzeit, tag, neu)
             }, aktiv = gueltig)
         },
         dismissButton = { FoodyKnopf("Abbrechen", onAbbrechen, art = KnopfArt.TEXT) },
     )
+}
+
+/** Werte-Felder eines freien Eintrags beim Ändern, wie getippt (Regel 39). */
+internal data class FreiWerteText(val kcal: String, val eiweiss: String, val kh: String, val fett: String, val zucker: String) :
+    java.io.Serializable {
+    /**
+     * Die Felder für eine neue Menge: jeder lesbare Wert × [nach] ÷ [von], kaufmännisch – kcal ganz, sonst aufs Zehntel;
+     * Leeres und Unlesbares bleiben stehen.
+     */
+    fun fuer(von: BigDecimal, nach: BigDecimal): FreiWerteText {
+        fun um(t: String, stellen: Int) = zahlAus(t)?.let { zahlText(it.multiply(nach).divide(von, stellen, RoundingMode.HALF_UP)) } ?: t
+        return FreiWerteText(um(kcal, 0), um(eiweiss, 1), um(kh, 1), um(fett, 1), um(zucker, 1))
+    }
 }
 
 /**

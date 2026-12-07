@@ -180,13 +180,12 @@ internal fun formularWerte(e: Eingaben): Packungswerte {
 
 /**
  * Nebenzeile eines Eintrags unter „Zuletzt“: Menge vom letzten Mal und ihre kcal, etwa „2 Portionen · 640 kcal“,
- * „250 g · 180 kcal“; frei nur „420 kcal“.
+ * „250 g · 180 kcal“; frei mit Menge ebenso (Regel 39), sonst nur „420 kcal“.
  */
 internal fun zuletztInfo(e: TagebuchEintragEntity): String {
     val menge = when (e.art) {
         TagebuchArt.REZEPT -> e.portionen?.let { p -> zahlText(p) + if (p.compareTo(BigDecimal.ONE) == 0) " Portion" else " Portionen" }
-        TagebuchArt.ZUTAT -> e.menge?.let { m -> e.einheit?.let { QuantityFormatter.format(Quantity.of(m, it), it) } }
-        TagebuchArt.FREI -> null
+        TagebuchArt.ZUTAT, TagebuchArt.FREI -> e.menge?.let { m -> e.einheit?.let { QuantityFormatter.format(Quantity.of(m, it), it) } }
     }
     return listOfNotNull(menge, e.naehrwerte().kcal?.let { "$it kcal" }).joinToString(" · ")
 }

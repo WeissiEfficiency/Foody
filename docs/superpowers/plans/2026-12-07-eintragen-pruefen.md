@@ -3,10 +3,10 @@
 Entwurf: `docs/superpowers/specs/2026-12-07-eintragen-pruefen-design.md`. Zwei PRs gegen `main` mit Auto-Merge;
 keine Room-Migration, kein Server-Rebuild.
 
-## PR 1 – Menge behalten
+## PR 1 – Menge behalten ✅
 
 1. Tests zuerst: `TagebuchRepositoryTest` (Packung und frei mit Menge halten Menge und Einheit; Ändern behält bzw.
-   setzt sie), `MengeUmrechnenTest` (Felder im Verhältnis), `EintragenZuletztTest` (frei mit Menge).
+   setzt sie), `FreiWerteTextTest` (Felder im Verhältnis), `EintragenZuletztTest` (frei mit Menge).
 2. `TagebuchRepository.ausPackung`/`frei`/`aendern`, `EintragenViewModel.schreiben`.
 3. `EintragBearbeiten`: Menge bei freien Einträgen mit Menge, Umrechnen.
 4. `zuletztInfo`/`zuletztWaehlen` mit Menge.
