@@ -16,6 +16,8 @@ import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
 import de.foody.app.navigation.Hauptgeruest
 import de.foody.app.navigation.LinkEingang
+import de.foody.app.navigation.NavProtokoll
+import de.foody.app.navigation.NavProtokollieren
 import de.foody.app.navigation.widgetStart
 import de.foody.app.navigation.widgetStartOeffnen
 import de.foody.app.widget.alleAktualisieren
@@ -52,9 +54,11 @@ class MainActivity : ComponentActivity() {
         // „Zuletzt verwendet“ (siehe widgetStart). Ein neuer Tipp auf eine im Hintergrund beendete App kommt über
         // `onNewIntent`, noch vor dem ersten Aufbau.
         val widgetBeimStart = if (savedInstanceState == null) intent.widgetStart() else null
+        NavProtokoll.schreiben("Activity neu (gesichert: ${savedInstanceState != null}, Widget: $widgetBeimStart)")
         addOnNewIntentListener(links::ankommen)
         setContent {
             val nav = rememberNavController()
+            NavProtokollieren(nav)
             // „KI-Foto“ und „Scannen“: „Heute“ (bzw. die Seite von vorher) bleibt unsichtbar, bis Eintragen obenauf liegt
             val verdeckt = verdecktBisGeoeffnet(
                 anfangs = widgetBeimStart?.sofort != null || links.sofortWartet(),

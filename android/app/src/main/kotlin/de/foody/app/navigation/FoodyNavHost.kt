@@ -246,7 +246,13 @@ fun FoodyNavHost(nav: NavHostController, bildschirme: Bildschirme, modifier: Mod
             // Nur solange diese Seite oben auf dem Stapel liegt (er ändert sich sofort): Ein zweites „fertig“ (etwa Speichern
             // und Zurück fast zugleich) räumt nicht auch noch „Heute“ ab. Nicht an RESUMED gebunden: Nach einem
             // abgebrochenen Sofort-Scan liegt die Scanner-Activity noch obenauf, in der Einblendung ist die Seite erst STARTED.
-            bildschirme.eintragen(eintrag.toRoute<Eintragen>()) { if (nav.currentBackStackEntry?.id == eintrag.id) nav.popBackStack() }
+            bildschirme.eintragen(eintrag.toRoute<Eintragen>()) {
+                if (nav.currentBackStackEntry?.id == eintrag.id) {
+                    nav.popBackStack()
+                } else {
+                    NavProtokoll.ignoriert("Eintragen fertig ${kurz(eintrag)}", "nicht oben", nav.currentBackStackEntry)
+                }
+            }
         }
     }
 }
@@ -264,6 +270,7 @@ private fun NavBackStackEntry.istSofortZiel(): Boolean = destination.hasRoute<Ei
  * Derselbe Link zweimal legt das Ziel nicht doppelt an. Die Widget-Links führen zu [widgetStartOeffnen].
  */
 fun NavHostController.deepLinkOeffnen(intent: Intent): Boolean {
+    NavProtokoll.schreiben("Link bei laufender App: ${intent.data?.scheme}://${intent.data?.host}")
     intent.widgetStart()?.let {
         widgetStartOeffnen(it)
         return true
@@ -282,7 +289,10 @@ fun NavHostController.deepLinkOeffnen(intent: Intent): Boolean {
  * ersetzt ein neuer Tipp die offene Seite.
  */
 fun NavHostController.eintragenOeffnen(start: EintragenStart) {
-    if (currentBackStackEntry?.destination?.hasRoute<Eintragen>() == true) return
+    if (currentBackStackEntry?.destination?.hasRoute<Eintragen>() == true) {
+        NavProtokoll.ignoriert("Eintragen öffnen", "Eintragen schon oben", currentBackStackEntry)
+        return
+    }
     navigate(start.alsZiel())
 }
 
@@ -292,7 +302,10 @@ fun NavHostController.eintragenOeffnen(start: EintragenStart) {
  * ersten Tipp ist die neue Seite obenauf und erst nach ihrer Einblendung RESUMED, also greift die Prüfung sofort.
  */
 fun NavHostController.oeffnen(ziel: Any, optionen: NavOptionsBuilder.() -> Unit = {}) {
-    if (currentBackStackEntry?.lifecycle?.currentState != Lifecycle.State.RESUMED) return
+    if (currentBackStackEntry?.lifecycle?.currentState != Lifecycle.State.RESUMED) {
+        NavProtokoll.ignoriert("öffnen ${ziel::class.simpleName}", "oben nicht RESUMED", currentBackStackEntry)
+        return
+    }
     navigate(ziel, optionen)
 }
 

@@ -12,6 +12,7 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 
 | Art | Was | Wo | Wann / Bedingung | Projekt |
 |---|---|---|---|---|
+| offen | Diagnose-Log der Navigation (`NavProtokoll.kt`, Tag `FoodyNav`, Aufrufe in `FoodyNavHost`, `WidgetStart`, `LinkEingang`, `MainActivity`): sucht, warum nach dem Start übers Eintragen-Widget „Heute“ zu sehen ist, Eintragen aber unsichtbar offen bleibt (Knöpfe ignoriert, Zurück schließt nicht) | `:app` | Entfernen, sobald der Fehler gefunden und behoben ist | Nav-Diagnose (3.12.3) |
 | neu | „Als Produkt anlegen“: `ProduktKnopf`, `Produktwerte.je100`, `ZutatenRepository.produktAnlegen`, Foto in Gramm (`FotoVorschlag.fuerGramm`) | `:feature:heute`, `:domain`, `:core:data` | – | Produkt anlegen (#403–#409) |
 | neu | Erlaubnis „Lokales Netzwerk“ (Android 17): `Heimnetz.kt`, Hinweis in „Server verbinden“ | `:feature:einstellungen`, `AndroidManifest.xml` | – | Heimnetz |
 | bedenken | Ein schon verbundenes Gerät ohne Erlaubnis zeigt den Hinweis nur in „Server verbinden“; Heute meldet nur „Sync wartet“ | `Heimnetz.kt`, Sync-Anzeige auf Heute | Wenn es im Alltag stört: Hinweis auch auf Heute | Heimnetz |
