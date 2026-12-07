@@ -1,6 +1,6 @@
 # Eintragen: Menge behalten und Werte prüfen
 
-Stand 2026-12-07. Anlass ist ein Eintrag vom 2026-12-06: „Protein Shake“ über die Nährwerttabelle, frei
+Stand 2026-12-07, umgesetzt. Anlass ist ein Eintrag vom 2026-12-06: „Protein Shake“ über die Nährwerttabelle, frei
 eingetragen mit 150 kcal und 0,44 g Eiweiß. Eiweiß hätte bei 50 g Pulver etwa 44 g sein müssen. Angelegt wurde kein
 Produkt, und die Menge war weg. Der Nutzer konnte so weder die Gramm sehen noch den Fehler bemerken.
 

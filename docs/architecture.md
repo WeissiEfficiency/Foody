@@ -475,6 +475,11 @@ gespeichert wird wie vorher (`EintragenViewModel.schreiben`).
   Zutaten (`eintragMenge`), „Zuletzt“ zeigt und übernimmt sie. Ändern (`EintragBearbeiten`) zeigt die Menge über den
   Werten; eine neue Menge rechnet die Felder vom zuletzt getippten Stand aus um (`FreiWerteText.fuer`), gespeichert
   wird, was dasteht. Ältere freie Einträge ohne Menge bleiben, wie sie sind.
+- **Werte prüfen** (Regel 40, seit 2026-12-07): `Plausibilitaet` in `:domain`; `werteHinweis` (`EintragenRegeln.kt`)
+  zeigt unter den Feldern der Packung bzw. den freien Feldern (`WerteHinweis`) einen Hinweis in der Fehlerfarbe, wenn
+  kcal und Makros nicht zusammenpassen oder eine Packung über 100 g Makros je 100 hat. Unter dem grauen „Als Produkt
+  anlegen“ nennt `produktFehlt` die leeren Pflichtfelder; `EintragenViewModel.anlegenFehler` (`anlegenMeldung`) sagt,
+  wenn das Anlegen nichts angelegt hat.
 - **Bestätigen** (`Bestaetigen.kt`): je nach Quelle Portionen (− / Feld / +) oder Menge und Einheit, beides mit
   „= … kcal“ (`kcalDazu`); Geplantes nur zur Ansicht („1 Portion · … kcal“, Mahlzeit des Plans fest, gespeichert über
   `ausPlan`); nach einem Scan die Packung (`PackungEingabe`), während Katalog bzw. Open Food Facts suchen mit
