@@ -7,6 +7,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
+import de.foody.app.navigation.NavProtokoll
 import de.foody.app.widget.WidgetBeobachter
 import de.foody.core.data.bls.BlsDichteNachtragen
 import de.foody.core.data.rezepte.KuechenmasseNachtragen
@@ -50,6 +51,8 @@ class FoodyApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        NavProtokoll.inDatei(getExternalFilesDir(null))
+        NavProtokoll.schreiben("Prozess neu")
         ausloeser.beimStart()
         bereich.launch {
             startdaten.ladenWennNoetig()
