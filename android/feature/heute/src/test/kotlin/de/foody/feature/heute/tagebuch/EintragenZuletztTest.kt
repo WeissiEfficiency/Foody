@@ -128,6 +128,21 @@ class EintragenZuletztTest {
         assertTrue(vm.speichernMoeglich.value)
     }
 
+    /** Regel 39: Frei mit Menge zeigt sie, übernimmt sie und speichert sie wieder mit. */
+    @Test
+    fun freiMitMenge() = runTest {
+        tagebuch.frei(gestern, Mahlzeit.SNACK, "Kuchen", 300, BigDecimal("6"), BigDecimal("40"), BigDecimal("12"), BigDecimal("20"), mengeG = BigDecimal("120"))
+        val vm = vm()
+        vm.oeffnen(heute, Mahlzeit.SNACK)
+        val kuchen = vm.zustand.value.zuletzt.first()
+        assertEquals("120 g · 300 kcal", zuletztInfo(kuchen))
+        vm.zuletztWaehlen(kuchen.id)
+        assertEquals(listOf("Kuchen", "120", "300"), listOf(vm.e.freiName, vm.e.freiMenge, vm.e.freiKcal))
+        val neu = assertNotNull(db.tagebuchDao().nachId(assertNotNull(vm.speichern())))
+        assertEquals(0, BigDecimal("120").compareTo(neu.menge))
+        assertEquals(MeasureUnit.GRAM, neu.einheit)
+    }
+
     @Test
     fun wahlUeberstehtProzessende() {
         val h = SavedStateHandle()
