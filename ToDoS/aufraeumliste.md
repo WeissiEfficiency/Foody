@@ -21,6 +21,8 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 | bedenken | „Zuletzt“ ohne Häufigkeit, Anheften oder Entfernen; erst ergänzen, wenn es im Alltag fehlt | `Zuletzt.kt` | Nach ein paar Wochen Nutzung fragen | Zuletzt eingetragen |
 | veraltet | Alte Gedächtnis-Einträge ohne `gramm` werden noch gelesen | `FotoGedaechtnis.kt` (Lesen von `gramm`) | Kann bleiben (eine Zeile); weg, wenn das Gedächtnis einmal neu angelegt wird | Produkt anlegen |
 | veraltet | Dependabot-PRs #400 (Actions) und #401 (Temurin 24, keine LTS) offen | GitHub | Bewusst gelassen (Nutzer 2026-12-05); schließen oder mergen, wenn Zeit ist | Aufräumplan S3 |
+| neu | Freie Einträge mit Menge (Regel 39): `ausPackung`/`frei(mengeG)` halten Menge und Einheit, Ändern rechnet um (`FreiWerteText`) | `:core:data`, `:feature:heute` | – | Eintragen prüfen |
+| bedenken | Ältere freie Einträge haben keine Menge; Nachtragen geht nicht (die Menge ist nirgends gespeichert) | Tagebuch | – | Eintragen prüfen |
 
 ## Erledigt
 

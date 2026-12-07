@@ -314,7 +314,7 @@ class EintragenViewModel @Inject constructor(
 
     /**
      * Eintrag unter „Zuletzt“ angetippt (Regel 38): Bestätigen wie beim letzten Mal – Rezept mit seinen Portionen, Zutat
-     * mit Menge und Einheit, Freies mit Name und Werten. Datum und Mahlzeit bleiben die der Seite; gespeichert erst mit
+     * mit Menge und Einheit, Freies mit Name, Werten und der Menge in g (Regel 39). Datum und Mahlzeit bleiben die der Seite; gespeichert erst mit
      * „Eintragen“.
      */
     fun zuletztWaehlen(id: String) {
@@ -325,6 +325,7 @@ class EintragenViewModel @Inject constructor(
                 TagebuchArt.ZUTAT -> it.bestaetigen().mitZutat(e.zutatId!!).copy(weg = EintragenWeg.ZUTAT, menge = zahlText(e.menge), einheit = e.einheit!!)
                 TagebuchArt.FREI -> it.erfassenStand().bestaetigen().copy(
                     weg = EintragenWeg.FREI, freiName = e.name, freiKcal = e.naehrwerte().kcal.toString(),
+                    freiMenge = if (e.einheit == MeasureUnit.GRAM) zahlText(e.menge) else "",
                     freiEiweiss = zehntelText(e.eiweiss), freiKh = zehntelText(e.kohlenhydrate), freiFett = zehntelText(e.fett),
                     freiZucker = zehntelText(e.zucker),
                 )
@@ -532,7 +533,7 @@ class EintragenViewModel @Inject constructor(
                 val id = e.produktId?.let { tagebuch.ausZutat(e.datum, e.mahlzeit, it, zahlAus(e.freiMenge)!!, MeasureUnit.GRAM) }
                     ?: tagebuch.frei(
                         e.datum, e.mahlzeit, gespeichert.name, kcal, gespeichert.eiweiss, gespeichert.kohlenhydrate, gespeichert.fett,
-                        optional(e.freiZucker),
+                        optional(e.freiZucker), mengeG = zahlAus(e.freiMenge),
                     )
                 id.also { e.foto?.let { f -> gedaechtnis.merken(f.modell, f.ausGedaechtnis, gespeichert) } }
             }
