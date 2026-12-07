@@ -35,6 +35,7 @@ import de.foody.domain.NutrientBasis
 import de.foody.domain.StueckSchaetzung
 import de.foody.domain.TagebuchArt
 import de.foody.feature.heute.mahlzeitNachUhrzeit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -460,9 +461,13 @@ class EintragenViewModel @Inject constructor(
     fun pZucker(text: String) = produktFeld { it.copy(pZucker = text) }
     fun pStueckG(text: String) = produktFeld { it.copy(pStueckG = text) }
 
-    /** Ein Feld des Produkts ändert sich: Das angelegte Produkt stimmt nicht mehr, „Eintragen“ nimmt wieder die Felder. */
-    private fun produktFeld(aendern: (Eingaben) -> Eingaben) = eingaben.update { alt ->
-        aendern(alt).let { if (it == alt) it else it.copy(produktId = null) }
+    /**
+     * Ein Feld des Produkts ändert sich: Das angelegte Produkt stimmt nicht mehr, „Eintragen“ nimmt wieder die Felder;
+     * eine alte Meldung vom Anlegen gilt nicht mehr.
+     */
+    private fun produktFeld(aendern: (Eingaben) -> Eingaben) {
+        eingaben.update { alt -> aendern(alt).let { if (it == alt) it else it.copy(produktId = null) } }
+        anlegenFehler.value = null
     }
 
     /**
@@ -474,13 +479,22 @@ class EintragenViewModel @Inject constructor(
         val e = eingaben.value
         val p = produktAusEingaben(e) ?: return@launch
         if (!legtAn.compareAndSet(expect = false, update = true)) return@launch
+        anlegenFehler.value = null
         try {
             val r = withContext(NonCancellable) { zutatenRepo.produktAnlegen(p.name, p.werte, p.stueckG) }
             if (r is ZutatErgebnis.Gespeichert) eingaben.update { if (it == e) it.copy(produktId = r.id) else it }
+            anlegenFehler.value = anlegenMeldung(r)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (f: Exception) {
+            anlegenFehler.value = "Nicht angelegt: ${f.message ?: f.javaClass.simpleName}"
         } finally {
             legtAn.value = false
         }
     }
+
+    /** Warum „Als Produkt anlegen“ zuletzt nichts angelegt hat ([anlegenMeldung]); `null` nach Erfolg und vor dem ersten Tipp. */
+    val anlegenFehler = MutableStateFlow<String?>(null)
 
     /** Teilstring ohne Groß/klein oder der Katalogname zur Eingabe („Semmel“ findet „Brötchen“). */
     private fun passt(name: String, suche: String): Boolean =

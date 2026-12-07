@@ -70,6 +70,7 @@ internal fun PackungEingabe(e: Eingaben, vm: EintragenViewModel) {
     Wert("Kohlenhydrate (g)", e.pKh, Nutrient.CARBS_G, vm::pKh)
     Wert("Fett (g)", e.pFett, Nutrient.FAT_G, vm::pFett)
     Wert("Zucker (g)", e.pZucker, Nutrient.SUGAR_G, vm::pZucker)
+    WerteHinweis(e)
     vorschauKcal(e)?.let {
         Text("= ${ganzzahlDeutsch(it)} kcal", style = MaterialTheme.typography.titleMedium, color = farben.primaer)
     }

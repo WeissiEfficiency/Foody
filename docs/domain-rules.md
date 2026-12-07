@@ -135,6 +135,12 @@
     Menge. Beim Ändern rechnet eine neue Menge die Felder im Verhältnis um (kcal ganz, Makros und Zucker aufs Zehntel,
     kaufmännisch, vom zuletzt getippten Stand aus); gespeichert werden Menge und Werte, wie sie dastehen. Ohne neue Menge
     bleibt die alte.
+40. Werte prüfen beim Eintragen (`Plausibilitaet`): Auf dem freien Weg (Packung, Foto, frei) steht unter den Werten ein
+    Hinweis, wenn die kcal nicht zu Eiweiß, Kohlenhydraten und Fett passen – kcal aus den Makros mit 4/4/9 kcal je g,
+    mehr als 30 kcal und mehr als 35 % des größeren Werts daneben; ohne alle drei Makros kein Hinweis. Bei einer Packung
+    kommt vorher: Eiweiß, Kohlenhydrate und Fett zusammen über 100 g je 100. Der Hinweis hält nichts auf. Ist „Als
+    Produkt anlegen“ grau, während „Eintragen“ geht, nennt die Zeile darunter die leeren Pflichtfelder (Regel 37);
+    legt der Knopf nichts an, steht der Grund darunter.
 
 ## Tests je Regel
 
@@ -181,3 +187,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren`, `EintragenProduktTest`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `ProduktKnopfStileTest` |
 | 38 | `ZuletztTest`, `TagebuchRepositoryTest.juengsteNachAnlegen`, `EintragenZuletztTest` |
 | 39 | `TagebuchRepositoryTest.packungBehaeltMengeUndEinheit`, `TagebuchRepositoryTest.freiMitMengeInGramm`, `TagebuchRepositoryTest.aendernFreiMitMenge`, `FreiWerteTextTest`, `EintragenZuletztTest.freiMitMenge`, `TagebuchTagScreenTest.freiMitMengeAendern` |
+| 40 | `PlausibilitaetTest`, `EintragenPruefenTest`, `EintragenSeiteTest.packungZeigtWerteHinweisUndWasFehlt` |

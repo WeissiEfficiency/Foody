@@ -45,6 +45,7 @@ import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.fotos.KameraDatei
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
@@ -326,11 +327,32 @@ class EintragenSeiteTest {
         compose.onNodeWithContentDescription(VORSCHAU).assertExists()
     }
 
+    /** Regel 40 und 37: Hinweis bei unpassenden kcal, darunter was zum Anlegen fehlt (wie beim Proteinshake 2026-12-06). */
+    @Test
+    fun packungZeigtWerteHinweisUndWasFehlt() {
+        val vm = vm()
+        zeigen(vm)
+        compose.runOnIdle {
+            vm.packungUebernehmen(Packungswerte(null, NutrientBasis.PER_100_G, emptyMap(), null, "Packung (Foto)"))
+            vm.pName("Protein Shake")
+            vm.pMenge("50")
+            vm.pKcal("300")
+            vm.pEiweiss("0,88")
+            vm.pKh("0,2")
+            vm.pFett("0,2")
+        }
+        compose.waitUntil(5_000) { anzahl(kcalHinweisText(6)) == 1 }
+        assertEquals(1, anzahl("Zum Anlegen fehlt: Zucker"))
+        compose.runOnIdle { vm.pZucker("0,1") }
+        compose.waitUntil(5_000) { anzahl("Zum Anlegen fehlt: Zucker") == 0 }
+    }
+
     /**
      * Sofort-Foto: Die Seite wird abgebaut und neu aufgebaut, während die Kamera offen und die Seite leer ist – wie nach
      * einem Prozessende, mit einem neuen ViewModel aus dem gesicherten Zustand. Das Foto kommt trotzdem an und führt nach
      * Bestätigen mit dem Vorschaubild; die Kamera geht nicht noch einmal auf.
      */
+
     @Test
     fun fotoUeberstehtNeuaufbauUndProzessende() {
         ergebnisse.halten = true
