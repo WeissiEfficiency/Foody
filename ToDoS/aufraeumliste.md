@@ -26,6 +26,9 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 | bedenken | Toleranz des kcal-Hinweises (30 kcal / 35 %) ist geschätzt; Bier und Wein liegen knapp darunter bzw. darüber | `Plausibilitaet.kt` | Wenn der Hinweis im Alltag zu oft oder zu selten kommt | Eintragen prüfen |
 | bedenken | Die Tabellenerkennung hat dasselbe Proteinpulver-Etikett zweimal falsch gelesen (Eiweiß als 0,88 bzw. 0,9) | `NaehrwertScan` | Mit einem Foto des Etiketts nachstellen | Eintragen prüfen |
 | bedenken | Ältere freie Einträge haben keine Menge; Nachtragen geht nicht (die Menge ist nirgends gespeichert) | Tagebuch | – | Eintragen prüfen |
+| neu | Stile ruhen (ADR 0024): `FoodyStil.Waehlbar`, `ruhendeStileAus` (`StileRuhen.kt`, Aufruf in `FoodyApp`), keine Stilwahl in Darstellung | `:core:designsystem`, `:app`, `:feature:einstellungen` | – | Stile ruhen |
+| veraltet | Code der ruhenden Stile (`stil/` außer Milchglas, Übergänge in `Hauptseiten`, Widget-Aussehen, Stil-Tests und -Bilder) läuft ungenutzt mit; Kachel-Tests der Stilwahl sind `@Ignore` | `:core:designsystem`, `:app`, `:feature:*` | Bleibt bewusst; beim Wiederaufnehmen Schritte aus ADR 0024 | Stile ruhen |
+| bedenken | Neue Bildschirme werden nur in Milchglas gebaut; die ruhenden Stile haben dort dann Lücken | alle Features | Beim Wiederaufnehmen nachziehen | Stile ruhen |
 
 ## Erledigt
 

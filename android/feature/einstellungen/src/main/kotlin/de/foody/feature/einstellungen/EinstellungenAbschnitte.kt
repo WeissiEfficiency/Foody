@@ -248,8 +248,10 @@ private fun DarstellungInhalt(
     "Darstellung", sage = "Gestalt", edo = "Aussehen", bayrisch = "Wia’s ausschaut", grauen = "Der Schein", kreuzer = "Anzeige",
 ) {
     if (zeilenImStil()) {
-        Unterkopf("Stil")
-        StilWahl(z.stil, z.variante, rasterBreite, onStil)
+        if (FoodyStil.Waehlbar.size > 1) {
+            Unterkopf("Stil")
+            StilWahl(z.stil, z.variante, rasterBreite, onStil)
+        }
         Unterkopf("Variante")
         Segmente(StilVariante.entries.map { it to z.stil.variantenName(it) }, z.variante, onVariante)
         Klein(variantenHinweis(z.stil, z.variante))
@@ -261,11 +263,16 @@ private fun DarstellungInhalt(
         if (z.stil == FoodyStil.EDO) ShamisenSchalter(z.shamisen, onShamisen)
         return@Abschnitt
     }
-    Text("Stil", style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text)
-    StilWahl(z.stil, z.variante, rasterBreite, onStil)
+    // Nur ein Stil zur Wahl (die übrigen ruhen, ADR 0024): keine Stilwahl, Farbe steht oben
+    val stilwahl = FoodyStil.Waehlbar.size > 1
+    if (stilwahl) {
+        Text("Stil", style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text)
+        StilWahl(z.stil, z.variante, rasterBreite, onStil)
+    }
     val akzent = z.stil.akzent(z.akzent)
     if (akzent == null) {
-        Text("Farbe", style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text, modifier = Modifier.padding(top = FoodyAbstaende.s1))
+        val oben = if (stilwahl) Modifier.padding(top = FoodyAbstaende.s1) else Modifier
+        Text("Farbe", style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text, modifier = oben)
         FarbweltWahl(z.farbwelt, onFarbwelt)
         Klein("Gilt für Hauptfarbe, Verlauf und Glas.")
         Text("Modus", style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text, modifier = Modifier.padding(top = FoodyAbstaende.s1))

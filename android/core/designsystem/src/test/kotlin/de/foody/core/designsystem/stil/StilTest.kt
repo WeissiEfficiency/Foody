@@ -21,6 +21,13 @@ class StilTest {
         assertEquals(StilVariante.IMMERSIV, StilVariante.ausName(null))
     }
 
+    /** Die übrigen Stile ruhen (ADR 0024): zur Wahl steht nur Milchglas, gespeicherte Namen bleiben lesbar. */
+    @Test
+    fun nurMilchglasWaehlbar() {
+        assertEquals(listOf(FoodyStil.MILCHGLAS), FoodyStil.Waehlbar)
+        assertEquals(FoodyStil.KREUZER, FoodyStil.ausName("KREUZER"))
+    }
+
     @Test
     fun akzentUnbekanntIstDerErste() {
         assertEquals("SILBER", FoodyStil.SAGE.akzent("SILBER")?.name)

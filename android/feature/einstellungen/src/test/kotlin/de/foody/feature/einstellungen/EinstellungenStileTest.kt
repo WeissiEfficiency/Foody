@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -238,6 +239,7 @@ class EinstellungenStileTest {
      * Bayrisch nur drei.
      */
     @Test
+    @Ignore(RUHEN)
     @Config(qualifiers = "w411dp-h1600dp")
     fun kachelnBehaltenIhreGroesse() {
         zeigen(FoodyStil.BAYRISCH)
@@ -256,6 +258,7 @@ class EinstellungenStileTest {
      * eines üblichen Handys: Dort stehen drei Kacheln in einer Reihe, und der lange Name bricht um.
      */
     @Test
+    @Ignore(RUHEN)
     @Config(qualifiers = "w411dp-h1600dp")
     fun kachelnBeiGrosserSchrift() {
         zeigen(FoodyStil.BAYRISCH, schrift = 1.3f)
@@ -297,6 +300,7 @@ class EinstellungenStileTest {
 
     /** Schmales Handy mit 130 % Schrift: Ohne Karte passten drei Kacheln in die Reihe, in der Glaskarte nur zwei. */
     @Test
+    @Ignore(RUHEN)
     @Config(qualifiers = "w360dp-h1600dp")
     fun kachelnSchmalMitGrosserSchrift() {
         rasterUeberallGleich(1.3f)
@@ -307,6 +311,7 @@ class EinstellungenStileTest {
      * Glaskarte) passen sechs Kacheln zu 88 dp mit 8 dp Abstand in die erste Reihe.
      */
     @Test
+    @Ignore(RUHEN)
     @Config(qualifiers = "w1280dp-h1600dp")
     fun kachelnAufDemTablet() {
         val raster = rasterUeberallGleich(1f)
@@ -321,3 +326,6 @@ class EinstellungenStileTest {
         assertEquals(TAGESZIEL_MAX, zielSchritt("10000", 1))
     }
 }
+
+/** Die Kachel-Tests der Stilwahl brauchen mehrere Stile zur Wahl; die übrigen ruhen (ADR 0024). */
+private const val RUHEN = "Stilwahl ruht mit den Stilen (ADR 0024)"

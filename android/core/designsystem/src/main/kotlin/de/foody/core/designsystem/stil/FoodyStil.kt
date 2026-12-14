@@ -87,6 +87,12 @@ enum class FoodyStil(val anzeigename: String, val akzente: List<StilAkzent>) {
     companion object {
         val Standard = MILCHGLAS
 
+        /**
+         * Stile zur Wahl in den Einstellungen. Die übrigen ruhen (ADR 0024): Code und Tests bleiben, sie stehen aber nicht
+         * zur Wahl, und ein gespeicherter ruhender Stil wird beim Start Milchglas. Zum Wiederaufnehmen hier eintragen.
+         */
+        val Waehlbar: List<FoodyStil> = listOf(MILCHGLAS)
+
         /** Gespeicherter Name (`SAGE` …) zurück zum Stil; unbekannt oder fehlend = [Standard]. */
         fun ausName(name: String?): FoodyStil = entries.firstOrNull { it.name == name } ?: Standard
     }

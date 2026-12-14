@@ -47,7 +47,7 @@ import de.foody.core.designsystem.token.FoodyAbstaende
  */
 @Composable
 internal fun StilWahl(gewaehlt: FoodyStil, variante: StilVariante, breite: Dp, onWahl: (FoodyStil) -> Unit) {
-    Raster(FoodyStil.entries, zelle = 88.dp, breite) { s, modifier -> StilMuster(s, variante, s == gewaehlt, modifier) { onWahl(s) } }
+    Raster(FoodyStil.Waehlbar, zelle = 88.dp, breite) { s, modifier -> StilMuster(s, variante, s == gewaehlt, modifier) { onWahl(s) } }
 }
 
 /**

@@ -193,7 +193,8 @@ Spec: `docs/superpowers/archiv/v3/specs/2026-10-18-v3-phase3-app-daten-sync-desi
 
 ADR 0012, Spec `docs/superpowers/archiv/v3/specs/2026-10-19-v3-phase4-designsystem-design.md`; Farbwelten und Milchglas
 seit ADR 0015 (Spec `docs/superpowers/specs/2026-10-31-farbwelten-milchglas-design.md`, Entwürfe `docs/design/milchglas/`);
-wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`). Einzige Quelle für das Aussehen der App.
+wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`); seit 2026-12-14 ruhen sie, nur Milchglas steht zur Wahl
+(ADR 0024: `FoodyStil.Waehlbar`, `ruhendeStileAus` beim Start; der Code der Stile bleibt). Einzige Quelle für das Aussehen der App.
 
 - **`:core:designsystem`** (`de.foody.core.designsystem`, ohne Abhängigkeit zu `:core:data`/`:core:sync`; nutzt
   `:domain` nur für Anzeigetexte wie `Mahlzeit.anzeigename()`/`kurzname()` und `slotName()` in `komponenten/Mahlzeitnamen.kt`):
