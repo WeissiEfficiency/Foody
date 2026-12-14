@@ -7,7 +7,6 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
-import de.foody.app.navigation.NavProtokoll
 import de.foody.app.widget.WidgetBeobachter
 import de.foody.core.data.DarstellungSpeicher
 import de.foody.core.data.bls.BlsDichteNachtragen
@@ -52,8 +51,6 @@ class FoodyApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        NavProtokoll.inDatei(getExternalFilesDir(null))
-        NavProtokoll.schreiben("Prozess neu")
         ruhendeStileAus(DarstellungSpeicher(this))
         ausloeser.beimStart()
         bereich.launch {

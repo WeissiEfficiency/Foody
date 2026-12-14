@@ -12,7 +12,6 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 
 | Art | Was | Wo | Wann / Bedingung | Projekt |
 |---|---|---|---|---|
-| offen | Diagnose-Log der Navigation (`NavProtokoll.kt`, Tag `FoodyNav`, Aufrufe in `FoodyNavHost`, `WidgetStart`, `LinkEingang`, `MainActivity`, Datei `Android/data/de.foody.app/files/foodynav.log` ab 3.12.4, angelegt in `FoodyApp`): sucht, warum nach dem Start übers Eintragen-Widget „Heute“ zu sehen ist, Eintragen aber unsichtbar offen bleibt (Knöpfe ignoriert, Zurück schließt nicht) | `:app` | Log vom 2026-12-07 zeigte saubere Navigation; gefunden: Tipps im Auslauf des Seitenwechsels (1,2 s) nahm der Pager als „Anhalten“, behoben in 3.13.1 (`rememberLiegtFast`). Entfernen, wenn der Nutzer bestätigt, dass Tipps nach Eintragen und Wischen wieder wirken | Nav-Diagnose (3.12.3, Datei 3.12.4) |
 | neu | „Als Produkt anlegen“: `ProduktKnopf`, `Produktwerte.je100`, `ZutatenRepository.produktAnlegen`, Foto in Gramm (`FotoVorschlag.fuerGramm`) | `:feature:heute`, `:domain`, `:core:data` | – | Produkt anlegen (#403–#409) |
 | neu | Erlaubnis „Lokales Netzwerk“ (Android 17): `Heimnetz.kt`, Hinweis in „Server verbinden“ | `:feature:einstellungen`, `AndroidManifest.xml` | – | Heimnetz |
 | bedenken | Ein schon verbundenes Gerät ohne Erlaubnis zeigt den Hinweis nur in „Server verbinden“; Heute meldet nur „Sync wartet“ | `Heimnetz.kt`, Sync-Anzeige auf Heute | Wenn es im Alltag stört: Hinweis auch auf Heute | Heimnetz |
@@ -34,6 +33,7 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 
 | Datum | Was | PR |
 |---|---|---|
+| 2026-12-14 | Diagnose-Log der Navigation (`NavProtokoll`, `foodynav.log`) entfernt: Ursache waren Tipps im Auslauf des Seitenwechsels (behoben in 3.13.1), in Milchglas vom Nutzer bestätigt. Eine alte `foodynav.log` bleibt im App-Ordner, bis die App-Daten gelöscht werden | #431 |
 | 2026-12-07 | Editor-Reiter gestrichen: Spec und Plan `2026-12-05-editor-einlesen*` gelöscht (Git-Verlauf), Vermerk im Stile-Plan | #426 |
 | 2026-12-05 | KDoc „Häkchen“ in `FotoErkennung.kt` und `EintragenViewModel.packungUebernehmen` auf den Knopf umgestellt | #410 |
 | 2026-12-05 | `zutatMitNamen` (`ZutatSuche.kt`) samt Test entfernt – seit „Als Produkt anlegen“ ungenutzt | #410 |

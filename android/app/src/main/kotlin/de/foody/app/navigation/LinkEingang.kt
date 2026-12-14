@@ -17,7 +17,6 @@ class LinkEingang {
     private val angekommen = Channel<Unit>(Channel.CONFLATED)
 
     fun ankommen(intent: Intent) {
-        NavProtokoll.schreiben("onNewIntent: ${intent.data?.scheme}://${intent.data?.host}")
         wartend.addLast(intent)
         angekommen.trySend(Unit)
     }
