@@ -153,6 +153,46 @@ class NaehrwertScanTest {
         assertEquals("1", e.werte.wert(Nutrient.SALT_G))
     }
 
+    /**
+     * Proteinpulver-Etikett (Foto des Nutzers, 2026-12-14), Lagen aus dem Bild nachgebaut: Die Packung ist gewölbt
+     * und von schräg fotografiert. Die Bezeichnungen sind nach links unten geneigt (−4°), Wert- und Portionsspalte
+     * nach rechts (+1° / +5°); jede Bezeichnung liegt rund 27 px tiefer als ihr Wert. Der mittlere Zeilenwinkel führt
+     * hier in die Irre: Eiweiß landete bei „0,9 g“ (Salz), Fett bei „< 0,1 g“, der Brennwert fehlte.
+     */
+    @Test fun gewoelbtesEtikettMitVersetzterWertspalte() {
+        fun el(text: String, links: Int, mitte: Int, winkel: Float, hoehe: Int = 26) =
+            OcrElement(text, links, mitte - hoehe / 2, mitte + hoehe / 2, winkel)
+        val bezeichnungen = listOf(
+            el("Brennwert", 75, 601, -4f), el("Fett", 75, 632, -4f), el("davon gesättigte Fettsäuren", 70, 652, -4f, hoehe = 50),
+            el("Kohlenhydrate", 70, 694, -4f), el("davon Zucker", 68, 725, -4f), el("Ballaststoffe", 65, 756, -4f),
+            el("Eiweiß", 63, 787, -4f), el("Salz", 62, 818, -4f),
+        )
+        val je100 = listOf(
+            el("1507 kJ / 355 kcal", 680, 574, 1f), el("0,3 g", 845, 605, 1f), el("< 0,1 g", 818, 636, 1f), el("< 0,1 g", 818, 667, 1f),
+            el("< 0,1 g", 818, 698, 1f), el("< 0,1 g", 818, 729, 1f), el("88,0 g", 835, 760, 1f), el("0,9 g", 850, 791, 1f),
+        )
+        val jePortion = listOf(
+            el("754 kJ / 178 kcal", 965, 595, 5f, hoehe = 34), el("0,2 g", 1095, 626, 5f), el("<0,1 g", 1080, 657, 5f),
+            el("<0,1 g", 1080, 688, 5f), el("<0,1 g", 1080, 719, 5f), el("<0,1 g", 1080, 750, 5f), el("44,0 g", 1095, 781, 5f),
+            el("0,5 g", 1108, 812, 5f, hoehe = 25),
+        )
+        val sonst = listOf(
+            el("Nährwerte | EPI-90 | neutral", 80, 532, -4f, hoehe = 55), el("pro 100g", 795, 518, 2f, hoehe = 27),
+            el("pro 50g Portion", 980, 542, 6f, hoehe = 45), el("Zutaten: Hühnereiprotein-Isolat (100%)", 60, 863, -2f, hoehe = 43),
+            el("Kann Spuren von Molkenprotein enthalten.", 145, 888, -2f, hoehe = 33),
+            el("Eiweiß Trinkpulver. Egg Isolat für Sportler, sowie für eine gesunde Ernährung.", 58, 955, -2f, hoehe = 40),
+        )
+        val e = NaehrwertScan.auswerten(sonst + bezeichnungen + je100 + jePortion)
+        assertEquals(NutrientBasis.PER_100_G, e.basis)
+        assertEquals("1507", e.werte.wert(Nutrient.ENERGY_KJ))
+        assertEquals("0.3", e.werte.wert(Nutrient.FAT_G))
+        assertEquals("0.1", e.werte.wert(Nutrient.CARBS_G))
+        assertEquals("0.1", e.werte.wert(Nutrient.SUGAR_G))
+        assertEquals("0.1", e.werte.wert(Nutrient.FIBER_G))
+        assertEquals("88", e.werte.wert(Nutrient.PROTEIN_G))
+        assertEquals("0.9", e.werte.wert(Nutrient.SALT_G))
+    }
+
     @Test fun neunAlsGrammNimmtErsteSpalte() =
         assertEquals("12", NaehrwertScan.auswerten(listOf(zeile("Zucker 12 9 3 9"), zeile("Kohlenhydrate 40 9 10 9"))).werte.wert(Nutrient.SUGAR_G))
 

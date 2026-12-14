@@ -23,7 +23,7 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 | neu | Freie Einträge mit Menge (Regel 39): `ausPackung`/`frei(mengeG)` halten Menge und Einheit, Ändern rechnet um (`FreiWerteText`) | `:core:data`, `:feature:heute` | – | Eintragen prüfen |
 | neu | Werte prüfen (Regel 40): `Plausibilitaet` (`:domain`), `werteHinweis`, `produktFehlt`, `anlegenMeldung`, `EintragenViewModel.anlegenFehler` | `:domain`, `:feature:heute` | – | Eintragen prüfen |
 | bedenken | Toleranz des kcal-Hinweises (30 kcal / 35 %) ist geschätzt; Bier und Wein liegen knapp darunter bzw. darüber | `Plausibilitaet.kt` | Wenn der Hinweis im Alltag zu oft oder zu selten kommt | Eintragen prüfen |
-| bedenken | Die Tabellenerkennung hat dasselbe Proteinpulver-Etikett zweimal falsch gelesen (Eiweiß als 0,88 bzw. 0,9) | `NaehrwertScan` | Mit einem Foto des Etiketts nachstellen | Eintragen prüfen |
+| bedenken | Die frühere Lesung „Eiweiß 0,88“ ließ sich ohne ML-Kit-Ausgabe nicht nachstellen; behoben ist die versetzte Zeilenzuordnung (Eiweiß 0,9 = Salz). Liest ein Etikett weiter falsch: Foto plus ML-Kit-Zeilen sichern | `NaehrwertScan` | Wenn es wieder vorkommt | Etikett gewölbt |
 | bedenken | Ältere freie Einträge haben keine Menge; Nachtragen geht nicht (die Menge ist nirgends gespeichert) | Tagebuch | – | Eintragen prüfen |
 | neu | Stile ruhen (ADR 0024): `FoodyStil.Waehlbar`, `ruhendeStileAus` (`StileRuhen.kt`, Aufruf in `FoodyApp`), keine Stilwahl in Darstellung | `:core:designsystem`, `:app`, `:feature:einstellungen` | – | Stile ruhen |
 | veraltet | Code der ruhenden Stile (`stil/` außer Milchglas, Übergänge in `Hauptseiten`, Widget-Aussehen, Stil-Tests und -Bilder) läuft ungenutzt mit; Kachel-Tests der Stilwahl sind `@Ignore` | `:core:designsystem`, `:app`, `:feature:*` | Bleibt bewusst; beim Wiederaufnehmen Schritte aus ADR 0024 | Stile ruhen |
@@ -33,6 +33,7 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 
 | Datum | Was | PR |
 |---|---|---|
+| 2026-12-14 | Tabellenerkennung: Brennwert-Zeile als zweiter Anker für die Neigung (`NaehrwertScan.ankerSteigung`); auf dem gewölbten Proteinpulver-Etikett rutschten die Werte eine Zeile weiter (Eiweiß las „0,9 g“ von Salz) | #432 |
 | 2026-12-14 | Diagnose-Log der Navigation (`NavProtokoll`, `foodynav.log`) entfernt: Ursache waren Tipps im Auslauf des Seitenwechsels (behoben in 3.13.1), in Milchglas vom Nutzer bestätigt. Eine alte `foodynav.log` bleibt im App-Ordner, bis die App-Daten gelöscht werden | #431 |
 | 2026-12-07 | Editor-Reiter gestrichen: Spec und Plan `2026-12-05-editor-einlesen*` gelöscht (Git-Verlauf), Vermerk im Stile-Plan | #426 |
 | 2026-12-05 | KDoc „Häkchen“ in `FotoErkennung.kt` und `EintragenViewModel.packungUebernehmen` auf den Knopf umgestellt | #410 |
