@@ -167,7 +167,11 @@ class BaselineProfileGenerator {
         const val VERSUCHE_EINSTELLUNGEN = 3
         const val AUSGABE = "/sdcard/Android/media/de.foody.baselineprofile/additional_test_output"
 
-        /** Anzeigenamen der Stile wie in Einstellungen › Darstellung (`FoodyStil.anzeigename`). */
-        val STILE = listOf("Alter Geschmack", "Anime", "Edo", "Bayrisch", "Kosmisches Grauen", "Sternenkreuzer")
+        /**
+         * Anzeigenamen der wählbaren Stile außer Milchglas, wie in Einstellungen › Darstellung (`FoodyStil.anzeigename`).
+         * Leer, solange die übrigen ruhen (ADR 0024); vorher: Alter Geschmack, Anime, Edo, Bayrisch, Kosmisches Grauen,
+         * Sternenkreuzer.
+         */
+        val STILE = emptyList<String>()
     }
 }

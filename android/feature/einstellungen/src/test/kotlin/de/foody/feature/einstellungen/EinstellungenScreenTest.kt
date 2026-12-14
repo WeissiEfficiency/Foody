@@ -222,21 +222,16 @@ class EinstellungenScreenTest {
         compose.onNodeWithText("Pflaume").assertIsSelected()
     }
 
+    /** Die übrigen Stile ruhen (ADR 0024): keine Stilwahl, nur Farbe und Modus von Milchglas. */
     @Test
-    fun stilWaehlenZeigtVarianteStattModus() {
+    fun nurMilchglasOhneStilwahl() {
         zeigen()
-        compose.warteAufText("Alter Geschmack")
-        compose.onNodeWithText("Milchglas").assertIsSelected()
-        compose.onNodeWithText("Modus").assertExists()
-        compose.onNodeWithText("Alter Geschmack").performScrollTo().performClick()
-        compose.waitUntil(5_000) { u.darstellung.stilAktuell().stil == "SAGE" }
-        compose.warteAufText("Variante")
-        compose.onNodeWithText("Modus").assertDoesNotExist()
-        compose.onNodeWithText("Gold").assertIsSelected()
-        compose.onNodeWithText("Ruhig").performScrollTo().performClick()
-        compose.waitUntil(5_000) { u.darstellung.stilAktuell().variante == "RUHIG" }
-        compose.onNodeWithText("Silber").performScrollTo().performClick()
-        compose.waitUntil(5_000) { u.darstellung.stilAktuell().akzent == "SILBER" }
+        compose.warteAufText("Modus")
+        compose.onNodeWithText("Mango").assertExists()
+        compose.onNodeWithText("Stil").assertDoesNotExist()
+        compose.onNodeWithText("Milchglas").assertDoesNotExist()
+        compose.onNodeWithText("Alter Geschmack").assertDoesNotExist()
+        compose.onNodeWithText("Sternenkreuzer").assertDoesNotExist()
     }
 
     @Test

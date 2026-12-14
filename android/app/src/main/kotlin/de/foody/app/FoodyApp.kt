@@ -9,6 +9,7 @@ import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 import de.foody.app.navigation.NavProtokoll
 import de.foody.app.widget.WidgetBeobachter
+import de.foody.core.data.DarstellungSpeicher
 import de.foody.core.data.bls.BlsDichteNachtragen
 import de.foody.core.data.rezepte.KuechenmasseNachtragen
 import de.foody.core.data.startdaten.StartdatenLader
@@ -53,6 +54,7 @@ class FoodyApp : Application(), Configuration.Provider {
         super.onCreate()
         NavProtokoll.inDatei(getExternalFilesDir(null))
         NavProtokoll.schreiben("Prozess neu")
+        ruhendeStileAus(DarstellungSpeicher(this))
         ausloeser.beimStart()
         bereich.launch {
             startdaten.ladenWennNoetig()

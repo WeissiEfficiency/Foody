@@ -1,5 +1,8 @@
 # Foody – wählbare Stile Q bis V
 
+**Ruht seit 2026-12-14 (ADR 0024):** Nur Milchglas steht zur Wahl, der Code der Stile bleibt. Wiederaufnehmen erst,
+wenn der Nutzer es ausdrücklich sagt; die Schritte stehen im ADR.
+
 Stand: 2026-11-16, alle Phasen umgesetzt und in `main` (PRs #216–#249, Review-Funde #250–#268). Offen sind nur die
 Abnahme auf dem Handy und Tablet, siehe „Offen“ unten. Grundlage sind die Entwürfe im Design-Canvas
 „Foody Design“ (privat, https://claude.ai/artifact/4GQ6pcboqoVPJCfJmyFdHj). Q bis V haben dort je 14 Screens als

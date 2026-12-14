@@ -9,6 +9,8 @@ Offline-first Android-App für Rezepte, Nährwerte, Wochenplan und Einkaufsliste
   `v3-abnahme.md`); was offen ist, steht in `ToDoS/aufraeumplan.md`.
   Die Fotoerkennung auf dem Gerät hat einen eigenen Plan (`ToDoS/foto-erkennung-plan.md`). Die KI-Hilfe über den
   Server ist gestrichen (ADR 0019, Plan archiviert); KI läuft nur auf dem Handy.
+- **Design: nur Milchglas** (ADR 0024). Die übrigen Stile ruhen: Code bleibt, neue Arbeit zieht sie nicht mit, bis
+  der Nutzer sie ausdrücklich wieder aufnimmt.
 - App-Code in `:app` (Hülle), `:core:*` und `:feature:*` (unter `android/`). Die v1 ist aus `main` entfernt; der
   echte Server läuft seit dem Umstieg von `main` (letzter v1-Stand: Tag `v1-final`).
 - Abhängigkeiten nur nach unten: `:app` → `:feature:*` → `:core:*` → `:domain`/`:api-protocol`.
