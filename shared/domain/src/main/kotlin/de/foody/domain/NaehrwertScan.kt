@@ -22,6 +22,7 @@ data class ScanErgebnis(val basis: NutrientBasis?, val werte: Map<Nutrient, BigD
  * Liest eine Nährwerttabelle aus erkanntem Text. Nährwerttabellen sind Tabellen: Was auf einer Höhe steht, gehört
  * zusammen – auch wenn die Texterkennung Bezeichnung und Wert als getrennte Blöcke liefert. Je Zeile zählt das
  * Stichwort und die erste Zahl mit passender Einheit danach; auf EU-Packungen ist die erste Spalte „je 100 g/ml“.
+ * Wie schief „auf einer Höhe“ ist, schätzen zwei Wege (Zeilenwinkel, Brennwert-Zeile); es gilt, wer mehr Werte findet.
  * Lieber leer als falsch: Unplausibles wird verworfen.
  */
 object NaehrwertScan {
@@ -51,7 +52,13 @@ object NaehrwertScan {
     private val spuren = Regex("""\b(spuren|trace|traces)\b""", RegexOption.IGNORE_CASE)
 
     fun auswerten(elemente: List<OcrElement>): ScanErgebnis {
-        val zeilen = zeilen(elemente)
+        if (elemente.isEmpty()) return ScanErgebnis(null, emptyMap())
+        // Erst der mittlere Zeilenwinkel, dann die Brennwert-Zeile als Anker; bei Gleichstand gilt der Winkel.
+        val steigungen = listOfNotNull(winkelSteigung(elemente), ankerSteigung(elemente)).distinct()
+        return steigungen.map { lesen(zeilen(elemente, it)) }.maxBy { it.werte.size }
+    }
+
+    private fun lesen(zeilen: List<String>): ScanErgebnis {
         val gesamt = zeilen.joinToString(" ").lowercase()
         val basis = when {
             Regex("""100\s*g\b""").containsMatchIn(gesamt) -> NutrientBasis.PER_100_G
@@ -80,15 +87,9 @@ object NaehrwertScan {
         return ok
     }
 
-    /**
-     * Elemente gleicher Höhe (Mitte innerhalb der halben mittleren Zeilenhöhe) bilden eine Zeile, links nach rechts.
-     * Bei schiefem Foto liegt die Wertspalte höher oder tiefer als ihre Bezeichnung; die Höhen werden deshalb mit dem
-     * mittleren Neigungswinkel der Zeilen auf die linke Kante zurückgerechnet.
-     */
-    private fun zeilen(elemente: List<OcrElement>): List<String> {
-        if (elemente.isEmpty()) return emptyList()
-        val toleranz = maxOf(1, elemente.map { it.hoehe }.sorted()[elemente.size / 2] / 2)
-        val steigung = kotlin.math.tan(Math.toRadians(elemente.map { it.winkel }.sorted()[elemente.size / 2].toDouble()))
+    /** Elemente gleicher Höhe (Mitte innerhalb der halben mittleren Zeilenhöhe) bilden eine Zeile, links nach rechts. */
+    private fun zeilen(elemente: List<OcrElement>, steigung: Double): List<String> {
+        val toleranz = maxOf(1, zeilenhoehe(elemente) / 2)
         fun hoehe(e: OcrElement) = e.mitte - steigung * e.links
         val gruppen = mutableListOf<MutableList<OcrElement>>()
         for (e in elemente.sortedBy(::hoehe)) {
@@ -96,6 +97,33 @@ object NaehrwertScan {
             if (g != null && kotlin.math.abs(hoehe(e) - g.map(::hoehe).average()) <= toleranz) g += e else gruppen += mutableListOf(e)
         }
         return gruppen.map { g -> g.sortedBy { it.links }.joinToString(" ") { it.text } }
+    }
+
+    private fun zeilenhoehe(elemente: List<OcrElement>) = elemente.map { it.hoehe }.sorted()[elemente.size / 2]
+
+    /**
+     * Bei schiefem Foto liegt die Wertspalte höher oder tiefer als ihre Bezeichnung; die Höhen werden deshalb mit dem
+     * mittleren Neigungswinkel der Zeilen auf die linke Kante zurückgerechnet.
+     */
+    private fun winkelSteigung(elemente: List<OcrElement>): Double =
+        kotlin.math.tan(Math.toRadians(elemente.map { it.winkel }.sorted()[elemente.size / 2].toDouble()))
+
+    /**
+     * Neigung aus der Brennwert-Zeile: Ihr Wert ist der einzige mit kJ/kcal und lässt sich darum sicher zuordnen.
+     * Stehen Bezeichnung und Wert als getrennte Elemente nah beieinander, zeigt ihr Höhenunterschied, wie die
+     * Wertspalte zu den Bezeichnungen steht – auch auf gewölbten Packungen, wo jede Spalte anders geneigt ist und der
+     * mittlere Zeilenwinkel in die Irre führt. Die erste Wertspalte (je 100 g/ml) zählt.
+     */
+    private fun ankerSteigung(elemente: List<OcrElement>): Double? {
+        val stichwoerter = regeln.first { it.naehrwert == Nutrient.ENERGY_KJ }.stichwoerter
+        fun energie(e: OcrElement) = stichwoerter.any { it in e.text.lowercase() }
+        fun energiewert(e: OcrElement) = zahlMitEinheit.findAll(e.text).any { it.groupValues[3].lowercase() in setOf("kj", "kcal") }
+        val bezeichnung = elemente.singleOrNull { energie(it) && !energiewert(it) } ?: return null
+        val fenster = 2 * zeilenhoehe(elemente)
+        val wert = elemente
+            .filter { it.links > bezeichnung.links && energiewert(it) && !energie(it) && kotlin.math.abs(it.mitte - bezeichnung.mitte) <= fenster }
+            .minByOrNull { it.links } ?: return null
+        return (wert.mitte - bezeichnung.mitte).toDouble() / (wert.links - bezeichnung.links)
     }
 
     /** Erste Zahl mit passender Einheit; Energie bevorzugt kJ, sonst kcal umgerechnet. „Spuren“ = 0. */
