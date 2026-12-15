@@ -21,15 +21,17 @@ Stand: 15.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
   - Zucker-Richtwert zählt weiter allen Zucker; Fruchtzucker ausnehmen wird geprüft (V20).
   - Sync-Server bleibt; neue Felder kommen ins Sync-Protokoll (Server-Rebuild).
 - **Urteil:** Foody wird umgebaut, nicht neu gebaut. Datenbank und Module tragen.
+- Prüfbericht, Status und Struktur-Check sind in `main` (#433, #434).
+- **A1, Teil 1:** Git-Tag `v3-final` auf `main` 4566ae9f gesetzt (15.12.2026).
 
 ## Offen
 
-- **Freigabe für das Aufräumen** (Schritt 2): Gelöscht wird erst nach deinem OK.
+- **Etappe 2 – Aufräumen** (Schritt 2) läuft, Reihenfolge: A1 → A10 → A4 → A2 → A8+A9 → A13 → A7 → A3+A5 → A6+A11,
+  in kleinen PRs gegen `main`. Gelöscht wird jeweils erst nach deiner Freigabe des Pakets.
+- **Sicherung (ZIP) der echten Foody-Daten** machst du selbst auf dem Handy (Einstellungen › Sicherung › „Sicherung
+  erstellen“); noch nicht bestätigt.
 - **12 Sicherheitswarnungen von GitHub (Dependabot)** sind offen, darunter eine kritische. Alle stecken nur in Werkzeugen
   zum Bauen und Prüfen, nicht in der App oder im Server; behoben werden sie mit A20–A23 (Kann).
-- **Prüfbericht, Status und Struktur-Check sind noch nicht committet.** Sie liegen nur im Worktree
-  `foody-v4-bestandsaufnahme-d65836` (Branch `Weissi/foody-v4-bestandsaufnahme-d65836`). Bis sie per PR in `main`
-  sind, muss die nächste Session dort weiterarbeiten.
 - **Nicht geprüft:**
   - Release-Build
   - Docker-Image
@@ -39,7 +41,5 @@ Stand: 15.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 
 ## Nächste Session startet mit
 
-1. Prüfbericht und Status per PR nach `main` bringen, falls das nicht schon geschehen ist.
-2. **Schritt 2 – Aufräumen**, beginnend mit **A1**: Git-Tag `v3-final` und Sicherung der echten Foody-Daten. Danach
-   A2–A10 und A13 der Reihe nach, in kleinen PRs gegen `main`. Gelöscht wird jeweils nach deiner Freigabe.
-3. Abnahme von Schritt 2: Repo-Struktur-Check ohne Rot, `CLAUDE.md` für V4 neu geschrieben.
+1. Nachsehen, wo Etappe 2 steht (Liste oben unter „Offen“), und dort weitermachen.
+2. Abnahme von Schritt 2: Repo-Struktur-Check ohne Rot, `CLAUDE.md` für V4 neu geschrieben.
