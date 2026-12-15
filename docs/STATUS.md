@@ -6,7 +6,7 @@ Stand: 15.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 
 - **Etappe 1 – Bestandsaufnahme von Foody V3** (Konzept 1, Schritt 1):
   - Technik-, Design- und Rechen-Check gelaufen, nur lesend.
-  - Ergebnis: `docs/PRUEFBERICHT-V3.md`, mit Ampel pro Funktion und der Aufgabenliste für das Aufräumen (A1–A19) und
+  - Ergebnis: `docs/PRUEFBERICHT-V3.md`, mit Ampel pro Funktion und der Aufgabenliste für das Aufräumen (A1–A23) und
     für V4 (V1–V28), sortiert nach Muss und Kann.
   - Repo-Struktur-Check: `docs/STRUKTUR-CHECK.md`, ohne roten Punkt.
   - Prüf-Tests und ausführliche Berichte liegen lokal in `C:\Dev\Foody-Pruefung\` (nicht auf GitHub). Die README dort
@@ -25,6 +25,8 @@ Stand: 15.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 ## Offen
 
 - **Freigabe für das Aufräumen** (Schritt 2): Gelöscht wird erst nach deinem OK.
+- **12 Sicherheitswarnungen von GitHub (Dependabot)** sind offen, darunter eine kritische. Alle stecken nur in Werkzeugen
+  zum Bauen und Prüfen, nicht in der App oder im Server; behoben werden sie mit A20–A23 (Kann).
 - **Prüfbericht, Status und Struktur-Check sind noch nicht committet.** Sie liegen nur im Worktree
   `foody-v4-bestandsaufnahme-d65836` (Branch `Weissi/foody-v4-bestandsaufnahme-d65836`). Bis sie per PR in `main`
   sind, muss die nächste Session dort weiterarbeiten.
