@@ -39,7 +39,7 @@ object FoodyAbstaende {
 
 /** Breiten für große Bildschirme (Tablet). */
 object FoodyBreiten {
-    /** Ab dieser Fensterbreite zwei Spalten und die Navigation links (Material „expanded“). */
+    /** Ab dieser Fensterbreite zwei Spalten (Material „expanded“). */
     val zweispaltig = 840.dp
 
     /** Lesebreite: Eine Inhaltsspalte wird nicht breiter und steht auf dem Tablet mittig. */

@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * Wählbarer Stil (Einstellungen › Darstellung). [MILCHGLAS] ist der Standard: die App wie bisher, mit Farbwelt und
- * Modus. Die übrigen Stile kommen aus dem Design-Canvas (Q bis V, `ToDoS/stile-plan.md`). Jeder hat einen festen
+ * Modus. Die übrigen Stile kommen aus dem Design-Canvas (Q bis V, ADR 0020). Jeder hat einen festen
  * Grund und vier Akzente; [akzente] ist bei Milchglas leer, dort gilt die Farbwelt.
  */
 enum class FoodyStil(val anzeigename: String, val akzente: List<StilAkzent>) {

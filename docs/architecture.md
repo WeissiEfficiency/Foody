@@ -193,7 +193,7 @@ Spec: `docs/superpowers/archiv/v3/specs/2026-10-18-v3-phase3-app-daten-sync-desi
 
 ADR 0012, Spec `docs/superpowers/archiv/v3/specs/2026-10-19-v3-phase4-designsystem-design.md` (Git-Verlauf); Farbwelten und Milchglas
 seit ADR 0015 (Spec `docs/superpowers/specs/2026-10-31-farbwelten-milchglas-design.md` (Git-Verlauf), Entwürfe `docs/design/milchglas/`);
-wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`); seit 2026-12-14 ruhen sie, nur Milchglas steht zur Wahl
+wählbare Stile seit ADR 0020 (Plan und Ergebnisse im Git-Verlauf); seit 2026-12-14 ruhen sie, nur Milchglas steht zur Wahl
 (ADR 0024: `FoodyStil.Waehlbar`, `ruhendeStileAus` beim Start; der Code der Stile bleibt). Einzige Quelle für das Aussehen der App.
 
 - **`:core:designsystem`** (`de.foody.core.designsystem`, ohne Abhängigkeit zu `:core:data`/`:core:sync`; nutzt
@@ -223,7 +223,7 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`); seit 2026-12-14 ruhe
     `Seitenkopf` (Überzeile, Titel in Fraunces, optional runder Zurück-Knopf, rechts runde Aktionen), `RunderKnopf`
     (48-dp-Fläche, sichtbar Glas- oder Primärkreis), `FoodyFab` (Pille mit Symbol und Text), `Suchfeld` (Glas-Pille
     mit Leeren-Knopf; Tests finden das Feld über den Platzhalter als Beschreibung), `Tagesleiste` (`LeistenTag`, Rolle
-    Tab), `Initiale`. `Suchfeld` und `StilFeld` nehmen weiter Wert und Rückruf, der Text bleibt also beim Aufrufer
+    Tab). `Suchfeld` und `StilFeld` nehmen weiter Wert und Rückruf, der Text bleibt also beim Aufrufer
     (ViewModel, `SavedStateHandle`). Intern verbindet `FeldBruecke` beides mit dem `TextFieldState` von
     `BasicTextField` (seit Compose 1.13, S14): Eingaben gehen sofort an den Rückruf, ein verspätet zurückkommender Wert
     setzt das Feld nicht zurück, ein neuer Wert von außen ersetzt den Text (`FeldBrueckeTest`). Druckeffekte sitzen nur auf der sichtbaren Form (Chip, Kreis), nicht auf der

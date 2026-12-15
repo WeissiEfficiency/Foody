@@ -96,7 +96,10 @@ object Tagebuch {
         )
     }
 
-    /** Freier Eintrag: kcal wie eingegeben (als kJ gespeichert), Werte gelten als vollständig; Zucker nur, wenn angegeben. */
+    /**
+     * Freier Eintrag: kcal wie eingegeben (als kJ gespeichert). Gilt immer als vollständig, auch wenn Eiweiß,
+     * Kohlenhydrate oder Fett fehlen; Zucker nur, wenn angegeben.
+     */
     fun freiWerte(kcal: Int, eiweiss: BigDecimal?, kohlenhydrate: BigDecimal?, fett: BigDecimal?, zucker: BigDecimal? = null): Naehrwerte =
         Naehrwerte(BigDecimal(kcal).multiply(NutritionResult.KJ_JE_KCAL), eiweiss, kohlenhydrate, fett, vollstaendig = true, zucker = zucker)
 
