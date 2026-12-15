@@ -5,7 +5,7 @@ konsolidierte Einkaufslisten.
 
 `Rezept → Portionierung → Wochenplan → Zutatenaggregation → Einkaufsliste`
 
-**Stand (2026-11-28, Version 3.11.0):** Foody ist als **V3** neu gebaut (Plan [`v3-plan.md`](ToDoS/archiv/v3-plan.md), archiviert; Umfang
+**Stand (2026-11-28, Version 3.11.0):** Foody ist als **V3** neu gebaut (Umfang
 [ADR 0011](docs/adr/0011-v3-umfang-ein-nutzer.md)) und seit dem 2026-10-28 auf Handy, Tablet und dem echten Server im Einsatz (Umstieg, Phase 8). Seitdem
 dazugekommen: Fotoerkennung auf dem Gerät (ADR 0017), wählbare Stile (ADR 0020, 0022) und das neue Eintragen (ADR 0021). Die v1 ist aus
 `main` entfernt; ihr letzter Stand ist der Tag `v1-final`.
@@ -13,9 +13,9 @@ dazugekommen: Fotoerkennung auf dem Gerät (ADR 0017), wählbare Stile (ADR 0020
 
 ## Funktionen (V3)
 
-Alle Phasen und der Umstieg sind fertig; Offenes (Messungen, TalkBack, Review-Befunde) sammelt
-[`ToDoS/aufraeumplan.md`](ToDoS/aufraeumplan.md). KI läuft nur auf dem Handy (Fotoerkennung, ADR 0017); die KI-Hilfe
-über den Server ist gestrichen (ADR 0019). Abnahmeliste: [`v3-abnahme.md`](ToDoS/archiv/v3-abnahme.md) (archiviert).
+Alle Phasen und der Umstieg sind fertig; Offenes sammelt
+[`ToDoS/aufraeumliste.md`](ToDoS/aufraeumliste.md). KI läuft nur auf dem Handy (Fotoerkennung, ADR 0017); die KI-Hilfe
+über den Server ist gestrichen (ADR 0019).
 
 - **Heute:** Plan für heute und morgen mit kcal je Portion, Rezeptvorschläge, offene Einkaufsartikel; **Tagebuch** mit
   beim Eintragen festgehaltenen Nährwerten (ADR 0007) und Tagesziel; Zucker als Tageskennzahl gegen einen Richtwert

@@ -1,6 +1,6 @@
 # ADR 0018: BLS-Auszug zum Nachschlagen
 
-Status: angenommen (2026-11-03). Spec: `docs/superpowers/specs/2026-11-03-bls-nachschlagen-design.md`.
+Status: angenommen (2026-11-03). Spec: `docs/superpowers/specs/2026-11-03-bls-nachschlagen-design.md` (Git-Verlauf).
 
 **Kontext:** Wer eine Breze, eine Semmel oder ein Fleischpflanzerl ins Tagebuch einträgt, findet sie nur, wenn sie
 schon im Zutatenkatalog stehen; sonst muss er die Nährwerte selbst eintippen oder eine Packung scannen. Der

@@ -2,7 +2,7 @@
 
 Stand: 2026-12-05. Phase 0–4 und 6 erledigt (Modell: [ADR 0017](../docs/adr/0017-fotoerkennung-auf-dem-geraet.md)),
 seit „Als Produkt anlegen“ mit der Menge in Gramm statt klein · normal · groß. **In Arbeit:** Langzeittest im Alltag;
-der Nutzer sagt, wann die Abnahme (Phase 5) abgeschlossen ist (Nutzer 2026-12-05: „passt einigermaßen“). Ersetzt die KI-Hilfe über den Server (ADR 0019, [`archiv/ki-plan.md`](archiv/ki-plan.md)).
+der Nutzer sagt, wann die Abnahme (Phase 5) abgeschlossen ist (Nutzer 2026-12-05: „passt einigermaßen“). Ersetzt die KI-Hilfe über den Server (ADR 0019).
 Die Phasen werden der Reihe nach abgearbeitet; die nächste beginnt, wenn die vorige abgehakt ist.
 
 **Oberfläche nach dem neuen Design:** Phase 3 und 4 kamen nach dem Milchglas-Umbau (in `main` seit #180–#188); der
@@ -118,7 +118,7 @@ Reines Kotlin, testgetrieben.
 
 **Ergebnis (2026-11-01):** `ModellJson` und `FotoErkennung` in `:domain`, 25 Tests. Seit Phase 2 ohne Rezept und
 Teller: `FotoErkennung.vorschlag(antwort)` liefert nur noch den freien Eintrag. Spec
-`docs/superpowers/specs/2026-11-01-foto-erkennung-phase1-design.md`, Plan `docs/superpowers/plans/2026-11-01-foto-erkennung-phase1.md`.
+`docs/superpowers/specs/2026-11-01-foto-erkennung-phase1-design.md` (Git-Verlauf), Plan `docs/superpowers/plans/2026-11-01-foto-erkennung-phase1.md` (Git-Verlauf).
 Die Anweisung ans Modell und die Reihenfolge der Liste kommen in Phase 2.
 
 ### Phase 2 – `:core:erkennung`: Modell auf dem Gerät
@@ -162,7 +162,7 @@ die 1,1 GB Gewichte liegen per mmap im Dateicache, die Schwelle ist jetzt 2 GB.
       statt ~5 MB), `LlamaNativ` behält seinen Namen; Start und „Frei“ prüft `ReleaseStartTest` in der CI.
 
 **Ergebnis Phase 3/4 (2026-11-02):** Foto-Knopf und Einstellungen gebaut (Spec und Plan
-`docs/superpowers/{specs,plans}/2026-11-02-foto-erkennung-phase3-4*`). Auf dem Emulator (x86_64, ohne Bibliothek) gibt es
+`docs/superpowers/{specs,plans}/2026-11-02-foto-erkennung-phase3-4*`, Git-Verlauf). Auf dem Emulator (x86_64, ohne Bibliothek) gibt es
 keine Erkennung; der Knopf erscheint dort nur mit importiertem Modell und meldet dann „hat nicht geklappt“.
 
 **Seit 2026-11-22 (Eintragen neu, ADR 0021, #297–#299):** Die Punkte oben beschreiben den Stand von Phase 3; „Frei“,
@@ -201,7 +201,7 @@ entfallen; geprüft wird in `EintragenFotoTest`, `EintragenSeiteTest` und `Eintr
 ### Phase 6 – Genauer: Portion und eigene Korrekturen
 
 Nutzer, 2026-11-02: Ideen 1–3 ja, schneller nur falls über 60 s, eigenes Nachtrainieren später. Spec und Plan:
-`docs/superpowers/{specs,plans}/2026-11-02-foto-erkennung-phase6*`.
+`docs/superpowers/{specs,plans}/2026-11-02-foto-erkennung-phase6*` (Git-Verlauf).
 
 - [x] Eigene Korrekturen merken (`FotoGedaechtnis`): Nach dem Speichern merkt Foody die Werte unter dem Namen des
       Modells; beim nächsten gleichen Namen kommen sie statt der Schätzung („Wie beim letzten Mal – bitte prüfen“).

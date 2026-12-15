@@ -19,7 +19,7 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 | neu | „Zuletzt“ beim Erfassen: `TagebuchDao.juengste`, `zuletzt(...)`, `EintragenViewModel.zuletztWaehlen`, `zuletztInfo` | `:core:data`, `:feature:heute` | – | Zuletzt eingetragen |
 | bedenken | „Zuletzt“ ohne Häufigkeit, Anheften oder Entfernen; erst ergänzen, wenn es im Alltag fehlt | `Zuletzt.kt` | Nach ein paar Wochen Nutzung fragen | Zuletzt eingetragen |
 | veraltet | Alte Gedächtnis-Einträge ohne `gramm` werden noch gelesen | `FotoGedaechtnis.kt` (Lesen von `gramm`) | Kann bleiben (eine Zeile); weg, wenn das Gedächtnis einmal neu angelegt wird | Produkt anlegen |
-| veraltet | Dependabot-PRs #400 (Actions) und #401 (Temurin 24, keine LTS) offen | GitHub | Bewusst gelassen (Nutzer 2026-12-05); schließen oder mergen, wenn Zeit ist | Aufräumplan S3 |
+| veraltet | Dependabot-PR #400 (Actions) offen; #401 (Temurin 24) am 2026-12-15 geschlossen | GitHub | Schließen oder mergen, wenn Zeit ist | Aufräumplan S3 |
 | neu | Freie Einträge mit Menge (Regel 39): `ausPackung`/`frei(mengeG)` halten Menge und Einheit, Ändern rechnet um (`FreiWerteText`) | `:core:data`, `:feature:heute` | – | Eintragen prüfen |
 | neu | Werte prüfen (Regel 40): `Plausibilitaet` (`:domain`), `werteHinweis`, `produktFehlt`, `anlegenMeldung`, `EintragenViewModel.anlegenFehler` | `:domain`, `:feature:heute` | – | Eintragen prüfen |
 | bedenken | Toleranz des kcal-Hinweises (30 kcal / 35 %) ist geschätzt; Bier und Wein liegen knapp darunter bzw. darüber | `Plausibilitaet.kt` | Wenn der Hinweis im Alltag zu oft oder zu selten kommt | Eintragen prüfen |
@@ -28,6 +28,10 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 | neu | Stile ruhen (ADR 0024): `FoodyStil.Waehlbar`, `ruhendeStileAus` (`StileRuhen.kt`, Aufruf in `FoodyApp`), keine Stilwahl in Darstellung | `:core:designsystem`, `:app`, `:feature:einstellungen` | – | Stile ruhen |
 | veraltet | Code der ruhenden Stile (`stil/` außer Milchglas, Übergänge in `Hauptseiten`, Widget-Aussehen, Stil-Tests und -Bilder) läuft ungenutzt mit; Kachel-Tests der Stilwahl sind `@Ignore` | `:core:designsystem`, `:app`, `:feature:*` | Bleibt bewusst; beim Wiederaufnehmen Schritte aus ADR 0024 | Stile ruhen |
 | bedenken | Neue Bildschirme werden nur in Milchglas gebaut; die ruhenden Stile haben dort dann Lücken | alle Features | Beim Wiederaufnehmen nachziehen | Stile ruhen |
+| bedenken | `:core:data` ist gewachsen (6.640 Zeilen, beobachtet ab 6.250): die Sicherung als `:core:sicherung` abtrennen. Jede Änderung dort baut alle Features neu | `:core:data` | Wenn der Check spürbar langsamer wird (heute rund 2 Minuten) | Aufräumplan E6/O3 |
+| bedenken | Fotoerkennung: Gerichtnamen eintragen, sobald das Modell ihn geschrieben hat (Median 34 s); Modell nach einer Erkennung kurz geladen lassen (hält rund 3,7 GB) | `foody_erkennung.cpp`, `:core:erkennung` | Mit V28, vorher auf dem Handy messen | Aufräumplan O1/O2 |
+| bedenken | `libfoody_erkennung.so` in der CI nachbauen und mit der eingecheckten vergleichen (Restrisiko in `docs/security.md`) | CI, `:core:erkennung` | Vorher klären, ob der Bau bitgenau wiederholbar ist | Aufräumplan O4 |
+| bedenken | Optional `.claude/settings.json` im Projekt mit erlaubten Gradle-Befehlen | Repo | Wenn Rückfragen bei Gradle-Befehlen stören | Aufräumplan P5 |
 
 ## Erledigt
 

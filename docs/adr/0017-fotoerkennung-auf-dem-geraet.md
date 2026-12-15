@@ -6,7 +6,7 @@ Status: angenommen (2026-11-01). Ergebnis von Phase 0 in `ToDoS/foto-erkennung-p
 Portionen, etwas Gekauftes mit geschätzten Werten oder einen Teller aus Zutaten. Der Nutzer will, dass das nur auf dem
 Handy läuft (OnePlus 13R, Snapdragon 8 Gen 3, 12 GB RAM). Der Server soll bleiben, wie er ist, und kein Foto soll das
 Gerät verlassen. ADR 0011 sieht KI dagegen nur über den eigenen Server vor (`POST /ki/…`). Das gilt weiter für die
-KI-Hilfe (`ToDoS/ki-plan.md`), nicht für die Fotoerkennung. Es kamen nur auf Essen trainierte Modelle in Frage.
+KI-Hilfe (`ToDoS/ki-plan.md` (Git-Verlauf)), nicht für die Fotoerkennung. Es kamen nur auf Essen trainierte Modelle in Frage.
 Gemessen wurde mit öffentlichen Daten, weil es keine eigenen Fotos mit Sollwerten gibt: 100 Testbilder aus Nutrition5k
 (gewogene Zutaten und kcal) und 22 frei lizenzierte Fotos deutscher Gerichte (Wikimedia Commons). Messskripte,
 Rohantworten und Protokolle liegen außerhalb des Repos im Archiv
