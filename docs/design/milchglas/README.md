@@ -1,8 +1,7 @@
 # Design „Milchglas“ – Entwurf vom 31. Oktober 2026
 
 Entwürfe aus dem Design-Canvas „Foody Design“ (Handy, 411 dp breit), Standardfarbe Mango. Grundlage: Oberfläche
-Milchglas, Formen Rund, Farbe frei wählbar unter Einstellungen › Darstellung. Stand nach dem Abgleich mit dem Code
-Review: [abgleich.md](abgleich.md).
+Milchglas, Formen Rund, Farbe frei wählbar unter Einstellungen › Darstellung. 
 
 Die gerenderten Entwürfe (zehn Bildschirme, hell und dunkel) sind seit der Umsetzung (#170) gelöscht und nur noch im
 Git-Verlauf. Wie die App heute aussieht, zeigen die Referenzbilder der Features (`src/test/screenshots`).

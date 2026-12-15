@@ -133,7 +133,7 @@ Gemeinsame liegt in `:core:designsystem`.
       EB Garamond), kantige Formen.
 - [x] Welche Stile: alle Q bis V gleich, nicht nur der Pilot (Nutzer, 2026-11-11).
 - [x] ADR 0020 „Wählbare Stile“ (erweitert ADR 0015, Milchglas bleibt Standard) und Spec in
-      `docs/superpowers/specs/`.
+      `docs/superpowers/specs/` (Git-Verlauf).
 
 ### Phase 1 – Grundgerüst, ohne sichtbare Änderung
 - [x] `FoodyStil`, `StilVariante` und `StilWerte`. Milchglas wird zu einem Stil mit den heutigen Werten.
@@ -181,7 +181,7 @@ Gemeinsame liegt in `:core:designsystem`.
 - [x] Die bestehenden Knopf-Widgets (Scannen, Foto) bekommen Farbe und Form des gewählten Stils. Es sind
       `RemoteViews`, Szenen gehen dort nicht.
 - [x] Die neuen Widgets aus den Entwürfen (Heute, Kalorien, Einkauf, Woche, Schnell eintragen) mit eigenem Plan
-      (`docs/superpowers/plans/2026-11-13-widgets.md`).
+      (`docs/superpowers/plans/2026-11-13-widgets.md` (Git-Verlauf)).
 - [x] Doku: `docs/architecture.md` (Navigation und Widgets), „Ergebnis“ hier. In `docs/design/` gibt es keine Tabelle
       der Widgets.
 
@@ -222,9 +222,9 @@ Gemeinsame liegt in `:core:designsystem`.
 
 ### Einheitlicher Rahmen (Alltagstest 3.9.0, 2026-11-20)
 - [x] Teil A: Zahnrad, Stilkacheln, Anime-Leiste, Einkauf-Listen, Menüs und Abteilungen (Spec
-      `docs/superpowers/specs/2026-11-20-einheitlicher-rahmen-design.md`), 2026-11-21, siehe „Ergebnis“.
+      `docs/superpowers/specs/2026-11-20-einheitlicher-rahmen-design.md` (Git-Verlauf)), 2026-11-21, siehe „Ergebnis“.
 - [x] Teil B: Eintragen neu – gleich und „nativ“ in allen Stilen, Mahlzeit wählen, Foto ohne Umweg, Widgets direkt
-      zum Ziel statt erst ins Eintragen-Blatt (Spec `docs/superpowers/specs/2026-11-21-eintragen-neu-design.md`,
+      zum Ziel statt erst ins Eintragen-Blatt (Spec `docs/superpowers/specs/2026-11-21-eintragen-neu-design.md` (Git-Verlauf),
       ADR 0021), 2026-11-22, siehe „Ergebnis“.
 
 ## Aufwand und Risiken
@@ -554,7 +554,7 @@ gleich, nicht nur der Pilot):
 - Die übrigen Widgets der Entwürfe folgen mit eigenem Plan, siehe unten.
 
 **2026-11-13 – Widgets mit Daten** (Branches `claude/widgets-einkauf`, `claude/widgets-heute`, `claude/widgets-woche`;
-Spec `docs/superpowers/specs/2026-11-13-widgets-design.md`, Plan `docs/superpowers/plans/2026-11-13-widgets.md`):
+Spec `docs/superpowers/specs/2026-11-13-widgets-design.md` (Git-Verlauf), Plan `docs/superpowers/plans/2026-11-13-widgets.md` (Git-Verlauf)):
 - Neue Widgets „Einkauf“ (2×2), „Schnell eintragen“ (2×2), „Heute“ (4×2), „Kalorien“ (2×2) und „Woche“ (4×1) im
   gewählten Stil wie in den Widget-Entwürfen: Wörter je Stil in Immersiv (etwa „DER HÄNDLER“, „QUEST!“, „Fracht“,
   „ABENDMAHL“, „NÄCHSTE MISSION“), Ring bei Edo, Bayrisch und Grauen, Tank bei Kreuzer, Balken sonst; in der Woche
@@ -906,8 +906,8 @@ Gestennavigation; gleiche Testdaten wie am Handy; Branch `claude/tablet-abnahme`
 - Im Emulator mit den Maßen des Handys nachgeprüft: Heute, Tagebuch, Rezepte, Rezept, Woche, Einkauf in Edo Ruhig.
 
 **2026-11-21 – Einheitlicher Rahmen über alle Stile, Teil A** (Spec
-`docs/superpowers/specs/2026-11-20-einheitlicher-rahmen-design.md`, Plan
-`docs/superpowers/plans/2026-11-20-einheitlicher-rahmen.md`; Anlass: Alltagstest von 3.9.0 auf dem Handy):
+`docs/superpowers/specs/2026-11-20-einheitlicher-rahmen-design.md` (Git-Verlauf), Plan
+`docs/superpowers/plans/2026-11-20-einheitlicher-rahmen.md` (Git-Verlauf); Anlass: Alltagstest von 3.9.0 auf dem Handy):
 - Zahnrad (#290): `EinstellungenKnopf` in allen Stilen und beiden Varianten oben rechts im Kopf von Heute, gleich
   groß wie die übrigen runden Knöpfe. Milchglas zeigt das Zahnrad statt der Person, Edo hat es aus der Knopfreihe
   unten nach oben bekommen. Anime bricht den Kopf nicht mehr um: Der Titel wird bis zu einer festen Untergrenze
@@ -932,7 +932,7 @@ Gestennavigation; gleiche Testdaten wie am Handy; Branch `claude/tablet-abnahme`
 - Offen: Teil B (Eintragen neu, siehe oben). Am Handy in allen Stilen ansehen (Debug-Build).
 
 **2026-11-22 – Einheitlicher Rahmen über alle Stile, Teil B: Eintragen neu** (Spec
-`docs/superpowers/specs/2026-11-21-eintragen-neu-design.md`, Plan `docs/superpowers/plans/2026-11-21-eintragen-neu.md`,
+`docs/superpowers/specs/2026-11-21-eintragen-neu-design.md` (Git-Verlauf), Plan `docs/superpowers/plans/2026-11-21-eintragen-neu.md` (Git-Verlauf),
 ADR 0021; Anlass: Alltagstest von 3.9.0 auf dem Handy):
 - Eigenes Ziel mit zwei Schritten (#297): Eintragen ist ein Ziel der Navigation (`Eintragen(datum, mahlzeit?, sofort?,
   auftrag)`), eine ganze Seite ohne Navigationsleiste, in allen sieben Stilen und beiden Varianten gleich aufgebaut;
@@ -984,8 +984,8 @@ ADR 0021; Anlass: Alltagstest von 3.9.0 auf dem Handy):
   - Bewusst so: Ein Task, den „Schnell eintragen“ gestartet hat, öffnet aus „Zuletzt verwendet“ auf Heute statt in
     Erfassen. Andere Deep Links (Rezept, Kochen) öffnen ihr Ziel von dort erneut; das ist harmlos.
 
-**2026-11-29 – Entwurfsreste** (Spec `docs/superpowers/specs/2026-11-29-entwurfsreste-design.md`, Plan
-`docs/superpowers/plans/2026-11-29-entwurfsreste.md`; vier kleine PRs):
+**2026-11-29 – Entwurfsreste** (Spec `docs/superpowers/specs/2026-11-29-entwurfsreste-design.md` (Git-Verlauf), Plan
+`docs/superpowers/plans/2026-11-29-entwurfsreste.md` (Git-Verlauf); vier kleine PRs):
 - Abgleich-Karte (#368): „Jetzt abgleichen“ und „Trennen“ (mit Rückfrage) direkt auf der Konto-Karte der
   Einstellungen, in allen Stilen.
 - Timer-Bogen (#369): Im Kreuzer laufen die Timer des Kochmodus als Bögen in Holo-Blau, die sich leeren; die Dauer
@@ -1000,8 +1000,8 @@ ADR 0021; Anlass: Alltagstest von 3.9.0 auf dem Handy):
   Speicherns, #372 und Folge-PR); Milchglas ohne Füllen-Blatt über der Seite; archivierte Rezepte ohne „In die
   Woche“; TalkBack liest in Milchglas-Heute die Uhrzeit nach dem Namen; Kreuzer „gelandet · 12:40“.
 
-**2026-11-29 – Tablet-Heute** (Spec `docs/superpowers/specs/2026-11-29-tablet-heute-design.md`, Plan
-`docs/superpowers/plans/2026-11-29-tablet-heute.md`; vier kleine PRs):
+**2026-11-29 – Tablet-Heute** (Spec `docs/superpowers/specs/2026-11-29-tablet-heute-design.md` (Git-Verlauf), Plan
+`docs/superpowers/plans/2026-11-29-tablet-heute.md` (Git-Verlauf); vier kleine PRs):
 - Grundgerüst und Milchglas (#374): `HeuteTag`, `HeuteZweiSpalten`, `HeuteTagListe`, `GeplantZeilen`; `TagSteuerung`
   gemeinsam mit „Alle Einträge“. Ab 840 dp links Kopf, nächste Mahlzeit, Inspiration und Bilanz, rechts Tagebuch und
   Einkauf.

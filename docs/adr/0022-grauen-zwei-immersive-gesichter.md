@@ -1,8 +1,8 @@
 # ADR 0022: Kosmisches Grauen mit zwei immersiven Gesichtern
 
 Status: angenommen (2026-11-25). Ändert ADR 0020 für einen Stil. Entwurf:
-`docs/superpowers/specs/2026-11-25-grauen-zwei-gesichter-design.md`, Plan:
-`docs/superpowers/plans/2026-11-25-grauen-zwei-gesichter.md`.
+`docs/superpowers/specs/2026-11-25-grauen-zwei-gesichter-design.md` (Git-Verlauf), Plan:
+`docs/superpowers/plans/2026-11-25-grauen-zwei-gesichter.md` (Git-Verlauf).
 
 **Kontext:** ADR 0020 gibt jedem Stil die Varianten Immersiv (Szenen) und Ruhig (schlicht) und vier Akzentfarben.
 Beim Kosmischen Grauen wollte der Nutzer mehr Lovecraft als Buch (Necronomicon), aber das ominöse Grün nicht

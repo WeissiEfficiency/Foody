@@ -12,7 +12,7 @@ Richtung: `:app` → `:feature:*` → `:core:*` → `:domain`/`:api-protocol` (F
 `:server` → `:server-sync` → `:api-protocol`. Gradle-Namen sind unabhängig von den Ordnern (`projectDir` in
 `settings.gradle.kts`). Spec: `docs/superpowers/archiv/specs/2026-10-11-projektstruktur-design.md` (seit 2026-11-01 nur im Git-Verlauf).
 
-Die heutige App ist die **V3** (Plan archiviert in `ToDoS/archiv/v3-plan.md`, Offenes in `ToDoS/aufraeumplan.md`). Ihre Vorgängerin, die v1 samt Protokoll 2
+Die heutige App ist die **V3** (Plan und Specs im Git-Verlauf, Tag `v3-final`; Offenes in `ToDoS/aufraeumliste.md`). Ihre Vorgängerin, die v1 samt Protokoll 2
 (`:sync-protocol`), ist seit dem Umstieg am 2026-10-28 aus `main` entfernt; ihr letzter Stand samt Server ist der Tag `v1-final`;
 einen Rückweg gibt es seit dem 2026-10-31 nicht mehr. Wo unten „wie v1“ steht, verhält sich die V3 bewusst wie ihre Vorgängerin.
 
@@ -41,7 +41,7 @@ einen Rückweg gibt es seit dem 2026-10-31 nicht mehr. Wo unten „wie v1“ ste
 
 ## Server
 
-Spec: `docs/superpowers/archiv/v3/specs/2026-10-17-v3-phase2-server-schlank-design.md`. Ktor + SQLite, Routen unter
+Spec: `docs/superpowers/archiv/v3/specs/2026-10-17-v3-phase2-server-schlank-design.md` (Git-Verlauf). Ktor + SQLite, Routen unter
 **`/api/v3`**, Header `X-Foody-Protocol` (`Protocol.VERSION = MIN_VERSION = 3` in `:api-protocol`, Paket
 `de.foody.api.protocol`). Header < 3 → `409 protocol_too_old`, Header > 3 → `409 server_too_old`; unter `/api/v1` antwortet nichts mehr.
 
@@ -77,7 +77,7 @@ Spec: `docs/superpowers/archiv/v3/specs/2026-10-17-v3-phase2-server-schlank-desi
 
 ## Daten und Sync (`:core:data`, `:core:sync`)
 
-Spec: `docs/superpowers/archiv/v3/specs/2026-10-18-v3-phase3-app-daten-sync-design.md`. Neu geschrieben, die v1 war Vorlage für das Verhalten. `:app` liefert
+Spec: `docs/superpowers/archiv/v3/specs/2026-10-18-v3-phase3-app-daten-sync-design.md` (Git-Verlauf). Neu geschrieben, die v1 war Vorlage für das Verhalten. `:app` liefert
 `SyncKonfiguration` (`AppModul`, Debug-Build → `lokalesHttpErlaubt`), ruft in `FoodyApp` `SyncAusloeser.beimStart()` auf und stellt die
 `HiltWorkerFactory` bereit.
 
@@ -191,8 +191,8 @@ Spec: `docs/superpowers/archiv/v3/specs/2026-10-18-v3-phase3-app-daten-sync-desi
 
 ## Designsystem (`:core:designsystem`, `:katalog`)
 
-ADR 0012, Spec `docs/superpowers/archiv/v3/specs/2026-10-19-v3-phase4-designsystem-design.md`; Farbwelten und Milchglas
-seit ADR 0015 (Spec `docs/superpowers/specs/2026-10-31-farbwelten-milchglas-design.md`, Entwürfe `docs/design/milchglas/`);
+ADR 0012, Spec `docs/superpowers/archiv/v3/specs/2026-10-19-v3-phase4-designsystem-design.md` (Git-Verlauf); Farbwelten und Milchglas
+seit ADR 0015 (Spec `docs/superpowers/specs/2026-10-31-farbwelten-milchglas-design.md` (Git-Verlauf), Entwürfe `docs/design/milchglas/`);
 wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`); seit 2026-12-14 ruhen sie, nur Milchglas steht zur Wahl
 (ADR 0024: `FoodyStil.Waehlbar`, `ruhendeStileAus` beim Start; der Code der Stile bleibt). Einzige Quelle für das Aussehen der App.
 
@@ -228,7 +228,7 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`); seit 2026-12-14 ruhe
     `BasicTextField` (seit Compose 1.13, S14): Eingaben gehen sofort an den Rückruf, ein verspätet zurückkommender Wert
     setzt das Feld nicht zurück, ein neuer Wert von außen ersetzt den Text (`FeldBrueckeTest`). Druckeffekte sitzen nur auf der sichtbaren Form (Chip, Kreis), nicht auf der
     ganzen 48-dp-Fläche. Einheitlicher Rahmen über alle Stile (seit 2026-11-21, Spec
-    `docs/superpowers/specs/2026-11-20-einheitlicher-rahmen-design.md`): `EinstellungenKnopf` (Zahnrad auf
+    `docs/superpowers/specs/2026-11-20-einheitlicher-rahmen-design.md` (Git-Verlauf)): `EinstellungenKnopf` (Zahnrad auf
     `RunderKnopf`, in allen Stilen und Varianten oben rechts im Kopf von Heute, gleich groß; der Stil bestimmt nur die
     Farben) und `FoodyMenue`/`FoodyMenuePunkt` (alle Menüs der App statt `DropdownMenu`: Fläche `stil.werte.glas`
     deckend, Form `formen.mittel`, Rand `stil.kante` in `lichtkante`, Text `bodyLarge` in der Schrift des Stils;
@@ -296,7 +296,7 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`); seit 2026-12-14 ruhe
 
 ## Hülle, Heute, Tagebuch (`:app`, `:feature:heute`)
 
-Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
+Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md` (Git-Verlauf).
 
 - **`:app`** (`de.foody.app`, `applicationId` `de.foody.app`; Debug `.debug` „Foody Debug“, Release „Foody“,
   `.vorschau` „Foody Vorschau“; Varianten und APK-Ablage: `docs/installation.md`):
@@ -394,7 +394,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
   Datumsauswahl, Löschen mit „Rückgängig“). Fotos per Coil (`file:`-Links), sonst Platzhalter. Inhalte höchstens
   720 dp breit, mittig. Uhrzeiten (Regel 35): Heute zeigt je Mahlzeit die des ersten Eintrags (`gegessenText`,
   TalkBack „um 12:40“), „Alle Einträge“ je Eintrag (`eintragsUhrzeit` in `:domain`).
-- **Tablet-Heute** (Spec `docs/superpowers/specs/2026-11-29-tablet-heute-design.md`): Ab 840 dp
+- **Tablet-Heute** (Spec `docs/superpowers/specs/2026-11-29-tablet-heute-design.md` (Git-Verlauf)): Ab 840 dp
   (`FoodyBreiten.zweispaltig`) zeigt „Heute“ in jedem Stil zwei Spalten: links die Szene, rechts den Tag wie in
   „Alle Einträge“ mit den Vorschlägen „Gegessen?“ und dem Einkauf.
   - `HeuteTag` (Zustand von „Alle Einträge“ für heute, `onAendern`, `onLoeschen`) bekommt der Bildschirm nur auf dem
@@ -414,7 +414,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
     mit „Rückgängig“; „Alle Einträge“ und Tablet-Heute nutzen sie gemeinsam.
   - Tests: `HeuteTabletTest` (zwei Spalten, Ändern, „Gegessen?“, Einkauf rechts und 130 % je Stil),
     `HeuteTabletRouteTest` (Route mit ViewModel), Referenzbilder `stil_*_tablet` und `heute_*_tablet`.
-- **Zucker auf Heute** (Plan `docs/superpowers/plans/2026-12-03-zucker.md`, Regel 36): `TagebuchHeute.zucker` ist
+- **Zucker auf Heute** (Plan `docs/superpowers/plans/2026-12-03-zucker.md` (Git-Verlauf), Regel 36): `TagebuchHeute.zucker` ist
   der `Zuckerstand` des Tages gegen `zuckerRichtwert(ziel)`. Je Stil eine eigene Zeile, auf Handy und Tablet gleich:
   Milchglas `Zuckerzeile` unter dem `Naehrwertbalken` der Bilanz, Sage unter den Makros der Vitalität (dünner
   Balken), Anime fünf Würfel unter den Chips der Energie (`wuerfelFuellung`, ein roter Würfel mehr darüber), Edo
@@ -443,7 +443,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md`.
 
 ## Eintragen (Teil B)
 
-ADR 0021, Spec `docs/superpowers/specs/2026-11-21-eintragen-neu-design.md`. Eintragen ist ein eigenes Ziel der
+ADR 0021, Spec `docs/superpowers/specs/2026-11-21-eintragen-neu-design.md` (Git-Verlauf). Eintragen ist ein eigenes Ziel der
 Navigation (`:app`), die Seite liegt in `:feature:heute` unter `tagebuch/`. Daten, Schema und Sync sind unverändert;
 gespeichert wird wie vorher (`EintragenViewModel.schreiben`).
 
@@ -531,7 +531,7 @@ gespeichert wird wie vorher (`EintragenViewModel.schreiben`).
 
 ## Als Produkt anlegen (`:feature:heute`, `:core:data`, `:domain`)
 
-Spec `docs/superpowers/specs/2026-12-05-produkt-anlegen-design.md`, Regel 37. Was in Bestätigen auf den freien Wegen
+Spec `docs/superpowers/specs/2026-12-05-produkt-anlegen-design.md` (Git-Verlauf), Regel 37. Was in Bestätigen auf den freien Wegen
 steht (Scan, Nährwerttabelle, Foto, frei), wird mit einem Tipp eine eigene Zutat, die die Suche beim nächsten Mal
 findet. Keine neue Tabelle und keine Schemaänderung: Produkte sind Zutaten, Sync und Sicherung wie bisher.
 
@@ -557,7 +557,7 @@ findet. Keine neue Tabelle und keine Schemaänderung: Produkte sind Zutaten, Syn
 
 ## BLS nachschlagen (`:core:data`, `:domain`)
 
-Spec `docs/superpowers/specs/2026-11-03-bls-nachschlagen-design.md`, ADR 0018.
+Spec `docs/superpowers/specs/2026-11-03-bls-nachschlagen-design.md` (Git-Verlauf), ADR 0018.
 
 - **Daten:** `android/core/data/src/main/assets/bls/bls_4_0.tsv`, ein Auszug des Bundeslebensmittelschlüssels 4.0
   (Max Rubner-Institut, CC BY 4.0): Code, Name und sieben Werte je 100 g, fehlend = unbekannt. Erzeugt mit
@@ -582,7 +582,7 @@ Spec `docs/superpowers/specs/2026-11-03-bls-nachschlagen-design.md`, ADR 0018.
 
 ## Rezepte (`:feature:rezepte`)
 
-Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase6a-rezepte-design.md`. Tab Rezepte mit den Routen
+Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase6a-rezepte-design.md` (Git-Verlauf). Tab Rezepte mit den Routen
 `RezeptDetail(id)`, `RezeptNeu` und `RezeptBearbeiten(id)`. Keine Schemaänderung (DB v10).
 
 - **`:domain`**: `ZutatZeile` liest eine Freitextzeile („200 g Reis, gekocht“, „1 Prise Salz“, „Pfeffer nach
@@ -617,7 +617,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase6a-rezepte-design.md`.
 
 ## Kochen (`:feature:kochen`)
 
-Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6b-kochen-design.md`. Route
+Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6b-kochen-design.md` (Git-Verlauf). Route
 `Kochen(rezeptId, portionen?)`; der Kochmodus ist ein Vollbild ohne Kapitelmarke. Keine Schemaänderung.
 
 - **`:core:data`**: `KochenRepository.gekochtMarkieren(rezeptId, heute)` setzt `cookedAt`/`updatedAt` beim ersten
@@ -646,7 +646,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6b-kochen-design.md`. 
 
 ## Woche (`:feature:woche`)
 
-Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6c-woche-design.md`. Tab „Woche“. Keine
+Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6c-woche-design.md` (Git-Verlauf). Tab „Woche“. Keine
 Schemaänderung.
 
 - **`:core:data`** (`woche/`): `WocheRepository(db, rezepte, uhr)` – `woche(montag)` als Flow mit sieben `WochenTag`
@@ -675,7 +675,7 @@ Schemaänderung.
 
 ## Einkauf (`:feature:einkauf`)
 
-Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6d-einkauf-design.md`. Tab „Einkauf“ und
+Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6d-einkauf-design.md` (Git-Verlauf). Tab „Einkauf“ und
 Route `EinkaufListe(listeId)`. Keine Schemaänderung; gespeichert wird wie in v1 (Plan-Artikel `manual = false` mit
 Menge in der Basiseinheit und Herkunft je `NeedSource`, manuelle Artikel ohne Herkunft).
 
@@ -724,7 +724,7 @@ Menge in der Basiseinheit und Herkunft je `NeedSource`, manuelle Artikel ohne He
 
 ## Einstellungen (`:feature:einstellungen`)
 
-Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6e1-einstellungen-design.md`. Das Zahnrad (`EinstellungenKnopf`) oben rechts
+Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6e1-einstellungen-design.md` (Git-Verlauf). Das Zahnrad (`EinstellungenKnopf`) oben rechts
 im Kopf von Heute öffnet in allen Stilen die Einstellungsseite; „Server verbinden“ ist das eigene Ziel
 `ServerVerbinden`. Keine Schemaänderung. Die Stilwahl (`StilWahl`) legt die Kacheln in ein Raster mit fester
 Zellbreite (Stile 88 dp, Akzente 64 dp, mit der Schrift wachsend) und gleichem Innenabstand mit und ohne Auswahl, der
@@ -753,7 +753,7 @@ sechs Stile in einer Reihe. Beim Umschalten ändern die Kacheln weder Spalten no
 
 ## Zutatenkatalog (`:feature:zutaten`)
 
-Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6e2-zutaten-design.md`. Einstellungen → „Zutatenkatalog“ (Ziele
+Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6e2-zutaten-design.md` (Git-Verlauf). Einstellungen → „Zutatenkatalog“ (Ziele
 `Zutaten` und `Zutat(id)`). Keine Schema- und keine Protokolländerung.
 
 - **`:core:data/zutaten`:** `ZutatenRepository` (Liste mit Rezeptzahl, anlegen, speichern, löschen, zusammenführen,
@@ -798,7 +798,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-25-v3-phase6e2-zutaten-design.md`
 
 ## Packung scannen (`:core:scan`)
 
-ADR 0013, Spec `docs/superpowers/archiv/v3/specs/2026-10-26-v3-phase6e3-scan-design.md`. Scannen beim Eintragen, im
+ADR 0013, Spec `docs/superpowers/archiv/v3/specs/2026-10-26-v3-phase6e3-scan-design.md` (Git-Verlauf). Scannen beim Eintragen, im
 Zutateneditor und im Dialog „Neue Zutat“; Werte werden nur vorausgefüllt und markiert, Speichern ist die Bestätigung.
 Keine Schema- und keine Protokolländerung (nur die Abfrage `ZutatDao.mitStrichcode`).
 
@@ -834,7 +834,7 @@ Keine Schema- und keine Protokolländerung (nur die Abfrage `ZutatDao.mitStrichc
 
 ## Fotoerkennung (`:core:erkennung`)
 
-ADR 0017, Plan `ToDoS/foto-erkennung-plan.md`, Specs `docs/superpowers/specs/2026-11-01-foto-erkennung-phase2-design.md`
+ADR 0017, Plan `ToDoS/foto-erkennung-plan.md`, Specs `docs/superpowers/specs/2026-11-01-foto-erkennung-phase2-design.md` (Git-Verlauf)
 und `2026-11-02-foto-erkennung-phase3-4-design.md`. Alles auf dem Gerät; kein Server, kein Schema.
 
 - **`:domain`:** `FotoAnweisung` (JSON mit Gericht auf Deutsch, Zutaten in Gramm und Nährwerten; ADR 0017, Nachtrag 2026-11-08), `ModellJson` und `FotoErkennung` (Regel 29):

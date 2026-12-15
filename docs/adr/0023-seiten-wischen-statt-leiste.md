@@ -1,8 +1,8 @@
 # ADR 0023: Seiten wischen statt Leiste unten
 
 Status: angenommen (2026-12-01). Ändert ADR 0021 (Eintragen in der Leiste) und den Punkt „Leiste unten“ aus ADR 0022.
-Entwurf: `docs/superpowers/specs/2026-12-01-seiten-wischen-design.md`, Plan:
-`docs/superpowers/plans/2026-12-01-seiten-wischen.md`.
+Entwurf: `docs/superpowers/specs/2026-12-01-seiten-wischen-design.md` (Git-Verlauf), Plan:
+`docs/superpowers/plans/2026-12-01-seiten-wischen.md` (Git-Verlauf).
 
 **Kontext:** Die schwebende Leiste unten (Heute · Eintragen · Rezepte · Woche · Einkauf) sieht in jedem Stil gleich
 aus und bricht die Inszenierung. Der Nutzer möchte zwischen den vier Bereichen wischen, mit einem Übergang je Stil

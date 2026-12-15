@@ -3,7 +3,7 @@
 Status: angenommen (2026-10-31). Ersetzt in ADR 0012 die Farben „Ofenwarm“ und die Glaswerte; Haze, Glasstufen,
 Kontrast-Regel, Schrift und das Modul `:core:designsystem` gelten weiter. Entwürfe als Bilder:
 `docs/design/milchglas/` (Übersicht mit allen Farbwerten in der `README.md`). Spec:
-`docs/superpowers/specs/2026-10-31-farbwelten-milchglas-design.md`.
+`docs/superpowers/specs/2026-10-31-farbwelten-milchglas-design.md` (Git-Verlauf).
 
 **Kontext:** Nach dem Umstieg wurde das Aussehen im Design-Canvas „Foody Design“ noch einmal ausprobiert: andere
 Farben (u. a. „Beere“), Oberflächen (Glas, Matt, Papier, Tonal, Milchglas …) und Formen (Rund, Kantig, Pille,
