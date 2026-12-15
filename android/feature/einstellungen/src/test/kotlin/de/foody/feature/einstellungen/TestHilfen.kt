@@ -19,13 +19,6 @@ fun ComposeTestRule.warteAufText(text: String) =
 fun ComposeTestRule.warteAufTeil(text: String) =
     waitUntil(5_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
-/** Inhalt mit der Systemschrift [faktor] (1,3 = 130 %). */
-@Composable
-fun MitSchrift(faktor: Float, inhalt: @Composable () -> Unit) {
-    val d = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = faktor)) { inhalt() }
-}
-
 /** Wie in :core:designsystem: zu viele Zeilen, gekürzte Zeile oder zu wenig Höhe. */
 fun ComposeTestRule.pruefeNichtsAbgeschnitten() {
     val abgeschnitten = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)

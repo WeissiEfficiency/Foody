@@ -41,7 +41,6 @@ import de.foody.core.designsystem.stil.edo.EdoText
 import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import kotlin.math.min
 
 /*
@@ -63,8 +62,7 @@ internal fun EdoKopf(n: Int, neu: @Composable () -> Unit) {
                 style = Edo.kopf(),
                 color = f.nebentext,
             )
-            // Der Titel wächst mit der Systemschrift nur bis 130 %
-            Text("Rezepte", Modifier.semantics { heading() }, style = Edo.titel(titelGroesse(32f)), color = f.text)
+            Text("Rezepte", Modifier.semantics { heading() }, style = Edo.titel(32f), color = f.text)
         }
         Box(Modifier.align(Alignment.Bottom)) { neu() }
     }

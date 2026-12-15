@@ -44,7 +44,6 @@ import de.foody.core.designsystem.stil.edo.EdoText
 import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import java.util.Locale
 import kotlin.math.min
 
@@ -105,8 +104,7 @@ private fun Kopf(w: WocheDaten) {
     ) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             w.woche?.let { Text(kwText(it.montag).uppercase(Locale.GERMAN), style = Edo.kopf(EdoText.KLEIN), color = f.nebentext) }
-            // Der Titel wächst mit der Systemschrift nur bis 130 %
-            Text("Woche", Modifier.semantics { heading() }, style = Edo.titel(titelGroesse(34f)), color = f.text)
+            Text("Woche", Modifier.semantics { heading() }, style = Edo.titel(34f), color = f.text)
         }
         if (w.tage.isNotEmpty()) {
             Text(

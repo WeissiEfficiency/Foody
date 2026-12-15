@@ -22,7 +22,6 @@ import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.domain.Mahlzeit
 import de.foody.domain.Summe
-import de.foody.feature.heute.MitSchrift
 import de.foody.feature.heute.pruefeNichtsAbgeschnitten
 import de.foody.feature.heute.tagebuch.TagAbschnitt
 import de.foody.feature.heute.tagebuch.TagZustand
@@ -72,7 +71,6 @@ class TagebuchZuckerTest {
 
     private var stil by mutableStateOf(FoodyStil.MILCHGLAS)
     private var variante by mutableStateOf(StilVariante.IMMERSIV)
-    private var schrift by mutableStateOf(1f)
 
     private fun zustand() = TagZustand(
         tag,
@@ -90,12 +88,10 @@ class TagebuchZuckerTest {
         compose.setContent {
             FoodyTheme(stil = stil, variante = variante, unschaerfe = false) {
                 FoodyHintergrund {
-                    MitSchrift(schrift) {
-                        when (stil) {
-                            FoodyStil.MILCHGLAS -> TagebuchTagInhalt(tag, zustand(), {}, {}, {}, {}, {})
-                            FoodyStil.SAGE -> TagebuchSage(tag, tag, zustand(), {}, {}, {}, {}, {})
-                            else -> TagebuchStil(stil, tag, tag, zustand(), {}, {}, {}, {}, {})
-                        }
+                    when (stil) {
+                        FoodyStil.MILCHGLAS -> TagebuchTagInhalt(tag, zustand(), {}, {}, {}, {}, {})
+                        FoodyStil.SAGE -> TagebuchSage(tag, tag, zustand(), {}, {}, {}, {}, {})
+                        else -> TagebuchStil(stil, tag, tag, zustand(), {}, {}, {}, {}, {})
                     }
                 }
             }
@@ -153,18 +149,6 @@ class TagebuchZuckerTest {
             compose.onNode(hasContentDescription(tagesSatz)).performScrollTo().performClick()
             compose.onNodeWithText(ZUCKER_INFO).assertExists("$s/$v")
             compose.onNodeWithText("Verstanden").performClick()
-        }
-    }
-
-    @Test
-    fun schrift130NichtsAbgeschnitten() {
-        schrift = 1.3f
-        zeigen()
-        for ((s, v) in varianten) {
-            stil = s
-            variante = v
-            compose.waitForIdle()
-            compose.pruefeNichtsAbgeschnitten(nur = { it.contains("ucker", ignoreCase = true) || it.contains("Süßen") || it.contains(" / ") })
         }
     }
 

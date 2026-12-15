@@ -208,7 +208,7 @@ private fun Kopf(zustand: HeuteZustand?) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 zustand?.datum?.let { Text(szenenWort(logbuchZeile(it), langesDatum(it)), style = Kreuzer.mono(KreuzerMono.KLEIN, 0.08f), color = f.nebentext) }
-                // Titel und Anteil am Ziel nebeneinander; bei großer Schrift rückt der Anteil unter den Titel
+                // Titel und Anteil am Ziel nebeneinander; wird es eng, rückt der Anteil unter den Titel
                 FlowRow(horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
                         szenenWort("Tagessystem", "Heute"),
@@ -333,9 +333,8 @@ internal fun planetBeschreibung(p: Planet): String = "${p.mahlzeit.anzeigename()
 /** Die Sonne mit den Bahnen und die Planeten links, der Treibstoff rechts. */
 @Composable
 private fun Tagessystem(t: TagebuchHeute, planeten: List<Planet>, wahl: Int, onWahl: (Int) -> Unit) {
-    val skala = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val treibstoffBreite = 44.dp * max(1f, skala)
+        val treibstoffBreite = 44.dp
         val breite = (maxWidth - treibstoffBreite - 12.dp).coerceAtMost(320.dp)
         val hoehe = breite * (SYSTEM_HOEHE / SYSTEM_BREITE)
         Row(Modifier.height(hoehe), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -528,7 +527,6 @@ private fun Tagesbilanz(t: TagebuchHeute) {
 @Composable
 private fun Planetenliste(planeten: List<Planet>, aktionen: HeuteAktionen) {
     val f = FoodyTheme.farben
-    val k = LocalDensity.current.fontScale
     // Geplante Mahlzeit, zu der gerade „Gegessen?“ gefragt wird; übersteht Drehen
     var frage by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth().drawBehind { drawLine(f.lichtkante, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }) {
@@ -554,7 +552,7 @@ private fun Planetenliste(planeten: List<Planet>, aktionen: HeuteAktionen) {
             ) {
                 Text(
                     p.mahlzeit.kreuzerName(),
-                    Modifier.width(88.dp * k).clearAndSetSemantics { },
+                    Modifier.width(88.dp).clearAndSetSemantics { },
                     style = Kreuzer.mono(KreuzerMono.KLEIN, 0f),
                     color = f.nebentext,
                 )

@@ -86,7 +86,7 @@ fun Tagesleiste(tage: List<LeistenTag>, gewaehlt: Int, onWahl: (Int) -> Unit, mo
 @Composable
 fun Initiale(name: String, modifier: Modifier = Modifier) {
     val farben = FoodyTheme.farben
-    // Wächst mit großer Schrift, statt den Buchstaben abzuschneiden
+    // Wächst mit dem Inhalt, statt den Buchstaben abzuschneiden
     Box(
         modifier.sizeIn(minWidth = 32.dp, minHeight = 32.dp).clip(CircleShape).background(farben.primaerBehaelter).padding(2.dp),
         contentAlignment = Alignment.Center,

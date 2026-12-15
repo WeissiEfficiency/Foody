@@ -51,7 +51,6 @@ import de.foody.core.designsystem.stil.anime.AnimeTitel
 import de.foody.core.designsystem.stil.anime.animeSchatten
 import de.foody.core.designsystem.stil.anime.animeSzenenTitel
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlin.math.min
@@ -81,14 +80,13 @@ private val DREHUNG = listOf(-1f, 1f, -0.5f, 0.5f, -1f, -0.5f, 1.5f)
 private fun Kopf(w: WocheDaten) {
     val f = FoodyTheme.farben
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        // Der große Titel wächst mit der Systemschrift nur bis 130 %
         Text(
             szenenWort("WOCHE!", "Woche"),
             Modifier.align(Alignment.CenterVertically).padding(end = 8.dp).semantics {
                 heading()
                 contentDescription = "Woche"
             },
-            style = animeSzenenTitel(titelGroesse(40f)),
+            style = animeSzenenTitel(40f),
             color = f.text,
         )
         w.woche?.let { woche ->

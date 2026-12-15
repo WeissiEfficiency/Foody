@@ -50,7 +50,6 @@ import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.bayrisch.bayrischSzenenTitel
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.feature.einkauf.PillenAussehen
 import de.foody.feature.einkauf.ZULETZT
@@ -149,14 +148,13 @@ private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text(
                 szenenWort("'s Standl", "Einkauf"),
                 Modifier.align(Alignment.CenterVertically).padding(end = 8.dp).semantics {
                     heading()
                     contentDescription = "Einkauf"
                 },
-                style = bayrischSzenenTitel(titelGroesse(32f)), color = schrift,
+                style = bayrischSzenenTitel(32f), color = schrift,
             )
             if (ansicht != null) {
                 Column(
@@ -237,7 +235,7 @@ private fun Posten(a: EinkaufsArtikel, modifier: Modifier, onUmschalten: (String
             Modifier.size(18.dp).background(if (a.gekauft) blau else Color.White, CircleShape).border(1.5.dp, f.text, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (a.gekauft) Text("✓", style = Bayrisch.text(BayrischText.KLEIN / LocalDensity.current.fontScale, FontWeight.Bold), color = Color.White)
+            if (a.gekauft) Text("✓", style = Bayrisch.text(BayrischText.KLEIN, FontWeight.Bold), color = Color.White)
         }
         Text(
             a.name, Modifier.weight(1f),

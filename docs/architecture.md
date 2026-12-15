@@ -384,10 +384,10 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md` (Gi
   `nichtGegessen`, nur auf diesem Gerät; unter „Aus dem Plan“ bleibt er wählbar), Danebentippen ändert nichts; offener
   Einkauf; `syncAnzeige` für den Kopf; leere Datenbank → „Server verbinden“). Jede Szene setzt `EinstellungenKnopf`
   oben rechts in ihren Kopf (Edo Immersiv in eine Zeile über dem Rollbild), höchstens 48 dp unter der Oberkante, auch
-  wenn der Kopf mit großer Schrift mehrzeilig wird; der Anime-Kopf hält Titel, Datum und Zahnrad in einer Zeile, verkleinert den Titel
+  wenn der Kopf mehrzeilig wird; der Anime-Kopf hält Titel, Datum und Zahnrad in einer Zeile, verkleinert den Titel
   bis zu einer festen Untergrenze und setzt das Datum sonst unter den Titel. In Edo und Sage Ruhig rückt das Datum
   unter den Titel, sobald es nicht mehr daneben passt (`EinstellungenKnopfLageTest`: alle 14 Kombinationen bei 360 dp,
-  Schrift 100/130 %, Zahnrad höchstens 48 dp unter der Oberkante; Bildvergleich aller Köpfe auch bei 360 dp:
+  Zahnrad höchstens 48 dp unter der Oberkante; Bildvergleich aller Köpfe auch bei 360 dp:
   `heute_360_*`). Eintragen ist ein eigenes Ziel, siehe „Eintragen (Teil B)“; die Szenen Edo, Sage und Bayrisch haben
   dafür eigene Knöpfe „Scannen“ und „Foto“ (`HeuteAktionen.onSofort`, „Foto“ nur mit `fotoMoeglich`; Sage nur in Ruhig). Tagebuch in
   `tagebuch/`: die Seite Eintragen, Ändern-Dialog, „Alle Einträge“ (`TagebuchTagRoute`, Blättern,
@@ -412,7 +412,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md` (Gi
     Bayrisch und Kreuzer zeigen die Mahlzeiten links im Bild und rechts in der Liste, bewusst doppelt.
   - `TagSteuerung` (`tagebuch/`, `rememberTagSteuerung`) bündelt Ändern (Dialog, ID im `rememberSaveable`) und Löschen
     mit „Rückgängig“; „Alle Einträge“ und Tablet-Heute nutzen sie gemeinsam.
-  - Tests: `HeuteTabletTest` (zwei Spalten, Ändern, „Gegessen?“, Einkauf rechts und 130 % je Stil),
+  - Tests: `HeuteTabletTest` (zwei Spalten, Ändern, „Gegessen?“, Einkauf rechts),
     `HeuteTabletRouteTest` (Route mit ViewModel), Referenzbilder `stil_*_tablet` und `heute_*_tablet`.
 - **Zucker auf Heute** (Plan `docs/superpowers/plans/2026-12-03-zucker.md` (Git-Verlauf), Regel 36): `TagebuchHeute.zucker` ist
   der `Zuckerstand` des Tages gegen `zuckerRichtwert(ziel)`. Je Stil eine eigene Zeile, auf Handy und Tablet gleich:
@@ -426,7 +426,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md` (Gi
   In den Einstellungen nennt das Tagesziel den Richtwert zum eingegebenen Ziel (`zuckerZumZiel`).
   Im Tagebuch steht dieselbe Zeile unter der Tagesbilanz (`ZuckerSzene`, Milchglas in `TagBilanz`), dazu je Mahlzeit
   und je Eintrag „12 g Zucker“ (`mahlzeitZucker`; teilweise bekannt „≥“, unbekannt nichts).
-  Tests: `HeuteZuckerTest` (Stand, Lücken, darüber, Ziel, Tipp, Tablet, 130 %), `ZuckerTest`,
+  Tests: `HeuteZuckerTest` (Stand, Lücken, darüber, Ziel, Tipp, Tablet), `ZuckerTest`,
   `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`, `TagebuchZuckerTest`.
 - **`:feature:einstellungen`**: „Server verbinden“ über `KontoZugriff` (Anmelden; mit lokalen Daten Wahl
   „Zusammenführen/Ersetzen“, bei bestehender Verbindung sofort aktivieren; verbunden: Adresse, „zuletzt
@@ -732,7 +732,7 @@ Name hat immer Platz für zwei Zeilen. Die vier Akzente stehen auf dem Handy in 
 je zwei statt drei und eine allein (`rasterSpalten`, `EinstellungenStileTest.sageFarbenInEinerReihe` bei 361 dp). Die Spaltenzahl kommt aus der Breite der Seite abzüglich des größten
 Karteneinzugs aller Stile (Glaskarte, 2 × 16 dp), nicht aus der Karte des gewählten Stils; auf dem Tablet stehen so
 sechs Stile in einer Reihe. Beim Umschalten ändern die Kacheln weder Spalten noch Breite noch Reihe
-(`EinstellungenStileTest`, alle Stile und Varianten bei 360 dp mit Schrift 130 % und auf dem Tablet).
+(`EinstellungenStileTest`, alle Stile und Varianten bei 360 dp und auf dem Tablet).
 
 - **`:core:data`:** `DarstellungSpeicher` (`themeMode` mit den v1-Werten `SYSTEM`/`LIGHT`/`DARK`, Flow und `aktuell()`
   als Startwert), `TageszielSpeicher.setzen` (500–10.000 kcal, `null` = kein Ziel), `Sicherung.allesLoeschen()`:

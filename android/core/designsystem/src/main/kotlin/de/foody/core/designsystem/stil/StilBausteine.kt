@@ -313,16 +313,6 @@ fun StilAktion(
     }
 }
 
-/** Höchste Vergrößerung großer Titel durch die Systemschrift (130 %); darüber bleiben sie gleich groß. */
-const val TITEL_GROESSTE_SKALA = 1.3f
-
-/** Titelgröße [groesse] in sp, die mit der Systemschrift nur bis [TITEL_GROESSTE_SKALA] wächst. */
-@Composable
-fun titelGroesse(groesse: Float): Float {
-    val k = LocalDensity.current.fontScale
-    return groesse * min(k, TITEL_GROESSTE_SKALA) / k
-}
-
 /**
  * Der Stil, dessen Szene ein Bereich zeigt: in Immersiv, in Ruhig nur für [RUHIG_ALS_SZENE], nie Milchglas; Sage nur mit
  * [mitSage] (die meisten Bereiche haben für Sage eine eigene Ansicht). `null` = die normale Ansicht.

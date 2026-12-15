@@ -161,30 +161,4 @@ class GrundbausteineTest {
         assertEquals(1, eintragen)
         assertEquals(1, einstellungen)
     }
-
-    /** 360 dp und Schrift 130 %: Stilwörter einzeilig, „Eintragen“ und Zahnrad ganz im Bild (die Kapitel schieben sich). */
-    @Test
-    fun kapitelmarkeBei130() {
-        val bayrisch = listOf("Heid", "Rezepte", "Wochn", "Eikaufn")
-        val kreuzer = listOf("Brücke", "Archiv", "Kurs", "Fracht")
-        compose.setContent {
-            FoodyTheme {
-                val d = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = 1.3f)) {
-                    Column(Modifier.width(360.dp)) {
-                        for (woerter in listOf(bayrisch, kreuzer)) {
-                            Kapitelmarke(woerter.map { Kapitel(it) }, 0, {}, {}, {})
-                        }
-                    }
-                }
-            }
-        }
-        compose.pruefeNichtsAbgeschnitten()
-        val rand = with(compose.density) { 360.dp.toPx() }
-        for (knopf in listOf("Eintragen", "Einstellungen")) {
-            val knoten = compose.onAllNodesWithContentDescription(knopf).fetchSemanticsNodes()
-            assertEquals(2, knoten.size, knopf)
-            knoten.forEach { assertTrue(it.boundsInRoot.right <= rand + 0.5f, "$knopf endet bei ${it.boundsInRoot.right} von $rand") }
-        }
-    }
 }

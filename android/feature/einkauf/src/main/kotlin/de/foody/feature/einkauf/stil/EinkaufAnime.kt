@@ -38,7 +38,6 @@ import de.foody.core.designsystem.stil.anime.AnimeText
 import de.foody.core.designsystem.stil.anime.AnimeTitel
 import de.foody.core.designsystem.stil.anime.animeSzenenTitel
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import de.foody.domain.ShoppingCatalog
 import de.foody.feature.einkauf.EinkaufKachel
 import de.foody.feature.einkauf.PillenAussehen
@@ -85,14 +84,13 @@ private val ABZEICHEN = listOf(Anime.mint, Anime.tuerkis, Anime.orange, Anime.li
 private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
     val f = FoodyTheme.farben
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        // Der Titel wächst mit der Systemschrift nur bis 130 %
         Text(
             szenenWort("QUEST!", "Einkauf"),
             Modifier.align(Alignment.CenterVertically).padding(end = 8.dp).semantics {
                 heading()
                 contentDescription = "Einkauf"
             },
-            style = animeSzenenTitel(titelGroesse(28f)),
+            style = animeSzenenTitel(28f),
             color = f.text,
         )
         Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -19,7 +19,7 @@ import de.foody.core.designsystem.stil.stilKnopf
 enum class KnopfArt { PRIMAER, UMRISS, TEXT }
 
 /**
- * Knopf mit mindestens 48 dp Höhe; der Text bricht bei großer Schrift um, statt abgeschnitten zu werden. In der
+ * Knopf mit mindestens 48 dp Höhe; langer Text bricht um, statt abgeschnitten zu werden. In der
  * Düsteren Sage (Immersiv) eckig mit Rahmen und Goldschimmer ([SageKnopf]), in den Stilen R–V (Immersiv) der Knopf
  * des Stils ([StilKnopf]).
  */

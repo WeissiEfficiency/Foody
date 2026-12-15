@@ -49,7 +49,6 @@ import de.foody.core.designsystem.stil.grauen.GrauenText
 import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.grauen.grauenFrakturTitel
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import de.foody.feature.einkauf.PillenAussehen
 import de.foody.feature.einkauf.ZULETZT
 import java.time.temporal.IsoFields
@@ -114,7 +113,6 @@ private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("Vor dem Aufbruch zu besorgen", style = Grauen.maschine(GrauenMaschine.KLEIN), color = f.nebentext)
-            // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text(
                 "Expeditionsliste",
                 Modifier.semantics {
@@ -122,7 +120,7 @@ private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
                     contentDescription = "Einkauf"
                 },
                 // Im Necronomicon in Fraktur wie die übrigen Seitentitel
-                style = if (FoodyTheme.stil.grauenBuch) grauenFrakturTitel(titelGroesse(34f)) else Grauen.titel(titelGroesse(32f), 0.02f),
+                style = if (FoodyTheme.stil.grauenBuch) grauenFrakturTitel(34f) else Grauen.titel(32f, 0.02f),
                 color = f.text,
             )
         }
@@ -213,7 +211,7 @@ private fun Zeile(a: EinkaufsArtikel, nr: Int, onUmschalten: (String, Boolean) -
         ) {
             Text(
                 nr.toString().padStart(2, '0'),
-                Modifier.width(22.dp * LocalDensity.current.fontScale),
+                Modifier.width(22.dp),
                 style = Grauen.maschine(GrauenMaschine.ZEILE),
                 color = TINTE_BLASS,
             )
@@ -230,7 +228,6 @@ private fun Zeile(a: EinkaufsArtikel, nr: Int, onUmschalten: (String, Boolean) -
 /** Roter Stempel „Besorgt“, schräg; drückt sich auf, wenn Animationen erlaubt sind. Für TalkBack stumm. */
 @Composable
 private fun Stempel(modifier: Modifier) {
-    val k = LocalDensity.current.fontScale
     val animiert = animationenErlaubt()
     val groesse = remember { Animatable(if (animiert) 1.6f else 1f) }
     LaunchedEffect(Unit) { if (animiert) groesse.animateTo(1f, tween(350)) }
@@ -238,6 +235,6 @@ private fun Stempel(modifier: Modifier) {
         "BESORGT",
         modifier.clearAndSetSemantics { }.rotate(-14f).scale(groesse.value).alpha(0.85f)
             .border(2.dp, STEMPEL).padding(horizontal = 6.dp, vertical = 1.dp),
-        style = Grauen.titel(GrauenTitel.ETIKETT / k, 0.12f), color = STEMPEL,
+        style = Grauen.titel(GrauenTitel.ETIKETT, 0.12f), color = STEMPEL,
     )
 }

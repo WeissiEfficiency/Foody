@@ -74,7 +74,6 @@ import de.foody.core.designsystem.stil.kreuzer.Kreuzer
 import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
 import de.foody.core.designsystem.stil.szenenStil
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
 import de.foody.domain.zielAnteil
@@ -310,7 +309,7 @@ private fun Kopf(stil: FoodyStil, art: TagebuchArt, onZurueck: (() -> Unit)?) {
 @Composable
 internal fun TagSpaltenTitel(stil: FoodyStil, text: String) {
     val art = tagebuchArt(stil, FoodyTheme.stil.inszeniert)
-    val groesse = titelGroesse(24f)
+    val groesse = 24f
     Text(
         text,
         Modifier.semantics { heading() },
@@ -328,7 +327,7 @@ private fun KopfText(stil: FoodyStil, art: TagebuchArt) {
     val f = FoodyTheme.farben
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         art.unter?.let { Text(it, style = art.klein(12.5f), color = f.nebentext) }
-        val groesse = titelGroesse(if (stil == FoodyStil.ANIME) 36f else 30f)
+        val groesse = if (stil == FoodyStil.ANIME) 36f else 30f
         Text(
             if (stil == FoodyStil.ANIME) szenenWort(art.titel, "Tagebuch") else art.titel,
             Modifier.semantics {

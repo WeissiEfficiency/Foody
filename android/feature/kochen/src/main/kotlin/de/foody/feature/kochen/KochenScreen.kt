@@ -267,8 +267,6 @@ private fun Kopf(z: KochZustand.Da, seite: Int, onSchliessen: () -> Unit) {
 private fun Knoepfe(z: KochZustand.Da, pager: PagerState, onSeite: (Int) -> Unit, onFertig: () -> Unit) {
     val seite = pager.currentPage
     val letzte = seite >= z.seitenzahl - 1
-    // Ab 130 % Schrift gleich breit: im schmalen Drittel bräche „Zurück“ sonst mitten im Wort um (V2)
-    val vorAnteil = if (LocalDensity.current.fontScale > 1.2f) 1f else 2f
     Row(Modifier.fillMaxWidth().padding(FoodyAbstaende.s4), horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
         FoodyKnopf("Zurück", { onSeite(seite - 1) }, Modifier.weight(1f), art = KnopfArt.UMRISS, aktiv = seite > 0)
         val text = if (letzte) {
@@ -276,6 +274,6 @@ private fun Knoepfe(z: KochZustand.Da, pager: PagerState, onSeite: (Int) -> Unit
         } else {
             stilText("Weiter", bayrisch = "Weida", kreuzer = "Nächste Phase")
         }
-        FoodyKnopf(text, { if (letzte) onFertig() else onSeite(seite + 1) }, Modifier.weight(vorAnteil))
+        FoodyKnopf(text, { if (letzte) onFertig() else onSeite(seite + 1) }, Modifier.weight(2f))
     }
 }

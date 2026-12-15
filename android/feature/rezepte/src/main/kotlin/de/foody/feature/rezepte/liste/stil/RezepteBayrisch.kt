@@ -42,7 +42,6 @@ import de.foody.core.designsystem.stil.bayrisch.BayrischText
 import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.bayrisch.bayrischSzenenTitel
-import de.foody.core.designsystem.stil.titelGroesse
 import kotlin.math.min
 
 /*
@@ -62,8 +61,7 @@ internal fun BayrischKopf(n: Int, neu: @Composable () -> Unit) {
     val f = FoodyTheme.farben
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp)) {
-            // Der Titel wächst mit der Systemschrift nur bis 130 %
-            Text("Rezepte", Modifier.semantics { heading() }, style = bayrischSzenenTitel(titelGroesse(32f)), color = f.text)
+            Text("Rezepte", Modifier.semantics { heading() }, style = bayrischSzenenTitel(32f), color = f.text)
             // Ruhig wie im Entwurf: „Kochbiachl“ statt des Lebkuchenstands
             val unter = if (!FoodyTheme.stil.inszeniert) "Kochbiachl" else if (n > 0) "Vom Lebkuchenstand · $n Herzen" else "Vom Lebkuchenstand"
             Text(unter, style = Bayrisch.text(BayrischText.ZEILE), color = f.nebentext)

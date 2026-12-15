@@ -233,7 +233,7 @@ internal fun VerbundenMarke() {
     val s = FoodyTheme.stil
     val m = Modifier.clearAndSetSemantics {}
     when (s.stil) {
-        // Mindestens 26 dp; bei großer Schrift wächst der Stempel mit dem Zeichen
+        // Mindestens 26 dp, wächst mit dem Zeichen
         FoodyStil.EDO -> Box(
             m.sizeIn(minWidth = 26.dp, minHeight = 26.dp).rotate(-6f).background(edoShu()).padding(2.dp),
             contentAlignment = Alignment.Center,
@@ -384,7 +384,7 @@ internal fun AkzentReihe(akzente: List<StilAkzent>, gewaehlt: StilAkzent, onWahl
 
 /**
  * Tagesziel mit − und +: Anime mit dem Feld in der Mitte und „kcal“ daneben, sonst links „Tagesziel“ mit Einheit,
- * rechts −, Feld, +. Bei großer Schrift steht die Beschriftung über den Knöpfen. Leeres Feld = kein Ziel.
+ * rechts −, Feld, +. Leeres Feld = kein Ziel.
  */
 @Composable
 internal fun ZielStil(text: String, fehler: Boolean, onText: (String) -> Unit, onFertig: () -> Unit) {
@@ -401,7 +401,6 @@ internal fun ZielStil(text: String, fehler: Boolean, onText: (String) -> Unit, o
         )
         StilAktion("+", { schritt(1) }, Modifier.widthIn(min = 48.dp), beschreibung = "Ziel erhöhen")
     }
-    val gross = LocalDensity.current.fontScale > 1.3f
     if (s == FoodyStil.ANIME) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             knoepfe(Modifier.weight(1f))
@@ -428,16 +427,9 @@ internal fun ZielStil(text: String, fehler: Boolean, onText: (String) -> Unit, o
                 )
             }
         }
-        if (gross) {
-            beschriftung()
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                knoepfe(Modifier.weight(1f))
-            }
-        } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.weight(1f)) { beschriftung() }
-                knoepfe(Modifier.width(96.dp))
-            }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.weight(1f)) { beschriftung() }
+            knoepfe(Modifier.width(96.dp))
         }
     }
     if (fehler) {

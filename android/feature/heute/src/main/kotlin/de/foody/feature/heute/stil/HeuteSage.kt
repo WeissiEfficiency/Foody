@@ -188,7 +188,7 @@ private fun HeuteSageBreit(zustand: HeuteZustand?, aktionen: HeuteAktionen, tag:
 
 /**
  * Ruhig: statt der Szene der Kopf „HEUTE“ mit dem Datum und einer Linie darunter. Passt das Datum nicht mehr neben den
- * Titel (große Schrift, schmales Handy), rückt es darunter; das Zahnrad bleibt oben rechts.
+ * Titel (schmales Handy), rückt es darunter; das Zahnrad bleibt oben rechts.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

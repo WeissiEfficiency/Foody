@@ -62,7 +62,6 @@ fun RezeptkarteGross(
     bild: (@Composable () -> Unit)? = null,
     aktion: KartenAktion? = null,
 ) {
-    val gross = grosseSchrift()
     val beschreibung = listOfNotNull(augenbraue, titel, meta).joinToString(", ")
     Box(
         modifier
@@ -74,8 +73,7 @@ fun RezeptkarteGross(
     ) {
         Box(Modifier.matchParentSize()) {
             // Symbol oben, damit es nicht hinter der Glas-Leiste verschwindet
-            // Bei großer Schrift deckt die Leiste die ganze Karte – dann kein Symbol hinter dem Text
-            bild?.invoke() ?: RezeptPlatzhalter(Modifier.fillMaxSize(), symbolOben = true, mitSymbol = !gross)
+            bild?.invoke() ?: RezeptPlatzhalter(Modifier.fillMaxSize(), symbolOben = true)
         }
         GlasFlaeche(
             GlasStufe.BILD,
@@ -89,17 +87,14 @@ fun RezeptkarteGross(
                         titel,
                         style = MaterialTheme.typography.titleLarge,
                         color = FoodyTheme.farben.text,
-                        maxLines = if (gross) 4 else 2,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(meta, style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext)
                 }
             }
-            if (gross || aktion == null) {
-                Column(Modifier.padding(horizontal = FoodyAbstaende.s4, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    text(Modifier.fillMaxWidth())
-                    if (aktion != null) FoodyKnopf(aktion.text, onKlick = aktion.onKlick)
-                }
+            if (aktion == null) {
+                text(Modifier.padding(horizontal = FoodyAbstaende.s4, vertical = 14.dp).fillMaxWidth())
             } else {
                 Row(
                     Modifier.padding(horizontal = FoodyAbstaende.s4, vertical = 14.dp),
@@ -147,7 +142,7 @@ fun RezeptkarteRaster(
             titel,
             style = MaterialTheme.typography.titleSmall,
             color = FoodyTheme.farben.text,
-            maxLines = if (grosseSchrift()) 4 else 2,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = FoodyAbstaende.s2),
         )

@@ -84,7 +84,6 @@ import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.bayrisch.bayrischSzenenTitel
 import de.foody.core.designsystem.stil.svgPfad
-import de.foody.core.designsystem.stil.titelGroesse
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
 import de.foody.domain.zielAnteil
@@ -153,10 +152,8 @@ internal fun HeuteBayrisch(zustand: HeuteZustand?, aktionen: HeuteAktionen, modi
 /** Links der Maibaum, rechts daneben Kopf, das nächste Essen und die Bilanz; [danach] folgt darunter. */
 @Composable
 private fun MaibaumUndEssen(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier, danach: @Composable (HeuteZustand) -> Unit = {}) {
-    val k = LocalDensity.current.fontScale
     Row(modifier) {
-        // Bei großer Schrift wird der Baum etwas breiter, damit die Schilder lesbar bleiben
-        zustand?.let { Maibaum(it.tagebuch, Modifier.padding(start = 14.dp).width(104.dp * min(max(k, 1f), 1.5f))) }
+        zustand?.let { Maibaum(it.tagebuch, Modifier.padding(start = 14.dp).width(104.dp)) }
         Column(
             Modifier.weight(1f).padding(start = 14.dp, end = 18.dp, top = 22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -186,14 +183,13 @@ private fun Kopf(zustand: HeuteZustand?) {
     Box(Modifier.fillMaxWidth()) {
         Column {
             Text("Griaß di!", style = Bayrisch.titel(BayrischTitel.KAPITEL), color = bayrischBlau())
-            // Der große Titel wächst mit der Systemschrift nur bis 130 %, wie große Schrift unter Android 14
             Text(
                 "Heid",
                 Modifier.semantics {
                     heading()
                     contentDescription = "Heute"
                 },
-                style = bayrischSzenenTitel(titelGroesse(54f)), color = f.text, maxLines = 1,
+                style = bayrischSzenenTitel(54f), color = f.text, maxLines = 1,
             )
             zustand?.datum?.let { Text(DATUM.format(it), style = Bayrisch.text(BayrischText.TEXT, FontWeight.Medium), color = f.text) }
             zustand?.sync?.let { SyncStatus(it, Modifier.padding(top = 4.dp)) }
@@ -264,7 +260,7 @@ private fun Mahlzeit.hoehe(): Float = when (this) {
 /**
  * Der Maibaum: Stamm mit Spiralstreifen im Akzent, Kranz und Fahne oben, „Ziel 2.000“ darunter, der Stand der
  * kcal als Ring mit Schild am Stamm und die Schilder der Mahlzeiten. Die Schilder hängen auf der Höhe des Entwurfs;
- * würden sie sich bei großer Schrift überdecken, rücken sie auseinander und der Baum wird höher.
+ * würden sie sich überdecken, rücken sie auseinander und der Baum wird höher.
  */
 @Composable
 private fun Maibaum(t: TagebuchHeute, modifier: Modifier) {
