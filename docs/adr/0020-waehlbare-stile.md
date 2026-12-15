@@ -1,7 +1,7 @@
 # ADR 0020: Wählbare Stile
 
 Status: angenommen (2026-11-13). Erweitert ADR 0015: Milchglas mit den Farbwelten bleibt der Standard und wird ein
-Stil unter sieben. Plan und Ergebnisse: `ToDoS/stile-plan.md`. Entwürfe: Design-Canvas „Foody Design“ (privat), Q bis V
+Stil unter sieben. Plan und Ergebnisse: `ToDoS/stile-plan.md` (Git-Verlauf). Entwürfe: Design-Canvas „Foody Design“ (privat), Q bis V
 mit je 14 Screens und Widgets. Für Eintragen ist die Form je Stil (Blatt oder Seite, Reiter, Knopfwörter) seit
 2026-11-22 durch ADR 0021 ersetzt: eine Seite, in allen Stilen gleich aufgebaut. Für das Kosmische Grauen gelten
 seit 2026-11-25 zwei immersive Gesichter statt Immersiv und Ruhig und keine Akzentwahl (ADR 0022).

@@ -3,7 +3,7 @@
 Status: angenommen (2026-11-21), umgesetzt 2026-11-22 (#297–#300). Ändert einen Punkt von ADR 0020: Eintragen hat
 keine eigene Form je Stil mehr (Blatt oder Seite, Reiter, Knopfwörter). Spec:
 `docs/superpowers/specs/2026-11-21-eintragen-neu-design.md` (Git-Verlauf), Plan: `docs/superpowers/plans/2026-11-21-eintragen-neu.md` (Git-Verlauf),
-Ergebnis: `ToDoS/stile-plan.md` („Teil B“).
+Ergebnis: `ToDoS/stile-plan.md` („Teil B“, Git-Verlauf).
 
 **Kontext:** Eintragen ist das, was der Nutzer am häufigsten tut. Bis 3.9.0 bauten Heute und das Tagebuch es je selbst
 ein (`EintragenBlatt`), und jeder Stil zeigte es anders: Milchglas als Blatt mit den Wegen „Rezept · Zutat · Plan ·

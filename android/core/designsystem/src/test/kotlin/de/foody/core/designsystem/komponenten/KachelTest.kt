@@ -44,22 +44,11 @@ class KachelTest {
 
     @Test
     fun monogrammIstKreisMindestens30dp() {
-        for (skala in listOf(1f, 2f)) {
-            var groesse = androidx.compose.ui.unit.DpSize.Zero
-            compose.setContent {
-                FoodyTheme {
-                    val d = androidx.compose.ui.platform.LocalDensity.current
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, skala),
-                    ) { Kachel("Paprika", "3 Stk.", onKlick = {}) }
-                }
-            }
-            val b = compose.onNodeWithTag(MONOGRAMM_TAG, useUnmergedTree = true).getBoundsInRoot()
-            groesse = androidx.compose.ui.unit.DpSize(b.right - b.left, b.bottom - b.top)
-            assertEquals(groesse.width, groesse.height, "Monogramm bei Schrift ×$skala ist kein Kreis: $groesse")
-            kotlin.test.assertTrue(groesse.width >= 30.dp, "Monogramm kleiner als 30 dp: $groesse")
-            break // setContent geht nur einmal je Test
-        }
+        compose.setContent { FoodyTheme { Kachel("Paprika", "3 Stk.", onKlick = {}) } }
+        val b = compose.onNodeWithTag(MONOGRAMM_TAG, useUnmergedTree = true).getBoundsInRoot()
+        val groesse = androidx.compose.ui.unit.DpSize(b.right - b.left, b.bottom - b.top)
+        assertEquals(groesse.width, groesse.height, "Monogramm ist kein Kreis: $groesse")
+        kotlin.test.assertTrue(groesse.width >= 30.dp, "Monogramm kleiner als 30 dp: $groesse")
     }
 
     @Test

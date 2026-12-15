@@ -54,7 +54,6 @@ import de.foody.core.designsystem.stil.bayrisch.BayrischText
 import de.foody.core.designsystem.stil.bayrisch.BayrischTitel
 import de.foody.core.designsystem.stil.bayrisch.bayrischBlau
 import de.foody.core.designsystem.stil.bayrisch.bayrischSzenenTitel
-import de.foody.core.designsystem.stil.titelGroesse
 import java.time.DayOfWeek
 import java.util.Locale
 import kotlin.math.min
@@ -100,14 +99,13 @@ private fun Kopf(w: WocheDaten, onFuellen: () -> Unit) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp)) {
             w.woche?.let { Text(kwText(it.montag), style = Bayrisch.titel(BayrischTitel.ZEILE), color = f.primaer) }
-            // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text(
                 "Wochn",
                 Modifier.semantics {
                     heading()
                     contentDescription = "Woche"
                 },
-                style = bayrischSzenenTitel(titelGroesse(50f)), color = f.text,
+                style = bayrischSzenenTitel(50f), color = f.text,
             )
         }
         if (w.tage.isNotEmpty()) {
@@ -179,10 +177,10 @@ private fun Wimpel(t: WochenTag, i: Int, heute: Boolean, an: Boolean, modifier: 
             .background(stoff, WIMPEL),
         contentAlignment = Alignment.TopCenter,
     ) {
-        // Das Kürzel wächst nur bis 130 %, das Dreieck hat feste Maße
+        // Das Dreieck hat feste Maße
         Text(
             wochentagKurz(t.datum), Modifier.padding(top = 6.dp),
-            style = Bayrisch.titel(titelGroesse(15f), FontWeight.ExtraBold), color = schrift,
+            style = Bayrisch.titel(15f, FontWeight.ExtraBold), color = schrift,
         )
     }
 }
@@ -225,7 +223,6 @@ private fun Tageskarte(t: WochenTag, heute: Boolean, aktionen: WocheSageAktionen
 private fun Zeile(t: WochenTag, heute: Boolean, an: Boolean, onKlick: () -> Unit) {
     val f = FoodyTheme.farben
     val leer = t.eintraege.isEmpty()
-    val k = LocalDensity.current.fontScale
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .background(if (an) bayrischBlau().copy(alpha = 0.08f) else Color.Transparent)
@@ -246,7 +243,7 @@ private fun Zeile(t: WochenTag, heute: Boolean, an: Boolean, onKlick: () -> Unit
     ) {
         Text(
             if (heute) "heid" else "${wochentagKurz(t.datum)} ${t.datum.dayOfMonth}.",
-            Modifier.width(52.dp * k), style = Bayrisch.titel(BayrischTitel.ZEILE, FontWeight.ExtraBold), color = f.primaer,
+            Modifier.width(52.dp), style = Bayrisch.titel(BayrischTitel.ZEILE, FontWeight.ExtraBold), color = f.primaer,
         )
         Text(
             if (leer) "no frei" else t.eintraege.joinToString(", ") { it.rezeptName },

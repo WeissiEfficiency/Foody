@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.stil.StilWerte
 
 /**
- * Glasstufen: LEICHT für Navigation, Kopfzeile, Status; DICHT für alles mit Fließtext; BILD für Leisten über Fotos
+ * Glasstufen: LEICHT für runde Knöpfe, Tagesleiste und Sync-Status; DICHT für alles mit Fließtext; BILD für Leisten über Fotos
  * (ohne Unschärfe, fast deckend).
  */
 enum class GlasStufe { LEICHT, DICHT, BILD }

@@ -41,7 +41,6 @@ import de.foody.core.designsystem.stil.anime.AnimeTitel
 import de.foody.core.designsystem.stil.anime.animeSchatten
 import de.foody.core.designsystem.stil.anime.animeSzenenTitel
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import kotlin.math.min
 
 /*
@@ -59,14 +58,13 @@ internal fun AnimeKopf(n: Int, neu: @Composable () -> Unit) {
     val f = FoodyTheme.farben
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.align(Alignment.CenterVertically).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Der große Titel wächst mit der Systemschrift nur bis 130 %
             Text(
                 szenenWort("REZEPTE", "Rezepte"),
                 Modifier.semantics {
                     heading()
                     contentDescription = "Rezepte"
                 },
-                style = animeSzenenTitel(titelGroesse(36f)),
+                style = animeSzenenTitel(36f),
                 color = f.text,
             )
             if (n > 0) {

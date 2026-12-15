@@ -12,9 +12,10 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 /*
- * Fachtabellen von foody.db, Version 10. Tabellen-, Spalten- und Indexnamen, Typen, NOT NULL, Standardwerte und
- * Fremdschlüssel entsprechen exakt Schema 9 der v1 (SchemaVergleichTest), damit die Datenbank auf dem Handy per
- * Migration 9 → 10 übernommen werden kann. Die Eigenschaften heißen wie die Spalten.
+ * Fachtabellen von foody.db, Version 11. Tabellen-, Spalten- und Indexnamen, Typen, NOT NULL, Standardwerte und
+ * Fremdschlüssel entsprechen Schema 9 der v1 (SchemaVergleichTest), damit die Datenbank auf dem Handy per
+ * Migration 9 → 10 übernommen werden konnte; Version 11 ergänzt den Zucker im Tagebuch. Die Eigenschaften heißen wie
+ * die Spalten.
  */
 
 /** Zutat mit Nährwerten (`ingredient`). */

@@ -93,7 +93,7 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
             ),
         )
     } else {
-        // Gleich hohe Knöpfe je Reihe, auch wenn ein Text bei großer Schrift umbricht
+        // Gleich hohe Knöpfe je Reihe, auch wenn ein Text umbricht
         Reihe { knopf ->
             when (fotoKnopf) {
                 true -> GrosserKnopf("Foto", Icons.Outlined.PhotoCamera, aufnahme.foto, knopf.testTag(ERFASSEN_FOTO))

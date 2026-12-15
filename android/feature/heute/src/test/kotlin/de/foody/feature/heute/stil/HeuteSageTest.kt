@@ -20,7 +20,6 @@ import de.foody.core.designsystem.stil.StilVariante
 import de.foody.domain.Mahlzeit
 import de.foody.feature.heute.HeuteAktionen
 import de.foody.feature.heute.HeuteScreen
-import de.foody.feature.heute.MitSchrift
 import de.foody.feature.heute.beispielZustand
 import de.foody.feature.heute.pruefeNichtsAbgeschnitten
 import de.foody.feature.heute.tagebuch.SofortStart
@@ -64,9 +63,9 @@ class HeuteSageTest {
         Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
     }
 
-    private fun zeigen(variante: StilVariante = StilVariante.IMMERSIV, schrift: Float = 1f) {
+    private fun zeigen(variante: StilVariante = StilVariante.IMMERSIV) {
         compose.setContent {
-            FoodyTheme(stil = FoodyStil.SAGE, variante = variante, unschaerfe = false) { MitSchrift(schrift) { HeuteScreen(zustand, aktionen) } }
+            FoodyTheme(stil = FoodyStil.SAGE, variante = variante, unschaerfe = false) { HeuteScreen(zustand, aktionen) }
         }
     }
 
@@ -142,24 +141,6 @@ class HeuteSageTest {
         compose.onNodeWithText("FOTO").assertDoesNotExist()
     }
 
-    /**
-     * Bei 130 % Schrift und 360 dp ist jeder der drei Nebenwege 93 px breit. „SCANNEN“ passt ohne „+“ in eine Zeile;
-     * mit „+ “ brach es zwischen Zeichen und Wort oder mitten im Wort um (Gerätetest, Nutzer 2026-11-28: „+“ weg).
-     */
-    @Test
-    @Config(qualifiers = "w360dp-h1600dp")
-    fun nebenwegeBeiGrosserSchriftEinzeilig() {
-        zeigen(StilVariante.RUHIG, schrift = 1.3f)
-        for (text in listOf("SCANNEN", "FOTO")) {
-            compose.onNodeWithContentDescription(text.lowercase().replaceFirstChar { it.titlecase() }).performScrollTo()
-            val knoten = compose.onNodeWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNode()
-            val layouts = mutableListOf<TextLayoutResult>()
-            knoten.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-            val zeilen = layouts.single().lineCount
-            assertTrue(zeilen == 1, "$text bricht in $zeilen Zeilen um")
-        }
-    }
-
     @Test
     fun immersivOhneScannenUndFoto() {
         zeigen()
@@ -177,15 +158,6 @@ class HeuteSageTest {
         zustand = zustand.copy(tagebuch = zustand.tagebuch.copy(ziel = null))
         compose.onNodeWithContentDescription("Tagesziel festlegen").performScrollTo().performClick()
         assertEquals(listOf("alle", "einstellungen"), ausgeloest)
-    }
-
-    /** Schmales Handy mit 130 % Schrift: Die Knöpfe (und alles andere) passen. */
-    @Test
-    @Config(qualifiers = "w360dp-h1600dp")
-    fun szenenKnoepfeBei130() {
-        zeigen(schrift = 1.3f)
-        compose.waitForIdle()
-        compose.pruefeNichtsAbgeschnitten()
     }
 
     @Test

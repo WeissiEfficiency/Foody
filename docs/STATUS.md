@@ -22,14 +22,13 @@ Stand: 15.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
   - Sync-Server bleibt; neue Felder kommen ins Sync-Protokoll (Server-Rebuild).
 - **Urteil:** Foody wird umgebaut, nicht neu gebaut. Datenbank und Module tragen.
 - Prüfbericht, Status und Struktur-Check sind in `main` (#433, #434).
-- **A1, Teil 1:** Git-Tag `v3-final` auf `main` 4566ae9f gesetzt (15.12.2026).
+- **A1:** Git-Tag `v3-final` auf `main` 4566ae9f gesetzt; die Sicherung der echten Daten liegt in OpenCloud
+  (`Foody-Modell/foody-sicherung-2026-12-15.zip`, geprüft lesbar), 15.12.2026.
 
 ## Offen
 
 - **Etappe 2 – Aufräumen** (Schritt 2) läuft, Reihenfolge: A1 → A10 → A4 → A2 → A8+A9 → A13 → A7 → A3+A5 → A6+A11,
   in kleinen PRs gegen `main`. Gelöscht wird jeweils erst nach deiner Freigabe des Pakets.
-- **Sicherung (ZIP) der echten Foody-Daten** machst du selbst auf dem Handy (Einstellungen › Sicherung › „Sicherung
-  erstellen“); noch nicht bestätigt.
 - **12 Sicherheitswarnungen von GitHub (Dependabot)** sind offen, darunter eine kritische. Alle stecken nur in Werkzeugen
   zum Bauen und Prüfen, nicht in der App oder im Server; behoben werden sie mit A20–A23 (Kann).
 - **Nicht geprüft:**

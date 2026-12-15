@@ -43,7 +43,6 @@ import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.stil.kreuzer.kreuzerForm
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import java.util.Locale
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -73,8 +72,7 @@ internal fun KreuzerKopf(n: Int, neu: @Composable () -> Unit) {
                 if (n > 0) "$n Rezepte" else null
             }
             unter?.let { Text(it, style = Kreuzer.mono(KreuzerMono.KLEIN, 0.08f), color = f.nebentext) }
-            // Der Titel wächst mit der Systemschrift nur bis 130 %
-            Text(szenenWort("Sternkarte", "Rezepte"), Modifier.semantics { heading() }, style = Kreuzer.titel(titelGroesse(28f)), color = f.text)
+            Text(szenenWort("Sternkarte", "Rezepte"), Modifier.semantics { heading() }, style = Kreuzer.titel(28f), color = f.text)
         }
         Box(Modifier.align(Alignment.Bottom)) { neu() }
     }
@@ -133,7 +131,6 @@ internal fun KreuzerKarte(liste: List<RezeptKarte>, gewaehlt: String, onWahl: (S
 private fun KreuzerListe(liste: List<RezeptKarte>, gewaehlt: String, onWahl: (String) -> Unit) {
     val f = FoodyTheme.farben
     val amber = kreuzerAmber()
-    val k = LocalDensity.current.fontScale
     Column(Modifier.fillMaxWidth().drawBehind { drawLine(f.lichtkante, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }) {
         liste.forEach { r ->
             val an = r.id == gewaehlt
@@ -150,12 +147,12 @@ private fun KreuzerListe(liste: List<RezeptKarte>, gewaehlt: String, onWahl: (St
             ) {
                 Text(r.name, Modifier.weight(1f), style = Kreuzer.titel(KreuzerTitel.ZEILE, FontWeight.Medium, 0f), color = f.text)
                 Text(
-                    r.zeitMinuten?.let { "$it′" } ?: "–", Modifier.width(54.dp * k),
+                    r.zeitMinuten?.let { "$it′" } ?: "–", Modifier.width(54.dp),
                     style = Kreuzer.mono(KreuzerMono.TEXT, 0f), color = f.nebentext, textAlign = TextAlign.End,
                 )
                 Text(
                     r.kcalJePortion?.toString() ?: "–",
-                    Modifier.width(54.dp * k),
+                    Modifier.width(54.dp),
                     style = Kreuzer.mono(KreuzerMono.TEXT, 0f),
                     color = f.text,
                     textAlign = TextAlign.End,

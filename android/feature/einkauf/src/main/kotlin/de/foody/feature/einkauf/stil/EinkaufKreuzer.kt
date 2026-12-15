@@ -46,7 +46,6 @@ import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
 import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import de.foody.feature.einkauf.PillenAussehen
 import de.foody.feature.einkauf.ZULETZT
 import java.util.Locale
@@ -106,14 +105,13 @@ private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
                     szenenWort("LADELISTE · ${(ansicht?.name ?: "Einkauf").uppercase(Locale.GERMAN)}", "Diese Woche"),
                     style = Kreuzer.mono(KreuzerMono.KLEIN, 0.08f), color = f.nebentext,
                 )
-                // Der Titel wächst mit der Systemschrift nur bis 130 %
                 Text(
                     szenenWort("Frachtraum", "Einkauf"),
                     Modifier.semantics {
                         heading()
                         contentDescription = "Einkauf"
                     },
-                    style = Kreuzer.titel(titelGroesse(28f)), color = f.text,
+                    style = Kreuzer.titel(28f), color = f.text,
                 )
             }
             Row(Modifier.align(Alignment.Bottom), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -165,8 +163,8 @@ private fun Ladeanzeige(erledigt: Int, gesamt: Int) {
 private fun Frachtraum(kisten: List<EinkaufsArtikel>, onUmschalten: (String, Boolean) -> Unit, onDetails: (String) -> Unit) {
     val linie = SEGMENT_LEER
     val holo = FoodyTheme.stil.zier
-    // Bei sehr großer Schrift zwei Kisten je Reihe, sonst drei wie im Entwurf
-    val spalten = if (LocalDensity.current.fontScale > 1.5f) 2 else 3
+    // Drei Kisten je Reihe wie im Entwurf
+    val spalten = 3
     Column(
         Modifier.fillMaxWidth().border(1.dp, linie)
             .drawBehind {
@@ -222,7 +220,7 @@ private fun Liste(gruppen: List<PostenGruppe>, onUmschalten: (String, Boolean) -
                                 .background(if (a.gekauft) holo else Color.Transparent),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (a.gekauft) Text("✓", style = Kreuzer.mono(KreuzerMono.KLEIN / LocalDensity.current.fontScale, 0f), color = HAKEN)
+                            if (a.gekauft) Text("✓", style = Kreuzer.mono(KreuzerMono.KLEIN, 0f), color = HAKEN)
                         }
                         Text(
                             a.name, Modifier.weight(1f),
@@ -284,7 +282,7 @@ private fun Kiste(a: EinkaufsArtikel, nr: Int, modifier: Modifier, onUmschalten:
             Text(
                 "GELADEN",
                 Modifier.align(Alignment.Center).clearAndSetSemantics { }.ueberstehen(40.dp).rotate(-18f).background(amber).padding(vertical = 2.dp),
-                style = Kreuzer.mono(KreuzerMono.KLEIN / LocalDensity.current.fontScale, 0.2f), color = Kreuzer.aufAmber, textAlign = TextAlign.Center,
+                style = Kreuzer.mono(KreuzerMono.KLEIN, 0.2f), color = Kreuzer.aufAmber, textAlign = TextAlign.Center,
             )
         }
     }

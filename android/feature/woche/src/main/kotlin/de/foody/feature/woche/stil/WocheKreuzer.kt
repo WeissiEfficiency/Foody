@@ -64,7 +64,6 @@ import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.stil.kreuzer.kreuzerForm
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import de.foody.feature.woche.wochenTitel
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -124,14 +123,13 @@ private fun Kopf(w: WocheDaten, onFuellen: () -> Unit) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             w.woche?.let { Text(wochenTitel(it.montag), style = Kreuzer.mono(KreuzerMono.KLEIN, 0.08f), color = f.nebentext) }
-            // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text(
                 szenenWort("Flugplan", "Woche"),
                 Modifier.semantics {
                     heading()
                     contentDescription = "Woche"
                 },
-                style = Kreuzer.titel(titelGroesse(28f)), color = f.text,
+                style = Kreuzer.titel(28f), color = f.text,
             )
         }
         if (w.tage.isNotEmpty()) {
@@ -234,10 +232,10 @@ private fun Raute(t: WochenTag, heute: LocalDate, an: Boolean, modifier: Modifie
                 }
             }
         }
-        // Das Kürzel wächst nur bis 130 %, die Route hat feste Maße
+        // Die Route hat feste Maße
         Text(
             wochentagKurz(t.datum).uppercase(Locale.GERMAN),
-            style = Kreuzer.mono(titelGroesse(12f)), color = if (an) f.text else f.nebentext,
+            style = Kreuzer.mono(12f), color = if (an) f.text else f.nebentext,
         )
     }
 }
@@ -298,7 +296,6 @@ private fun Zeile(t: WochenTag, heute: LocalDate, an: Boolean, onKlick: () -> Un
     val amber = kreuzerAmber()
     val istHeute = t.datum == heute
     val leer = t.eintraege.isEmpty()
-    val k = LocalDensity.current.fontScale
     val inszeniert = FoodyTheme.stil.inszeniert
     val status = if (inszeniert) sprungStatus(t, heute) else ruhigTagStatus(t, heute)
     val auswahl = if (inszeniert) amber.copy(alpha = 0.07f) else Kreuzer.karteRuhig
@@ -316,7 +313,7 @@ private fun Zeile(t: WochenTag, heute: LocalDate, an: Boolean, onKlick: () -> Un
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            "${wochentagKurz(t.datum)} ${t.datum.dayOfMonth}.", Modifier.width(52.dp * k),
+            "${wochentagKurz(t.datum)} ${t.datum.dayOfMonth}.", Modifier.width(52.dp),
             style = Kreuzer.mono(KreuzerMono.TEXT, 0f), color = if (istHeute) f.primaer else if (inszeniert) holo else f.nebentext,
         )
         Text(

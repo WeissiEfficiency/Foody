@@ -51,7 +51,6 @@ class HeuteZuckerTest {
     private var variante by mutableStateOf(StilVariante.IMMERSIV)
     private var summe by mutableStateOf(summe(32))
     private var ziel by mutableStateOf<Int?>(2000)
-    private var schrift by mutableStateOf(1f)
 
     private fun summe(zucker: Int, vollstaendig: Boolean = true) =
         Summe(kcal = 860, eiweiss = 42, kohlenhydrate = 96, fett = 31, vollstaendig = true, zucker = zucker, zuckerVollstaendig = vollstaendig)
@@ -60,10 +59,8 @@ class HeuteZuckerTest {
         compose.setContent {
             FoodyTheme(stil = stil, variante = variante, unschaerfe = false) {
                 FoodyHintergrund {
-                    MitSchrift(schrift) {
-                        val z = beispielZustand()
-                        HeuteScreen(z.copy(tagebuch = z.tagebuch.copy(summe = summe, ziel = ziel)), KEINE_AKTIONEN, tag = tag)
-                    }
+                    val z = beispielZustand()
+                    HeuteScreen(z.copy(tagebuch = z.tagebuch.copy(summe = summe, ziel = ziel)), KEINE_AKTIONEN, tag = tag)
                 }
             }
         }
@@ -117,19 +114,6 @@ class HeuteZuckerTest {
             compose.onNode(hasContentDescription("Zucker 32 von 50 Gramm Richtwert")).performScrollTo().performClick()
             compose.onNodeWithText(ZUCKER_INFO).assertExists("$s/$v")
             compose.onNodeWithText("Verstanden").performClick()
-        }
-    }
-
-    @Test
-    fun schrift130NichtsAbgeschnitten() {
-        schrift = 1.3f
-        summe = summe(64, vollstaendig = false)
-        zeigen()
-        for ((s, v) in varianten) {
-            stil = s
-            variante = v
-            gesehen("Zucker mindestens 64 von 50 Gramm Richtwert, über dem Richtwert", "$s/$v bei 130 %")
-            compose.pruefeNichtsAbgeschnitten(nur = ::zuckerText)
         }
     }
 

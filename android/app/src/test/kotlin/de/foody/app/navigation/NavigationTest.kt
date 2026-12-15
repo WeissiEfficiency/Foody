@@ -769,24 +769,6 @@ class NavigationTest {
         }
     }
 
-    /**
-     * Schmales Handy bei Schrift 130 %: „Eintragen“ und das Zahnrad bleiben ganz im Bild; die Kapitel lassen sich
-     * schieben, „Einkauf“ ist erreichbar und wählbar.
-     */
-    @Test
-    @Config(qualifiers = "w360dp-h640dp")
-    fun kapitelmarkeBeiGrosserSchrift() {
-        RuntimeEnvironment.setFontScale(1.3f)
-        starten()
-        val bild = compose.onRoot().fetchSemanticsNode().boundsInRoot
-        for (knopf in listOf("Eintragen", "Einstellungen")) {
-            val r = compose.onNode(hasContentDescription(knopf) and hasAnyAncestor(hasTestTag(KAPITELMARKE_TAG))).fetchSemanticsNode().boundsInRoot
-            assertTrue(r.left >= bild.left && r.right <= bild.right + 0.5f, "$knopf $r liegt nicht ganz im Bild $bild")
-        }
-        tab("Einkauf").performScrollTo().performClick()
-        tab("Einkauf").assertIsSelected()
-    }
-
     @Test
     fun eintragenZielRundreise() {
         val heute = LocalDate.of(2026, 11, 22)

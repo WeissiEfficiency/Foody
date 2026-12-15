@@ -127,7 +127,7 @@ class FotoGedaechtnis(
         eiweiss = zahl(o, "eiweiss"),
         kohlenhydrate = zahl(o, "kohlenhydrate"),
         fett = zahl(o, "fett"),
-        // Fehlt in Einträgen von vor „Gramm statt Portion“
+        // Fehlt in älteren Einträgen und bei Vorschlägen ohne Grammangabe
         gramm = if (o.isNull("gramm")) null else o.getInt("gramm"),
     )
 

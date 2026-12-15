@@ -57,7 +57,6 @@ import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.grauen.grauenFrakturTitel
 import de.foody.core.designsystem.stil.grauen.grauenHell
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 
 /*
  * „Rezepte“ im Kosmischen Grauen (U) in Immersiv: „Die Bibliothek – Ein Regal, das niemand aufgestellt hat“, alle
@@ -85,11 +84,10 @@ internal fun GrauenKopf(n: Int, neu: @Composable () -> Unit) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp)) {
             Text("Ein Regal, das niemand aufgestellt hat", style = Grauen.text(GrauenText.TEXT, kursiv = true), color = f.nebentext)
-            // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text(
                 "Die Bibliothek", Modifier.semantics { heading() },
                 // Im Necronomicon in Fraktur wie die übrigen Seitentitel
-                style = if (FoodyTheme.stil.grauenBuch) grauenFrakturTitel(titelGroesse(34f)) else Grauen.titel(titelGroesse(30f)),
+                style = if (FoodyTheme.stil.grauenBuch) grauenFrakturTitel(34f) else Grauen.titel(30f),
                 color = grauenHell(),
             )
             if (n > 0) Text("$n Bände", style = Grauen.text(GrauenText.TEXT), color = f.nebentext)

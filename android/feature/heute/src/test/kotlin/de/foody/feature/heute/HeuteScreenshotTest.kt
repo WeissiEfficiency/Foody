@@ -152,16 +152,6 @@ class HeuteScreenshotTest {
         }
     }
 
-    /** Necronomicon mit 130 % Schrift auf dem Handy: Fraktur-Titel und Datum passen in den Kopf. */
-    @Test
-    @Config(qualifiers = "w360dp-h1200dp")
-    fun grauenBuch130() {
-        buch("stil_grauen_buch_heute_130") { MitSchrift(1.3f) { HeuteScreen(beispielZustand(), KEINE_AKTIONEN) } }
-        buch("stil_grauen_buch_logbuch_130") {
-            MitSchrift(1.3f) { TagebuchStil(FoodyStil.GRAUEN, BEISPIEL_TAG, BEISPIEL_TAG, beispielTagZustand(), {}, {}, {}, {}, {}, onZurueck = {}) }
-        }
-    }
-
     private fun buch(name: String, inhalt: @Composable () -> Unit) {
         captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = vergleich) {
             FoodyTheme(stil = FoodyStil.GRAUEN, variante = StilVariante.IMMERSIV, unschaerfe = false) { FoodyHintergrund { inhalt() } }

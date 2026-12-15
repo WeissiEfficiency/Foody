@@ -87,17 +87,10 @@ suspend fun FoodyDatenbank.einkauf(vararg namen: String) {
 fun ComposeTestRule.warteAufText(text: String) =
     waitUntil(5_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
-/** Inhalt mit der Systemschrift [faktor] (1,3 = 130 %). */
-@Composable
-fun MitSchrift(faktor: Float, inhalt: @Composable () -> Unit) {
-    val d = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = faktor)) { inhalt() }
-}
-
 /**
  * Wie in :core:designsystem: zu viele Zeilen, gekürzte Zeile oder zu wenig Höhe; dazu bei Text ohne Umbruch zu wenig
  * Breite (er läuft sonst unbemerkt rechts über). Nur dort ist die Breite des Absatzes die des Textes; mit Umbruch ist
- * sie die verfügbare Breite. Außerdem ein Umbruch mitten im Wort ohne Silbentrennung (etwa „SCAN / NEN“ bei 130 %);
+ * sie die verfügbare Breite. Außerdem ein Umbruch mitten im Wort ohne Silbentrennung (etwa „SCAN / NEN“);
  * mit [Hyphens.Auto] steht dort ein Bindestrich, das ist gewollt. [nur]: nur Texte, für die es `true` liefert.
  */
 fun ComposeTestRule.pruefeNichtsAbgeschnitten(nur: (String) -> Boolean = { true }) {

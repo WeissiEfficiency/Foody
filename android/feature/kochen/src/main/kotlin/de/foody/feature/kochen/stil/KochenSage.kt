@@ -220,11 +220,9 @@ internal fun KochKnoepfeSage(seite: Int, seitenzahl: Int, onSeite: (Int) -> Unit
         else -> "WEITER"
     }
     val begriff = if (letzte) "Fertig" else "Weiter"
-    // Ab 130 % Schrift bekommt „‹“ mehr Platz nicht, der Hauptknopf bricht dann eher um
-    val breite = if (LocalDensity.current.fontScale > 1.2f) 56.dp else 64.dp
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SageNebenknopf(
-            "‹", "Zurück", { if (seite > 0) onSeite(seite - 1) }, Modifier.width(breite).heightIn(min = 56.dp),
+            "‹", "Zurück", { if (seite > 0) onSeite(seite - 1) }, Modifier.width(64.dp).heightIn(min = 56.dp),
             schrift = Sage.titel(SageTitel.KOPF, 0f),
         )
         SageHauptknopf(text, begriff, { if (letzte) onFertig() else onSeite(seite + 1) }, Modifier.weight(1f).heightIn(min = 56.dp))

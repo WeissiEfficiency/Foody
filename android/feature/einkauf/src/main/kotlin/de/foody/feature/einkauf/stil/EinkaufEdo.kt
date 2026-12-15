@@ -43,7 +43,6 @@ import de.foody.core.designsystem.stil.edo.EdoText
 import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.svgPfad
-import de.foody.core.designsystem.stil.titelGroesse
 import de.foody.feature.einkauf.PillenAussehen
 import de.foody.feature.einkauf.ZULETZT
 import kotlin.math.min
@@ -96,10 +95,9 @@ private fun Kopf(ansicht: EinkaufsAnsicht?, onListen: () -> Unit) {
     ) {
         Column(Modifier.align(Alignment.Bottom).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (ansicht != null) Text("${gesamt - erledigt} OFFEN · $erledigt ERLEDIGT", style = Edo.kopf(EdoText.KLEIN), color = f.nebentext)
-            // Der Titel wächst mit der Systemschrift nur bis 130 %
             Text(
                 "Einkauf", Modifier.semantics { heading() },
-                style = Edo.titel(titelGroesse(34f)), color = f.text,
+                style = Edo.titel(34f), color = f.text,
             )
         }
         Row(Modifier.align(Alignment.Bottom), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

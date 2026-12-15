@@ -199,7 +199,7 @@ private fun Kopf(zustand: HeuteZustand?) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (buch) Text("Liber I · Vom Tage", style = Grauen.titel(GrauenTitel.ETIKETT, 0.08f), color = f.nebentext)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // Titel und Datum in einer Zeile wie im Entwurf; bei großer Schrift rückt das Datum unter den Titel
+            // Titel und Datum in einer Zeile wie im Entwurf; wird es eng, rückt das Datum unter den Titel
             FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     if (buch) "Heute" else "Das Auge",

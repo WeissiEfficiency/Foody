@@ -48,7 +48,7 @@ fun Seitenkopf(
     aktionen: @Composable RowScope.() -> Unit = {},
 ) {
     // Zurück, Titel und Aktionen in einer Zeile. Passt das längste Wort des Titels neben die Aktionen nicht mehr
-    // (lange Stilwörter, große Schrift), rücken die Aktionen in eine eigene Zeile darunter, statt das Wort zu trennen.
+    // (lange Stilwörter), rücken die Aktionen in eine eigene Zeile darunter, statt das Wort zu trennen.
     Layout(
         contents = listOf(
             { if (onZurueck != null) RunderKnopf(Icons.AutoMirrored.Outlined.ArrowBack, "Zurück", onZurueck) },

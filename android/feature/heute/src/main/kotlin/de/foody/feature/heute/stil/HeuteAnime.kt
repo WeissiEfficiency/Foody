@@ -94,7 +94,6 @@ import de.foody.core.designsystem.stil.anime.animeSchatten
 import de.foody.core.designsystem.stil.anime.animeSzenenTitel
 import de.foody.core.designsystem.stil.svgPfad
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
 import de.foody.feature.heute.DatenbankLeerHinweis
@@ -180,16 +179,15 @@ private fun QuestPille(e: OffenerEinkauf, aktionen: HeuteAktionen) {
 }
 
 /**
- * „HEUTE!“, das Datum und das Zahnrad oben rechts. Der große Titel wächst mit der Systemschrift nur bis 130 %, wie
- * große Schrift unter Android 14. Wird es eng, schrumpft er bis auf 24 dp (bei jeder Systemschrift gleich); passt er
- * auch dann nicht neben Datum und Zahnrad, rückt das Datum unter den Titel. Abgeschnitten wird er nie.
+ * „HEUTE!“, das Datum und das Zahnrad oben rechts. Wird es eng, schrumpft der große Titel bis auf 24 sp; passt er auch
+ * dann nicht neben Datum und Zahnrad, rückt das Datum unter den Titel. Abgeschnitten wird er nie.
  */
 @Composable
 private fun Kopf(zustand: HeuteZustand?) {
     val f = FoodyTheme.farben
     val titel = szenenWort("HEUTE!", "Heute")
-    val stil = animeSzenenTitel(titelGroesse(44f))
-    val kleinste = (24f / LocalDensity.current.fontScale).sp
+    val stil = animeSzenenTitel(44f)
+    val kleinste = 24.sp
     val messer = rememberTextMeasurer()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Layout(
@@ -484,7 +482,7 @@ internal fun segmentFuellung(i: Int, anzahl: Int, anteil: Float): Float = (antei
 
 /**
  * „ZUCKER“, fünf Zuckerwürfel bis zum Richtwert in Gelb und „32 / 50 g“; über dem Richtwert kommt ein sechster Würfel
- * in der Warnfarbe dazu, die Zahl steht in ihr. Bei großer Schrift bricht die Zahl unter die Würfel.
+ * in der Warnfarbe dazu, die Zahl steht in ihr. Wird es eng, bricht die Zahl unter die Würfel.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

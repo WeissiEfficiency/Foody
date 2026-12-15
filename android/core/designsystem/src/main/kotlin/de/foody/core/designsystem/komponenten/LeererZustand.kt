@@ -39,16 +39,9 @@ fun LeererZustandZeile(text: String, aktionText: String, onAktion: () -> Unit, m
     val textTeil: @Composable (Modifier) -> Unit = { tm ->
         Text(text, style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext, modifier = tm)
     }
-    if (grosseSchrift()) {
-        Column(m, verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
-            textTeil(Modifier)
-            FoodyKnopf(aktionText, onKlick = onAktion, art = KnopfArt.TEXT)
-        }
-    } else {
-        Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            textTeil(Modifier.weight(1f))
-            FoodyKnopf(aktionText, onKlick = onAktion, art = KnopfArt.TEXT)
-        }
+    Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        textTeil(Modifier.weight(1f))
+        FoodyKnopf(aktionText, onKlick = onAktion, art = KnopfArt.TEXT)
     }
 }
 

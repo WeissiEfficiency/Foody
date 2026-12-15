@@ -193,7 +193,7 @@ Spec: `docs/superpowers/archiv/v3/specs/2026-10-18-v3-phase3-app-daten-sync-desi
 
 ADR 0012, Spec `docs/superpowers/archiv/v3/specs/2026-10-19-v3-phase4-designsystem-design.md` (Git-Verlauf); Farbwelten und Milchglas
 seit ADR 0015 (Spec `docs/superpowers/specs/2026-10-31-farbwelten-milchglas-design.md` (Git-Verlauf), Entwürfe `docs/design/milchglas/`);
-wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`); seit 2026-12-14 ruhen sie, nur Milchglas steht zur Wahl
+wählbare Stile seit ADR 0020 (Plan und Ergebnisse im Git-Verlauf); seit 2026-12-14 ruhen sie, nur Milchglas steht zur Wahl
 (ADR 0024: `FoodyStil.Waehlbar`, `ruhendeStileAus` beim Start; der Code der Stile bleibt). Einzige Quelle für das Aussehen der App.
 
 - **`:core:designsystem`** (`de.foody.core.designsystem`, ohne Abhängigkeit zu `:core:data`/`:core:sync`; nutzt
@@ -223,7 +223,7 @@ wählbare Stile seit ADR 0020 (Plan `ToDoS/stile-plan.md`); seit 2026-12-14 ruhe
     `Seitenkopf` (Überzeile, Titel in Fraunces, optional runder Zurück-Knopf, rechts runde Aktionen), `RunderKnopf`
     (48-dp-Fläche, sichtbar Glas- oder Primärkreis), `FoodyFab` (Pille mit Symbol und Text), `Suchfeld` (Glas-Pille
     mit Leeren-Knopf; Tests finden das Feld über den Platzhalter als Beschreibung), `Tagesleiste` (`LeistenTag`, Rolle
-    Tab), `Initiale`. `Suchfeld` und `StilFeld` nehmen weiter Wert und Rückruf, der Text bleibt also beim Aufrufer
+    Tab). `Suchfeld` und `StilFeld` nehmen weiter Wert und Rückruf, der Text bleibt also beim Aufrufer
     (ViewModel, `SavedStateHandle`). Intern verbindet `FeldBruecke` beides mit dem `TextFieldState` von
     `BasicTextField` (seit Compose 1.13, S14): Eingaben gehen sofort an den Rückruf, ein verspätet zurückkommender Wert
     setzt das Feld nicht zurück, ein neuer Wert von außen ersetzt den Text (`FeldBrueckeTest`). Druckeffekte sitzen nur auf der sichtbaren Form (Chip, Kreis), nicht auf der
@@ -384,10 +384,10 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md` (Gi
   `nichtGegessen`, nur auf diesem Gerät; unter „Aus dem Plan“ bleibt er wählbar), Danebentippen ändert nichts; offener
   Einkauf; `syncAnzeige` für den Kopf; leere Datenbank → „Server verbinden“). Jede Szene setzt `EinstellungenKnopf`
   oben rechts in ihren Kopf (Edo Immersiv in eine Zeile über dem Rollbild), höchstens 48 dp unter der Oberkante, auch
-  wenn der Kopf mit großer Schrift mehrzeilig wird; der Anime-Kopf hält Titel, Datum und Zahnrad in einer Zeile, verkleinert den Titel
+  wenn der Kopf mehrzeilig wird; der Anime-Kopf hält Titel, Datum und Zahnrad in einer Zeile, verkleinert den Titel
   bis zu einer festen Untergrenze und setzt das Datum sonst unter den Titel. In Edo und Sage Ruhig rückt das Datum
   unter den Titel, sobald es nicht mehr daneben passt (`EinstellungenKnopfLageTest`: alle 14 Kombinationen bei 360 dp,
-  Schrift 100/130 %, Zahnrad höchstens 48 dp unter der Oberkante; Bildvergleich aller Köpfe auch bei 360 dp:
+  Zahnrad höchstens 48 dp unter der Oberkante; Bildvergleich aller Köpfe auch bei 360 dp:
   `heute_360_*`). Eintragen ist ein eigenes Ziel, siehe „Eintragen (Teil B)“; die Szenen Edo, Sage und Bayrisch haben
   dafür eigene Knöpfe „Scannen“ und „Foto“ (`HeuteAktionen.onSofort`, „Foto“ nur mit `fotoMoeglich`; Sage nur in Ruhig). Tagebuch in
   `tagebuch/`: die Seite Eintragen, Ändern-Dialog, „Alle Einträge“ (`TagebuchTagRoute`, Blättern,
@@ -412,7 +412,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md` (Gi
     Bayrisch und Kreuzer zeigen die Mahlzeiten links im Bild und rechts in der Liste, bewusst doppelt.
   - `TagSteuerung` (`tagebuch/`, `rememberTagSteuerung`) bündelt Ändern (Dialog, ID im `rememberSaveable`) und Löschen
     mit „Rückgängig“; „Alle Einträge“ und Tablet-Heute nutzen sie gemeinsam.
-  - Tests: `HeuteTabletTest` (zwei Spalten, Ändern, „Gegessen?“, Einkauf rechts und 130 % je Stil),
+  - Tests: `HeuteTabletTest` (zwei Spalten, Ändern, „Gegessen?“, Einkauf rechts),
     `HeuteTabletRouteTest` (Route mit ViewModel), Referenzbilder `stil_*_tablet` und `heute_*_tablet`.
 - **Zucker auf Heute** (Plan `docs/superpowers/plans/2026-12-03-zucker.md` (Git-Verlauf), Regel 36): `TagebuchHeute.zucker` ist
   der `Zuckerstand` des Tages gegen `zuckerRichtwert(ziel)`. Je Stil eine eigene Zeile, auf Handy und Tablet gleich:
@@ -426,7 +426,7 @@ Spec `docs/superpowers/archiv/v3/specs/2026-10-24-v3-phase5-heute-design.md` (Gi
   In den Einstellungen nennt das Tagesziel den Richtwert zum eingegebenen Ziel (`zuckerZumZiel`).
   Im Tagebuch steht dieselbe Zeile unter der Tagesbilanz (`ZuckerSzene`, Milchglas in `TagBilanz`), dazu je Mahlzeit
   und je Eintrag „12 g Zucker“ (`mahlzeitZucker`; teilweise bekannt „≥“, unbekannt nichts).
-  Tests: `HeuteZuckerTest` (Stand, Lücken, darüber, Ziel, Tipp, Tablet, 130 %), `ZuckerTest`,
+  Tests: `HeuteZuckerTest` (Stand, Lücken, darüber, Ziel, Tipp, Tablet), `ZuckerTest`,
   `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`, `TagebuchZuckerTest`.
 - **`:feature:einstellungen`**: „Server verbinden“ über `KontoZugriff` (Anmelden; mit lokalen Daten Wahl
   „Zusammenführen/Ersetzen“, bei bestehender Verbindung sofort aktivieren; verbunden: Adresse, „zuletzt
@@ -732,7 +732,7 @@ Name hat immer Platz für zwei Zeilen. Die vier Akzente stehen auf dem Handy in 
 je zwei statt drei und eine allein (`rasterSpalten`, `EinstellungenStileTest.sageFarbenInEinerReihe` bei 361 dp). Die Spaltenzahl kommt aus der Breite der Seite abzüglich des größten
 Karteneinzugs aller Stile (Glaskarte, 2 × 16 dp), nicht aus der Karte des gewählten Stils; auf dem Tablet stehen so
 sechs Stile in einer Reihe. Beim Umschalten ändern die Kacheln weder Spalten noch Breite noch Reihe
-(`EinstellungenStileTest`, alle Stile und Varianten bei 360 dp mit Schrift 130 % und auf dem Tablet).
+(`EinstellungenStileTest`, alle Stile und Varianten bei 360 dp und auf dem Tablet).
 
 - **`:core:data`:** `DarstellungSpeicher` (`themeMode` mit den v1-Werten `SYSTEM`/`LIGHT`/`DARK`, Flow und `aktuell()`
   als Startwert), `TageszielSpeicher.setzen` (500–10.000 kcal, `null` = kein Ziel), `Sicherung.allesLoeschen()`:

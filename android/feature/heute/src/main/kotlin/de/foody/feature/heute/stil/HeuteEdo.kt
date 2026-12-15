@@ -91,7 +91,6 @@ import de.foody.core.designsystem.stil.edo.EdoText
 import de.foody.core.designsystem.stil.edo.EdoTitel
 import de.foody.core.designsystem.stil.edo.edoShu
 import de.foody.core.designsystem.stil.svgPfad
-import de.foody.core.designsystem.stil.titelGroesse
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
 import de.foody.feature.heute.DatenbankLeerHinweis
@@ -222,7 +221,7 @@ internal fun edoKopf(slot: String, morgen: Boolean, datum: LocalDate): String {
 
 /**
  * Ruhig wie im Entwurf: statt des Rollbilds „Heute“ mit dem Datum über einer Tuschelinie, darunter die nächste
- * Mahlzeit schlicht mit „KOCHEN“. Passt das Datum nicht mehr neben den Titel (große Schrift, schmales Handy), rückt es
+ * Mahlzeit schlicht mit „KOCHEN“. Passt das Datum nicht mehr neben den Titel (schmales Handy), rückt es
  * darunter; das Zahnrad bleibt oben rechts.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -237,8 +236,7 @@ private fun SchlichterKopf(zustand: HeuteZustand?, aktionen: HeuteAktionen) {
             verticalAlignment = Alignment.Bottom,
         ) {
             FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
-                // Der Titel wächst mit der Systemschrift nur bis 130 %
-                Text("Heute", Modifier.align(Alignment.Bottom).semantics { heading() }, style = Edo.titel(titelGroesse(34f)), color = f.text)
+                Text("Heute", Modifier.align(Alignment.Bottom).semantics { heading() }, style = Edo.titel(34f), color = f.text)
                 zustand?.datum?.let {
                     Text(
                         SCHLICHT_DATUM.format(it),
@@ -565,7 +563,7 @@ private fun Stempel(gegessen: Boolean, onKlick: (() -> Unit)?, beschreibung: Str
             contentAlignment = Alignment.Center,
         ) {
             // Das Zeichen gehört zum Stempel und bleibt so groß wie er (TalkBack liest „gegessen“ an der Zeile)
-            if (gegessen) Text("済", style = Edo.titel(EdoTitel.ETIKETT / LocalDensity.current.fontScale), color = Color.White)
+            if (gegessen) Text("済", style = Edo.titel(EdoTitel.ETIKETT), color = Color.White)
         }
     }
 }

@@ -19,7 +19,6 @@ import de.foody.feature.heute.EintragKurz
 import de.foody.feature.heute.HeuteAktionen
 import de.foody.feature.heute.HeuteScreen
 import de.foody.feature.heute.MahlzeitAbschnitt
-import de.foody.feature.heute.MitSchrift
 import de.foody.feature.heute.beispielZustand
 import de.foody.feature.heute.pruefeNichtsAbgeschnitten
 import de.foody.feature.heute.tagebuch.SofortStart
@@ -62,10 +61,10 @@ class HeuteEdoTest {
         Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
     }
 
-    private fun zeigen(variante: StilVariante = StilVariante.IMMERSIV, schrift: Float = 1f) {
+    private fun zeigen(variante: StilVariante = StilVariante.IMMERSIV) {
         compose.setContent {
             FoodyTheme(stil = FoodyStil.EDO, variante = variante, unschaerfe = false) {
-                MitSchrift(schrift) { HeuteScreen(zustand, aktionen) }
+                HeuteScreen(zustand, aktionen)
             }
         }
     }
@@ -117,15 +116,6 @@ class HeuteEdoTest {
         zustand = zustand.copy(fotoMoeglich = false)
         compose.onNodeWithText("Scannen").performScrollTo().assertExists()
         compose.onNodeWithText("Foto").assertDoesNotExist()
-    }
-
-    /** Schmales Handy mit 130 % Schrift: Die Knöpfe (und alles andere) passen. */
-    @Test
-    @Config(qualifiers = "w360dp-h1600dp")
-    fun szenenKnoepfeBei130() {
-        zeigen(schrift = 1.3f)
-        compose.waitForIdle()
-        compose.pruefeNichtsAbgeschnitten()
     }
 
     @Test

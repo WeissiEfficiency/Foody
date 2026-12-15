@@ -34,7 +34,6 @@ import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.testing.FoodyBildvergleich
 import de.foody.core.testing.ViewModelHalter
 import de.foody.domain.Mahlzeit
-import de.foody.feature.heute.MitSchrift
 import de.foody.feature.heute.haferflocken
 import de.foody.feature.heute.keinErkenner
 import de.foody.feature.heute.pruefeNichtsAbgeschnitten
@@ -59,8 +58,8 @@ import kotlin.test.assertTrue
 
 /**
  * „Als Produkt anlegen“ und „Eintragen“ in allen Stilen (Plan Produkt anlegen, Schritt 6): volle Breite, gleich breit
- * untereinander, Text in einer Zeile mittig – „Als Produkt anlegen“ und „Produkt aktualisieren“ bei Schrift 100 und
- * 130 %, auf dem Handy und dem Tablet. Bilder `eintragen_<stil>_produkt.png` (Handy, Immersiv, 100 %).
+ * untereinander, Text in einer Zeile mittig – „Als Produkt anlegen“ und „Produkt aktualisieren“,
+ * auf dem Handy und dem Tablet. Bilder `eintragen_<stil>_produkt.png` (Handy, Immersiv).
  */
 @OptIn(ExperimentalRoborazziApi::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -78,7 +77,6 @@ class ProduktKnopfStileTest {
 
     private var stil by mutableStateOf(FoodyStil.MILCHGLAS)
     private var variante by mutableStateOf(StilVariante.IMMERSIV)
-    private var schrift by mutableFloatStateOf(1f)
 
     @Before
     fun setUp() {
@@ -104,7 +102,7 @@ class ProduktKnopfStileTest {
         val start = EintragenStart(tag, Mahlzeit.FRUEHSTUECK)
         compose.setContent {
             FoodyTheme(dunkel = false, stil = stil, variante = variante, unschaerfe = false) {
-                MitSchrift(schrift) { FoodyHintergrund { EintragenRoute(start, "auftrag-1", {}, vm) } }
+                FoodyHintergrund { EintragenRoute(start, "auftrag-1", {}, vm) }
             }
         }
         compose.runOnIdle {
@@ -157,24 +155,20 @@ class ProduktKnopfStileTest {
     @Test
     fun handy() {
         zeigen(vorhanden = true)
-        pruefen("100 %")
-        schrift = 1.3f
-        pruefen("130 %")
+        pruefen("Handy")
     }
 
     @Test
-    fun handyNeu130() {
-        schrift = 1.3f
+    fun handyNeu() {
         zeigen(vorhanden = false)
-        pruefen("130 % neu")
+        pruefen("Handy neu")
     }
 
     @Test
     @Config(qualifiers = "w800dp-h1280dp")
     fun tablet() {
-        schrift = 1.3f
         zeigen(vorhanden = true)
-        pruefen("Tablet 130 %")
+        pruefen("Tablet")
     }
 
     @Test

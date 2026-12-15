@@ -20,7 +20,7 @@ internal const val PRODUKT_ANLEGEN = "produktAnlegen"
 
 /**
  * „Als Produkt anlegen“, „Produkt aktualisieren“ (eine Zutat heißt schon so) oder nach dem Anlegen „✓ Angelegt“. Ohne
- * den Namen: Er steht darüber, und so passt der Text auch bei 130 % in jedem Stil in eine Zeile.
+ * den Namen: Er steht darüber, und so passt der Text in jedem Stil in eine Zeile.
  */
 internal fun produktText(vorhanden: String?, angelegt: Boolean): String = when {
     angelegt -> "✓ Angelegt"

@@ -56,15 +56,12 @@ import java.util.Locale
 private val DATUM = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)
 
 /**
- * Augenbraue mit Datum, Titel, Sync-Status (nur verbunden) und Zahnrad für die Einstellungen. Ab 130 % Schrift
- * steht der Sync-Status unter dem Titel, sonst bliebe für Datum und Titel kaum Breite („He-ute“, V2), und das Zahnrad
- * sitzt oben statt mittig neben dem dann hohen Kopf.
+ * Augenbraue mit Datum, Titel und Sync-Status (nur verbunden).
  */
 @Composable
 internal fun HeuteKopf(datum: LocalDate?, sync: SyncAnzeige?) {
-    val syncDarunter = LocalDensity.current.fontScale > 1.2f
     Row(
-        verticalAlignment = if (syncDarunter) Alignment.Top else Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
     ) {
         Column(Modifier.weight(1f)) {
@@ -74,9 +71,8 @@ internal fun HeuteKopf(datum: LocalDate?, sync: SyncAnzeige?) {
                 titel, Modifier.ueberschrift().semantics { contentDescription = "Heute" },
                 style = MaterialTheme.typography.headlineLarge, color = FoodyTheme.farben.text,
             )
-            if (syncDarunter) sync?.let { SyncStatus(it, Modifier.padding(top = FoodyAbstaende.s2)) }
         }
-        if (!syncDarunter) sync?.let { SyncStatus(it) }
+        sync?.let { SyncStatus(it) }
     }
 }
 

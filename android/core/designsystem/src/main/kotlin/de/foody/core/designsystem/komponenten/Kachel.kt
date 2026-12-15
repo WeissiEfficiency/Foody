@@ -131,7 +131,7 @@ fun KachelEmoji(emoji: String) {
     Text(emoji, fontSize = 28.sp, modifier = Modifier.semantics { hideFromAccessibility() })
 }
 
-/** Quadrat mit Kante = max(Inhalt, [mindestens]) – der Monogramm-Kreis wächst mit großer Schrift mit. */
+/** Quadrat mit Kante = max(Inhalt, [mindestens]) – der Monogramm-Kreis wächst mit seinem Inhalt mit. */
 private fun Modifier.quadratisch(mindestens: Dp): Modifier = layout { messbar, vorgabe ->
     // Kante aus der natürlichen Größe des Inhalts, dann fest messen: so füllen Clip und Hintergrund das ganze Quadrat.
     val breite = messbar.maxIntrinsicWidth(vorgabe.maxHeight)

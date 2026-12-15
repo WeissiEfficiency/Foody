@@ -66,7 +66,6 @@ import de.foody.domain.Mahlzeit
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.ScanErgebnis
-import de.foody.feature.heute.MitSchrift
 import de.foody.feature.heute.bestand
 import de.foody.feature.heute.haferflocken
 import de.foody.feature.heute.keinErkenner
@@ -161,17 +160,17 @@ class EintragenSeiteTest {
         ),
     )
 
-    private fun zeigen(vm: EintragenViewModel, sofort: SofortStart? = null, schrift: Float = 1f) {
-        compose.setContent { Seite(vm, sofort, schrift) }
+    private fun zeigen(vm: EintragenViewModel, sofort: SofortStart? = null) {
+        compose.setContent { Seite(vm, sofort) }
     }
 
     /** Die Seite im gewählten Stil ([auswahl]), Kamera und Galerie aus [ergebnisse]. */
     @Composable
-    private fun Seite(vm: EintragenViewModel, sofort: SofortStart? = null, schrift: Float = 1f) {
+    private fun Seite(vm: EintragenViewModel, sofort: SofortStart? = null) {
         val (stil, variante) = auswahl
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides ergebnisse.besitzer) {
             FoodyTheme(stil = stil, variante = variante, unschaerfe = false) {
-                MitSchrift(schrift) { EintragenRoute(EintragenStart(tag, Mahlzeit.MITTAGESSEN, sofort), "auftrag-1", { fertig++ }, vm) }
+                EintragenRoute(EintragenStart(tag, Mahlzeit.MITTAGESSEN, sofort), "auftrag-1", { fertig++ }, vm)
             }
         }
     }
@@ -625,10 +624,10 @@ class EintragenSeiteTest {
         assertEquals(0, anzahl(ErkennungTexte.BITTE_PRUEFEN))
     }
 
-    /** Zucker schätzt das Foto nicht: Das Feld bleibt leer und ist auch bei 130 % Schrift erreich- und füllbar. */
+    /** Zucker schätzt das Foto nicht: Das Feld bleibt leer und ist erreich- und füllbar. */
     @Test
-    fun zuckerNachFotoLeerUndBei130Erreichbar() {
-        zeigen(vm(erkenner = erkannt), schrift = 1.3f)
+    fun zuckerNachFotoLeerUndFuellbar() {
+        zeigen(vm(erkenner = erkannt))
         fotoMachen()
         compose.warteAufText(ErkennungTexte.BITTE_PRUEFEN)
         val zucker = hasSetTextAction() and hasText("Zucker (g)")
@@ -693,17 +692,6 @@ class EintragenSeiteTest {
         // Bestätigen mit der Zutat im Titel, der Fokus auf der Menge
         compose.onNodeWithText("Reis").assertExists()
         compose.onNode(hasSetTextAction() and hasText("Menge")).assertIsFocused()
-    }
-
-    @Test
-    fun schrift130OhneAbschneiden() {
-        zeigen(vm(erkenner = erkannt), schrift = 1.3f)
-        erfassenMitFoto()
-        compose.pruefeNichtsAbgeschnitten()
-
-        compose.onNodeWithTag(ERFASSEN_FOTO).performClick()
-        compose.warteAufText(ErkennungTexte.BITTE_PRUEFEN)
-        compose.pruefeNichtsAbgeschnitten()
     }
 
     private companion object {

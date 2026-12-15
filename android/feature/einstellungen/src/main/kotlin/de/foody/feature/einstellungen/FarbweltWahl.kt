@@ -41,13 +41,13 @@ import de.foody.core.designsystem.token.FoodyAbstaende
  * Gruppe verhält sich wie Optionsfelder; die gewählte Farbwelt trägt einen Ring und einen Haken.
  *
  * Festes Raster mit gleich breiten Spalten (höchstens vier): Eine kürzere letzte Reihe steht links unter den Spalten
- * statt verteilt mit Loch. Die Spaltenzahl richtet sich nach Breite und Schriftgröße, damit „Heidelbeere“ auch bei
- * großer Schrift nicht umbricht (V2).
+ * statt verteilt mit Loch. Die Spaltenzahl richtet sich nach der Breite, damit „Heidelbeere“ nicht
+ * umbricht.
  */
 @Composable
 internal fun FarbweltWahl(gewaehlt: Farbwelt, onWahl: (Farbwelt) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val zelle = maxOf(80.dp, 66.dp * LocalDensity.current.fontScale)
+        val zelle = 80.dp
         val abstand = FoodyAbstaende.s2
         val spalten = ((maxWidth + abstand) / (zelle + abstand)).toInt().coerceIn(1, 4)
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {

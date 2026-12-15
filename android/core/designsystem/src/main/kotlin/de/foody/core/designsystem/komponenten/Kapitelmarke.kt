@@ -58,8 +58,8 @@ data class Kapitel(val text: String, val beschreibung: String? = null)
 
 /**
  * Die Zeile oben über den vier Hauptseiten (ADR 0023): links die Kapitel als Reiter (antippen blättert dorthin), rechts
- * „Eintragen“ und das Zahnrad. Ersetzt die Leiste unten; passen die Kapitel nicht in die Breite (große Schrift), lassen
- * sie sich seitlich schieben, statt die Knöpfe zu verdrängen.
+ * „Eintragen“ und das Zahnrad. Ersetzt die Leiste unten; passen die Kapitel nicht in die Breite, lassen sie
+ * sich seitlich schieben, statt die Knöpfe zu verdrängen.
  */
 @Composable
 fun Kapitelmarke(

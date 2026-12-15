@@ -5,9 +5,9 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 /**
- * Lokale Datenbank der V3 (`foody.db`). Version 10 = Schema 9 der v1 ohne `pantry_item` und mit
- * `sync_state.kontoId` statt `householdId`; sie entsteht auf dem Handy per Migration 9 → 10 aus der v1-Datenbank.
- * Version 11: Zucker im Tagebuch ([MIGRATION_10_11]).
+ * Lokale Datenbank (`foody.db`), Version 11: Zucker im Tagebuch ([MIGRATION_10_11]). Davor Version 10 = Schema 9
+ * der v1 ohne `pantry_item` und mit `sync_state.kontoId` statt `householdId`; sie entstand auf dem Handy per
+ * Migration 9 → 10 aus der v1-Datenbank.
  * Schemata liegen unter `schemas/`; nie destruktive Migrationen.
  */
 @Database(

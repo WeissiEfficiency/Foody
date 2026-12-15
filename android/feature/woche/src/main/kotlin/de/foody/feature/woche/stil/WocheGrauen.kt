@@ -71,7 +71,6 @@ import de.foody.core.designsystem.stil.grauen.GrauenTitel
 import de.foody.core.designsystem.stil.grauen.grauenFrakturTitel
 import de.foody.core.designsystem.stil.grauen.umblaettern
 import de.foody.core.designsystem.stil.szenenWort
-import de.foody.core.designsystem.stil.titelGroesse
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
 import kotlin.math.PI
@@ -187,7 +186,6 @@ private fun MondKopf(w: WocheDaten, onHeute: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             w.woche?.let { Text(kwText(it.montag), style = Grauen.maschine(GrauenMaschine.KLEIN), color = f.nebentext) }
-            // Der Titel wächst mit der Systemschrift nur bis 130 %
             // Im Necronomicon in Fraktur wie „Heute“
             val buch = FoodyTheme.stil.grauenBuch
             Text(
@@ -196,7 +194,7 @@ private fun MondKopf(w: WocheDaten, onHeute: () -> Unit) {
                     heading()
                     contentDescription = "Woche"
                 },
-                style = if (buch) grauenFrakturTitel(titelGroesse(36f)) else Grauen.titel(titelGroesse(34f), 0.02f), color = f.text,
+                style = if (buch) grauenFrakturTitel(36f) else Grauen.titel(34f, 0.02f), color = f.text,
             )
             w.schnitt?.let { Text(it, style = Grauen.maschine(GrauenMaschine.KLEIN), color = f.nebentext) }
         }
@@ -274,8 +272,8 @@ private fun Mond(t: WochenTag, heute: Boolean, an: Boolean, modifier: Modifier, 
     Column(modifier.tagWahl(t, heute, an, onKlick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val feder = FoodyTheme.stil.grauenBuch
         Canvas(Modifier.size(44.dp)) { mondMalen(anteil, leer, heute, an, glut, f.nebentext, feder) }
-        // Das Kürzel wächst nur bis 130 %, der Bogen hat feste Maße
-        Text(wochentagKurz(t.datum), style = Grauen.titel(titelGroesse(13f), 0.06f), color = if (an) f.text else f.nebentext)
+        // Der Bogen hat feste Maße
+        Text(wochentagKurz(t.datum), style = Grauen.titel(13f, 0.06f), color = if (an) f.text else f.nebentext)
     }
 }
 

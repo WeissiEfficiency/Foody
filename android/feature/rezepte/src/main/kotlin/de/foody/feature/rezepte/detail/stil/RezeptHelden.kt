@@ -54,7 +54,6 @@ import de.foody.core.designsystem.stil.kreuzer.Kreuzer
 import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.stil.kreuzer.kreuzerForm
-import de.foody.core.designsystem.stil.titelGroesse
 import de.foody.domain.Nutrient
 import de.foody.domain.NutritionResult
 import de.foody.feature.rezepte.detail.DetailZustand
@@ -65,7 +64,7 @@ import kotlin.math.min
 
 /*
  * Die Titelblöcke der Rezept-Szenen R–V: je Stil Bild oder Zeichen, Einordnung, Name (für TalkBack die Überschrift)
- * und Angaben. Große Titel wachsen mit der Systemschrift nur bis 130 %.
+ * und Angaben.
  */
 
 /** Ganze kcal je Portion („540“); `null` ohne Energiewerte. */
@@ -113,7 +112,7 @@ internal fun AnimeHeld(z: DetailZustand.Da) {
         }
         Text(
             r.name, Modifier.semantics { heading() },
-            style = Anime.titel(titelGroesse(26f), 0f).copy(textGeometricTransform = TextGeometricTransform(skewX = -0.1f)), color = f.text,
+            style = Anime.titel(26f, 0f).copy(textGeometricTransform = TextGeometricTransform(skewX = -0.1f)), color = f.text,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             minuten(z)?.let { Abzeichen("ZEIT", "$it′", Anime.gelb) }
@@ -147,7 +146,7 @@ internal fun EdoHeld(z: DetailZustand.Da) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             einordnungGross(z)?.let { Text(it, style = Edo.kopf(), color = f.nebentext) }
-            Text(r.name, Modifier.semantics { heading() }, style = Edo.titel(titelGroesse(26f)), color = f.text)
+            Text(r.name, Modifier.semantics { heading() }, style = Edo.titel(26f), color = f.text)
             val angaben = listOfNotNull(angabenZeile(z), if (r.favorite) "Favorit" else null).joinToString(" · ")
             if (angaben.isNotEmpty()) Text(angaben, style = Edo.text(EdoText.ZEILE), color = f.nebentext)
         }
@@ -178,7 +177,7 @@ internal fun BayrischHeld(z: DetailZustand.Da) {
             )
             if (r.favorite) Text("♥", Modifier.clearAndSetSemantics { }, style = Bayrisch.titel(BayrischTitel.GROSS), color = Color(0xFFB8322A))
         }
-        Text(r.name, Modifier.semantics { heading() }, style = Bayrisch.titel(titelGroesse(28f)), color = f.text)
+        Text(r.name, Modifier.semantics { heading() }, style = Bayrisch.titel(28f), color = f.text)
         angabenZeile(z)?.let { Text(it, style = Bayrisch.text(BayrischText.ZEILE), color = f.nebentext) }
     }
 }
@@ -230,7 +229,7 @@ internal fun GrauenHeld(z: DetailZustand.Da) {
         val band = listOfNotNull(einordnungZeile(z), if (r.favorite) "♦ Favorit" else null).joinToString(" · ")
         if (band.isNotEmpty()) Text(band, style = Grauen.text(GrauenText.TEXT, kursiv = true), color = TINTE_NEBEN)
         // Fraktur-Initiale in getrocknetem Blut (Plan „Zwei Gesichter“, Schritt 3)
-        val groesse = titelGroesse(26f)
+        val groesse = 26f
         Text(grauenFraktur(r.name, BLUT, groesse), Modifier.semantics { heading() }, style = Grauen.name(groesse), color = TINTE)
         angabenZeile(z)?.let { Text(it, style = Grauen.text(GrauenText.ZEILE), color = TINTE_NEBEN) }
     }
@@ -252,7 +251,7 @@ internal fun KreuzerHeld(z: DetailZustand.Da) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(kreuzerSektor(z, inszeniert), style = Kreuzer.mono(KreuzerMono.KLEIN, 0.1f), color = f.primaer)
-        Text(r.name, Modifier.semantics { heading() }, style = Kreuzer.titel(titelGroesse(24f)), color = f.text)
+        Text(r.name, Modifier.semantics { heading() }, style = Kreuzer.titel(24f), color = f.text)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Kennwert(if (inszeniert) "FLUGZEIT" else "ZEIT", zeit(r.prepMinutes, r.cookMinutes) ?: "–", Modifier.weight(1f))
             Kennwert(if (inszeniert) "ENERGIE" else "KCAL", kcalZahl(z)?.let { "$it kcal" } ?: "–", Modifier.weight(1f))

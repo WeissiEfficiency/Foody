@@ -63,12 +63,11 @@ class HeuteTabletTest {
         variante: StilVariante = StilVariante.IMMERSIV,
         zustand: HeuteZustand? = beispielZustand(),
         tag: HeuteTag = tag(),
-        schrift: Float = 1f,
         wiederherstellen: StateRestorationTester? = null,
     ) {
         val inhalt: @Composable () -> Unit = {
             FoodyTheme(stil = stil, variante = variante, dunkel = false, unschaerfe = false) {
-                MitSchrift(schrift) { HeuteScreen(zustand, aktionen, tag = tag) }
+                HeuteScreen(zustand, aktionen, tag = tag)
             }
         }
         if (wiederherstellen == null) compose.setContent(inhalt) else wiederherstellen.setContent(inhalt)
@@ -166,14 +165,6 @@ class HeuteTabletTest {
         compose.onNodeWithTag(HEUTE_RECHTS).assertDoesNotExist()
     }
 
-    private fun schrift130(stil: FoodyStil, variante: StilVariante = StilVariante.IMMERSIV) {
-        zeigen(stil, variante, schrift = 1.3f)
-        compose.onNodeWithTag(HEUTE_RECHTS).assertExists()
-        compose.pruefeNichtsAbgeschnitten()
-    }
-
-    @Test fun schrift130Milchglas() = schrift130(FoodyStil.MILCHGLAS)
-
     /** In den Stilen öffnet Antippen den Eintrag wie in „Alle Einträge“, dort führt „Ändern“ weiter. */
     private fun aendernImStil(stil: FoodyStil, variante: StilVariante = StilVariante.IMMERSIV) {
         zweiSpalten(stil, variante)
@@ -246,12 +237,6 @@ class HeuteTabletTest {
         compose.onAllNodes(hasText("CHRONIK DES TAGES"), useUnmergedTree = true).assertCountEquals(1)
     }
 
-    @Test fun schrift130Edo() = schrift130(FoodyStil.EDO)
-
-    @Test fun schrift130Anime() = schrift130(FoodyStil.ANIME)
-
-    @Test fun schrift130Sage() = schrift130(FoodyStil.SAGE)
-
     @Test fun bayrischZweiSpalten() = aendernImStil(FoodyStil.BAYRISCH)
 
     @Test fun bayrischRuhigZweiSpalten() = aendernImStil(FoodyStil.BAYRISCH, StilVariante.RUHIG)
@@ -296,10 +281,4 @@ class HeuteTabletTest {
             .performScrollTo().performClick()
         compose.waitUntil(5_000) { alleEintraege == 1 }
     }
-
-    @Test fun schrift130Bayrisch() = schrift130(FoodyStil.BAYRISCH)
-
-    @Test fun schrift130Grauen() = schrift130(FoodyStil.GRAUEN)
-
-    @Test fun schrift130Kreuzer() = schrift130(FoodyStil.KREUZER)
 }

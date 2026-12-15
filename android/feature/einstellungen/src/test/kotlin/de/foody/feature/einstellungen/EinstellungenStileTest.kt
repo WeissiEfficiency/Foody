@@ -50,8 +50,7 @@ import kotlin.test.assertEquals
  * Einstellungen der Stile R–V in Immersiv wie in den Entwürfen: Überschriften mit Stilwort (TalkBack liest das
  * normale Wort), Schalter-Zeilen, Tagesziel mit − und + und Feld, Varianten-Leiste und Farbmuster als Optionsfelder,
  * Abgleich öffnet „Server verbinden“. Die Kacheln der Stilwahl behalten
- * beim Wechsel des Stils ihre Größe und stehen in jedem Stil in denselben Spalten und Reihen, auch auf einem schmalen
- * Handy mit großer Schrift und auf dem Tablet.
+ * beim Wechsel des Stils ihre Größe und stehen in jedem Stil in denselben Spalten und Reihen, auch auf dem Tablet.
  */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(AndroidJUnit4::class)
@@ -77,7 +76,7 @@ class EinstellungenStileTest {
 
     private val keineDateien: @Composable ((Uri) -> Unit, (Uri) -> Unit) -> Dateiwahl = { _, _ -> remember { Dateiwahl({}, {}) } }
 
-    private fun zeigen(stil: FoodyStil, schrift: Float = 1f, variante: StilVariante = StilVariante.IMMERSIV): EinstellungenViewModel {
+    private fun zeigen(stil: FoodyStil, variante: StilVariante = StilVariante.IMMERSIV): EinstellungenViewModel {
         u.darstellung.stilSetzen(stil.name)
         u.darstellung.stilVarianteSetzen(variante.name)
         u.ziel.setzen(2000)
@@ -87,7 +86,7 @@ class EinstellungenStileTest {
         themaVariante = variante
         compose.setContent {
             FoodyTheme(stil = themaStil, variante = themaVariante, unschaerfe = false) {
-                MitSchrift(schrift) { EinstellungenRoute(onServer = { server++ }, onZutaten = {}, onZurueck = {}, vm = vm, dateiwahl = keineDateien) }
+                EinstellungenRoute(onServer = { server++ }, onZutaten = {}, onZurueck = {}, vm = vm, dateiwahl = keineDateien)
             }
         }
         // Milchglas und die Sage zeigen die Überschrift nicht als Stil-Zeile; die Zeile der Produktsuche haben alle
@@ -199,13 +198,13 @@ class EinstellungenStileTest {
     @Test fun milchglasAbgleichOben() = abgleichUnten(FoodyStil.MILCHGLAS, unten = false)
 
     /**
-     * Sage auf dem Handy des Nutzers (361 dp, Schrift 90 %): Die vier Farben stehen in einer Reihe; vorher rutschte die
+     * Sage auf dem Handy des Nutzers (361 dp): Die vier Farben stehen in einer Reihe; vorher rutschte die
      * vierte allein in eine neue Zeile und das Layout sprang.
      */
     @Test
     @Config(qualifiers = "w361dp-h1600dp")
     fun sageFarbenInEinerReihe() {
-        zeigen(FoodyStil.SAGE, schrift = 0.9f)
+        zeigen(FoodyStil.SAGE)
         val oben = FoodyStil.SAGE.akzente.map {
             compose.onNode(isSelectable() and hasText(it.anzeigename)).fetchSemanticsNode().positionInRoot.y
         }
@@ -253,20 +252,6 @@ class EinstellungenStileTest {
         assertEquals(lageBayrisch, lageEdo(), "Lage von Edo gegenüber Milchglas")
     }
 
-    /**
-     * Bei 130 % Schrift sind alle sieben Kacheln gleich groß, auch die mit dem zweizeiligen „Kosmisches Grauen“. Breite
-     * eines üblichen Handys: Dort stehen drei Kacheln in einer Reihe, und der lange Name bricht um.
-     */
-    @Test
-    @Ignore(RUHEN)
-    @Config(qualifiers = "w411dp-h1600dp")
-    fun kachelnBeiGrosserSchrift() {
-        zeigen(FoodyStil.BAYRISCH, schrift = 1.3f)
-        val groessen = FoodyStil.entries.associate { it.anzeigename to groesse(it.anzeigename) }
-        assertEquals(1, groessen.values.toSet().size, "Größen: $groessen")
-        compose.onNodeWithText(FoodyStil.GRAUEN.anzeigename).performScrollTo().assertIsDisplayed()
-    }
-
     /** Platz einer Kachel der Stilwahl: Abstand nach links zu „Milchglas“, Breite und Reihe (0 = erste). */
     private data class Platz(val links: Dp, val breite: Dp, val reihe: Int)
 
@@ -287,8 +272,8 @@ class EinstellungenStileTest {
      * Bayrisch mit 14 dp, Edo, Grauen und Kreuzer ohne Karte. In jedem Stil und jeder Variante stehen die Kacheln
      * trotzdem in denselben Spalten und Reihen und sind gleich breit. Gibt das Raster zurück.
      */
-    private fun rasterUeberallGleich(schrift: Float): List<Platz> {
-        zeigen(FoodyStil.MILCHGLAS, schrift)
+    private fun rasterUeberallGleich(): List<Platz> {
+        zeigen(FoodyStil.MILCHGLAS)
         val bezug = raster(FoodyStil.MILCHGLAS, StilVariante.IMMERSIV)
         val abweichend = FoodyStil.entries.flatMap { stil -> StilVariante.entries.map { stil to it } }.mapNotNull { (stil, variante) ->
             wechseln(stil, variante)
@@ -296,14 +281,6 @@ class EinstellungenStileTest {
         }
         assertEquals(emptyList<String>(), abweichend, "Bezug Milchglas: $bezug")
         return bezug
-    }
-
-    /** Schmales Handy mit 130 % Schrift: Ohne Karte passten drei Kacheln in die Reihe, in der Glaskarte nur zwei. */
-    @Test
-    @Ignore(RUHEN)
-    @Config(qualifiers = "w360dp-h1600dp")
-    fun kachelnSchmalMitGrosserSchrift() {
-        rasterUeberallGleich(1.3f)
     }
 
     /**
@@ -314,7 +291,7 @@ class EinstellungenStileTest {
     @Ignore(RUHEN)
     @Config(qualifiers = "w1280dp-h1600dp")
     fun kachelnAufDemTablet() {
-        val raster = rasterUeberallGleich(1f)
+        val raster = rasterUeberallGleich()
         assertEquals(6, raster.count { it.reihe == 0 }, "Kacheln in der ersten Reihe: $raster")
     }
 
