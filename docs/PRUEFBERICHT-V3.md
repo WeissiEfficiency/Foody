@@ -11,6 +11,8 @@ Bestandsaufnahme für Foody V4 (Konzept 1, Schritt 1). Geprüft am 15.12.2026, S
 - **Technisch gesund:** Die App baut ohne Fehler, alle 2.267 automatischen Tests laufen durch, die 317 Vergleichsbilder
   stimmen. Die Datenbank lässt sich von jeder unterstützten alten Version sauber auf den neuen Stand bringen, die Module
   sind nicht verflochten. Nach dem Konzept sind das genau die beiden Bedingungen, unter denen sich ein Neubau nicht lohnt.
+  Die 12 offenen Sicherheitswarnungen von GitHub betreffen nur Werkzeuge zum Bauen und Prüfen, nicht die App auf dem
+  Handy und nicht den Server.
 - **Richtig gerechnet:** Alle 10 Testlebensmittel und der Beispieltag stimmen mit der Handrechnung bis auf die
   Nachkommastelle. Abweichungen gibt es nur durch Rundung (höchstens wenige kcal am Tag).
 - **Das Designsystem Milchglas ist sauber umgesetzt** und deckt sich mit seiner Beschreibung. Deine Rückmeldung aus dem
@@ -27,7 +29,7 @@ Bestandsaufnahme für Foody V4 (Konzept 1, Schritt 1). Geprüft am 15.12.2026, S
 | Ampel | Anzahl Funktionen |
 |---|---|
 | 🟢 grün | 32 |
-| 🟡 gelb | 28 |
+| 🟡 gelb | 29 |
 | 🔴 rot | 11 |
 
 ## So wurde geprüft
@@ -43,6 +45,8 @@ Drei Prüfer haben gleichzeitig gearbeitet, nur lesend. Im Code wurde nichts ge�
 - **Rechen-Check:** Er hat eigene Prüf-Tests geschrieben, die den echten App-Code rechnen lassen: 10 Testlebensmittel,
   einen Beispieltag, Einheiten, Rundung, 50 Suchbegriffe, Datenlücken und Plausibilität. Die Tests liegen nur bei dir
   in `C:\Dev\Foody-Pruefung\`, nicht auf GitHub, und werden in V4 wiederholt.
+- **Nachtrag Sicherheitswarnungen:** Die Dependabot-Warnungen von GitHub hatte der Technik-Check übersehen. Sie sind am
+  15.12. nachgeprüft: für jede Warnung mit `gradlew buildEnvironment` und `:<modul>:dependencies`, wo das Paket steckt.
 
 Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile, Messwerte) liegen in
 `C:\Dev\Foody-Pruefung\ergebnisse\` (`technik-check-`, `design-check-`, `rechen-check-2026-12-15.md`).
@@ -61,6 +65,7 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | Sicherung (ZIP) | 🟢 | Importe sind gegen manipulierte Dateien geschützt | `Sicherung.kt` |
 | Aufbau in Module | 🟢 | Bereiche kennen sich nicht, Abhängigkeiten nur nach unten | alle `build.gradle.kts` |
 | Platz für eine zweite App (Sport-App) | 🟢 | Bausteine sind vorbereitet; die Katalog-App zeigt schon, dass es geht | `settings.gradle.kts` |
+| Sicherheitswarnungen (Dependabot) | 🟡 | 12 offen (1 kritisch, 5 hoch, 3 mittel, 3 niedrig), alle nur in Werkzeugen zum Bauen und Prüfen; nichts davon steckt in der App auf dem Handy oder im Server | Tabelle unter „Messwerte“ |
 | Test-Hilfen | 🟡 | Dieselben Hilfsfunktionen 5–7-mal kopiert statt an einer Stelle | `*/TestHilfen.kt` |
 | Ruhende Stile | – | Nicht bewertet (ADR 0024); bauen und testen fehlerfrei, sind aber gut ein Drittel des App-Codes | Technik-Bericht |
 
@@ -219,6 +224,27 @@ Gezählt aus dem Code; die Tipps in der Kamera-App und im Barcode-Scanner sind g
 Der BLS 4.0 selbst hat bis zu 138 Nährstoffe je Lebensmittel; Foody übernimmt davon 7. Das Werkzeug, das den Auszug
 erzeugt, lässt sich dafür erweitern.
 
+### Sicherheitswarnungen (Dependabot)
+
+Stand 15.12.2026, 12 offene Warnungen. „Nur beim Bauen“ heißt: Das Paket läuft auf deinem Rechner oder in der CI,
+während die App gebaut oder geprüft wird. Ausnutzen ließe sich das nur mit präparierten Dateien; die Werkzeuge
+verarbeiten aber nur deinen eigenen Code und Bibliotheken von Google und Maven Central.
+
+| Paket (Version) | Warnungen | Steckt in | Erreichbar? | Behoben ab |
+|---|---|---|---|---|
+| Bouncy Castle `bcprov` (1.80.2) | 1 kritisch (CVE-2026-8763), 1 hoch (CVE-2026-13506) | Android-Gradle-Plugin 9.5.3 und Lint | nur beim Bauen | 1.85; Gradle-Plugin 9.6 bringt 1.86 |
+| Bouncy Castle `bcpkix` (1.80.2) | 1 mittel (CVE-2026-5588) | Android-Gradle-Plugin und Lint | nur beim Bauen | 1.84; Gradle-Plugin 9.6 bringt 1.86 |
+| Guava (33.4.0) | 1 hoch (CVE-2026-102554) | Android-Gradle-Plugin und Lint | nur beim Bauen | 33.7.2; Gradle-Plugin 9.6 bringt 33.7.2 |
+| jose4j (0.9.5) | 1 hoch (CVE-2024-29371) | bundletool im Android-Gradle-Plugin | nur beim Bauen | 0.9.6 |
+| JDOM (2.0.6) | 1 hoch (CVE-2021-33813) | Jetifier im Android-Gradle-Plugin | nie: Jetifier ist ausgeschaltet | 2.0.6.1 |
+| Commons Lang (3.16.0) | 1 mittel (CVE-2025-48924) | Android-Gradle-Plugin und Lint | nur beim Bauen | 3.18.0 |
+| HttpClient (4.5.6) | 1 mittel (CVE-2020-13956) | Lint (im Gradle-Plugin selbst schon 4.5.14) | nur beim Bauen | 4.5.13 |
+| Wire (6.4.0) | 1 hoch (CVE-2026-63126) | Generator des Baseline-Profils (`androidx.benchmark` 1.5.0) | nur in dessen Test-App auf dem Emulator, nicht in Foody | 6.4.5 |
+| Logback (1.3.16) | 3 niedrig (CVE-2026-1225, CVE-2026-9828, CVE-2026-10532) | ktlint 1.8.0 (Kotlin-Stil) | nur beim Prüfen | 1.5.34 |
+
+Der Server nutzt Logback 1.6.8 und Bouncy Castle 1.87, ist also nicht betroffen. In der App auf dem Handy steckt keines
+der Pakete. Für die Python-Werkzeuge, die GitHub Actions und das Docker-Image gibt es keine Warnung.
+
 ## Konzept und Wirklichkeit
 
 Einige Annahmen im Konzept stimmen nicht mehr:
@@ -293,6 +319,8 @@ Sync-Protokoll nachziehen, mit Server-Rebuild.
 | A13 | Ruhende Stile hinter eine klare Modulgrenze legen, damit sie V4 nicht mitziehen (Entscheidung 3) | Technik, Struktur-Check |
 | A11 | Abnahme: Repo-Struktur-Check erneut, nichts Rotes; frische Session versteht das Projekt aus `CLAUDE.md` und README | Konzept |
 
+Die Sicherheitswarnungen ergeben keine Muss-Aufgabe: Keine davon erreicht die App auf dem Handy oder den Server.
+
 **Kann**
 
 | Nr | Aufgabe |
@@ -304,6 +332,10 @@ Sync-Protokoll nachziehen, mit Server-Rebuild.
 | A17 | Test `EinkaufNebenlaeufigTest` ohne feste Wartezeiten; veraltete Gradle-Funktionen klären |
 | A18 | Echtdaten-Tests sollen nicht still „bestanden“ melden, wenn sie nichts prüfen |
 | A19 | Fotoerkennungs-Plan abschließen; offene Verbesserungen in V28 überführen (Entscheidung 1) |
+| A20 | Android-Gradle-Plugin auf 9.6 heben, sobald es fertig ist: behebt die kritische und zwei weitere Bouncy-Castle-Warnungen und Guava (4 Warnungen) |
+| A21 | Übrige Pakete im Gradle-Plugin und in Lint auf eine Mindestversion festlegen: jose4j 0.9.6, JDOM 2.0.6.1, Commons Lang 3.18.0, HttpClient 4.5.13 (4 Warnungen) |
+| A22 | Wire im Generator des Baseline-Profils auf 6.4.5 festlegen oder `androidx.benchmark` heben (1 Warnung) |
+| A23 | Logback für ktlint auf 1.5.34 festlegen (3 Warnungen); danach prüfen, ob in Dependabot nichts mehr offen ist |
 
 ### Foody V4
 
