@@ -1,5 +1,6 @@
 import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.variant.AndroidComponentsExtension
+import com.android.build.api.variant.HasHostTests
 import com.android.build.api.variant.HasHostTestsBuilder
 import com.android.build.api.variant.HostTestBuilder
 import org.gradle.api.JavaVersion
@@ -80,6 +81,25 @@ internal abstract class RobolectricOffline : CommandLineArgumentProvider {
         "-Drobolectric.offline=true",
         "-Drobolectric.dependency.dir=${jars.singleFile.parentFile.absolutePath}",
     )
+}
+
+/**
+ * Ruhende Stile (ADR 0025): Ihr Code liegt je Modul in `src/stile/` (Kotlin und Ressourcen), ihre Tests in
+ * `src/testStile/kotlin`. Gradle baut beides nur mit `-Pfoody.stile`; sonst kommt `src/ohneStile/` dazu, das „kein
+ * Stil“ meldet. Greift Milchglas-Code auf Stil-Code zu, bricht deshalb der normale Build.
+ */
+internal fun Project.stilQuellen() {
+    val mitStilen = providers.gradleProperty("foody.stile").isPresent
+    val haupt = if (mitStilen) "src/stile" else "src/ohneStile"
+    fun vorhanden(ordner: String) = ordner.takeIf { file(it).isDirectory }
+    extensions.getByType(AndroidComponentsExtension::class.java).onVariants { variante ->
+        vorhanden("$haupt/kotlin")?.let { variante.sources.kotlin?.addStaticSourceDirectory(it) }
+        vorhanden("$haupt/res")?.let { variante.sources.res?.addStaticSourceDirectory(it) }
+        if (mitStilen) {
+            val test = (variante as? HasHostTests)?.hostTests?.get(HostTestBuilder.UNIT_TEST_TYPE)
+            vorhanden("src/testStile/kotlin")?.let { test?.sources?.kotlin?.addStaticSourceDirectory(it) }
+        }
+    }
 }
 
 internal fun Project.configureKotlin() {

@@ -1,6 +1,7 @@
 # ADR 0024: Die Stile ruhen, nur Milchglas
 
 Status: angenommen (2026-12-14). Setzt ADR 0020 (wählbare Stile) und ADR 0022 (Grauen) aus, ohne sie aufzuheben.
+Seit ADR 0025 (2026-12-16) wird der Code der Stile nur noch mit `-Pfoody.stile` gebaut und getestet.
 
 **Kontext:** Neben Milchglas gibt es sechs Stile (Alter Geschmack, Anime, Edo, Bayrisch, Kosmisches Grauen,
 Sternenkreuzer), jeder mit eigenen Übergängen beim Seitenwechsel. Nach 3.13.1 läuft Milchglas im Alltag sauber, in den
@@ -15,7 +16,7 @@ Grundlage in einem Design wichtiger als sieben Designs, die alle gepflegt und ge
 - **Der Code bleibt.** Stile, Übergänge, Widget-Aussehen und ihre Tests bleiben im Repo und laufen weiter mit; nur die
   Kachel-Tests der Stilwahl sind ausgesetzt (`@Ignore`), weil es mit einem Stil nichts zu wählen gibt. Neue Arbeit
   zielt nur auf Milchglas; die ruhenden Stile müssen bei neuen Bildschirmen nicht mitgezogen werden.
-- **Wiederaufnehmen** entscheidet der Nutzer ausdrücklich. Dann: Stil in `FoodyStil.Waehlbar` eintragen, die Kachel-Tests
+- **Wiederaufnehmen** entscheidet der Nutzer ausdrücklich. Dann: mit `-Pfoody.stile` bauen und die Brüche beheben (ADR 0025), Stil in `FoodyStil.Waehlbar` eintragen, die Kachel-Tests
   wieder einschalten, `STILE` im Baseline-Profil füllen, Hakeln beim Seitenwechsel prüfen und Lücken neuer Bildschirme
   im Stil nachziehen.
 
