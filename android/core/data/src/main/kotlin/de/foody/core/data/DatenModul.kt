@@ -26,6 +26,7 @@ import de.foody.core.data.suche.SuchLuecken
 import de.foody.core.data.sync.SyncSpeicher
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.data.woche.WocheRepository
+import de.foody.core.data.zutaten.OffProdukte
 import de.foody.core.data.zutaten.ZutatenRepository
 import kotlinx.coroutines.Dispatchers
 import java.time.Clock
@@ -94,6 +95,10 @@ object DatenModul {
     @Provides
     @Singleton
     fun suchLuecken(db: FoodyDatenbank): SuchLuecken = SuchLuecken(db, System::currentTimeMillis)
+
+    @Provides
+    @Singleton
+    fun offProdukte(db: FoodyDatenbank): OffProdukte = OffProdukte(db, System::currentTimeMillis)
 
     @Provides
     @Singleton

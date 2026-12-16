@@ -30,6 +30,8 @@ gleich, ab 840 dp mit zwei Spalten.
   auf dem Handy und wird einmal importiert (zwei Dateien); das Foto verlässt das Gerät nie.
 - **Packung scannen** (ADR 0008, 0013): Strichcode, dann eigener Katalog, dann Open Food Facts (abschaltbar), sonst
   Foto der Nährwerttabelle. Werte werden nur vorausgefüllt.
+- **Markensuche** (ADR 0026): Die Suche beim Eintragen fragt nach einer Tipp-Pause auch Open Food Facts (derselbe
+  Schalter). Gescannte und gewählte Produkte merkt sich Foody; sie sind danach offline auffindbar, auf beiden Geräten.
 - **Rezepte:** Liste mit Suche und Filtern, Detail mit Portionen und Nährwerten, Editor, **Import aus Markdown**
   (einzelne Dateien oder ein Ordner; schon importierte Quellen werden übersprungen).
 - **Kochen:** ein Schritt je Seite mit den Teilmengen, Zeitangaben als Timer (auch im Hintergrund), danach
@@ -106,7 +108,7 @@ Kein Konto bei Dritten, keine Werbung, keine Analyse. Alle Daten liegen lokal in
 (`data_extraction_rules.xml`). Ins Internet geht die App nur für
 
 - den **optionalen Sync** mit dem eigenen Server (nur HTTPS),
-- die **Online-Produktsuche** beim Scannen (nur die Produktnummer an Open Food Facts, abschaltbar),
+- die **Online-Produktsuche** (Produktnummer beim Scannen, Suchtext beim Eintragen an Open Food Facts, abschaltbar),
 - die **Google Play-Dienste** beim Scannen: Strichcode-Scanner und Texterkennung laufen auf dem Gerät, die Dienste
   laden ihre Module nach und melden Nutzungsdaten an Google.
 

@@ -7,15 +7,18 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.foody.core.data.bls.BlsNachschlag
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.suche.SuchLuecken
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.data.tagebuch.naehrwerte
 import de.foody.core.data.tagebuch.zuletzt
+import de.foody.core.data.zutaten.OffProdukte
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatErgebnis
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.data.zutaten.nameBereinigt
+import de.foody.core.data.zutaten.packung
 import de.foody.core.data.zutaten.zahlAus
 import de.foody.core.data.zutaten.zahlText
 import de.foody.core.designsystem.SolangeAppOffen
@@ -23,7 +26,9 @@ import de.foody.core.erkennung.ErkennungEinstellung
 import de.foody.core.erkennung.ErkennungLauf
 import de.foody.core.erkennung.FotoGedaechtnis
 import de.foody.core.erkennung.MahlzeitErkenner
+import de.foody.core.scan.Markensuche
 import de.foody.core.scan.PackungScan
+import de.foody.core.scan.ProduktSuche
 import de.foody.core.scan.ScanAusgang
 import de.foody.core.scan.ScanLauf
 import de.foody.domain.BlsDichte
@@ -42,6 +47,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,8 +57,10 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -82,6 +90,8 @@ class EintragenViewModel @Inject constructor(
     private val zutatenRepo: ZutatenRepository,
     /** Uhr für die Mahlzeit nach Uhrzeit (aus `DatenModul.uhr`; Tests geben die Uhrzeit beim Öffnen vor). */
     private val uhr: Clock = Clock.systemDefaultZone(),
+    /** Markensuche bei Open Food Facts (V5); in Tests ohne Angabe aus. */
+    private val markensuche: Markensuche = Markensuche(ProduktSuche { ProduktSuche.Antwort.Offline }, { false }, { 0L }),
 ) : ViewModel() {
     private val eingaben = gespeichert.getMutableStateFlow(EINGABEN, Eingaben())
 
@@ -111,6 +121,9 @@ class EintragenViewModel @Inject constructor(
 
     /** Lücken-Liste (V10, Regel 45): Suchen, nach denen kein Treffer daraus eingetragen wurde. */
     private val luecken = SuchLuecken(db) { uhr.millis() }
+
+    /** Gemerkte Produkte aus Open Food Facts (Regel 46). */
+    private val offProdukte = OffProdukte(db) { uhr.millis() }
 
     /** Während „Als Produkt anlegen“ schreibt: Ein Doppeltipp legt nichts doppelt an. */
     private val legtAn = MutableStateFlow(false)
@@ -160,12 +173,36 @@ class EintragenViewModel @Inject constructor(
             }
         }
 
+    /**
+     * Markensuche (V5, Regel 46): erst ab [MIN_MARKENSUCHE] Zeichen und wenn [PAUSE_MARKENSUCHE_MS] lang nicht getippt
+     * wurde, nur im Schritt Erfassen; neue Eingabe bricht die wartende Suche ab. Gebremst (Grenze erreicht) versucht sie
+     * es alle [GEBREMST_WARTEN_MS] wieder. Behält die letzte Antwort; ohne neue Treffer (offline, gebremst) auch deren
+     * Treffer.
+     */
+    private val offSicht = combine(
+        offProdukte.alle().map { l -> l.map(OffProduktEntity::packung) },
+        eingaben.map { if (it.schritt == EintragenSchritt.ERFASSEN) it.suche.trim() else "" }
+            .distinctUntilChanged()
+            .transformLatest { s ->
+                if (s.length < MIN_MARKENSUCHE) return@transformLatest
+                delay(PAUSE_MARKENSUCHE_MS)
+                while (true) {
+                    val antwort = markensuche.suchen(s)
+                    emit(OffSuchergebnis.aus(s, antwort))
+                    if (antwort != ProduktSuche.NamenAntwort.Gebremst) break
+                    delay(GEBREMST_WARTEN_MS)
+                }
+            }
+            .runningFold(OffSuchergebnis.LEER) { alt, neu -> if (neu.hinweis != null) neu.copy(treffer = alt.treffer) else neu },
+        ::OffSicht,
+    )
+
     /** Rezeptvorschläge, einmal gerechnet für Suche und Zustand. */
     private val vorschlaege = heute.rezeptVorschlaege(rezepte).shareIn(viewModelScope, SolangeAppOffen, replay = 1)
 
     /** Treffer der Suche; rechnet nur bei neuem Suchtext, Katalog, Rezept oder BLS-Ergebnis, nicht bei jeder Eingabe. */
     private val suchTreffer = combine(
-        eingaben.map { it.suche.trim() }.distinctUntilChanged(), vorschlaege, katalogSicht, blsTreffer, ::suchtreffer,
+        eingaben.map { it.suche.trim() }.distinctUntilChanged(), vorschlaege, katalogSicht, blsTreffer, offSicht, ::suchtreffer,
     )
 
     /**
@@ -188,6 +225,7 @@ class EintragenViewModel @Inject constructor(
                 einheiten = einheiten(e.zutatId?.let(k.nachId::get)),
                 stueckGeschaetzt = e.zutatId?.let(k.nachId::get)?.pieceWeightG == null,
                 zuletzt = if (s.isEmpty()) letzte else emptyList(),
+                offHinweis = treffer.offHinweis,
             )
         }.stateIn(viewModelScope, SolangeAppOffen, EintragenZustand(eingaben.value, emptyList(), emptyList(), emptyList()))
 
@@ -272,6 +310,24 @@ class EintragenViewModel @Inject constructor(
     /** Einheit der Zutat [id] nach ihrer Basis im Katalog; unbekannt oder ohne Basis g. */
     private fun einheitFuer(id: String): MeasureUnit =
         packungsEinheit(katalog.value.firstOrNull { it.id == id }?.nutrientBasis ?: NutrientBasis.PER_100_G)
+
+    /**
+     * Produkt aus Open Food Facts gewählt (Regel 46): merken, dann wie ein Strichcode-Treffer zum Bestätigen mit den
+     * Werten der Packung. Scheitert das Merken, lässt es sich trotzdem eintragen.
+     */
+    fun offWaehlen(p: Packungswerte) {
+        packungUebernehmen(p)
+        eingaben.update { it.trefferGewaehlt() }
+        viewModelScope.launch {
+            try {
+                offProdukte.merken(p)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Eintragen", "Produkt nicht gemerkt", e)
+            }
+        }
+    }
 
     /**
      * BLS-Treffer gewählt: in den Katalog übernehmen (heißt schon eine Zutat so, diese nehmen), auswählen, mit
@@ -579,4 +635,13 @@ class EintragenViewModel @Inject constructor(
 }
 
 private const val EINGABEN = "eintragen"
+
+/** Markensuche erst ab so vielen Zeichen … */
+internal const val MIN_MARKENSUCHE = 3
+
+/** … und nach so langer Tipp-Pause (Grenze von Open Food Facts: 10 Suchen je Minute). */
+internal const val PAUSE_MARKENSUCHE_MS = 1_000L
+
+/** Gebremst: so lange bis zum nächsten Versuch derselben Suche. */
+internal const val GEBREMST_WARTEN_MS = 10_000L
 private const val AUFTRAG = "eintragenAuftrag"

@@ -1,0 +1,51 @@
+package de.foody.feature.heute.tagebuch
+
+import de.foody.core.data.db.ZutatEntity
+import de.foody.core.data.zutaten.Packungswerte
+import de.foody.domain.Nutrient
+import de.foody.domain.NutrientBasis
+import java.math.BigDecimal
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** Regel 46: Produkte aus Open Food Facts in der Suche – Doppelte, eigene Strichcodes, frühere Antworten, Nebenzeile. */
+class LebensmittelsucheTest {
+    private fun produkt(code: String, name: String, marke: String? = null) =
+        Packungswerte(name, NutrientBasis.PER_100_G, mapOf(Nutrient.ENERGY_KJ to BigDecimal(2000)), code, Packungswerte.QUELLE_OFF, marke = marke)
+
+    private val leer = KatalogSicht(emptyList(), emptyMap())
+
+    @Test fun doppelteUndEigeneStrichcodesFallenWeg() {
+        val eigene = ZutatEntity(id = "z", canonicalName = "Meine Cola", barcode = "9", createdAt = 1, updatedAt = 1)
+        val k = KatalogSicht(listOf(ZutatKurz("z", "Meine Cola")), mapOf("z" to eigene))
+        val gemerkt = listOf(produkt("1", "Cola Zero", "Coca-Cola"))
+        val online = listOf(
+            produkt("1", "Cola Zero (online)", "Coca-Cola"), // gleicher Strichcode wie gemerkt
+            produkt("2", "cola zero", "coca-cola"), // gleicher Name mit Marke
+            produkt("3", "Cola Zero", "Pepsi"), // andere Marke: bleibt
+            produkt("9", "Cola light", "Coca-Cola"), // Strichcode einer eigenen Zutat
+        )
+        val p = offProdukte(k, OffSicht(gemerkt, OffSuchergebnis("cola", online)))
+        assertEquals(listOf("1", "3"), p.map { it.strichcode })
+        assertEquals("Cola Zero", p.first().name)
+    }
+
+    @Test fun fruehereAntwortZaehltNurWoSiePasst() {
+        val off = OffSicht(emptyList(), OffSuchergebnis("Milka", listOf(produkt("1", "Milka Alpenmilch"), produkt("2", "Milka Oreo"))))
+        val t = suchtreffer("Milka Alpen", emptyList(), leer, BlsSuchergebnis.LEER, off)
+        assertEquals(listOf("Milka Alpenmilch"), t.lebensmittel.map { it.name })
+        // Der Hinweis gilt nur der Suche, zu der er kam
+        val offline = off.copy(online = off.online.copy(hinweis = OFF_OFFLINE))
+        assertNull(suchtreffer("Milka Alpen", emptyList(), leer, BlsSuchergebnis.LEER, offline).offHinweis)
+        assertEquals(OFF_OFFLINE, suchtreffer("Milka", emptyList(), leer, BlsSuchergebnis.LEER, offline).offHinweis)
+    }
+
+    @Test fun markeZaehltBeimRangUndFehltInDerZeileWennDerNameSieNennt() {
+        val off = OffSicht(listOf(produkt("1", "Kellogg's Cornflakes", "Kellogg S"), produkt("2", "Goldbären", "Haribo")), OffSuchergebnis.LEER)
+        assertEquals(listOf("Goldbären"), suchtreffer("Haribo Goldbären", emptyList(), leer, BlsSuchergebnis.LEER, off).lebensmittel.map { it.name })
+        val zeilen = suchtreffer("Cornflakes", emptyList(), leer, BlsSuchergebnis.LEER, off).lebensmittel
+        assertEquals(listOf("Open Food Facts · 478 kcal je 100 g"), zeilen.map { it.info })
+        assertEquals("Open Food Facts · Haribo · 478 kcal je 100 g", offInfo(produkt("2", "Goldbären", "Haribo")))
+    }
+}

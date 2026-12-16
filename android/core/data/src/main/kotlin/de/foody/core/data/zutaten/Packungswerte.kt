@@ -10,8 +10,8 @@ import java.math.BigDecimal
 
 /**
  * Nährwerte einer gescannten Packung (Strichcode oder Foto), je 100 g bzw. ml. [basis] `null`: Das Foto hat keine
- * Basis erkannt. [quelle] etwa „Open Food Facts“ oder „Packung (Foto)“. Serializable, damit ein Formular sie im
- * SavedStateHandle über ein Prozessende retten kann.
+ * Basis erkannt. [quelle] etwa „Open Food Facts“ oder „Packung (Foto)“; [marke] und [packungsgroesse] nennt Open Food
+ * Facts. Serializable, damit ein Formular sie im SavedStateHandle über ein Prozessende retten kann.
  */
 data class Packungswerte(
     val name: String?,
@@ -19,6 +19,8 @@ data class Packungswerte(
     val werte: Map<Nutrient, BigDecimal>,
     val strichcode: String?,
     val quelle: String,
+    val marke: String? = null,
+    val packungsgroesse: String? = null,
 ) : java.io.Serializable {
     /** Angezeigte kcal aus dem kJ-Wert; `null` ohne Energie. */
     val kcal: Int? get() = werte[Nutrient.ENERGY_KJ]?.let(NutritionResult::kcal)
@@ -34,6 +36,11 @@ data class Packungswerte(
 
     /** kJ zu einem kcal-Feldtext nach der Energie-Regel ([energieKj]): unverändert → genauer Packungswert. */
     fun kjFuer(kcalText: String): BigDecimal? = energieKj(kcalText, this)
+
+    companion object {
+        /** Quelle aller Treffer aus Open Food Facts (Strichcode und Markensuche). */
+        const val QUELLE_OFF = NaehrwertHerkunft.OFF_TEXT
+    }
 }
 
 /** Die Packung bringt eine andere Basis mit als die bisherige (je 100 ml → je 100 g): Alte Werte passen dann nicht mehr. */

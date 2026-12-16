@@ -65,7 +65,7 @@ data class EinstellungenZustand(
     val laeuft: Aktion? = null,
     /** Anzahl Zutaten im Katalog (Zeile „Zutatenkatalog“). */
     val zutaten: Int? = null,
-    /** Schalter „Online-Produktsuche“ (Open Food Facts beim Scan). */
+    /** Schalter „Online-Produktsuche“ (Open Food Facts beim Scan und in der Markensuche). */
     val onlineSuche: Boolean = true,
     /** Gewählte Farbwelt (Einstellungen › Darstellung); wirkt nur bei Milchglas. */
     val farbwelt: Farbwelt = Farbwelt.Standard,

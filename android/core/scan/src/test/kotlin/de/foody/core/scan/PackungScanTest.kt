@@ -17,6 +17,7 @@ class PackungScanTest {
     private val packung = Packungswerte("Naturjoghurt", NutrientBasis.PER_100_G, mapOf(Nutrient.ENERGY_KJ to BigDecimal(276)), code, OpenFoodFacts.QUELLE)
 
     private var onlineGefragt = 0
+    private val gemerkt = mutableListOf<Packungswerte>()
     private var online = true
     private var katalog: Pair<String, ZutatTreffer>? = null
     private var antwort: ProduktSuche.Antwort = ProduktSuche.Antwort.Gefunden(packung)
@@ -31,6 +32,7 @@ class PackungScanTest {
         katalog = { c -> katalog?.takeIf { it.first == c }?.second },
         play = { play },
         online = { online },
+        gedaechtnis = { gemerkt += it },
     )
 
     @Test fun katalogTrefferOhneOnlineAbfrage() = runTest {
@@ -82,6 +84,15 @@ class PackungScanTest {
         assertEquals(1, onlineGefragt)
         antwort = ProduktSuche.Antwort.Unbekannt
         assertEquals(ScanAusgang.NichtGefunden(code, ScanAusgang.Grund.UNBEKANNT), scan().online(code))
+    }
+
+    /** Regel 46: Ein Strichcode-Treffer aus Open Food Facts wird gemerkt, ein Katalogtreffer nicht. */
+    @Test fun openFoodFactsTrefferWirdGemerkt() = runTest {
+        scan().strichcode()
+        assertEquals(listOf(packung), gemerkt)
+        katalog = code to joghurt
+        scan().strichcode()
+        assertEquals(1, gemerkt.size)
     }
 
     @Test fun onlineAusOhneHttp() = runTest {

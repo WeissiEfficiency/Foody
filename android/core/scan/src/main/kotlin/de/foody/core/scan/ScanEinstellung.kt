@@ -11,7 +11,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Einstellung „Online-Produktsuche“ (Open Food Facts); standardmäßig an, gesendet wird nur die Produktnummer. Liest und
+ * Einstellung „Online-Produktsuche“ (Open Food Facts); standardmäßig an, gesendet werden Produktnummer (Scan) und
+ * Suchtext (Markensuche, V5). Liest und
  * schreibt den Schlüssel der v1 ([Einstellungsschluessel.ONLINE_SUCHE] in [Einstellungsschluessel.PREFS]), damit die
  * Wahl das Update überlebt.
  */

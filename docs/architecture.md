@@ -121,8 +121,10 @@ Packung scannen (ADR 0008, 0013), für `:feature:heute`, `:feature:zutaten`, `:f
 - Ablauf `PackungScan`: Strichcode (Google Code Scanner) → eigener Katalog (`ingredient.barcode`) → Open Food Facts,
   wenn erlaubt → sonst Foto der Nährwerttabelle (ML Kit Texterkennung, Parser in `NaehrwertScan`). Werte sind nur
   vorausgefüllt und markiert (Regel 26).
-- `OffProduktSuche`: eigener Ktor-Client, 8 s, nur die Produktnummer, Antwort höchstens 256 kB. `ScanEinstellung`
-  („Online-Produktsuche“, Standard an). `GooglePlayDienste` lädt die Module nach.
+- `OffProduktSuche`: eigener Ktor-Client, 8 s, Antwort höchstens 256 kB; Produkt per Nummer und Namenssuche
+  (`search.openfoodfacts.org`, V5). `Markensuche` (Singleton) begrenzt die Namenssuche auf 10 Anfragen je Minute und
+  merkt sich die letzten Antworten. Treffer aus Open Food Facts merkt `OffProdukte` (`:core:data`, `off_produkt`,
+  Regel 46). `ScanEinstellung` („Online-Produktsuche“, Standard an). `GooglePlayDienste` lädt die Module nach.
 - `ScanLauf` hält den Ablauf im ViewModel, sein Zustand liegt im `SavedStateHandle`; `PackungScanKnopf` für den
   Zutateneditor. Der Werte-Typ `Packungswerte` liegt in `:core:data`.
 
@@ -203,8 +205,9 @@ Heute, Tagebuch und Eintragen.
 - **Eintragen** (ADR 0021, Ziel `Eintragen(datum, mahlzeit?, sofort?, auftrag)`; nur ein neuer `auftrag` setzt die
   Eingaben zurück): `EintragenViewModel` mit zwei Schritten.
   - Erfassen: „Foto“ (ohne Modell „Frei eintragen“) und „Scannen“, mit Modell „Aus der Galerie“, „Nährwerttabelle“,
-    Suche über Geplantes, Rezepte und „Lebensmittel“ (Katalog und BLS gemeinsam nach Rang, `Lebensmittelsuche.kt`,
-    Regel 44), ohne Suchtext „Zuletzt“ (Regel 38). Erfolglose Suchen zählt `SuchLuecken` (Regel 45).
+    Suche über Geplantes, Rezepte und „Lebensmittel“ (Katalog, BLS und Open Food Facts gemeinsam nach Rang,
+    `Lebensmittelsuche.kt`, Regel 44, 46; die Markensuche nach Tipp-Pause), ohne Suchtext „Zuletzt“ (Regel 38).
+    Erfolglose Suchen zählt `SuchLuecken` (Regel 45).
   - Bestätigen: je nach Quelle Portionen, Menge mit Einheit, Packung (`PackungEingabe`), Foto oder freie Felder mit
     Hinweis bei unplausiblen Werten (Regel 40); darunter die Mahlzeit als Pillen (`MahlzeitZeile`), auf den freien
     Wegen „Als Produkt anlegen“ (Regel 37, legt eine Zutat an), fest unten „Eintragen“.

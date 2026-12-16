@@ -138,7 +138,7 @@ internal fun fotoHinweis(e: Eingaben): Boolean {
 data class EintragenZustand(
     val eingaben: Eingaben,
     val rezepte: List<RezeptKurz>,
-    /** Katalog und BLS gemeinsam geordnet (Regel 44). */
+    /** Katalog, BLS und Open Food Facts gemeinsam geordnet (Regel 44, 46). */
     val lebensmittel: List<Lebensmitteltreffer>,
     val plan: List<GeplanteMahlzeit>,
     /** Knopf „Als Produkt anlegen“ auf dem Weg [EintragenWeg.FREI] (Packung, Foto, frei); sonst `null`. */
@@ -155,6 +155,8 @@ data class EintragenZustand(
     val stueckGeschaetzt: Boolean = false,
     /** „Zuletzt“: die jüngsten Einträge zum erneuten Eintragen (Regel 38), nur ohne Suchtext. */
     val zuletzt: List<TagebuchEintragEntity> = emptyList(),
+    /** Die Markensuche zum Suchtext kam nicht durch (offline, zu viele Suchen); sonst `null`. */
+    val offHinweis: String? = null,
 ) {
     val mahlzeit: Mahlzeit get() = eingaben.mahlzeit
 

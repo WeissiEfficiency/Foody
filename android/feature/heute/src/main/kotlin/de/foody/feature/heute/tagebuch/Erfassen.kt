@@ -141,10 +141,12 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
                 when {
                     t.zutatId != null -> vm.zutatWaehlen(t.zutatId)
                     t.bls != null -> vm.blsWaehlen(t.bls)
+                    t.off != null -> vm.offWaehlen(t.off)
                 }
             }
         }
     }
+    z.offHinweis?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
     if (fotoKnopf == true) FoodyKnopf("Nicht dabei? Frei eintragen", vm::freiEintragen, art = KnopfArt.TEXT)
 }
 
