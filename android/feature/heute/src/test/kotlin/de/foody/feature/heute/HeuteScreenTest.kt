@@ -225,30 +225,6 @@ class HeuteScreenTest {
         compose.runOnIdle { assertEquals(listOf(EintragenStart(heute, Mahlzeit.SNACK)), eintragen) }
     }
 
-    /**
-     * In einer Szene (Edo) öffnen „Scannen“ und „Foto“ Eintragen für den Tag gleich mit Scanner bzw. Kamera. „Foto“
-     * folgt dem Schalter „Fotoerkennung“ (und dem Modell auf dem Gerät).
-     */
-    @Test
-    fun sofortAusSzene() {
-        val erkennung = testErkennung(modell = true)
-        val vm = viewModel(erkennung)
-        compose.setContent {
-            FoodyTheme(stil = FoodyStil.EDO) {
-                HeuteRoute({ _, _ -> }, {}, {}, {}, {}, onEintragen = { eintragen += it }, vm = vm)
-            }
-        }
-        compose.warteAufText("Foto")
-        compose.onNodeWithText("Scannen").performScrollTo().performClick()
-        compose.onNodeWithText("Foto").performScrollTo().performClick()
-        compose.runOnIdle {
-            assertEquals(listOf(EintragenStart(heute, null, SofortStart.SCANNEN), EintragenStart(heute, null, SofortStart.FOTO)), eintragen)
-        }
-        compose.runOnIdle { erkennung.setzen(false) }
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Foto").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText("Scannen").assertExists()
-    }
-
     @Test
     fun syncFehlerImKopf() {
         lage.value = SyncLage(aktiv = true, laeuft = false, letzterFehler = "anmeldung_abgelaufen")

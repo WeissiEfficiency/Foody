@@ -92,6 +92,11 @@ internal fun Project.stilQuellen() {
     val mitStilen = providers.gradleProperty("foody.stile").isPresent
     val haupt = if (mitStilen) "src/stile" else "src/ohneStile"
     fun vorhanden(ordner: String) = ordner.takeIf { file(it).isDirectory }
+    // Beim Umschalten fallen ganze Quellordner weg; die inkrementelle Übersetzung ließ dabei alte Klassen stehen
+    // (gesehen 2026-12-16: ein Stil-Test lief ohne Schalter). Als Eingabe erzwingt der Schalter ein volles Übersetzen.
+    tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach {
+        inputs.property("foody.stile", mitStilen)
+    }
     extensions.getByType(AndroidComponentsExtension::class.java).onVariants { variante ->
         vorhanden("$haupt/kotlin")?.let { variante.sources.kotlin?.addStaticSourceDirectory(it) }
         vorhanden("$haupt/res")?.let { variante.sources.res?.addStaticSourceDirectory(it) }

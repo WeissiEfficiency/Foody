@@ -36,12 +36,7 @@ import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
-import de.foody.feature.heute.stil.HeuteAnime
-import de.foody.feature.heute.stil.HeuteBayrisch
-import de.foody.feature.heute.stil.HeuteEdo
-import de.foody.feature.heute.stil.HeuteGrauen
-import de.foody.feature.heute.stil.HeuteKreuzer
-import de.foody.feature.heute.stil.HeuteSage
+import de.foody.feature.heute.stil.heuteSzene
 import de.foody.feature.heute.tagebuch.EintragenStart
 import de.foody.feature.heute.tagebuch.SofortStart
 import de.foody.feature.heute.tagebuch.TagebuchTagViewModel
@@ -109,7 +104,7 @@ fun HeuteRoute(
 
 /**
  * Startseite: Kopf, nächste Mahlzeit, Inspiration (nur ohne Plan für heute), Tagebuch des Tages, offener Einkauf.
- * Ein Stil in Immersiv zeigt stattdessen seine Szene (`stil/`).
+ * Ein ruhender Stil zeigt stattdessen seine Szene ([HeuteSzene], ADR 0025).
  * Mit [tag] und ab [FoodyBreiten.zweispaltig] Breite zwei Spalten: links Kopf, Gericht und Bilanz, rechts der Tag mit
  * Einkauf; darunter bleibt es eine Spalte.
  */
@@ -117,14 +112,10 @@ fun HeuteRoute(
 fun HeuteScreen(zustand: HeuteZustand?, aktionen: HeuteAktionen, modifier: Modifier = Modifier, tag: HeuteTag? = null) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val breit = tag?.takeIf { maxWidth >= FoodyBreiten.zweispaltig }
-        // Szenen der Stile in Immersiv; sonst die normale Ansicht
+        // Ein ruhender Stil (ohne `-Pfoody.stile` nie) zeigt seine Szene; sonst die normale Ansicht
+        val szene = heuteSzene()
         when {
-            FoodyTheme.stil.szene(FoodyStil.SAGE) -> HeuteSage(zustand, aktionen, tag = breit)
-            FoodyTheme.stil.szene(FoodyStil.GRAUEN) -> HeuteGrauen(zustand, aktionen, tag = breit)
-            FoodyTheme.stil.szene(FoodyStil.KREUZER) -> HeuteKreuzer(zustand, aktionen, tag = breit)
-            FoodyTheme.stil.szene(FoodyStil.BAYRISCH) -> HeuteBayrisch(zustand, aktionen, tag = breit)
-            FoodyTheme.stil.szene(FoodyStil.ANIME) -> HeuteAnime(zustand, aktionen, tag = breit)
-            FoodyTheme.stil.szene(FoodyStil.EDO) -> HeuteEdo(zustand, aktionen, tag = breit)
+            szene != null -> szene.Zeigen(zustand, aktionen, breit)
             breit != null -> HeuteBreit(zustand, aktionen, breit)
             else -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
                 HeuteInhalt(zustand, aktionen)

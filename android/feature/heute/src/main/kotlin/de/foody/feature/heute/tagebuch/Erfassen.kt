@@ -43,10 +43,7 @@ import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.erkennung.ErkennungTexte
 import de.foody.core.scan.ScanTexte
-import de.foody.feature.heute.stil.SageAbschnitt
-import de.foody.feature.heute.stil.SageTreffer
-import de.foody.feature.heute.stil.SageWerkzeuge
-import de.foody.feature.heute.stil.Werkzeug
+import de.foody.feature.heute.stil.erfassenStil
 
 /** Test-Tag des großen Knopfs „Foto“ in Erfassen. */
 const val ERFASSEN_FOTO = "erfassen-foto"
@@ -59,7 +56,7 @@ const val ERFASSEN_SCANNEN = "erfassen-scannen"
  * Erkennungsmodell steht „Frei eintragen“ an der Stelle von „Foto“), darunter „Aus der Galerie“ und „Nährwerttabelle“, ein Hinweis,
  * die Suche über Rezepte, Zutaten und den BLS, das noch offene Geplante des Tags und ohne Suchtext „Zuletzt“ (die
  * jüngsten Einträge, Regel 38). Antippen führt zu Bestätigen.
- * Sage Immersiv zeigt dieselben Wege als Inventarfelder und die Treffer als Liste im Stil ([SageWerkzeuge]).
+ * Ein ruhender Stil (Sage Immersiv) zeigt dieselben Wege als Inventarfelder und die Treffer als Liste im Stil ([ErfassenStil]).
  *
  * Bis die Einstellung gelesen ist, ob es ein Modell gibt, steht neben „Scannen“ ein leerer Platz gleicher Größe; die
  * Nebenwege und „Nicht dabei?“ kommen erst danach. So springt beim Öffnen kein Knopf von „Frei eintragen“ zu „Foto“.
@@ -72,15 +69,16 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
     val scan = vm.scanLauf.zustand
     val verfuegbar = vm.scanLauf.verfuegbar
     val scannenMoeglich = verfuegbar && !scan.laeuft
-    val sage = FoodyTheme.stil.immersiv(FoodyStil.SAGE)
+    val stil = erfassenStil()
+    val sage = stil != null
     // Ein neuer Versuch gehört zu keinem früheren Strichcode
     val tabelle = {
         scan.menueVersuch()
         aufnahme.tabelle()
     }
-    if (sage) {
+    if (stil != null) {
         val frei = Werkzeug("Frei eintragen", "Frei", Icons.Outlined.Edit, vm::freiEintragen)
-        SageWerkzeuge(
+        stil.Werkzeuge(
             listOf(
                 when (fotoKnopf) {
                     true -> Werkzeug("Foto", "Foto", Icons.Outlined.PhotoCamera, aufnahme.foto, tag = ERFASSEN_FOTO)
@@ -117,9 +115,9 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
     hinweis?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
 
     Suche(z.eingaben.suche, vm::suche)
-    val abschnitt: @Composable (String) -> Unit = if (sage) { t -> SageAbschnitt(t) } else { t -> Abschnitt(t) }
+    val abschnitt: @Composable (String) -> Unit = if (stil != null) { t -> stil.Abschnitt(t) } else { t -> Abschnitt(t) }
     val treffer: @Composable (String, String?, () -> Unit) -> Unit =
-        if (sage) { t, i, w -> SageTreffer(t, i, w) } else { t, i, w -> WahlZeile(t, gewaehlt = false, w, info = i, knopf = true) }
+        if (stil != null) { t, i, w -> stil.Treffer(t, i, w) } else { t, i, w -> WahlZeile(t, gewaehlt = false, w, info = i, knopf = true) }
     if (z.plan.isNotEmpty()) {
         abschnitt("Geplant")
         z.plan.forEach { p ->

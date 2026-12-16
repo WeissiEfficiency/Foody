@@ -165,33 +165,6 @@ class HeuteTabletTest {
         compose.onNodeWithTag(HEUTE_RECHTS).assertDoesNotExist()
     }
 
-    /** In den Stilen öffnet Antippen den Eintrag wie in „Alle Einträge“, dort führt „Ändern“ weiter. */
-    private fun aendernImStil(stil: FoodyStil, variante: StilVariante = StilVariante.IMMERSIV) {
-        zweiSpalten(stil, variante)
-        compose.onNode(hasText("Linsensuppe") and rechts).performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Linsensuppe ändern").performScrollTo().performClick()
-        assertEquals(listOf("e2"), geaendert)
-    }
-
-    /** Gegessen? steht rechts unter der Mahlzeit und fragt nach. */
-    private fun gegessenImStil(stil: FoodyStil) {
-        zeigen(stil)
-        compose.onNode(hasContentDescription("Gegessen?", substring = true) and rechts).performScrollTo().performClick()
-        compose.onNodeWithText("Ja").performClick()
-        assertEquals(listOf("p1"), gegessen)
-    }
-
-    /** Die offene Gruppe (Edo) übersteht einen Neuaufbau bei gleicher Breite. */
-    @Test
-    fun offeneGruppeUeberstehtNeuaufbau() {
-        val wiederherstellen = StateRestorationTester(compose)
-        zeigen(FoodyStil.EDO, wiederherstellen = wiederherstellen)
-        compose.onNode(hasText("Linsensuppe") and rechts).performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Linsensuppe ändern").assertExists()
-        wiederherstellen.emulateSavedInstanceStateRestore()
-        compose.onNodeWithContentDescription("Linsensuppe ändern").assertExists()
-    }
-
     /** Die Rückfrage „Gegessen?“ rechts übersteht einen Neuaufbau, in Milchglas und im Stil. */
     private fun gegessenFrageUebersteht(stil: FoodyStil) {
         val wiederherstellen = StateRestorationTester(compose)
@@ -204,81 +177,4 @@ class HeuteTabletTest {
     }
 
     @Test fun gegessenFrageUeberstehtNeuaufbau() = gegessenFrageUebersteht(FoodyStil.MILCHGLAS)
-
-    @Test fun kreuzerGegessenFrageUeberstehtNeuaufbau() = gegessenFrageUebersteht(FoodyStil.KREUZER)
-
-    @Test fun edoZweiSpalten() = aendernImStil(FoodyStil.EDO)
-
-    @Test fun edoRuhigZweiSpalten() = aendernImStil(FoodyStil.EDO, StilVariante.RUHIG)
-
-    @Test fun animeZweiSpalten() = aendernImStil(FoodyStil.ANIME)
-
-    @Test fun sageZweiSpalten() = aendernImStil(FoodyStil.SAGE)
-
-    @Test fun sageRuhigZweiSpalten() = aendernImStil(FoodyStil.SAGE, StilVariante.RUHIG)
-
-    @Test fun edoGegessen() = gegessenImStil(FoodyStil.EDO)
-
-    @Test fun animeGegessen() = gegessenImStil(FoodyStil.ANIME)
-
-    @Test fun sageGegessen() = gegessenImStil(FoodyStil.SAGE)
-
-    /** Einkauf und Eintragen stehen rechts. */
-    @Test
-    fun edoEinkaufRechts() {
-        zeigen(FoodyStil.EDO)
-        compose.onAllNodes(hasText("Einkaufszettel · 9 offen ›") and rechts, useUnmergedTree = true).assertCountEquals(1)
-    }
-
-    @Test
-    fun sageHaendlerRechts() {
-        zeigen(FoodyStil.SAGE)
-        compose.onAllNodes(hasText("BEIM HÄNDLER") and rechts, useUnmergedTree = true).assertCountEquals(1)
-        compose.onAllNodes(hasText("CHRONIK DES TAGES"), useUnmergedTree = true).assertCountEquals(1)
-    }
-
-    @Test fun bayrischZweiSpalten() = aendernImStil(FoodyStil.BAYRISCH)
-
-    @Test fun bayrischRuhigZweiSpalten() = aendernImStil(FoodyStil.BAYRISCH, StilVariante.RUHIG)
-
-    @Test fun grauenZweiSpalten() = aendernImStil(FoodyStil.GRAUEN)
-
-    @Test fun grauenRuhigZweiSpalten() = aendernImStil(FoodyStil.GRAUEN, StilVariante.RUHIG)
-
-    @Test fun kreuzerZweiSpalten() = aendernImStil(FoodyStil.KREUZER)
-
-    @Test fun kreuzerRuhigZweiSpalten() = aendernImStil(FoodyStil.KREUZER, StilVariante.RUHIG)
-
-    @Test fun bayrischGegessen() = gegessenImStil(FoodyStil.BAYRISCH)
-
-    @Test fun grauenGegessen() = gegessenImStil(FoodyStil.GRAUEN)
-
-    @Test fun kreuzerGegessen() = gegessenImStil(FoodyStil.KREUZER)
-
-    @Test
-    fun bayrischEinkaufRechts() {
-        zeigen(FoodyStil.BAYRISCH)
-        compose.onAllNodes(hasText("Eikaufszettl · no 9 offn ›") and rechts, useUnmergedTree = true).assertCountEquals(1)
-    }
-
-    @Test
-    fun grauenExpeditionRechts() {
-        zeigen(FoodyStil.GRAUEN)
-        compose.onAllNodes(hasText("Expeditionsliste · 9 offen ›") and rechts, useUnmergedTree = true).assertCountEquals(1)
-    }
-
-    @Test
-    fun kreuzerFrachtraumRechts() {
-        zeigen(FoodyStil.KREUZER)
-        compose.onAllNodes(hasText("FRACHTRAUM · 9 OFFEN ›") and rechts, useUnmergedTree = true).assertCountEquals(1)
-    }
-
-    /** Das Auge bleibt links und öffnet „Alle Einträge“ (mit dem Übergang). */
-    @Test
-    fun grauenAugeBleibtLinks() {
-        zeigen(FoodyStil.GRAUEN)
-        compose.onNode(hasContentDescription("860 von 2.000 kcal", substring = true) and hasAnyAncestor(hasTestTag(HEUTE_LINKS)))
-            .performScrollTo().performClick()
-        compose.waitUntil(5_000) { alleEintraege == 1 }
-    }
 }

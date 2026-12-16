@@ -30,6 +30,7 @@ Datenmodell im Tagebuch), müssten alle Szenen mitgeändert werden.
   dann fehlt.
 - **Standardmäßig abgeschaltet:** App, `check` und CI bauen ohne Stile. Die App zeigt Milchglas wie heute schon
   (`ruhendeStileAus`). Wer an den Stilen arbeitet, baut mit `-Pfoody.stile`; dann laufen auch ihre Tests und Bilder.
+  Tests „in allen Stilen“ laufen über `GEBAUTE_STILE` (`:core:designsystem`): ohne Schalter nur Milchglas, mit allen.
 - **In `:core:designsystem` bleibt** das Gerüst, das Theme und Komponenten lesen: `FoodyStil`, `StilWerte`,
   `StilTexte`. Die `stilText`-Wörter in Milchglas-Dateien bleiben vorerst stehen: Es sind nur Texte, neue Bildschirme
   nutzen sie nicht. Die Vergleichsbilder der Stile bleiben in `src/test/screenshots`.

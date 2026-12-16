@@ -103,12 +103,6 @@ class TagebuchTagScreenTest {
 
     @Test fun uhrzeitMilchglas() = uhrzeiten(FoodyStil.MILCHGLAS)
 
-    @Test fun uhrzeitSage() = uhrzeiten(FoodyStil.SAGE)
-
-    @Test fun uhrzeitEdo() = uhrzeiten(FoodyStil.EDO)
-
-    @Test fun uhrzeitKreuzer() = uhrzeiten(FoodyStil.KREUZER)
-
     @Test
     fun blaetternVorUndZurueck() {
         zeigen()
@@ -199,40 +193,6 @@ class TagebuchTagScreenTest {
         zeigen()
         compose.warteAufText("Reispfanne")
         compose.warteAufText("717 kcal")
-    }
-
-    @Test
-    fun chronikBerichtigenUndTilgen() {
-        runBlocking { tagebuch.frei(heute, Mahlzeit.SNACK, "Apfel", 500, null, null, null) }
-        zeigen(stil = FoodyStil.SAGE)
-        compose.warteAufText("CHRONIK")
-        compose.warteAufText("ZWISCHENMAHL")
-        compose.onNodeWithText("Apfel").performClick()
-        compose.warteAufText("EINTRAG BERICHTIGEN")
-        compose.onNodeWithContentDescription("Apfel löschen").performClick()
-        compose.warteAufText("Eintrag gelöscht")
-        compose.onNodeWithText("Apfel").assertDoesNotExist()
-    }
-
-    @Test
-    fun chronikBlaetternUndEintragen() {
-        zeigen(stil = FoodyStil.SAGE)
-        compose.warteAufText("SAMSTAG, 24. OKT.")
-        compose.onNodeWithContentDescription("Vorheriger Tag").performClick()
-        compose.warteAufText("FREITAG, 23. OKT.")
-        assertEquals(heute.minusDays(1), aktuell)
-        compose.onAllNodesWithContentDescription("Noch nichts eingetragen", substring = true)[0].performClick()
-        // Die Seite Eintragen für den gezeigten Tag, mit der Mahlzeit der Zeile
-        compose.runOnIdle { assertEquals(listOf(EintragenStart(heute.minusDays(1), Mahlzeit.FRUEHSTUECK)), eintragen) }
-    }
-
-    /** „+“ der Chronik öffnet Eintragen ohne Mahlzeit (nach Uhrzeit). */
-    @Test
-    fun chronikPlusOeffnetEintragen() {
-        zeigen(stil = FoodyStil.SAGE)
-        compose.warteAufText("CHRONIK")
-        compose.onNodeWithContentDescription("Eintragen").performClick()
-        compose.runOnIdle { assertEquals(listOf(EintragenStart(heute, null)), eintragen) }
     }
 
     // Ohne Breitenangabe wie bei eintragAendernSkaliert (Textfeld im Dialog)

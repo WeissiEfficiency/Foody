@@ -52,9 +52,7 @@ import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
 import de.foody.feature.heute.TAGEBUCH_INHALT
-import de.foody.feature.heute.stil.TagebuchSage
-import de.foody.feature.heute.stil.TagebuchStil
-import de.foody.feature.heute.stil.TagebuchSzene
+import de.foody.feature.heute.stil.tagebuchAnsicht
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -88,17 +86,12 @@ fun TagebuchTagRoute(
     var datumWahl by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
-        val szene = TagebuchSzene.aktuell()
+        val ansicht = tagebuchAnsicht()
         val zurueck = onZurueck.takeIf { FoodyTheme.stil.stil != FoodyStil.MILCHGLAS }
         val eintragen = { m: Mahlzeit? -> onEintragen(EintragenStart(datum, m)) }
-        if (FoodyTheme.stil.szene(FoodyStil.SAGE)) {
-            TagebuchSage(
+        if (ansicht != null) {
+            ansicht.Seite(
                 datum, LocalDate.now(), zustand, onDatum, onWahl = { datumWahl = true }, onAendern = steuerung.onAendern,
-                onLoeschen = steuerung.onLoeschen, onEintragen = eintragen, onZurueck = zurueck,
-            )
-        } else if (szene != null) {
-            TagebuchStil(
-                szene, datum, LocalDate.now(), zustand, onDatum, onWahl = { datumWahl = true }, onAendern = steuerung.onAendern,
                 onLoeschen = steuerung.onLoeschen, onEintragen = eintragen, onZurueck = zurueck,
             )
         } else {
