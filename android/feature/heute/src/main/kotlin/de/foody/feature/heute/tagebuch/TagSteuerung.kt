@@ -29,8 +29,8 @@ internal class TagSteuerung(
     fun Dialog(zustand: TagZustand?) {
         val id = bearbeitenId.value ?: return
         val e = zustand?.abschnitte?.firstNotNullOfOrNull { a -> a.eintraege.firstOrNull { it.id == id } } ?: return
-        EintragBearbeiten(e, onSpeichern = { menge, m, tag, werte ->
-            vm.aendern(e.id, menge, m, tag, werte)
+        EintragBearbeiten(e, onSpeichern = { menge, m, tag, werte, getippt ->
+            vm.aendern(e.id, menge, m, tag, werte, getippt)
             bearbeitenId.value = null
         }, onAbbrechen = { bearbeitenId.value = null })
     }

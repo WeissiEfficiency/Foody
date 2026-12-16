@@ -5,13 +5,16 @@ import de.foody.core.data.alsIngredient
 import de.foody.core.data.alsRecipe
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.neueId
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.nameBereinigt
 import de.foody.domain.Ingredient
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.Naehrwerte
+import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.NutrientProfile
 import de.foody.domain.Tagebuch
@@ -35,10 +38,15 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
     /** Neue ID; `null`, wenn es das Rezept nicht (mehr) gibt. */
     suspend fun ausRezept(datum: LocalDate, mahlzeit: Mahlzeit, rezeptId: String, portionen: BigDecimal): String? {
         val (name, werte) = rezeptWerte(rezeptId, portionen) ?: return null
-        return speichern(neu(datum, mahlzeit, TagebuchArt.REZEPT, name, werte).copy(rezeptId = rezeptId, portionen = portionen))
+        val e = neu(datum, mahlzeit, TagebuchArt.REZEPT, name, werte).copy(herkunft = NaehrwertHerkunft.REZEPT)
+        return speichern(e.copy(rezeptId = rezeptId, portionen = portionen))
     }
 
-    /** Neue ID; ohne Nährwerte oder bei nicht umrechenbarer Einheit unvollständig ohne Werte. `null` ohne Zutat. */
+    /**
+     * Neue ID; ohne Nährwerte oder bei nicht umrechenbarer Einheit unvollständig ohne Werte. `null` ohne Zutat. Der
+     * Eintrag übernimmt Herkunft und Herkunfts-Code der Zutat; in Stück mit einem Gewicht, das die Zutat noch nicht
+     * kannte (geschätzt nach Regel 34 oder getippt), gilt er als geschätzt (Regel 43).
+     */
     suspend fun ausZutat(
         datum: LocalDate,
         mahlzeit: Mahlzeit,
@@ -48,6 +56,7 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
         stueckG: BigDecimal? = null,
     ): String? = db.withTransaction {
         var zutat = db.zutatDao().nachId(zutatId) ?: return@withTransaction null
+        val geschaetzt = einheit == MeasureUnit.PIECE && stueckG != null && stueckG.signum() > 0 && zutat.pieceWeightG == null
         // Gewicht je Stück vom Eintragen (geschätzt oder geändert): Die Zutat merkt es sich, auch für den Abgleich
         if (einheit == MeasureUnit.PIECE && stueckG != null && stueckG.signum() > 0 && zutat.pieceWeightG?.compareTo(stueckG) != 0) {
             zutat = zutat.copy(pieceWeightG = stueckG, updatedAt = uhr())
@@ -55,6 +64,7 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
         }
         val werte = Tagebuch.naehrwerteZutat(zutat.alsIngredient(), menge, einheit) ?: Naehrwerte(null, null, null, null, false)
         val e = neu(datum, mahlzeit, TagebuchArt.ZUTAT, zutat.canonicalName, werte)
+            .copy(herkunft = zutat.naehrwertHerkunft, herkunftCode = zutat.herkunftCode, geschaetzt = geschaetzt)
         speichern(e.copy(zutatId = zutatId, menge = menge, einheit = einheit))
     }
 
@@ -68,17 +78,21 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
         val p = db.planEintragDao().nachId(planEintragId) ?: return@withTransaction null
         val (name, werte) = rezeptWerte(p.recipeId, BigDecimal.ONE) ?: return@withTransaction null
         val mahlzeit = Mahlzeit.ausText(p.slotType) ?: Mahlzeit.ABENDESSEN
-        val e = neu(p.date, mahlzeit, TagebuchArt.REZEPT, name, werte)
+        val e = neu(p.date, mahlzeit, TagebuchArt.REZEPT, name, werte).copy(herkunft = NaehrwertHerkunft.REZEPT)
         speichern(e.copy(rezeptId = p.recipeId, planEintragId = planEintragId, portionen = BigDecimal.ONE))
     }
 
-    /** Freier Eintrag mit den Werten, wie sie dastehen; [mengeG]: Menge in g, gespeichert nur über 0 (Regel 39). */
+    /**
+     * Freier Eintrag mit den Werten, wie sie dastehen; [mengeG]: Menge in g, gespeichert nur über 0 (Regel 39).
+     * [geschaetzt] mit Herkunft KI-Schätzung (Teller-Foto), sonst eigene Angabe (Regel 43).
+     */
     suspend fun frei(
         datum: LocalDate, mahlzeit: Mahlzeit, name: String, kcal: Int,
         eiweiss: BigDecimal?, kohlenhydrate: BigDecimal?, fett: BigDecimal?, zucker: BigDecimal? = null,
-        mengeG: BigDecimal? = null,
+        mengeG: BigDecimal? = null, geschaetzt: Boolean = false,
     ): String = speichern(
         neu(datum, mahlzeit, TagebuchArt.FREI, name.trim(), Tagebuch.freiWerte(kcal, eiweiss, kohlenhydrate, fett, zucker))
+            .copy(herkunft = if (geschaetzt) NaehrwertHerkunft.KI_SCHAETZUNG else NaehrwertHerkunft.EIGENE_ANGABE, geschaetzt = geschaetzt)
             .mitMenge(mengeG, MeasureUnit.GRAM),
     )
 
@@ -86,7 +100,8 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
      * Trägt eine gescannte Packung als freien Eintrag mit den Werten der Menge ein, Menge und Einheit bleiben dabei
      * (Regel 39). [werte]: je 100 g/ml, wie
      * sie im Formular stehen (kJ schon nach der Energie-Regel). Als Produkt angelegt, trägt Eintragen die Zutat über
-     * [ausZutat] ein. `null` (nichts geschrieben) ohne Namen oder wenn die Menge nicht berechenbar ist.
+     * [ausZutat] ein. `null` (nichts geschrieben) ohne Namen oder wenn die Menge nicht berechenbar ist. Herkunft nach
+     * der Quelle der Werte (Foto der Packung, Open Food Facts), Herkunfts-Code ist der Strichcode.
      */
     suspend fun ausPackung(
         datum: LocalDate, mahlzeit: Mahlzeit, name: String, menge: BigDecimal, einheit: MeasureUnit, werte: Packungswerte,
@@ -95,22 +110,31 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
         if (n.isEmpty()) return null
         val profil = NutrientProfile(werte.basis ?: NutrientBasis.PER_100_G, werte.werte, werte.quelle)
         val w = Tagebuch.naehrwerteZutat(Ingredient("", n, nutrients = profil), menge, einheit) ?: return null
-        return speichern(neu(datum, mahlzeit, TagebuchArt.FREI, n, w).mitMenge(menge, einheit))
+        val herkunft = NaehrwertHerkunft.ausQuelle(werte.quelle) ?: NaehrwertHerkunft.EIGENE_ANGABE
+        val e = neu(datum, mahlzeit, TagebuchArt.FREI, n, w).copy(herkunft = herkunft, herkunftCode = werte.strichcode?.takeIf { it.isNotBlank() })
+        return speichern(e.mitMenge(menge, einheit))
     }
 
     /**
      * Ändert Menge (Portionen bzw. Zutatmenge), Mahlzeit und Tag. Rezept- und Zutatwerte werden im Verhältnis
-     * skaliert ([Tagebuch.skaliert]); freie Einträge übernehmen [freiWerte], wenn angegeben, und eine neue Menge in
-     * ihrer Einheit (ohne Einheit in g); `null` lässt sie, wie sie ist (Regel 39).
+     * skaliert ([Tagebuch.skaliert]), auch die übrigen Nährwerte; freie Einträge übernehmen [freiWerte], wenn angegeben,
+     * und eine neue Menge in ihrer Einheit (ohne Einheit in g); `null` lässt sie, wie sie ist (Regel 39). Hat jemand
+     * Werte getippt ([freiGetippt]), gelten nur sie: übrige Werte unbekannt, Herkunft eigene Angabe (Regel 43).
      */
-    suspend fun aendern(id: String, menge: BigDecimal?, mahlzeit: Mahlzeit, datum: LocalDate, freiWerte: Naehrwerte?) {
+    suspend fun aendern(
+        id: String, menge: BigDecimal?, mahlzeit: Mahlzeit, datum: LocalDate, freiWerte: Naehrwerte?, freiGetippt: Boolean = false,
+    ) {
         db.withTransaction {
             val alt = dao.nachId(id) ?: return@withTransaction
             val werte = alt.naehrwerte()
             val neu = when (alt.art) {
                 TagebuchArt.REZEPT -> alt.mit(Tagebuch.skaliert(alt.art, werte, alt.portionen, menge)).copy(portionen = menge ?: alt.portionen)
                 TagebuchArt.ZUTAT -> alt.mit(Tagebuch.skaliert(alt.art, werte, alt.menge, menge)).copy(menge = menge ?: alt.menge)
-                TagebuchArt.FREI -> alt.mit(freiWerte ?: werte).mitMenge(menge ?: alt.menge, alt.einheit ?: MeasureUnit.GRAM)
+                TagebuchArt.FREI -> {
+                    val w = freiWerte?.let { Tagebuch.freiGeaendert(werte, it, alt.menge, menge, freiGetippt) } ?: werte
+                    val e = alt.mit(w).mitMenge(menge ?: alt.menge, alt.einheit ?: MeasureUnit.GRAM)
+                    if (freiWerte != null && freiGetippt) e.copy(herkunft = NaehrwertHerkunft.EIGENE_ANGABE, herkunftCode = null, geschaetzt = false) else e
+                }
             }
             dao.upsert(neu.copy(mahlzeit = mahlzeit.name, datum = datum, updatedAt = uhr()))
         }
@@ -134,10 +158,9 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
         val jetzt = uhr()
         return TagebuchEintragEntity(
             id = neueId(), datum = datum, mahlzeit = mahlzeit.name, art = art, name = name,
-            energieKj = w.energieKj, eiweiss = w.eiweiss, kohlenhydrate = w.kohlenhydrate, fett = w.fett,
-            vollstaendig = w.vollstaendig, createdAt = jetzt, updatedAt = jetzt,
-            zucker = w.zucker, zuckerVollstaendig = w.zucker != null && w.zuckerVollstaendig,
-        )
+            energieKj = null, eiweiss = null, kohlenhydrate = null, fett = null,
+            vollstaendig = false, createdAt = jetzt, updatedAt = jetzt,
+        ).mit(w)
     }
 
     /** Menge und Einheit, nur mit einer Menge über 0; sonst beides leer. */
@@ -150,11 +173,29 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
     }
 }
 
-/** Die festgehaltenen Nährwerte des Eintrags. */
-fun TagebuchEintragEntity.naehrwerte() =
-    Naehrwerte(energieKj, eiweiss, kohlenhydrate, fett, vollstaendig, zucker, zucker != null && zuckerVollstaendig)
+/** Die festgehaltenen Nährwerte des Eintrags, mit allen übrigen Nährstoffen und Lücken. */
+fun TagebuchEintragEntity.naehrwerte() = Naehrwerte(
+    energieKj, eiweiss, kohlenhydrate, fett, vollstaendig, zucker, zucker != null && zuckerVollstaendig,
+    weitere = weitereWerte(), luecken = lueckenAus(unvollstaendig),
+)
 
-private fun TagebuchEintragEntity.mit(w: Naehrwerte) = copy(
+/** Ballaststoffe, Salz und die übrigen Nährstoffe des Eintrags, nur die bekannten. */
+fun TagebuchEintragEntity.weitereWerte(): Map<Nutrient, BigDecimal> =
+    (zusatz.werte() + mapOf(Nutrient.FIBER_G to ballaststoffe, Nutrient.SALT_G to salz))
+        .mapNotNull { (n, v) -> v?.let { n to it } }.toMap()
+
+/** Schreibt [w] samt übrigen Nährstoffen und Lücken in den Eintrag. */
+internal fun TagebuchEintragEntity.mit(w: Naehrwerte) = copy(
     energieKj = w.energieKj, eiweiss = w.eiweiss, kohlenhydrate = w.kohlenhydrate, fett = w.fett, vollstaendig = w.vollstaendig,
     zucker = w.zucker, zuckerVollstaendig = w.zucker != null && w.zuckerVollstaendig,
+    ballaststoffe = w.weitere[Nutrient.FIBER_G], salz = w.weitere[Nutrient.SALT_G], zusatz = ZusatzNaehrwerte.aus(w.weitere),
+    unvollstaendig = lueckenText(w.luecken),
 )
+
+/** Lücken als Text für `unvollstaendig`: Schlüssel in fester Reihenfolge, kommagetrennt; `null` ohne Lücken. */
+internal fun lueckenText(luecken: Set<Nutrient>): String? =
+    Nutrient.entries.filter { it in luecken }.joinToString(",") { it.schluessel }.ifEmpty { null }
+
+/** Lücken aus `unvollstaendig`; unbekannte Schlüssel (neuere App) fallen weg. */
+internal fun lueckenAus(text: String?): Set<Nutrient> =
+    text?.split(',')?.mapNotNull { Nutrient.ausSchluessel(it.trim()) }?.toSet().orEmpty()

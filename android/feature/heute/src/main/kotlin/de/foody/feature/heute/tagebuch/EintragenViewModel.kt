@@ -533,7 +533,7 @@ class EintragenViewModel @Inject constructor(
                 val id = e.produktId?.let { tagebuch.ausZutat(e.datum, e.mahlzeit, it, zahlAus(e.freiMenge)!!, MeasureUnit.GRAM) }
                     ?: tagebuch.frei(
                         e.datum, e.mahlzeit, gespeichert.name, kcal, gespeichert.eiweiss, gespeichert.kohlenhydrate, gespeichert.fett,
-                        optional(e.freiZucker), mengeG = zahlAus(e.freiMenge),
+                        optional(e.freiZucker), mengeG = zahlAus(e.freiMenge), geschaetzt = e.foto != null,
                     )
                 id.also { e.foto?.let { f -> gedaechtnis.merken(f.modell, f.ausGedaechtnis, gespeichert) } }
             }

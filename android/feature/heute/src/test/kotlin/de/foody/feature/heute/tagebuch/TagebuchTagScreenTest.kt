@@ -21,10 +21,15 @@ import de.foody.core.data.Einstellungsschluessel
 import de.foody.core.data.TageszielSpeicher
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.testing.ViewModelHalter
 import de.foody.domain.Mahlzeit
+import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
+import de.foody.domain.Nutrient
+import de.foody.domain.NutrientBasis
 import de.foody.feature.heute.bestand
 import de.foody.feature.heute.pruefeNichtsAbgeschnitten
 import de.foody.feature.heute.tagebuchEintrag
@@ -45,6 +50,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -168,6 +174,33 @@ class TagebuchTagScreenTest {
         compose.waitUntil { runBlocking { db.tagebuchDao().nachId(id)?.menge }?.compareTo(BigDecimal("100")) == 0 }
         val e = assertNotNull(runBlocking { db.tagebuchDao().nachId(id) })
         assertEquals(0, BigDecimal("88").compareTo(e.eiweiss))
+    }
+
+    /** Regel 43: Herkunft in der Zeile; neue Menge rechnet die übrigen Werte mit um, getippte Werte gelten allein. */
+    @Test
+    @Config(qualifiers = "h891dp")
+    fun packungAendernBehaeltUebrigeWerteBisZumTippen() {
+        val p = Packungswerte(
+            name = null, basis = NutrientBasis.PER_100_G, strichcode = "4000000000001", quelle = "Open Food Facts",
+            werte = mapOf(Nutrient.ENERGY_KJ to BigDecimal("1673.6"), Nutrient.FIBER_G to BigDecimal("6")),
+        )
+        val id = assertNotNull(runBlocking { tagebuch.ausPackung(heute, Mahlzeit.SNACK, "Müsli", BigDecimal("50"), MeasureUnit.GRAM, p) })
+        zeigen()
+        compose.warteAufText("Open Food Facts · 50 g")
+        compose.onNodeWithContentDescription("Müsli ändern").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Menge (g)")).performTextReplacement("100")
+        compose.onNodeWithText("Speichern").performClick()
+        compose.waitUntil { runBlocking { db.tagebuchDao().nachId(id)?.menge }?.compareTo(BigDecimal("100")) == 0 }
+        val umgerechnet = assertNotNull(runBlocking { db.tagebuchDao().nachId(id) })
+        assertEquals(0, BigDecimal("6").compareTo(umgerechnet.ballaststoffe))
+        assertEquals(NaehrwertHerkunft.OPEN_FOOD_FACTS, umgerechnet.herkunft)
+
+        compose.warteAufText("Open Food Facts · 100 g")
+        compose.onNodeWithContentDescription("Müsli ändern").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("400")).performTextReplacement("350")
+        compose.onNodeWithText("Speichern").performClick()
+        compose.waitUntil { runBlocking { db.tagebuchDao().nachId(id)?.herkunft } == NaehrwertHerkunft.EIGENE_ANGABE }
+        assertNull(runBlocking { db.tagebuchDao().nachId(id) }?.ballaststoffe)
     }
 
     @Test

@@ -9,7 +9,8 @@ enum class TagebuchArt { REZEPT, ZUTAT, FREI }
  * Nährwerte eines Tagebuch-Eintrags; beim Eintragen berechnet und danach festgehalten.
  * `null` = unbekannt. [vollstaendig] ist false, wenn beim Berechnen Energiewerte fehlten (Anzeige „≥“).
  * [zucker] ist Gesamtzucker in g (Regel 36); [zuckerVollstaendig] ist false, wenn er nur für einen Teil der Zutaten
- * bekannt war oder ganz fehlt.
+ * bekannt war oder ganz fehlt. [weitere] hält alle übrigen Nährstoffe (Ballaststoffe, Salz, Mikros; fehlend =
+ * unbekannt), [luecken] die Nährstoffe, deren Wert nur für einen Teil des Eintrags bekannt ist (Regel 43).
  */
 data class Naehrwerte(
     val energieKj: BigDecimal?,
@@ -19,6 +20,8 @@ data class Naehrwerte(
     val vollstaendig: Boolean,
     val zucker: BigDecimal? = null,
     val zuckerVollstaendig: Boolean = zucker != null,
+    val weitere: Map<Nutrient, BigDecimal> = emptyMap(),
+    val luecken: Set<Nutrient> = emptySet(),
 ) {
     val kcal: Int? get() = energieKj?.let(NutritionResult::kcal)
 }
@@ -27,7 +30,7 @@ data class EintragWerte(val mahlzeit: Mahlzeit, val werte: Naehrwerte)
 
 /**
  * Summe von Einträgen. [zucker] in ganzen g; [zuckerVollstaendig] ist false, sobald bei einem Eintrag Zucker fehlt
- * oder nur teilweise bekannt war (Anzeige „mind.“).
+ * oder nur teilweise bekannt war (Anzeige „mind.“). Dasselbe gilt für Eiweiß, Kohlenhydrate und Fett (Regel 43).
  */
 data class Summe(
     val kcal: Int,
@@ -37,6 +40,9 @@ data class Summe(
     val vollstaendig: Boolean,
     val zucker: Int = 0,
     val zuckerVollstaendig: Boolean = true,
+    val eiweissVollstaendig: Boolean = true,
+    val kohlenhydrateVollstaendig: Boolean = true,
+    val fettVollstaendig: Boolean = true,
 )
 
 /** Kcal-Basis des Zucker-Richtwerts ohne Tagesziel. */
@@ -63,11 +69,23 @@ object Tagebuch {
     /** Nachkommastellen beim Skalieren festgehaltener Werte. */
     private const val NACHKOMMA = 6
 
+    /** Nährstoffe mit eigenem Feld in [Naehrwerte]; alle anderen stehen in [Naehrwerte.weitere]. */
+    val KERN: Set<Nutrient> = setOf(Nutrient.ENERGY_KJ, Nutrient.PROTEIN_G, Nutrient.CARBS_G, Nutrient.FAT_G, Nutrient.SUGAR_G)
+
+    /** Die Nährstoffe in [Naehrwerte.weitere]. */
+    val WEITERE: List<Nutrient> = Nutrient.entries.filter { it !in KERN }
+
+    /**
+     * Werte für [portionen] des Rezepts: alle Nährstoffe, die für mindestens eine Zutat bekannt sind; nur teilweise
+     * bekannte stehen in [Naehrwerte.luecken] (Regel 43).
+     */
     fun naehrwerteRezept(rezept: Recipe, zutaten: Map<String, Ingredient>, portionen: BigDecimal): Naehrwerte {
         val n = NutritionCalculator.calculate(rezept, zutaten)
         fun mal(x: Nutrient) = n.perServing(x)?.multiply(portionen)
+        val weitere = WEITERE.mapNotNull { x -> mal(x)?.let { x to it } }.toMap()
+        val luecken = Nutrient.entries.filter { x -> n.perServing(x) != null && !n.isComplete(x) }.toSet()
         return Naehrwerte(mal(Nutrient.ENERGY_KJ), mal(Nutrient.PROTEIN_G), mal(Nutrient.CARBS_G), mal(Nutrient.FAT_G),
-            n.isComplete(Nutrient.ENERGY_KJ), mal(Nutrient.SUGAR_G), n.isComplete(Nutrient.SUGAR_G))
+            n.isComplete(Nutrient.ENERGY_KJ), mal(Nutrient.SUGAR_G), n.isComplete(Nutrient.SUGAR_G), weitere, luecken)
     }
 
     /**
@@ -93,7 +111,19 @@ object Tagebuch {
         return werte.copy(
             energieKj = werte.energieKj.mal(), eiweiss = werte.eiweiss.mal(), kohlenhydrate = werte.kohlenhydrate.mal(),
             fett = werte.fett.mal(), zucker = werte.zucker.mal(),
+            weitere = werte.weitere.mapValues { (_, v) -> requireNotNull(v.mal()) },
         )
+    }
+
+    /**
+     * Ändern eines freien Eintrags (Regel 43): Energie, Makros und Zucker kommen aus den Feldern [neu]. Hat niemand
+     * Werte getippt ([getippt] false), bleiben die übrigen Werte und Lücken von [alt], bei neuer Menge im Verhältnis
+     * [neuMenge] ÷ [altMenge]; getippte Werte gelten allein, die übrigen sind dann unbekannt.
+     */
+    fun freiGeaendert(alt: Naehrwerte, neu: Naehrwerte, altMenge: BigDecimal?, neuMenge: BigDecimal?, getippt: Boolean): Naehrwerte {
+        if (getippt) return neu
+        val weitere = skaliert(TagebuchArt.ZUTAT, Naehrwerte(null, null, null, null, false, weitere = alt.weitere), altMenge, neuMenge).weitere
+        return neu.copy(weitere = weitere, luecken = alt.luecken)
     }
 
     /**
@@ -122,6 +152,9 @@ object Tagebuch {
             vollstaendig = werte.all { it.vollstaendig && it.energieKj != null },
             zucker = total { it.zucker }.ganz(),
             zuckerVollstaendig = werte.all { it.zucker != null && it.zuckerVollstaendig },
+            eiweissVollstaendig = werte.all { it.eiweiss != null && Nutrient.PROTEIN_G !in it.luecken },
+            kohlenhydrateVollstaendig = werte.all { it.kohlenhydrate != null && Nutrient.CARBS_G !in it.luecken },
+            fettVollstaendig = werte.all { it.fett != null && Nutrient.FAT_G !in it.luecken },
         )
     }
 }

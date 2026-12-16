@@ -43,6 +43,7 @@ import de.foody.core.designsystem.komponenten.FoodyFab
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.LeistenTag
+import de.foody.core.designsystem.komponenten.MakroUntergrenzen
 import de.foody.core.designsystem.komponenten.RunderKnopf
 import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.komponenten.Tagesleiste
@@ -158,7 +159,10 @@ private fun TagInhalt(
         onWahl = { i -> onDatum(montag.plusDays(i.toLong())) },
     )
     val z = zustand?.takeIf { it.datum == datum } ?: return
-    TagBilanz(z.summe.kcal, z.ziel, z.summe.eiweiss, z.summe.kohlenhydrate, z.summe.fett, z.summe.vollstaendig, z.zucker)
+    TagBilanz(
+        z.summe.kcal, z.ziel, z.summe.eiweiss, z.summe.kohlenhydrate, z.summe.fett, z.summe.vollstaendig, z.zucker,
+        MakroUntergrenzen.aus(z.summe),
+    )
     TagebuchMahlzeiten(z, onAendern, onLoeschen, onEintragen)
 }
 

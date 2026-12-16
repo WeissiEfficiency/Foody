@@ -47,6 +47,9 @@ object Einstellungsschluessel {
     /** Ob [de.foody.core.data.tagebuch.ZuckerNachtragen] auf diesem Gerät schon gelaufen ist (läuft nur einmal). */
     const val ZUCKER_NACHGETRAGEN = "zuckerNachgetragen"
 
+    /** Ob [de.foody.core.data.tagebuch.NaehrwerteNachtragen] auf diesem Gerät schon gelaufen ist (läuft nur einmal). */
+    const val NAEHRWERTE_NACHGETRAGEN = "naehrwerteNachgetragen"
+
     /** Ob die vorhandenen Rezeptfotos bereits verkleinert wurden. */
     const val FOTOS_VERKLEINERT = "fotosVerkleinert"
 
