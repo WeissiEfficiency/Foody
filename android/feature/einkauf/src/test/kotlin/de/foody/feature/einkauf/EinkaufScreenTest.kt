@@ -337,28 +337,4 @@ class EinkaufScreenTest {
         compose.waitUntil(5_000) { runBlocking { db.einkaufslisteDao().alle() }.isEmpty() }
         compose.warteAufText("Noch nichts auf der Liste")
     }
-
-    @Test
-    fun haendlerHaktAbUndWiederAuf() {
-        planListe()
-        zeigen(stil = FoodyStil.SAGE)
-        compose.warteAufText("DER HÄNDLER")
-        compose.warteAufText("Was führt Euch her? Zwei Dinge fehlen Euch noch.")
-        compose.onNodeWithContentDescription("Zwiebeln", substring = true).performScrollTo().performClick()
-        compose.warteAufText("Was führt Euch her? Ein Ding fehlt Euch noch.")
-        compose.onNodeWithContentDescription("Zwiebeln", substring = true).assert(hasStateDescription("gekauft"))
-        compose.onNodeWithContentDescription("Zwiebeln", substring = true).performScrollTo().performClick()
-        compose.warteAufText("Was führt Euch her? Zwei Dinge fehlen Euch noch.")
-    }
-
-    @Test
-    fun haendlerListenOeffnetListen() {
-        planListe()
-        zeigen(stil = FoodyStil.SAGE)
-        compose.warteAufText("DER HÄNDLER")
-        compose.onNodeWithContentDescription("Einkaufslisten").performClick()
-        compose.warteAufText("Listen des Händlers")
-    }
-
-    private fun hasStateDescription(text: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text)
 }

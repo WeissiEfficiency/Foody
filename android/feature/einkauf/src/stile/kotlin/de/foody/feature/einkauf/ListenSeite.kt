@@ -23,9 +23,6 @@ import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 
-/** Die Blätter, die in den Stilen Q–V Reiter der Listen-Seite sind, in der Reihenfolge der Entwürfe. */
-internal val LISTEN_REITER: List<Blatt> = listOf(Blatt.Vorschau, Blatt.Abgleich, Blatt.Frueher)
-
 /**
  * Listen wie in den Entwürfen der Stile Q–V: eine eigene Seite mit Zurück und den Reitern „Neue Liste · Abgleich ·
  * Frühere“ (Edo, Bayrisch, Grauen, Kreuzer „Vorschau“ statt „Neue Liste“). [inhalt] ist das jeweilige Blatt

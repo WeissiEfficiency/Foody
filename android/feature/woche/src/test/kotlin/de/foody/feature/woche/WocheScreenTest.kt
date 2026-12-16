@@ -279,37 +279,4 @@ class WocheScreenTest {
         tester.emulateSavedInstanceStateRestore()
         compose.warteAufText("KW 45 · 2.11.–8.11.")
     }
-
-    @Test
-    fun karteDerWocheOeffnetBlaetter() {
-        planen(2, "ABENDESSEN")
-        zeigen(stil = FoodyStil.SAGE)
-        compose.warteAufText("KARTE DER WOCHE")
-        compose.onNodeWithContentDescription("Mittwoch", substring = true).performClick()
-        compose.warteAufText("Reispfanne")
-        compose.onNodeWithText("Reispfanne").performScrollTo().performClick()
-        compose.warteAufText("Rezept ansehen")
-        compose.onNodeWithText("Rezept ansehen").performClick()
-        assertEquals(listOf("r1"), rezepte)
-    }
-
-    @Test
-    fun karteDerWocheHinzufuegenUndFuellen() {
-        zeigen(stil = FoodyStil.SAGE)
-        compose.warteAufText("KARTE DER WOCHE")
-        // Die Sage plant wie im Entwurf auf einer eigenen Seite („Den Weg planen“) statt in Mahlzeitwahl und Blatt
-        compose.onNodeWithText("+ MAHL HINZUFÜGEN").performScrollTo().performClick()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Selbst wählen") and isSelectable()).fetchSemanticsNodes().isNotEmpty() }
-        Espresso.pressBack()
-        compose.onNodeWithText("LEERE TAGE FÜLLEN").performScrollTo().performClick()
-        compose.warteAufText("Neu mischen")
-    }
-
-    @Test
-    fun karteDerWocheBlaettert() {
-        zeigen(stil = FoodyStil.SAGE)
-        compose.warteAufText("KW 44 · 26.10.–1.11.")
-        compose.onNodeWithContentDescription("Nächste Woche").performClick()
-        compose.warteAufText("KW 45 · 2.11.–8.11.")
-    }
 }

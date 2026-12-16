@@ -33,28 +33,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.LeererZustandZeile
-import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
-import de.foody.feature.einkauf.stil.EinkaufSzene
-import de.foody.feature.einkauf.stil.animeKopf
-import de.foody.feature.einkauf.stil.animePillen
-import de.foody.feature.einkauf.stil.animePosten
-import de.foody.feature.einkauf.stil.bayrischKopf
-import de.foody.feature.einkauf.stil.bayrischPillen
-import de.foody.feature.einkauf.stil.bayrischPosten
-import de.foody.feature.einkauf.stil.edoKopf
-import de.foody.feature.einkauf.stil.edoPillen
-import de.foody.feature.einkauf.stil.edoPosten
-import de.foody.feature.einkauf.stil.grauenKopf
-import de.foody.feature.einkauf.stil.grauenPillen
-import de.foody.feature.einkauf.stil.grauenPosten
-import de.foody.feature.einkauf.stil.haendlerKopf
-import de.foody.feature.einkauf.stil.haendlerPosten
-import de.foody.feature.einkauf.stil.kreuzerKopf
-import de.foody.feature.einkauf.stil.kreuzerPillen
-import de.foody.feature.einkauf.stil.kreuzerPosten
-import de.foody.feature.einkauf.stil.sagePillen
+import de.foody.feature.einkauf.stil.einkaufStil
 
 /** Rand unter der Liste. */
 private val LISTE_UNTEN = 16.dp
@@ -77,34 +58,23 @@ fun EinkaufRoute(listeId: String?, onListe: (String) -> Unit, onAktuelle: () -> 
     val snackbar = remember { SnackbarHostState() }
     val umschalten = { name: String -> aufgeklappt = if (name in aufgeklappt) aufgeklappt - name else aufgeklappt + name }
     val alle = z.ansicht?.alle.orEmpty()
-    // Stile Q–V: Neue Liste, Abgleich und Frühere als Seite mit Reitern wie in den Entwürfen; Milchglas behält die Blätter
+    // Ruhende Stile (ADR 0025; ohne `-Pfoody.stile` immer null): Neue Liste, Abgleich und Frühere als Seite mit
+    // Reitern wie in den Entwürfen; Milchglas behält die Blätter
+    val stil = einkaufStil()
     val blatt by vm.blatt.collectAsStateWithLifecycle()
-    val seitenBlatt = blatt.takeIf { FoodyTheme.stil.stil != FoodyStil.MILCHGLAS && it in LISTEN_REITER }
+    val seitenBlatt = blatt.takeIf { stil != null && it in LISTEN_REITER }
 
-    // Immersiv: Kopf und Posten als Szene des Stils (Sage „Der Händler“, R–V), sonst die normale Ansicht. Der Knopf
-    // „Listen“ der Szenen ist der einzige Weg zu den Listen (erster Reiter „Neue Liste“); nur ohne Szene das Menü ⋮.
-    val szene = EinkaufSzene.aktuell()
-    val inszeniert = FoodyTheme.stil.inszeniert
+    // Immersiv: Kopf und Posten als Szene des Stils, sonst die normale Ansicht. Der Knopf „Listen“ der Szenen ist der
+    // einzige Weg zu den Listen (erster Reiter „Neue Liste“); nur ohne Szene das Menü ⋮.
+    val szene = stil?.takeIf { it.hatSzene }
     val onListen: () -> Unit = { vm.blattOeffnen(Blatt.Vorschau) }
     // Szenen: „Hinzufügen“ mit Abteilungs-Pillen in Überschrift, Namen und Form des Stils; Milchglas behält die Klappliste
-    val pillen = when (szene) {
-        FoodyStil.SAGE -> sagePillen
-        FoodyStil.ANIME -> animePillen
-        FoodyStil.EDO -> edoPillen
-        FoodyStil.BAYRISCH -> bayrischPillen
-        FoodyStil.GRAUEN -> grauenPillen
-        FoodyStil.KREUZER -> kreuzerPillen
-        else -> null
-    }
+    val pillen = szene?.pillen
     val oben: LazyGridScope.() -> Unit = {
-        when (szene) {
-            FoodyStil.SAGE -> haendlerKopf(z.ansicht, onListen)
-            FoodyStil.ANIME -> animeKopf(z.ansicht, onListen)
-            FoodyStil.EDO -> edoKopf(z.ansicht, onListen)
-            FoodyStil.BAYRISCH -> bayrischKopf(z.ansicht, onListen)
-            FoodyStil.GRAUEN -> grauenKopf(z.ansicht, onListen)
-            FoodyStil.KREUZER -> kreuzerKopf(z.ansicht, onListen)
-            else -> ganz("kopf") { EinkaufKopf(z.ansicht) { EinkaufMenue(z.ansicht, vm::blattOeffnen) { loeschenFrage = true } } }
+        if (szene != null) {
+            szene.kopf(this, z.ansicht, onListen)
+        } else {
+            ganz("kopf") { EinkaufKopf(z.ansicht) { EinkaufMenue(z.ansicht, vm::blattOeffnen) { loeschenFrage = true } } }
         }
         if (z.abgleich.isNotEmpty()) ganz("hinweis") { AbgleichHinweis { vm.blattOeffnen(Blatt.Abgleich) } }
         ganz("eingabe") { EingabeFeld(z.suche, vm::suche, vm::eingeben) }
@@ -120,14 +90,10 @@ fun EinkaufRoute(listeId: String?, onListe: (String) -> Unit, onAktuelle: () -> 
             }
             val umschalten: (String, Boolean) -> Unit = { id, an -> vm.abhaken(id, an) }
             val details: (String) -> Unit = { vm.blattOeffnen(Blatt.Details(it)) }
-            when (szene) {
-                FoodyStil.SAGE -> haendlerPosten(z.ansicht, inszeniert, umschalten, details)
-                FoodyStil.ANIME -> animePosten(z.ansicht, umschalten, details)
-                FoodyStil.EDO -> edoPosten(z.ansicht, umschalten, details)
-                FoodyStil.BAYRISCH -> bayrischPosten(z.ansicht, umschalten, details)
-                FoodyStil.GRAUEN -> grauenPosten(z.ansicht, umschalten, details)
-                FoodyStil.KREUZER -> kreuzerPosten(z.ansicht, umschalten, details)
-                else -> offeneKacheln(z.ansicht?.offen.orEmpty(), onGekauft = { vm.abhaken(it, true) }, onDetails = details)
+            if (szene != null) {
+                szene.posten(this, z.ansicht, umschalten, details)
+            } else {
+                offeneKacheln(z.ansicht?.offen.orEmpty(), onGekauft = { vm.abhaken(it, true) }, onDetails = details)
             }
             // Die Szenen zeigen „Zuletzt“ als erste Pille unter „Hinzufügen“
             if (pillen == null) zuletztKacheln(z.zuletzt, alle, ZULETZT in aufgeklappt, { umschalten(ZULETZT) }, { vm.zuletztAntippen(it) })
@@ -145,7 +111,7 @@ fun EinkaufRoute(listeId: String?, onListe: (String) -> Unit, onAktuelle: () -> 
         val breit = maxWidth >= FoodyBreiten.zweispaltig
         val raster = Modifier.widthIn(max = FoodyBreiten.zweiBereiche).fillMaxSize()
         when {
-            seitenBlatt != null -> ListenSeite(
+            seitenBlatt != null && stil != null -> stil.Listen(
                 seitenBlatt, z.ansicht?.von != null, vm::blattOeffnen, vm::blattSchliessen,
                 onLoeschen = if (z.ansicht != null) ({ loeschenFrage = true }) else null,
             ) {

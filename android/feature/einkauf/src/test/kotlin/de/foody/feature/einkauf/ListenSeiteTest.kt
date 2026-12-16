@@ -73,8 +73,6 @@ class ListenSeiteTest {
 
     private fun seiteDa() = compose.onAllNodes(hasContentDescription("Einkaufslisten") and isHeading()).fetchSemanticsNodes().isNotEmpty()
 
-    private fun reiter(name: String) = compose.onNode(hasContentDescription(name) and isSelectable())
-
     /** Szenen (Q–V) haben den Knopf „Listen“, Milchglas das Menü ⋮ mit „Frühere Listen“. */
     private fun listenOeffnen() {
         compose.waitUntil(5_000) {
@@ -86,102 +84,6 @@ class ListenSeiteTest {
             compose.onNodeWithContentDescription("Weitere Aktionen").performClick()
             compose.onNodeWithText("Frühere Listen").performClick()
         }
-    }
-
-    /**
-     * „Listen“ öffnet die Seite auf „Neue Liste“; die Reiter wechseln zu „Abgleich“ und „Frühere“, der Papierkorb für die
-     * angezeigte Liste steht auf jedem im Kopf; Zurück schließt.
-     */
-    private fun reiterWechseln(stil: FoodyStil, variante: StilVariante = StilVariante.IMMERSIV) {
-        planListe()
-        val vm = zeigen(stil, variante)
-        listenOeffnen()
-        compose.waitUntil(5_000) { seiteDa() }
-        reiter("Neue Liste").assertIsSelected()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Zwiebeln übernehmen")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("Diese Liste löschen").assertExists()
-        reiter("Abgleich").performClick()
-        reiter("Abgleich").assertIsSelected()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Die Liste passt zum", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("Diese Liste löschen").assertExists()
-        reiter("Frühere Listen").performClick()
-        reiter("Frühere Listen").assertIsSelected()
-        compose.onNodeWithContentDescription("Diese Liste löschen").assertExists()
-        compose.onNodeWithContentDescription("Zurück").performClick()
-        compose.waitUntil(5_000) { !seiteDa() }
-        assertEquals(null, vm.blatt.value)
-    }
-
-    @Test fun sage() = reiterWechseln(FoodyStil.SAGE)
-
-    @Test fun anime() = reiterWechseln(FoodyStil.ANIME)
-
-    @Test fun edo() = reiterWechseln(FoodyStil.EDO)
-
-    @Test fun bayrisch() = reiterWechseln(FoodyStil.BAYRISCH)
-
-    @Test fun grauen() = reiterWechseln(FoodyStil.GRAUEN)
-
-    @Test fun kreuzer() = reiterWechseln(FoodyStil.KREUZER)
-
-    @Test fun ruhig() = reiterWechseln(FoodyStil.BAYRISCH, StilVariante.RUHIG)
-
-    /** „Neue Liste“ legt die Liste an und schließt die Seite. */
-    @Test
-    fun neueListeAnlegen() {
-        runBlocking { db.planen("s1", MITTWOCH, "c") }
-        zeigen(FoodyStil.KREUZER)
-        listenOeffnen()
-        compose.waitUntil(5_000) { seiteDa() }
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Liste anlegen (2)")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Liste anlegen (2)").performClick()
-        compose.waitUntil(5_000) { runBlocking { db.einkaufsartikelDao().alle() }.size == 2 }
-        compose.waitUntil(5_000) { !seiteDa() }
-    }
-
-    /** Eine Liste ohne Zeitraum lässt sich nicht abgleichen; der Reiter sagt warum. „Frühere“ öffnet eine Liste. */
-    @Test
-    fun ohneZeitraumUndOeffnen() {
-        runBlocking {
-            db.einkaufslisteDao().upsert(liste("alt", 1, name = "12.10.–18.10."))
-            db.einkaufslisteDao().upsert(liste("neu", 2))
-        }
-        zeigen(FoodyStil.EDO)
-        listenOeffnen()
-        compose.waitUntil(5_000) { seiteDa() }
-        reiter("Abgleich").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("nicht aus dem Plan", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        reiter("Frühere Listen").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("12.10.–18.10.")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("12.10.–18.10.").performClick()
-        assertEquals(listOf("alt"), geoeffnet)
-    }
-
-    /** Der Papierkorb „Diese Liste löschen“ steht nur mit einer angezeigten Liste im Kopf und ruft `onLoeschen`. */
-    @Test
-    fun loeschenNurMitListe() {
-        var mitListe by mutableStateOf(false)
-        var geloescht = 0
-        compose.setContent {
-            FoodyTheme(stil = FoodyStil.ANIME, variante = StilVariante.IMMERSIV, unschaerfe = false) {
-                ListenSeite(Blatt.Frueher, mitZeitraum = true, onReiter = {}, onZurueck = {}, onLoeschen = if (mitListe) ({ geloescht++ }) else null) {}
-            }
-        }
-        compose.waitUntil(5_000) { seiteDa() }
-        compose.onNodeWithContentDescription("Diese Liste löschen").assertDoesNotExist()
-        mitListe = true
-        compose.onNodeWithContentDescription("Diese Liste löschen").performClick()
-        assertEquals(1, geloescht)
-    }
-
-    /** Leerer Einkauf (keine Liste): „Listen“ öffnet die Seite ohne „Diese Liste löschen“. */
-    @Test
-    fun ohneListeKeinLoeschen() {
-        zeigen(FoodyStil.ANIME)
-        listenOeffnen()
-        compose.waitUntil(5_000) { seiteDa() }
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("Diese Liste löschen").assertDoesNotExist()
     }
 
     /** Milchglas hat keinen Entwurf: „Frühere Listen“ bleibt ein Blatt, keine Seite. */

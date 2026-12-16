@@ -112,49 +112,9 @@ class WocheScreenshotTest {
         captureScreenRoboImage("src/test/screenshots/$name.png", roborazziOptions = vergleich)
     }
 
-    /** Alter Geschmack, Immersiv: die Karte der Woche. */
-    @Test
-    @Config(qualifiers = "w411dp-h1600dp")
-    fun sage() {
-        val vm = u.vm()
-        bild("sage_woche_handy", dunkel = false, stil = FoodyStil.SAGE) { WocheRoute({ _, _ -> }, {}, vm = vm) }
-    }
-
-    /** Stile R–V, Immersiv: die Szenen der Woche (heute Mittwoch, Reispfanne am Mittwoch). */
-    @Test
-    @Config(qualifiers = "w411dp-h1100dp")
-    fun stileHandy() {
-        for (stil in listOf(FoodyStil.ANIME, FoodyStil.EDO, FoodyStil.BAYRISCH, FoodyStil.GRAUEN, FoodyStil.KREUZER)) {
-            val vm = u.vm()
-            bild("stil_${stil.name.lowercase()}_woche_handy", dunkel = false, stil = stil) { WocheRoute({ _, _ -> }, {}, vm = vm) }
-        }
-    }
-
-    /**
-     * Grauen, Immersiv, auf dem Tablet: der Almanach als Doppelseite, links der Himmel, rechts der Tag (so hoch wie die
-     * linke Seite, das braucht einen zweiten Durchgang, darum mit der Testregel).
-     */
-    @OptIn(ExperimentalRoborazziApi::class)
-    @Test
-    @Config(qualifiers = "w1280dp-h1200dp")
-    fun grauenTablet() {
-        val vm = u.vm()
-        compose.setContent { FoodyTheme(stil = FoodyStil.GRAUEN, unschaerfe = false) { FoodyHintergrund { WocheRoute({ _, _ -> }, {}, vm = vm) } } }
-        compose.warteAufText("Mondphasen")
-        compose.waitForIdle()
-        captureScreenRoboImage("src/test/screenshots/stil_grauen_woche_tablet.png", roborazziOptions = vergleich)
-    }
-
     private fun bild(name: String, dunkel: Boolean, stil: FoodyStil = FoodyStil.MILCHGLAS, inhalt: @Composable () -> Unit) {
         captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = vergleich) {
             FoodyTheme(dunkel = dunkel, stil = stil, unschaerfe = false) { FoodyHintergrund { inhalt() } }
         }
-    }
-
-    /** Alter Geschmack, Immersiv: „Leere Tage bestücken“. */
-    @Test
-    @Config(qualifiers = "w411dp-h891dp")
-    fun sageFuellenHandy() = blatt("sage_fuellen_handy", dunkel = false, warteAuf = "Neu mischen", stil = FoodyStil.SAGE) {
-        compose.onNodeWithContentDescription("Leere Tage füllen").performScrollTo().performClick()
     }
 }

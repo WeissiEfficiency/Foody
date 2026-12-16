@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import de.foody.core.data.rezepte.RezeptKarte
+import de.foody.core.data.wochentagKurz
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.Augenbraue
 import de.foody.core.designsystem.komponenten.FoodyChip
@@ -38,7 +39,7 @@ import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
-import de.foody.feature.woche.stil.planenTag
+import de.foody.feature.woche.stil.wochenStil
 import java.time.LocalDate
 
 /** Test-Tag von „Einplanen“ (das Wort wechselt je Stil). */
@@ -181,14 +182,14 @@ private fun SelbstWaehlen(
     onRezept: (String) -> Unit,
 ) {
     var suche by rememberSaveable { mutableStateOf("") }
-    val stil = FoodyTheme.stil.stil
+    val stil = wochenStil()
     val abstand = Arrangement.spacedBy(FoodyAbstaende.s2)
     Augenbraue(stilText("Tag", bayrisch = "Wöcher Tag?", kreuzer = "Sprung"))
     val montag = montagVon(w.tag)
     FlowRow(horizontalArrangement = abstand, verticalArrangement = abstand) {
         (0L..6L).forEach { i ->
             val d = montag.plusDays(i)
-            FoodyChip("${planenTag(stil, d, FoodyTheme.stil.inszeniert)} ${d.dayOfMonth}.", d == w.tag, { onTag(d) }, beschreibung = tagLang(d))
+            FoodyChip("${stil?.tagKuerzel(d) ?: wochentagKurz(d)} ${d.dayOfMonth}.", d == w.tag, { onTag(d) }, beschreibung = tagLang(d))
         }
     }
     Augenbraue(stilText("Mahlzeit", bayrisch = "Wann?", kreuzer = "Orbit"))

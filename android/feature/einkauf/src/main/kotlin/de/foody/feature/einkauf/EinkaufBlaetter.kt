@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Menü ⋮ im Kopf der normalen Ansicht (Milchglas): neue Liste, abgleichen (nur mit Zeitraum), frühere Listen, Liste
- * löschen. Die Szenen Q–V haben dafür nur den Knopf „Listen“ und die [ListenSeite].
+ * löschen. Die Szenen Q–V haben dafür nur den Knopf „Listen“ und die Listen-Seite ([EinkaufStil.Listen]).
  */
 @Composable
 internal fun EinkaufMenue(ansicht: EinkaufsAnsicht?, onBlatt: (Blatt) -> Unit, onLoeschen: () -> Unit) {
