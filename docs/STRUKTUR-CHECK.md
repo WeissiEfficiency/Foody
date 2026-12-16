@@ -1,96 +1,69 @@
-# Struktur-Check: Foody (V3, Version 3.14.1, `main` d88254fa) – 2026-12-15
+# Struktur-Check: Foody (V4, Etappe 2 abgeschlossen, Branch `Weissi/v4-a6-a11`) – 2026-12-16
 
-**Fazit:** 🟠 Man findet sich gut zurecht: Module, Schichten und Abhängigkeitsrichtung sind sauber und werden
-eingehalten. Das größte Problem ist die Menge an Doku, die einen älteren Stand beschreibt (README, Roadmap,
-Architektur-Doku widersprechen sich), und dass gut ein Drittel des App-Codes zu den ruhenden Stilen gehört.
+**Fazit:** 🟢 Man findet sich gut zurecht. Module, Schichten und Abhängigkeitsrichtung sind sauber, und die Doku
+beschreibt jetzt den Ist-Stand: README, `architecture.md`, `security.md`, ADRs und `CLAUDE.md` stimmen mit dem Code
+überein. Offen sind nur noch die kopierten Test-Hilfen (A12, Kann-Aufgabe) und Kleinigkeiten.
 
 | Bereich | Bewertung | Kurz |
 |---|---|---|
-| Ordnerstruktur | 🟢 | klare Trennung `android/` (app, core, feature), `shared/`, `server/`, `build-logic/`, `docs/`, `ToDoS/` |
-| Logik & Aufteilung | 🟢/🟠 | Abhängigkeitsregel eingehalten; Test-Hilfen 5–7× kopiert; ~18 000 Zeilen Stil-Code laufen ruhend mit |
-| Dokumentation | 🟠 | gründlich, aber zu viel und teils veraltet: Versionen, Schema, Roadmap, Datenschutz-Abschnitt |
+| Ordnerstruktur | 🟢 | `android/` (app, core, feature), `shared/`, `server/`, `build-logic/`, `docs/`, `ToDoS/`, `werkzeuge/`; ruhende Stile je Modul in `src/stile/` |
+| Logik & Aufteilung | 🟢/🟠 | Abhängigkeitsregel eingehalten; Test-Hilfen weiter mehrfach kopiert |
+| Dokumentation | 🟢 | Ist-Stand je Modul in 259 Zeilen, `CLAUDE.md` 80 Zeilen, ADRs bereinigt, Fakten am Code geprüft |
 
-**Geprüft:** ganzes Repo; Stack Kotlin (Android/Compose, AGP 9, Gradle 9.9.3, Ktor-Server), Python-Werkzeuge.
-Übersichts-Skript `repo_overview.py` (mit `PYTHONIOENCODING=utf-8`, sonst Absturz an der Konsole-Codierung),
-`settings.gradle.kts` und alle `build.gradle.kts` der Module gegen die Abhängigkeitsregel gelesen; `./gradlew check`,
-`ktlintPruefen` und `verifyRoborazziDebug` liefen (Ergebnisse im Technik-Bericht der Bestandsaufnahme).
-**Nicht geprüft:** Setup-Befehle aus `docs/installation.md` (Release-Build, Signatur, Docker) nicht ausgeführt – nur
-gelesen; Docker ist auf diesem Rechner nicht installiert.
+**Geprüft:** ganzes Repo auf dem Stand `main` + #446 (ADRs) + #447 (README, Architektur, Sicherheit) + neue
+`CLAUDE.md`. Stack Kotlin (Android/Compose, AGP 9, Ktor-Server), vier Python-Werkzeuge. Übersichts-Skript
+`repo_overview.py` (mit `python -X utf8`, sonst Absturz an der Konsolen-Codierung), alle 115 Doku-Verweise ins Leere
+einzeln angesehen, alle `build.gradle.kts` der Module gegen die Abhängigkeitsregel gelesen. Ausgeführt:
+`./gradlew :domain:test ktlintPruefen` (grün); alle übrigen Gradle-Befehle aus `CLAUDE.md` und README als Trockenlauf
+(`-m`, alle Tasks vorhanden, auch `nativUebernehmen` mit `-Pfoody.nativ`). README, `architecture.md` und
+`security.md` hat zusätzlich ein Prüfagent Aussage für Aussage gegen den Code abgeglichen (rund 260 Aussagen, 14
+Abweichungen, alle eingearbeitet). Eine frische Session (Opus, ohne Vorwissen) hat Projekt, Modulgrenzen, Befehle und
+Doku-Pflichten allein aus `CLAUDE.md` und README richtig beantwortet; ihre drei Lücken (Namen der ruhenden Stile, welches
+`:core`-Modul, `modul()` nur für Android) sind in `CLAUDE.md` ergänzt.
+**Nicht geprüft:** Release-Build, Signatur, Docker-Image und Emulator-Tests nicht ausgeführt (nur gelesen; Docker ist
+auf diesem Rechner nicht installiert).
 
 ## 🟠 Wichtig
 
-### W1 · README, Roadmap und Architektur-Doku nennen alte Stände `[Doku]`
-**Was passiert:** Eine neue Session (oder der Nutzer nach einer Pause) liest falsche Zahlen und plant auf falscher
-Grundlage – etwa dass die Datenbank Version 10 hat oder Widgets noch „später“ kommen.
-**Ursache:**
-- `README.md:8` „Stand (2026-11-28, Version 3.11.0)“ – Code ist 3.14.1 (`android/app/build.gradle.kts:41`).
-- `README.md:60` „Room (`foody.db` v10)“ – tatsächlich Version 11 (`FoodyDatenbank.kt:31`).
-- `README.md:115–123` Datenschutz: Aufzählung endet mit einem Komma (ein Punkt fehlt/wurde gelöscht); „Berechtigungen
-  nur für Kochtimer“ verschweigt `INTERNET` und `ACCESS_LOCAL_NETWORK` (`android/app/src/main/AndroidManifest.xml:5,7`).
-  Gleicher Widerspruch in `docs/security.md:13` gegenüber `docs/security.md:82`.
-- `docs/architecture.md:97` „Schemata 1–9 aus der v1 unter `schemas`“ – dort liegen nur 9, 10, 11; `architecture.md:904`
-  sagt es richtig. `architecture.md:10` nennt beim Server noch das „KI-Gerüst“, das laut Zeile 75 entfernt ist.
-  Die Modulliste oben (`architecture.md:4`) nennt `:core:erkennung` nicht.
-- `docs/roadmap.md:3` „Stand: 4. November 2026“, `roadmap.md:32` Widgets unter „Später“ – es gibt fünf Widgets.
-- `README.md` Tabelle `werkzeuge/` nennt nur `bls_auszug.py`; drei weitere Skripte (Stil-Assets) fehlen.
-**Beleg:** beim Lesen gegen Code und Manifest abgeglichen.
-**Vorschlag:** README-Kopf ohne Versionsnummer („aktuelle Version: siehe `app/build.gradle.kts`“), v10 → v11,
-Datenschutz-Abschnitt aus dem Manifest neu schreiben, Roadmap auf V4 umstellen oder löschen, die drei Stellen in
-`architecture.md` korrigieren. Aufwand: 4 Dateien.
-
-### W2 · Doku-Menge übersteigt, was eine Session lesen kann `[Doku]` `[Claude Code]`
-**Was passiert:** `docs/architecture.md` hat 909 Zeilen und ist ein Änderungsprotokoll je Phase statt einer
-Beschreibung des Ist-Stands; dazu 18 Pläne und 19 Specs fertiger Projekte unter `docs/superpowers/` (nicht archiviert,
-obwohl erledigt), `ToDoS/stile-plan.md` (1 011 Zeilen, ruht), `ToDoS/aufraeumplan.md` (326 Zeilen, fast alles ✅),
-`docs/REVIEW-2026-11-15.md` (Review-Stand von vor einem Monat). Das Übersichts-Skript fand über 570 Pfadverweise in
-Doku, die ins Leere zeigen – fast alle in diesen Verlaufsdokumenten. Neue Sessions verbrauchen Kontext mit Historie
-und finden Widersprüche (W1).
-**Vorschlag:** `architecture.md` auf den Ist-Stand je Modul kürzen (Ziel < 300 Zeilen), Verlauf in den Git-Verlauf;
-fertige Pläne/Specs nach `docs/superpowers/archiv/` oder löschen; `aufraeumplan.md` und `REVIEW-2026-11-15.md`
-löschen (offene Reste in `aufraeumliste.md`). Die CLAUDE.md-Regel „jede Phase: Spec + Plan + Ergebnis + Abschnitt in
-architecture.md“ überdenken – sie erzeugt genau dieses Wachstum.
-
-### W3 · Test-Hilfen mehrfach kopiert `[Tot/Doppelt]`
-**Was passiert:** Ändert man eine Prüfung (z. B. „nichts abgeschnitten“), muss man sie an bis zu sieben Stellen
-ändern; vergisst man eine, prüfen die Module unterschiedlich streng.
-**Ursache:** `pruefeNichtsAbgeschnitten` 7×, `warteAufText` 6×, `testDatenbank` 5×, `MitSchrift` 2× in den
-`TestHilfen.kt` der Feature-Module, obwohl `:core:testing` genau dafür da ist (ADR 0014).
-**Beleg:** `grep` über alle `TestHilfen.kt`.
-**Vorschlag:** in `:core:testing` zusammenführen (Compose-Test-Abhängigkeit dort ergänzen). Aufwand: ~8 Dateien.
-
-### W4 · Ruhende Stile machen gut ein Drittel des App-Codes aus `[Logik]`
-**Was passiert:** Von ~47 800 Zeilen Produktivcode unter `android/` liegen ~18 000 in `stil/`-Ordnern (Milchglas
-eingeschlossen); 113 Dateien nennen einen ruhenden Stil. Jede Änderung an einem Bildschirm berührt mehrere Stil-
-Varianten oder lässt sie zurück (in `aufraeumliste.md` selbst als „Lücken“ vermerkt). Build und Tests laufen grün.
-**Vorschlag:** Kein Löschen (Nutzerentscheidung). Für V4: die Stile hinter eine klare Grenze legen (z. B. ein eigenes
-Modul `:core:stile` bzw. je Feature ein Quellset), damit neue Arbeit sie nicht anfassen muss. Erst entscheiden, wenn
-V4-Bildschirme geplant werden.
+### W1 · Test-Hilfen mehrfach kopiert `[Tot/Doppelt]`
+**Was passiert:** Ändert man eine Prüfung (z. B. „nichts abgeschnitten“), muss man sie an bis zu neun Stellen ändern;
+vergisst man eine, prüfen die Module unterschiedlich streng.
+**Ursache:** `pruefeNichtsAbgeschnitten` in 9 Dateien, `warteAufText` in 7, `testDatenbank` in 6 – vor allem in den
+`TestHilfen.kt` der Feature-Module, obwohl `:core:testing` dafür da ist (ADR 0014).
+**Beleg:** `grep -rl "fun pruefeNichtsAbgeschnitten"` usw. über `android/`.
+**Vorschlag:** in `:core:testing` zusammenführen (Compose-Test-Abhängigkeit dort ergänzen). Aufwand ~10 Dateien.
+Steht als Kann-Aufgabe A12 im Prüfbericht.
 
 ## 🟢 Nice-to-have
-- **N1** `[Repo-Hygiene]` 25 Remote-Tracking-Refs `origin/claude/*` sind lokal noch da, auf GitHub aber gelöscht
-  (`git ls-remote --heads origin` zeigt nur `main` und zwei Dependabot-Branches) – `git fetch --prune`.
-- **N2** `[Repo-Hygiene]` Zwei alte Worktrees (`seiten-wischen` auf `claude/nav-log-weg`, `status-check-offene-aufgaben-…`
-  auf `claude/tablet-heute-5`), beide Branches in `main`; 20 lokale `claude/*`-Branches, alle gemergt.
-- **N3** `[Benennung]` `docs/architecture.md` heißt in Kleinbuchstaben, andere Leitdokumente ebenso – passt; aber
-  `ToDoS/` (Groß-/Kleinschreibung gemischt) neben `docs/` ist ungewöhnlich. Nur bei einem Umbau mitziehen.
-- **N4** `[Ordner]` `werkzeuge/` mischt das Daten-Werkzeug (BLS) mit drei Stil-Asset-Generatoren; README nennt nur eins.
-- **N5** `[Repo-Hygiene]` Eingecheckte Binärdatei `android/core/erkennung/nativ/arm64-v8a/libfoody_erkennung.so`
-  (5,4 MB) – bewusst so (CLAUDE.md), wächst aber mit jedem Neubau im Git-Verlauf.
+- **N1** `[Logik]` `EintragenViewModel` (`:feature:heute`) und `EditorViewModel` (`:feature:rezepte`) lesen den
+  Zutatenkatalog direkt über `db.zutatDao()` statt über `ZutatenRepository`. In `architecture.md` als Ausnahme
+  benannt; beim nächsten Anfassen auf das Repository umstellen.
+- **N2** `[Repo-Hygiene]` Worktree `dependabot-check-d5f0ef` steht auf `Weissi/v4-a13-abschluss`, der mit #445 in
+  `main` ist – kann weg (nur der Nutzer bzw. auf Nachfrage).
+- **N3** `[Ordner]` `werkzeuge/` mischt das Daten-Werkzeug (BLS) mit drei Generatoren für ruhende Stile; die README
+  nennt jetzt alle vier mit Zweck. Erst bei einem Umbau trennen.
+- **N4** `[Repo-Hygiene]` Eingecheckte Binärdatei `libfoody_erkennung.so` (5,4 MB) – bewusst so (`CLAUDE.md`), wächst
+  aber mit jedem Neubau im Git-Verlauf.
+- **N5** `[Doku]` `ToDoS/foto-erkennung-plan.md` (245 Zeilen) ist ein laufender Plan (Abnahme Phase 5 offen); wird mit
+  A19 abgeschlossen und dann gelöscht.
+
+Die 115 vom Skript gemeldeten „Verweise ins Leere“ sind keine Funde: relative Pfade innerhalb eines Moduls
+(`src/stile/`, `cache/kamera/`), Laufzeit-Pfade (`filesDir/modell/`, `/data/photos`), Dateien, die man erst anlegt
+(`docker-compose.override.yml`), oder ausdrücklich als „(Git-Verlauf)“ gekennzeichnete Specs und Pläne in ADRs und im
+Prüfbericht.
 
 ## Was gut ist
-- Abhängigkeitsrichtung `:app` → `:feature:*` → `:core:*` → `:domain`/`:api-protocol` wird eingehalten; kein
-  Feature hängt von einem anderen ab (alle `build.gradle.kts` geprüft).
-- `settings.gradle.kts` mit `modul(name, ordner)` und Convention-Plugins in `build-logic/` – ein neues Modul ist
-  schnell und einheitlich angelegt; ein zweites App-Modul (V4-Ziel) passt in dieses Muster (`:katalog` zeigt es).
-- Rechenlogik liegt fast vollständig in `:domain` (reines Kotlin, 281 JVM-Tests), Server und App teilen das Protokoll.
-- `CLAUDE.md` hat 72 Zeilen, Befehle stimmen mit den Gradle-Tasks überein.
-
-## Nebenbei aufgefallen
-- Keine schweren Codeprobleme außerhalb des Struktur-Scopes; Details im Code-Review der Bestandsaufnahme.
+- Abhängigkeitsrichtung `:app` → `:feature:*` → `:core:*` → `:domain`/`:api-protocol` wird eingehalten; kein Feature
+  hängt von einem anderen ab, der Server hängt nur an `:api-protocol` (alle `build.gradle.kts` geprüft).
+- Die ruhenden Stile liegen hinter einer klaren Grenze (`src/stile/`, `-Pfoody.stile`, ADR 0025); neue Arbeit muss sie
+  nicht anfassen.
+- `CLAUDE.md` (80 Zeilen) sagt, wo neue Arbeit hingehört, welche Befehle zählen und welche Doku mitzupflegen ist; alle
+  genannten Gradle-Tasks existieren.
 
 ## Vorschlag
-Zuerst W1 (falsche Doku, eine Stunde), dann W2 vor Beginn von V4 (sonst liest jede V4-Session die V3-Historie),
-W3 beim nächsten Test-Umbau, W4 bei der V4-Planung entscheiden. Umbauten nur nach Freigabe.
+Nichts Rotes. W1 bei Gelegenheit als A12 (nur auf Wunsch), N1 beim nächsten Umbau von Eintragen oder Editor.
 
 ## Verlauf
-- 2026-10-27 · (Datei damals ins Archiv/gelöscht, Aufräumplan B2) · Stand vor dem Umstieg auf V3
+- 2026-12-15 · 🟠 · Struktur sauber, Doku veraltet und zu umfangreich (architecture.md 909 Zeilen, README v10/3.11.0),
+  ruhende Stile ohne Grenze, Test-Hilfen kopiert
+- 2026-10-27 · (Datei damals gelöscht, Aufräumplan B2) · Stand vor dem Umstieg auf V3
