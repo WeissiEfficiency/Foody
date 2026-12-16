@@ -277,6 +277,93 @@ class EintragenViewModelTest {
         assertEquals(listOf("Brötchen"), vm.zustand.first().zutaten.map { it.name })
     }
 
+    private suspend fun zutat(id: String, name: String, kj: String? = null) =
+        db.zutatDao().upsert(ZutatEntity(id = id, canonicalName = name, energyKj = kj?.let(::BigDecimal), createdAt = 1, updatedAt = 1))
+
+    /** Regel 44: Katalog und BLS in einer Liste nach Rang, nicht alphabetisch; jede Zeile mit Quelle und kcal. */
+    @Test
+    fun sucheOrdnetKatalogUndBlsGemeinsam() = runTest {
+        zutat("z-p", "Preiselbeeren")
+        zutat("z-r", "Reis", kj = "1460")
+        val vm = mitBls("C134000	Reis, parboiled, roh	1471						")
+        vm.suche("Reis")
+        val z = withTimeout(5_000) { vm.zustand.first { it.bls.isNotEmpty() } }
+        assertEquals(listOf("Reis", "Reis, parboiled, roh", "Preiselbeeren"), z.lebensmittel.map { it.name })
+        assertEquals("Zutat · 349 kcal je 100 g", z.lebensmittel[0].info)
+        assertEquals("BLS · 352 kcal je 100 g", z.lebensmittel[1].info)
+        assertEquals("Zutat · ohne Nährwerte", z.lebensmittel[2].info)
+    }
+
+    /** Regel 44: Bei gleichem Rang kommt zuerst, was öfter gegessen wurde. */
+    @Test
+    fun oftGegessenesZuerst() = runTest {
+        zutat("z-1", "Milch 1,5 %")
+        zutat("z-3", "Milch 3,5 %")
+        val tagebuch = TagebuchRepository(db) { 1L }
+        repeat(2) { tagebuch.ausZutat(heute, Mahlzeit.FRUEHSTUECK, "z-3", BigDecimal("200"), MeasureUnit.MILLILITER) }
+        vm.suche("Milch")
+        val z = withTimeout(5_000) { vm.zustand.first { it.zutaten.size == 2 } }
+        assertEquals(listOf("Milch 3,5 %", "Milch 1,5 %"), z.zutaten.map { it.name })
+    }
+
+    /** Regel 44: Tippfehler finden noch, mehrere Wörter ohne gemeinsamen Treffer zeigen die Treffer eines Worts. */
+    @Test
+    fun tippfehlerUndErsatzwort() = runTest {
+        zutat("z-s", "Spaghetti")
+        vm.suche("Spagetti")
+        assertEquals(listOf("Spaghetti"), vm.zustand.first().zutaten.map { it.name })
+        assertNull(vm.zustand.first().ersatzFuer)
+        vm.suche("Barilla Spaghetti")
+        val z = vm.zustand.first()
+        assertEquals(listOf("Spaghetti"), z.zutaten.map { it.name })
+        assertEquals("Spaghetti", z.ersatzFuer)
+        // Nur Ähnliches zu einem Wort ist kein Ersatz
+        zutat("z-m", "Mila")
+        vm.suche("Milka Schokolade")
+        assertEquals(emptyList(), vm.zustand.first().lebensmittel)
+        assertNull(vm.zustand.first().ersatzFuer)
+    }
+
+    private suspend fun luecken() = db.sucheOhneTrefferDao().alle().first().associate { it.begriff to it.anzahl }
+
+    /** Regel 45: Frei eingetragen nach einer Suche zählt sie als erfolglos; ein Treffer daraus nicht. */
+    @Test
+    fun erfolgloseSucheBeimFreienEintrag() = runTest {
+        zutat("z-r", "Reis")
+        vm.suche("Reis")
+        vm.zutatWaehlen("z-r")
+        vm.menge("100")
+        assertNotNull(vm.speichern())
+        vm.oeffnen(heute, Mahlzeit.ABENDESSEN)
+        vm.suche("Müsli Bircher")
+        vm.freiEintragen()
+        vm.freiName("Bircher-Müsli")
+        vm.freiKcal("300")
+        assertNotNull(vm.speichern())
+        assertEquals(mapOf("müsli bircher" to 1), luecken())
+    }
+
+    /** Regel 45: Wer einen Treffer gewählt hat, hat nicht erfolglos gesucht – auch wenn er danach ohne Eintrag schließt. */
+    @Test
+    fun gewaehlterTrefferZaehltNicht() = runTest {
+        val vm = mitBls("B723000	Laugengebäck mit Hagelsalz	1191						")
+        vm.suche("Brezn")
+        vm.blsWaehlen(vm.zustand.first().bls.single()).join()
+        assertTrue(vm.zurueck())
+        assertFalse(vm.zurueck())
+        assertEquals(emptyMap(), luecken())
+    }
+
+    /** Regel 45: Die Seite ohne Eintrag zu schließen zählt die Suche; ohne Suche nichts. */
+    @Test
+    fun erfolgloseSucheBeimSchliessen() = runTest {
+        vm.suche("Quinoa")
+        assertFalse(vm.zurueck())
+        vm.oeffnen(heute, Mahlzeit.ABENDESSEN)
+        assertFalse(vm.zurueck())
+        assertEquals(mapOf("quinoa" to 1), luecken())
+    }
+
     /** Schreibzugriffe scheitern (wie bei einem Datenbankfehler), Lesen geht weiter. */
     private fun nurLesen(an: Boolean) = db.openHelper.writableDatabase.query("PRAGMA query_only = ${if (an) 1 else 0}").close()
 

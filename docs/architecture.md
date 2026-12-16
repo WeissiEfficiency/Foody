@@ -45,6 +45,7 @@ Reines Kotlin ohne Android, nur von der App genutzt, mit JVM-Tests (`:domain:tes
 - Import: `MarkdownRecipeImporter`, `GermanAmounts`, `ZutatZeile` (eine Freitextzeile lesen und zurückschreiben),
   `KuechenmassNachtrag`.
 - Zutaten: `IngredientCatalog` (Synonyme, „nie einkaufen“, Abteilung), `BlsSuche` (regionale Namen, Regel 32),
+  `Suchrang` (Rang und Reihenfolge der Suche, Tippfehler, Ersatzwort, Regel 44; Begriff erfolgloser Suchen, Regel 45),
   `BlsDichte` (Regel 33), `StueckSchaetzung` (Regel 34).
 - Kochen: `StepIngredientMatcher`, `StepTimerParser`. Heute: `DailyPicks`. Tagebuch: `Tagebuch` (Summen, `skaliert`).
 - Fotoerkennung: `FotoAnweisung`, `ModellJson`, `FotoErkennung` (Antwort → freier Eintrag, Regel 29), `FotoVorschlag`.
@@ -73,7 +74,8 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   `ausZutat`, `ausPackung`, `frei`; alle Nährwerte, Herkunft und „geschätzt“, Regel 43), `RezeptRepository`, `RezeptImportDienst`, `KochenRepository`, `WocheRepository`,
   `EinkaufRepository` (Liste, Vorschau, Abgleich gegen den Plan, ADR 0004), `ZutatenRepository` (Katalog, Zusammenführen,
   `produktAnlegen`, `ausBls`). Speicher in den Prefs: `DarstellungSpeicher` (Modus, Farbwelt, Stilwahl),
-  `TageszielSpeicher`, `NichtGegessenSpeicher`.
+  `TageszielSpeicher`, `NichtGegessenSpeicher`. `SuchLuecken` zählt erfolglose Suchen in `suche_ohne_treffer`
+  (Regel 45).
 - **Fotos** (`FotoAblage`, `FotoIndex`): `filesDir/recipe_images`, höchstens 1.600 px und 600 KB, JPEG 85.
   Kamerafotos über `KameraDatei` und den FileProvider `KameraFotoProvider` (`cache/kamera/`, `cache/scan/`,
   `cache/mahlzeit/`).
@@ -201,7 +203,8 @@ Heute, Tagebuch und Eintragen.
 - **Eintragen** (ADR 0021, Ziel `Eintragen(datum, mahlzeit?, sofort?, auftrag)`; nur ein neuer `auftrag` setzt die
   Eingaben zurück): `EintragenViewModel` mit zwei Schritten.
   - Erfassen: „Foto“ (ohne Modell „Frei eintragen“) und „Scannen“, mit Modell „Aus der Galerie“, „Nährwerttabelle“,
-    Suche über Geplantes, Rezepte, Zutaten und den BLS, ohne Suchtext „Zuletzt“ (Regel 38).
+    Suche über Geplantes, Rezepte und „Lebensmittel“ (Katalog und BLS gemeinsam nach Rang, `Lebensmittelsuche.kt`,
+    Regel 44), ohne Suchtext „Zuletzt“ (Regel 38). Erfolglose Suchen zählt `SuchLuecken` (Regel 45).
   - Bestätigen: je nach Quelle Portionen, Menge mit Einheit, Packung (`PackungEingabe`), Foto oder freie Felder mit
     Hinweis bei unplausiblen Werten (Regel 40); darunter die Mahlzeit als Pillen (`MahlzeitZeile`), auf den freien
     Wegen „Als Produkt anlegen“ (Regel 37, legt eine Zutat an), fest unten „Eintragen“.
@@ -227,7 +230,8 @@ Heute, Tagebuch und Eintragen.
   frühere Listen. Abgewählte Plan-Artikel merkt `IgnorierteSchluessel` je Liste lokal.
 - **`:feature:einstellungen`:** Konto und Sync („Server verbinden“, ab Android 17 vorher die Erlaubnis fürs Heimnetz,
   `Heimnetz.kt`), Darstellung (Modus, Farbwelt), Tagesziel mit Zucker-Richtwert, Zutaten (Katalog, Online-Produktsuche,
-  BLS-Quellenangabe), Fotoerkennung (Modell importieren), Rezepte (Markdown importieren), Sicherung, Daten löschen,
+  BLS-Quellenangabe), Fotoerkennung (Modell importieren), Rezepte (Markdown importieren), Sicherung, Daten
+  (erfolglose Suchen mit „Liste leeren“, Regel 45; alles löschen),
   Hinweise. Wiederherstellen und Löschen sind bei verbundenem
   Sync gesperrt.
 - **`:feature:zutaten`:** Zutatenkatalog (aus den Einstellungen): Liste mit Filtern, Editor mit Scan-Knopf (speichert

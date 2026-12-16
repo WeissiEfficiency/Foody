@@ -19,6 +19,7 @@ import coil3.annotation.DelicateCoilApi
 import coil3.test.FakeImageLoaderEngine
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import de.foody.core.data.bls.BlsNachschlag
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
@@ -102,11 +103,11 @@ class EintragenScreenshotTest {
         SingletonImageLoader.reset()
     }
 
-    private fun zeigen(): EintragenViewModel {
+    private fun zeigen(bls: BlsNachschlag = testBls()): EintragenViewModel {
         val vm = halter.behalten(
             EintragenViewModel(
                 SavedStateHandle(), HeuteRepository(db, EmptyCoroutineContext), TagebuchRepository(db) { 1L }, db, testScan(), erkenner,
-                testErkennung(modell = true), testGedaechtnis(), testBls(), ZutatenRepository(db) { 1L },
+                testErkennung(modell = true), testGedaechtnis(), bls, ZutatenRepository(db) { 1L },
             ),
         )
         val start = EintragenStart(tag, Mahlzeit.MITTAGESSEN)
@@ -149,6 +150,21 @@ class EintragenScreenshotTest {
         zeigen()
         compose.warteAufText("Zuletzt")
         jeStil("erfassen_zuletzt")
+    }
+
+    /** Suche (Regel 44): Rezept, darunter Katalog und BLS gemeinsam nach Rang, jede Zeile mit Quelle und kcal. */
+    @Test
+    fun erfassenSuche() {
+        val vm = zeigen(
+            testBls(
+                "C134000	Reis, parboiled, roh	1471	7.4	77	1.2			",
+                "C131000	Reis Mehl	1460	6	79	1.1			",
+                "X999000	Milchreis, gekocht	490	3.1	18	2.8			",
+            ),
+        )
+        compose.runOnIdle { vm.suche("Reis") }
+        compose.warteAufText("Reis, parboiled, roh")
+        jeStil("erfassen_suche")
     }
 
     @Test

@@ -10,6 +10,9 @@ import de.foody.domain.BlsTreffer
 import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
+import de.foody.domain.Suchkandidat
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -39,6 +42,19 @@ class BlsNachschlag(
     /** Treffer für [eingabe] ([BlsSuche.suchen]); leer bei weniger als zwei Zeichen. */
     suspend fun suchen(eingabe: String, max: Int = MAX): List<BlsTreffer> =
         if (eingabe.isBlank()) emptyList() else withContext(rechnen) { BlsSuche.suchen(alle(), eingabe, max) }
+
+    /**
+     * Treffer mit Rang ([BlsSuche.gerankt]), um sie mit dem Katalog gemeinsam zu ordnen (Regel 44). Bricht ab, sobald
+     * der Aufrufer abbricht (neue Eingabe), statt erst zu Ende zu rechnen.
+     */
+    suspend fun gerankt(eingabe: String, max: Int = MAX): List<Suchkandidat<BlsTreffer>> = if (eingabe.isBlank()) {
+        emptyList()
+    } else {
+        withContext(rechnen) {
+            val job = coroutineContext.job
+            BlsSuche.gerankt(alle(), eingabe, max) { job.ensureActive() }
+        }
+    }
 
     private suspend fun alle(): List<BlsLebensmittel> = sperre.withLock { geladen ?: blsAuszugLesen(oeffnen()).also { geladen = it } }
 

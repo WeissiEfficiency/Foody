@@ -22,6 +22,7 @@ import de.foody.core.data.rezepte.RezeptRepository
 import de.foody.core.data.rezeptimport.PortionenNachtrag
 import de.foody.core.data.sicherung.Sicherung
 import de.foody.core.data.startdaten.StartdatenLader
+import de.foody.core.data.suche.SuchLuecken
 import de.foody.core.data.sync.SyncSpeicher
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.data.woche.WocheRepository
@@ -89,6 +90,10 @@ object DatenModul {
     @Provides
     @Singleton
     fun tagebuchRepository(db: FoodyDatenbank): TagebuchRepository = TagebuchRepository(db, System::currentTimeMillis)
+
+    @Provides
+    @Singleton
+    fun suchLuecken(db: FoodyDatenbank): SuchLuecken = SuchLuecken(db, System::currentTimeMillis)
 
     @Provides
     @Singleton

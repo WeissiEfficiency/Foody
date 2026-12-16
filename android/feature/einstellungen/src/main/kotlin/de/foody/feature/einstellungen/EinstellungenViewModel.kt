@@ -16,6 +16,7 @@ import de.foody.core.data.TAGESZIEL_MIN
 import de.foody.core.data.TageszielSpeicher
 import de.foody.core.data.sicherung.LoeschErgebnis
 import de.foody.core.data.sicherung.Sicherung
+import de.foody.core.data.suche.SuchLuecken
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.designsystem.SolangeAppOffen
 import de.foody.core.designsystem.komponenten.zuckerHinweis
@@ -43,11 +44,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 
 private fun EinstellungenZustand.mitStil(w: StilWahl) =
     copy(stil = FoodyStil.ausName(w.stil), variante = StilVariante.ausName(w.variante), akzent = w.akzent)
+
+/** Eine Zeile der Lücken-Liste: Begriff, wie oft und wann zuletzt. */
+data class ErfolgloseSuche(val begriff: String, val anzahl: Int, val zuletzt: LocalDate)
 
 /** Was gerade läuft; solange eine Aktion läuft, werden weitere ignoriert. */
 enum class Aktion { ERSTELLEN, WIEDERHERSTELLEN, LOESCHEN, MODELL_INSTALLIEREN, MODELL_ENTFERNEN }
@@ -74,6 +79,8 @@ data class EinstellungenZustand(
     val modellBytes: Long? = null,
     /** Schalter „Shamisen beim Blättern“ (nur im Edo zu sehen). */
     val shamisen: Boolean = false,
+    /** Lücken-Liste (V10): erfolglose Suchen beim Eintragen, häufigste zuerst. */
+    val erfolgloseSuchen: List<ErfolgloseSuche> = emptyList(),
 ) {
     val gesperrt: Boolean get() = konto?.verbunden == true
 }
@@ -95,6 +102,7 @@ class EinstellungenViewModel @Inject constructor(
     private val scan: ScanEinstellung,
     private val modell: ModellVerwaltung,
     private val erkennung: ErkennungEinstellung,
+    private val luecken: SuchLuecken,
     private val clock: Clock,
 ) : ViewModel() {
     private val laufend = MutableStateFlow<Aktion?>(null)
@@ -109,6 +117,9 @@ class EinstellungenViewModel @Inject constructor(
             .combine(erkennung.an) { z, an -> z.copy(fotoErkennung = an) }
             .combine(modell.stand) { z, s -> z.copy(modellBytes = s.bytes()) }
             .combine(darstellungen.shamisen()) { z, an -> z.copy(shamisen = an) }
+            .combine(luecken.alle()) { z, l ->
+                z.copy(erfolgloseSuchen = l.map { ErfolgloseSuche(it.begriff, it.anzahl, Instant.ofEpochMilli(it.zuletzt).atZone(clock.zone).toLocalDate()) })
+            }
             .stateIn(
                 viewModelScope, SolangeAppOffen,
                 // Startwerte sofort aus den Prefs: kein Umspringen, bis der Kontostand da ist
@@ -201,6 +212,19 @@ class EinstellungenViewModel @Inject constructor(
             kontext.contentResolver.openInputStream(uri)?.use { sicherung.lesen(it) }
         }
         ergebnis?.let(::importMeldung) ?: "Die Datei lässt sich nicht öffnen"
+    }
+
+    /** Leert die Lücken-Liste (Einstellungen › Daten). */
+    fun erfolgloseSuchenLeeren() {
+        viewModelScope.launch {
+            try {
+                luecken.leeren()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                kanal.send("Liste nicht geleert: ${e.message ?: "unbekannter Fehler"}")
+            }
+        }
     }
 
     fun allesLoeschen() = starten(Aktion.LOESCHEN) {

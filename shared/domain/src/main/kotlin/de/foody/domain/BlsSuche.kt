@@ -1,7 +1,6 @@
 package de.foody.domain
 
 import java.math.BigDecimal
-import java.util.Locale
 
 /**
  * Ein Lebensmittel aus dem Bundeslebensmittelschlüssel (BLS 4.0, Max Rubner-Institut), Werte je 100 g. Ein fehlender
@@ -29,9 +28,9 @@ private class Regionalname(
 )
 
 /**
- * Suche im BLS nach Teilwörtern, ohne Groß/klein, mit bairischen und österreichischen Namen („Breze“, „Semmel“,
- * „Leberkas“, „Fleischpflanzerl“). Zusammengesetztes aus zwei bekannten Namen („Leberkassemmel“) liefert die Treffer
- * beider Teile. Kein Ähnlichkeitsvergleich (Invariante 7): Der Nutzer wählt den Treffer selbst.
+ * Suche im BLS nach [Suchrang] (Regel 44), mit bairischen und österreichischen Namen („Breze“, „Semmel“, „Leberkas“,
+ * „Fleischpflanzerl“). Zusammengesetztes aus zwei bekannten Namen („Leberkassemmel“) liefert die Treffer beider Teile.
+ * Der Nutzer wählt den Treffer selbst; ähnliche Namen werden nie zusammengeführt (Invariante 7).
  */
 object BlsSuche {
     private val regionalnamen = listOf(
@@ -64,7 +63,7 @@ object BlsSuche {
     )
 
     private val nachWort: Map<String, Regionalname> = buildMap {
-        regionalnamen.forEach { r -> r.woerter.forEach { put(it, r) } }
+        regionalnamen.forEach { r -> r.woerter.forEach { put(Suchrang.normal(it), r) } }
     }
 
     private val bevorzugt: Map<String, Regionalname> = regionalnamen.filter { it.bevorzugt != null }.associateBy { it.bevorzugt!! }
@@ -75,44 +74,61 @@ object BlsSuche {
     /** Ab so vielen Zeichen gilt ein angefangenes Wort schon für regionale Namen. */
     private const val MIN_ANFANG = 3
 
+    /** Bis zu [max] Treffer für [eingabe] in der Reihenfolge von [gerankt]. */
+    fun suchen(alle: List<BlsLebensmittel>, eingabe: String, max: Int = 20): List<BlsTreffer> = gerankt(alle, eingabe, max).map { it.wert }
+
+    /** Zerlegte Namen zur zuletzt durchsuchten Liste; die Liste aus dem Auszug bleibt dieselbe. */
+    @Volatile private var namen: Pair<List<BlsLebensmittel>, List<Suchrang.Suchname>>? = null
+
+    private fun namenZu(alle: List<BlsLebensmittel>): List<Suchrang.Suchname> =
+        namen?.takeIf { it.first === alle }?.second ?: alle.map { Suchrang.Suchname(it.name) }.also { namen = alle to it }
+
     /**
-     * Bis zu [max] Treffer für [eingabe]: zuerst der bevorzugte Eintrag eines regionalen Namens, dann Namen, die mit
-     * dem Suchwort beginnen, dann solche mit einem Wort, das damit beginnt; innerhalb davon kürzere Namen zuerst.
+     * Bis zu [max] Treffer für [eingabe] mit ihrem Rang (Regel 44): der bevorzugte Eintrag eines regionalen Namens
+     * vorn, sonst nach [Suchrang]; ein regionaler Name sucht mit seinem Suchwort weiter. [weiter] wird zwischendurch
+     * aufgerufen und darf abbrechen (etwa bei neuer Eingabe).
      */
-    fun suchen(alle: List<BlsLebensmittel>, eingabe: String, max: Int = 20): List<BlsTreffer> {
-        val woerter = woerter(eingabe)
+    fun gerankt(alle: List<BlsLebensmittel>, eingabe: String, max: Int = 20, weiter: () -> Unit = {}): List<Suchkandidat<BlsTreffer>> {
+        val woerter = Suchrang.woerter(eingabe)
         if (woerter.isEmpty()) return emptyList()
         // Ein Wort aus zwei bekannten Namen („leberkassemmel“): die Treffer beider Teile nacheinander
         val teile = woerter.singleOrNull()?.let(::zerlegen)
         if (teile != null) {
-            return teile.flatMap { suchen(alle, it, max) }.distinctBy { it.lebensmittel.code }.take(max)
+            return teile.flatMap { gerankt(alle, it, max, weiter) }.distinctBy { it.wert.lebensmittel.code }.take(max)
         }
-        val gruppen = woerter.map { wort -> (listOf(wort) + regional(wort).map { it.suchwort }).distinct() }
-        val gewuenscht = woerter.flatMap { regional(it) }.mapNotNull { it.bevorzugt }.toSet()
-        return alle.asSequence()
-            .map { it to normal(it.name) }
-            .filter { (_, name) -> gruppen.all { alternativen -> alternativen.any { it in name } } }
-            .sortedWith(
-                compareBy<Pair<BlsLebensmittel, String>> { (l, name) -> rang(l, name, gruppen.first(), gewuenscht) }
-                    .thenBy { it.first.name.length }
-                    .thenBy { it.first.name },
-            )
-            .take(max)
-            .map { (l, _) -> treffer(l) }
-            .toList()
+        // Genau getippter regionaler Name: Er steht für sein Suchwort, sein Eintrag gilt als gleich. Nur angefangen (oder
+        // ein ganzes Wort wie „Butter“, mit dem ein regionaler Name beginnt): Was erst über ihn passt, zählt höchstens
+        // wie ein Name, der mit der Eingabe beginnt; sein Eintrag steht dort vorn.
+        fun suchwort(r: Regionalname) = Suchrang.woerter(r.suchwort).joinToString("")
+        val stark = woerter.map { w -> (listOf(w) + listOfNotNull(nachWort[w]).map(::suchwort)).distinct() }
+        val schwach = woerter.map { w -> (listOf(w) + regional(w).map(::suchwort)).distinct() }.takeIf { it != stark }
+        val genau = woerter.mapNotNull { nachWort[it]?.bevorzugt }.toSet()
+        val angefangen = woerter.flatMap { regional(it) }.mapNotNull { it.bevorzugt }.toSet() - genau
+        val namen = namenZu(alle)
+        val kandidaten = alle.indices.mapNotNull { i ->
+            if (i % PRUEFEN_ALLE == 0) weiter()
+            val l = alle[i]
+            // Der bevorzugte Eintrag steht vorn, aber nur, wenn auch die übrigen Wörter passen
+            val art = Suchrang.rang(namen[i], stark)
+                ?: schwach?.let { Suchrang.rang(namen[i], it) }?.let { maxOf(it, Trefferart.ANFANG) }
+                ?: return@mapNotNull null
+            val vorrang = when (l.code) {
+                in genau -> Trefferart.GLEICH
+                in angefangen -> Trefferart.ANFANG
+                else -> null
+            }
+            Suchkandidat(treffer(l), vorrang?.let { minOf(it, art) } ?: art, ausKatalog = false, name = l.name, vorrang = vorrang != null)
+        }
+        return Suchrang.ordnen(kandidaten).take(max)
     }
+
+    /** So oft fragt [gerankt] nach, ob es weitergehen soll. */
+    private const val PRUEFEN_ALLE = 500
 
     /** Treffer mit Vorschlagsname und Stückgewicht des regionalen Namens, falls [l] dessen bevorzugter Eintrag ist. */
     fun treffer(l: BlsLebensmittel): BlsTreffer {
         val r = bevorzugt[l.code]
         return BlsTreffer(l, r?.anzeigename ?: l.name, r?.stueckG?.let(::BigDecimal))
-    }
-
-    private fun rang(l: BlsLebensmittel, name: String, erste: List<String>, gewuenscht: Set<String>): Int = when {
-        l.code in gewuenscht -> 0
-        erste.any { name.startsWith(it) } -> 1
-        erste.any { a -> name.split(' ').any { it.startsWith(a) } } -> 2
-        else -> 3
     }
 
     /**
@@ -122,7 +138,7 @@ object BlsSuche {
     private fun regional(wort: String): List<Regionalname> {
         nachWort[wort]?.let { return listOf(it) }
         if (wort.length < MIN_ANFANG) return emptyList()
-        return regionalnamen.filter { r -> r.woerter.any { it.startsWith(wort) } }
+        return regionalnamen.filter { r -> r.woerter.any { Suchrang.normal(it).startsWith(wort) } }
     }
 
     /** Zerlegt ein Wort in zwei bekannte regionale Namen; sonst `null`. */
@@ -135,9 +151,4 @@ object BlsSuche {
         }
         return null
     }
-
-    private fun normal(text: String): String = text.lowercase(Locale.GERMAN)
-
-    private fun woerter(text: String): List<String> =
-        normal(text).split(Regex("""[^\p{L}\p{N}]+""")).filter { it.length >= MIN_LAENGE }
 }

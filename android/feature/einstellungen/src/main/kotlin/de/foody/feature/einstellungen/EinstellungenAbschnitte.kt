@@ -53,6 +53,7 @@ import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.Farbwelt
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.GlasStufe
+import java.time.format.DateTimeFormatter
 
 /**
  * Innenabstand der Glasfläche eines [Abschnitt]s, der größte aller Stile: Die Karten von Anime und Bayrisch
@@ -423,14 +424,38 @@ internal fun SicherungAbschnitt(z: EinstellungenZustand, onErstellen: () -> Unit
     if (z.gesperrt) Klein(ERST_TRENNEN)
 }
 
+/**
+ * Daten: die Lücken-Liste (V10) mit Begriff, Anzahl und letztem Tag, höchstens [MAX_LUECKEN] Zeilen, und „Liste leeren“;
+ * darunter „Alle Daten löschen“.
+ */
 @Composable
-internal fun DatenAbschnitt(z: EinstellungenZustand, onLoeschen: () -> Unit) = Abschnitt("Daten") {
+internal fun DatenAbschnitt(z: EinstellungenZustand, onLoeschen: () -> Unit, onSuchenLeeren: () -> Unit) = Abschnitt("Daten") {
+    Satz("Erfolglose Suchen")
+    if (z.erfolgloseSuchen.isEmpty()) {
+        Klein("Noch keine. Hier steht, wonach du beim Eintragen gesucht und nichts davon gewählt hast.")
+    } else {
+        z.erfolgloseSuchen.take(MAX_LUECKEN).forEach { s ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(s.begriff, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.text)
+                Klein("${s.anzahl}× · ${s.zuletzt.format(TAG_MONAT)}")
+            }
+        }
+        val mehr = z.erfolgloseSuchen.size - MAX_LUECKEN
+        if (mehr > 0) Klein("und $mehr weitere")
+        Klein("Nur auf diesem Gerät, damit du siehst, was Foody noch fehlt.")
+        FoodyKnopf("Liste leeren", onSuchenLeeren, Modifier.fillMaxWidth(), art = KnopfArt.UMRISS)
+    }
     FoodyKnopf(
         if (z.laeuft == Aktion.LOESCHEN) "Läuft …" else "Alle Daten löschen", onLoeschen, Modifier.fillMaxWidth(),
         art = KnopfArt.UMRISS, aktiv = z.laeuft == null && !z.gesperrt,
     )
     if (z.gesperrt) Klein(ERST_TRENNEN)
 }
+
+/** So viele erfolglose Suchen zeigt [DatenAbschnitt] höchstens. */
+private const val MAX_LUECKEN = 15
+
+private val TAG_MONAT = DateTimeFormatter.ofPattern("d.M.")
 
 @Composable
 internal fun HinweiseAbschnitt() = Abschnitt("Hinweise") {
