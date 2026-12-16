@@ -51,7 +51,7 @@ data class ZutatEntity(
     val marke: String? = null,
     /** Herkunft der Nährwerte; `null` ohne Nährwerte. [nutrientSource] bleibt als Detail. */
     val naehrwertHerkunft: NaehrwertHerkunft? = null,
-    /** BLS-Code bei Herkunft [NaehrwertHerkunft.BLS]. */
+    /** BLS-Code oder Strichcode, aus dem die Nährwerte stammen. */
     val herkunftCode: String? = null,
 )
 

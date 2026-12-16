@@ -414,6 +414,8 @@ class Sicherung(
             }
         },
         offProdukte = d.offProdukte.map {
+            // Die ID ist der Strichcode; eine andere lehnte der Sync-Server später dauerhaft ab
+            if (!STRICHCODE.matches(it.id)) throw SicherungsFehler("Ungültiger Strichcode in der Sicherung")
             OffProduktEntity(
                 id = it.id, name = it.name, marke = it.marke, packungsgroesse = it.packungsgroesse,
                 abgerufenAm = it.abgerufenAm, createdAt = it.createdAt, updatedAt = it.updatedAt,
@@ -508,6 +510,9 @@ class Sicherung(
         fun zahl(text: String): BigDecimal = ZahlGrenzen.lesen(text) ?: throw SicherungsFehler("Ungültige Zahl in der Sicherung")
 
         fun String?.zahlOderNull(): BigDecimal? = this?.let(::zahl)
+
+        /** Wie der `PayloadValidator` des Syncs: nur Ziffern, höchstens 14. */
+        private val STRICHCODE = Regex("^[0-9]{1,14}$")
 
         /** Liest höchstens [grenze] Bytes; mehr gilt als zu große oder bösartige Datei. */
         fun InputStream.begrenztLesen(grenze: Long): ByteArray {

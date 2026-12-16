@@ -151,10 +151,14 @@
     Niacin und Folat als Äquivalent; Vitamin B6 von µg in mg umgerechnet). Jeder Nährstoff hat einen festen Schlüssel
     (`schluessel`), der die Spalten des Auszugs benennt. Mikros rechnen wie Makros (Regel 5: fehlend = unbekannt).
 42. Herkunft und Art im Katalog (ADR 0026): Die Herkunft der Nährwerte (`NaehrwertHerkunft`) folgt aus der Quelle
-    (`NaehrwertHerkunft.ausQuelle`): „BLS 4.0 (MRI): …“ → BLS, „Näherungswert (Startdaten)“ → Startdaten, „Open Food
-    Facts…“ → Open Food Facts, „Packung (Foto)“ → Nährwerttabelle, jede andere Quelle → eigene Angabe, keine Quelle →
-    keine Herkunft. Eine Zutat mit Strichcode ist ein Produkt, sonst bleibt ihre Art. Beides leitet das Speichern ab
-    (`ZutatDao.upsert`) und einmalig die Migration 11 → 12; Werte von außen zählen nicht.
+    (`NaehrwertHerkunft.ausQuelle`): „BLS 4.0 (MRI): …“ → BLS; „Näherungswert (Startdaten)“ und die übrigen
+    mitgelieferten Quellen der Startdaten („USDA FoodData Central …“, „berechnet aus BLS 4.0 (MRI): …“) → Startdaten;
+    „Open Food Facts…“ → Open Food Facts, „Packung (Foto)“ → Nährwerttabelle, jede andere Quelle → eigene Angabe,
+    keine Quelle → keine Herkunft. Eine Zutat mit Strichcode ist ein Produkt, sonst bleibt ihre Art. Beides leitet das
+    Speichern ab (`ZutatDao.upsert`) und einmalig die Migration 11 → 12; Werte von außen zählen nicht. Übernimmt eine
+    Zutat Packungswerte einer anderen Herkunft, fallen ihre übrigen Nährwerte und der Herkunfts-Code weg (sie gehörten
+    zu einem anderen Lebensmittel); bei derselben Herkunft bleiben fehlende wie die Makros. Ohne Makros (alle geleert)
+    gibt es auch keine übrigen Werte.
 
 ## Tests je Regel
 
@@ -203,4 +207,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 39 | `TagebuchRepositoryTest.packungBehaeltMengeUndEinheit`, `TagebuchRepositoryTest.freiMitMengeInGramm`, `TagebuchRepositoryTest.aendernFreiMitMenge`, `FreiWerteTextTest`, `EintragenZuletztTest.freiMitMenge`, `TagebuchTagScreenTest.freiMitMengeAendern` |
 | 40 | `PlausibilitaetTest`, `EintragenPruefenTest`, `EintragenSeiteTest.packungZeigtWerteHinweisUndWasFehlt` |
 | 41 | `NaehrstoffeTest`, `BlsNachschlagTest.liestDieNeuenNaehrstoffeAusDemEchtenAuszug`, `BlsNachschlagTest.dieKopfzeileBestimmtDieSpalten`, `BlsNachschlagTest.ohneKopfzeileGiltDieReihenfolgeDesAuszugs` |
-| 42 | `HerkunftTest`, `DaoTest.speichernLeitetHerkunftUndArtAb`, `MigrationTest.elfAufZwoelf` |
+| 42 | `HerkunftTest`, `DaoTest.speichernLeitetHerkunftUndArtAb`, `MigrationTest.elfAufZwoelf`, `PackungswerteTest.mitPackungswertenAusAndererHerkunftVerwirftUebrigeWerte`, `PackungswerteTest.alleMakrosLeerenLeertAuchUebrigeWerte` |

@@ -1,6 +1,7 @@
 package de.foody.core.scan
 
 import de.foody.core.data.zutaten.Packungswerte
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.NaehrwertScan
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
@@ -14,7 +15,7 @@ import java.math.RoundingMode
 
 /** Wertet Antworten der Produktdatenbank Open Food Facts aus (`/api/v2/product/{code}.json`). */
 object OpenFoodFacts {
-    const val QUELLE = "Open Food Facts"
+    const val QUELLE = NaehrwertHerkunft.OFF_TEXT
 
     private val felder = mapOf(
         Nutrient.FAT_G to "fat_100g",

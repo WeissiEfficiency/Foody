@@ -25,16 +25,17 @@ enum class NaehrwertHerkunft {
 
     companion object {
         /**
-         * Herkunft aus dem bisherigen Freitext `nutrientSource`: „BLS 4.0 (MRI): …“, „Näherungswert (Startdaten)“,
-         * „Open Food Facts“, „Packung (Foto)“, sonst eigene Angabe; ohne Text keine. Die Migration 11 → 12 ordnet
-         * dieselben Muster in SQL zu.
+         * Herkunft aus dem bisherigen Freitext `nutrientSource`: „BLS 4.0 (MRI): …“ → BLS; „Näherungswert
+         * (Startdaten)“ und die übrigen mitgelieferten Quellen der Startdaten („USDA FoodData Central …“, „berechnet aus
+         * BLS 4.0 (MRI): …“) → Startdaten; „Open Food Facts…“, „Packung (Foto)“; sonst eigene Angabe; ohne Text keine.
+         * Die Migration 11 → 12 ordnet dieselben Muster in SQL zu.
          */
         fun ausQuelle(quelle: String?): NaehrwertHerkunft? {
             val q = quelle?.trim().orEmpty()
             return when {
                 q.isEmpty() -> null
                 q.startsWith(BLS_PRAEFIX) -> BLS
-                q == STARTDATEN_TEXT -> STARTDATEN
+                q == STARTDATEN_TEXT || q.startsWith(USDA_PRAEFIX) || q.startsWith(BERECHNET_PRAEFIX) -> STARTDATEN
                 q.startsWith(OFF_TEXT) -> OPEN_FOOD_FACTS
                 q == FOTO_TEXT -> NAEHRWERTTABELLE
                 else -> EIGENE_ANGABE
@@ -43,6 +44,8 @@ enum class NaehrwertHerkunft {
 
         const val BLS_PRAEFIX = "BLS 4.0 (MRI): "
         const val STARTDATEN_TEXT = "Näherungswert (Startdaten)"
+        const val USDA_PRAEFIX = "USDA FoodData Central "
+        const val BERECHNET_PRAEFIX = "berechnet aus BLS 4.0 (MRI): "
         const val OFF_TEXT = "Open Food Facts"
         const val FOTO_TEXT = "Packung (Foto)"
     }

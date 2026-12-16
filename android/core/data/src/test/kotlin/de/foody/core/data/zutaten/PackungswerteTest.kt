@@ -1,5 +1,6 @@
 package de.foody.core.data.zutaten
 
+import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
@@ -121,6 +122,38 @@ class PackungswerteTest {
         val foto = z.mitPackungswerten(packung(mapOf(Nutrient.ENERGY_KJ to BigDecimal("270")), basis = null))
         assertEquals(NutrientBasis.PER_100_ML, foto.nutrientBasis)
         assertEquals(BigDecimal("3.5"), foto.fat)
+    }
+
+    @Test
+    fun mitPackungswertenAusAndererHerkunftVerwirftUebrigeWerte() {
+        // Regel 42: BLS-Mikros gehören nicht zu den Werten einer Packung
+        val bls = ZutatEntity(
+            id = "z", canonicalName = "Haferflocken", nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("1530"),
+            nutrientSource = "BLS 4.0 (MRI): Haferflocken", herkunftCode = "C133000", zusatz = ZusatzNaehrwerte(eisen = BigDecimal("4.2")),
+            createdAt = 1, updatedAt = 1,
+        )
+        val neu = bls.mitPackungswerten(packung(mapOf(Nutrient.ENERGY_KJ to BigDecimal("1528"))))
+        assertEquals(ZusatzNaehrwerte(), neu.zusatz)
+        assertNull(neu.herkunftCode)
+        // Dieselbe Herkunft (erneut gescannt): fehlende übrige Werte bleiben wie die Makros
+        val off = bls.copy(nutrientSource = "Open Food Facts", herkunftCode = "4000540000108")
+        val wieder = off.mitPackungswerten(packung(mapOf(Nutrient.ENERGY_KJ to BigDecimal("1528"))))
+        assertEquals(BigDecimal("4.2"), wieder.zusatz.eisen)
+        assertEquals("4000540000108", wieder.herkunftCode)
+    }
+
+    @Test
+    fun alleMakrosLeerenLeertAuchUebrigeWerte() {
+        val z = ZutatEntity(
+            id = "z", canonicalName = "Reis", nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("1500"),
+            nutrientSource = "BLS 4.0 (MRI): Reis", herkunftCode = "C351000", zusatz = ZusatzNaehrwerte(eisen = BigDecimal("0.8")),
+            createdAt = 1, updatedAt = 1,
+        )
+        val vorher = ZutatEntwurf.aus(z)
+        val neu = z.mitAenderungen(vorher, vorher.copy(kcal = ""))
+        assertNull(neu.nutrientBasis)
+        assertEquals(ZusatzNaehrwerte(), neu.zusatz)
+        assertNull(neu.herkunftCode)
     }
 
     @Test

@@ -32,6 +32,8 @@ geschehen außerhalb der Datenbanktransaktion; kaputte Dateien zählen als „fe
 - Bildverweise: Nur eigene Fotos (`file:` im Fotoordner) und `content:`-Links. Ein `file:`-Pfad etwa zur eigenen
   Datenbank würde Foody sonst mit eigenen Rechten lesen und beim nächsten Export einpacken (Confused Deputy).
 - Zahlen: Länge ≤ 40, Skala −6…20, Präzision ≤ 30 – kein `1E999999999`, das beim Rechnen hängen würde.
+- Seit Format 4: Art und Herkunft nur als bekannte Namen, gemerkte Produkte nur mit Ziffern-ID (Strichcode), Nährwerte
+  in derselben Zahlenprüfung; unbekannte Nährstoff-Schlüssel fallen weg.
 - Alles oder nichts: Fotos werden vorgemerkt, die Datenbank in einer Transaktion ersetzt; bei Fehlern bleiben
   Daten und Fotoordner unverändert.
 
@@ -74,7 +76,8 @@ Server und Protokoll (`:server`, `:server-sync`, `:api-protocol`); Fremdeingaben
   (Benutzername und IP, nie das Passwort). Die IP stammt aus `X-Forwarded-For` des Reverse-Proxys (siehe
   `server/README.md`). Argon2 rechnet außerhalb des Request-Threads.
 - **Eingabeprüfung:** Request-Bodies werden gezählt gelesen und begrenzt (`413`), Payloads wie bei der Sicherung
-  validiert (Zahlenformat, Textlängen, Enums, UUIDs); Fotos wie oben.
+  validiert (Zahlenformat, Textlängen, Enums, UUIDs); Fotos wie oben. Seit Protokoll 4: Nährwerte als Map mit höchstens
+  60 Einträgen, Schlüssel `^[A-Za-z0-9]{1,40}$`, Werte nicht negativ; `off_produkt` nur mit Ziffern-ID (Strichcode).
 - **Löschmarkierungen:** Gelöschte Datensätze bleiben als Löschmarkierung erhalten und werden nach 90 Tagen kompaktiert (Geräte mit älterem Cursor machen dann einen Voll-Abgleich).
 - **Kein Token im Log:** Token und Passwörter stehen weder in Logs noch in `sync_state.lastError` (nur feste Kennungen),
   Ausnahmen, `SavedStateHandle` oder Backups.

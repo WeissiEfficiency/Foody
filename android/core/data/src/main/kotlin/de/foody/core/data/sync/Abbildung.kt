@@ -39,7 +39,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 /**
- * Abbildung zwischen den lokalen Zeilen von `foody.db` und den Sync-Datensätzen des Protokolls 3 – in beide Richtungen.
+ * Abbildung zwischen den lokalen Zeilen von `foody.db` und den Sync-Datensätzen des Protokolls 4 – in beide Richtungen.
  *
  * Wire-Formate wie die Sicherung: Zahlen als `toPlainString()`, Datumswerte ISO-8601, Aufzählungen über den Namen.
  * Ein Rezept ist mit seinen Zeilen (`recipe_ingredient`) und Schritten (`instruction_step`) ein Datensatz, ein

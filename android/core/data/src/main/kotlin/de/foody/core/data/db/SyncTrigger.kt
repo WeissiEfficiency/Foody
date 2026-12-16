@@ -100,8 +100,11 @@ object SyncTrigger {
         )
     }
 
-    /** Alle `CREATE TRIGGER`-Anweisungen der aktuellen Version (für `onCreate` und die Migration 11 → 12). */
-    val anweisungen: List<String> = anweisungenFassung10 + wurzelnAb12.flatMap(::wurzelTrigger)
+    /** Die Trigger der Version 12 (Migration 11 → 12): Fassung 10 und `off_produkt`. Nie nachträglich ändern. */
+    val anweisungenFassung12: List<String> = anweisungenFassung10 + wurzelnAb12.flatMap(::wurzelTrigger)
+
+    /** Alle `CREATE TRIGGER`-Anweisungen der aktuellen Version (für `onCreate`). */
+    val anweisungen: List<String> = anweisungenFassung12
 
     private val namensMuster = Regex("""^CREATE TRIGGER IF NOT EXISTS (\w+) """)
 
@@ -116,6 +119,9 @@ object SyncTrigger {
 
     /** Legt die Trigger der Fassung von Version 10 an (idempotent), solange `off_produkt` noch fehlt. */
     fun anlegenFassung10(db: SupportSQLiteDatabase) = anweisungenFassung10.forEach(db::execSQL)
+
+    /** Legt die Trigger der Fassung von Version 12 an (idempotent); spätere Tabellen gibt es dann noch nicht. */
+    fun anlegenFassung12(db: SupportSQLiteDatabase) = anweisungenFassung12.forEach(db::execSQL)
 
     /** Entfernt alle Trigger dieser Fassung. */
     fun entfernen(db: SupportSQLiteDatabase) = namen.forEach { db.execSQL("DROP TRIGGER IF EXISTS $it") }

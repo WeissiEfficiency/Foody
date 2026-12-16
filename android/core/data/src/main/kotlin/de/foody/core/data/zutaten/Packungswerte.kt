@@ -2,6 +2,7 @@ package de.foody.core.data.zutaten
 
 import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.NutritionResult
@@ -83,12 +84,15 @@ internal fun energieKj(kcalText: String, scan: Packungswerte?): BigDecimal? =
 /**
  * Überträgt die Packung als Block: die Basis (falls bekannt, sonst die bisherige, mindestens je 100 g), alle Werte der
  * Packung und ihre Quelle. Nährwerte, die die Packung nicht hat, bleiben – außer die Basis wechselt ([basisWechselt]):
- * Dann fallen sie weg. Den Strichcode setzt der Aufrufer.
+ * Dann fallen sie weg. Die übrigen Nährwerte ([ZusatzNaehrwerte]) und der Herkunfts-Code bleiben nur bei derselben
+ * Herkunft (Regel 42), sonst gehörten sie zu einem anderen Lebensmittel. Den Strichcode setzt der Aufrufer.
  */
 internal fun ZutatEntity.mitPackungswerten(p: Packungswerte): ZutatEntity {
     if (p.werte.isEmpty()) return this
     val neueBasis = basisWechselt(nutrientBasis, p)
     fun w(n: Nutrient, alt: BigDecimal?) = p.werte[n] ?: alt.takeUnless { neueBasis }
+    val gleicheHerkunft = NaehrwertHerkunft.ausQuelle(nutrientSource) == NaehrwertHerkunft.ausQuelle(p.quelle)
+    val alteZusatz = zusatz.takeIf { gleicheHerkunft } ?: ZusatzNaehrwerte()
     return copy(
         nutrientBasis = p.basis ?: nutrientBasis ?: NutrientBasis.PER_100_G,
         energyKj = w(Nutrient.ENERGY_KJ, energyKj),
@@ -98,7 +102,8 @@ internal fun ZutatEntity.mitPackungswerten(p: Packungswerte): ZutatEntity {
         fat = w(Nutrient.FAT_G, fat),
         fiber = w(Nutrient.FIBER_G, fiber),
         salt = w(Nutrient.SALT_G, salt),
-        zusatz = ZusatzNaehrwerte.aus(ZusatzNaehrwerte.NAEHRSTOFFE.associateWith { w(it, zusatz.werte()[it]) }),
+        zusatz = ZusatzNaehrwerte.aus(ZusatzNaehrwerte.NAEHRSTOFFE.associateWith { w(it, alteZusatz.werte()[it]) }),
+        herkunftCode = herkunftCode.takeIf { gleicheHerkunft && !neueBasis },
         nutrientSource = p.quelle,
     )
 }

@@ -2,7 +2,6 @@ package de.foody.core.data.db
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import de.foody.domain.NaehrwertHerkunft
 
 /**
  * Migration 11 → 12: Nährwerte, Herkunft, Produkte und Open Food Facts (ADR 0026).
@@ -11,13 +10,16 @@ import de.foody.domain.NaehrwertHerkunft
  *    Ballaststoffe und Salz); alle neuen Werte sind unbekannt. Nachgetragen wird später einmal je Gerät, nicht hier.
  * 2. Neue Tabellen `off_produkt` (mit Sync-Triggern) und `suche_ohne_treffer` (ohne).
  * 3. Katalog: alles mit Strichcode wird Produkt; die Herkunft kommt aus dem Freitext `nutrientSource` nach den Mustern
- *    von [NaehrwertHerkunft.ausQuelle]. Beide Geräte rechnen dasselbe, deshalb merkt die Migration dafür nichts für
+ *    von `NaehrwertHerkunft.ausQuelle`. Beide Geräte rechnen dasselbe, deshalb merkt die Migration dafür nichts für
  *    den Sync vor: Der Änderungs-Trigger von `ingredient` ist dabei kurz entfernt.
+ *
+ * Spalten, Quelltexte und Trigger sind auf den Stand von Version 12 eingefroren: Spätere Nährstoffe oder Sync-Tabellen
+ * bringt ihre eigene Migration, sonst scheiterte die nächste an doppelten Spalten.
  */
 val MIGRATION_11_12: Migration = object : Migration(11, 12) {
     override fun migrate(db: SupportSQLiteDatabase) {
         // 1.
-        val zusatz = ZusatzNaehrwerte.SPALTEN
+        val zusatz = SPALTEN_V12
         for (spalte in zusatz) db.execSQL("ALTER TABLE `ingredient` ADD COLUMN `$spalte` TEXT")
         db.execSQL("ALTER TABLE `ingredient` ADD COLUMN `art` TEXT NOT NULL DEFAULT 'ZUTAT'")
         db.execSQL("ALTER TABLE `ingredient` ADD COLUMN `marke` TEXT")
@@ -44,20 +46,29 @@ val MIGRATION_11_12: Migration = object : Migration(11, 12) {
 
         // 3.
         db.execSQL("DROP TRIGGER IF EXISTS `sync_ingredient_au`")
-        db.execSQL("UPDATE `ingredient` SET `art` = 'PRODUKT' WHERE `barcode` IS NOT NULL AND TRIM(`barcode`) <> ''")
-        val q = "TRIM(`nutrientSource`)"
-        val bls = NaehrwertHerkunft.BLS_PRAEFIX
-        val off = NaehrwertHerkunft.OFF_TEXT
+        // Wie Kotlins trim()/isBlank(): Leerzeichen, Tabulator und Zeilenumbrüche
+        fun getrimmt(spalte: String) = "TRIM(`$spalte`, ' ' || char(9) || char(10) || char(11) || char(12) || char(13))"
+        db.execSQL("UPDATE `ingredient` SET `art` = 'PRODUKT' WHERE `barcode` IS NOT NULL AND ${getrimmt("barcode")} <> ''")
+        val q = getrimmt("nutrientSource")
+        fun beginnt(praefix: String) = "substr($q, 1, ${praefix.length}) = '$praefix'"
         db.execSQL(
             "UPDATE `ingredient` SET `naehrwertHerkunft` = CASE " +
-                "WHEN substr($q, 1, ${bls.length}) = '$bls' THEN 'BLS' " +
-                "WHEN $q = '${NaehrwertHerkunft.STARTDATEN_TEXT}' THEN 'STARTDATEN' " +
-                "WHEN substr($q, 1, ${off.length}) = '$off' THEN 'OPEN_FOOD_FACTS' " +
-                "WHEN $q = '${NaehrwertHerkunft.FOTO_TEXT}' THEN 'NAEHRWERTTABELLE' " +
+                "WHEN ${beginnt("BLS 4.0 (MRI): ")} THEN 'BLS' " +
+                "WHEN $q = 'Näherungswert (Startdaten)' OR ${beginnt("USDA FoodData Central ")} " +
+                "OR ${beginnt("berechnet aus BLS 4.0 (MRI): ")} THEN 'STARTDATEN' " +
+                "WHEN ${beginnt("Open Food Facts")} THEN 'OPEN_FOOD_FACTS' " +
+                "WHEN $q = 'Packung (Foto)' THEN 'NAEHRWERTTABELLE' " +
                 "ELSE 'EIGENE_ANGABE' END " +
                 "WHERE `nutrientSource` IS NOT NULL AND $q <> ''",
         )
         // Legt den entfernten und die neuen Trigger von off_produkt an; die übrigen bestehen schon (IF NOT EXISTS).
-        SyncTrigger.anlegen(db)
+        SyncTrigger.anlegenFassung12(db)
     }
 }
+
+/** Die 21 Spalten von [ZusatzNaehrwerte] in Version 12 (eingefroren). */
+internal val SPALTEN_V12 = listOf(
+    "gesaettigteFettsaeuren", "alkohol", "natrium", "vitaminA", "vitaminD", "vitaminE", "vitaminK", "vitaminB1",
+    "vitaminB2", "niacin", "vitaminB6", "folat", "vitaminB12", "vitaminC", "kalium", "calcium", "magnesium", "phosphor",
+    "eisen", "zink", "jod",
+)

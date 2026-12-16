@@ -113,6 +113,9 @@ class MigrationTest {
                     listOf("i4", "PRODUKT", "NAEHRWERTTABELLE", null, null, "2000"),
                     listOf("i5", "ZUTAT", "EIGENE_ANGABE", null, null, "400"),
                     listOf("i6", "ZUTAT", null, null, null, null),
+                    listOf("i7", "ZUTAT", "STARTDATEN", null, null, "1100"),
+                    listOf("i8", "ZUTAT", "STARTDATEN", null, null, "1900"),
+                    listOf("i9", "ZUTAT", null, null, null, null),
                 ),
                 zeilen(db, "SELECT id, art, naehrwertHerkunft, marke, eisen, energyKj FROM ingredient ORDER BY id"),
             )
@@ -213,6 +216,13 @@ class MigrationTest {
                 "INSERT INTO ingredient (id, canonicalName, nutrientBasis, energyKj, nutrientSource, createdAt, updatedAt, version) " +
                     "VALUES ('i5', 'Omas Suppe', 'PER_100_G', '400', ' Eigene Angabe ', 1, 1, 1)",
                 "INSERT INTO ingredient (id, canonicalName, createdAt, updatedAt, version) VALUES ('i6', 'Wasser', 1, 1, 1)",
+                // Mitgelieferte Fremdquellen der Startdaten; Quelle nur aus Leerraum (wie Kotlins trim()) zählt nicht
+                "INSERT INTO ingredient (id, canonicalName, nutrientBasis, energyKj, nutrientSource, createdAt, updatedAt, version) " +
+                    "VALUES ('i7', 'Fischsauce', 'PER_100_G', '1100', 'USDA FoodData Central 174531: Fischsauce', 1, 1, 1)",
+                "INSERT INTO ingredient (id, canonicalName, nutrientBasis, energyKj, nutrientSource, createdAt, updatedAt, version) " +
+                    "VALUES ('i8', 'Mehlschwitze', 'PER_100_G', '1900', 'berechnet aus BLS 4.0 (MRI): Butter + Weizenmehl Type 405 (1:1)', 1, 1, 1)",
+                "INSERT INTO ingredient (id, canonicalName, nutrientSource, barcode, createdAt, updatedAt, version) " +
+                    "VALUES ('i9', 'Leer', char(9) || ' ' || char(10), char(9), 1, 1, 1)",
                 "INSERT INTO tagebuch_eintrag (id, datum, mahlzeit, art, name, portionen, energieKj, zucker, zuckerVollstaendig, " +
                     "vollstaendig, createdAt, updatedAt) VALUES ('t1', 20379, 'ABENDESSEN', 'REZEPT', 'Pfannkuchen', '2', '1464', '3.5', 1, 1, 1, 5)",
                 "DELETE FROM sync_outbox",

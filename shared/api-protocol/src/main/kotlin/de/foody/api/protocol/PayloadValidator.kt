@@ -23,7 +23,11 @@ object PayloadValidator {
         "EIGENE_ANGABE", "STARTDATEN", "BLS", "OPEN_FOOD_FACTS", "NAEHRWERTTABELLE", "KI_SCHAETZUNG", "REZEPT",
     )
 
-    /** Nährstoff-Schlüssel (`Nutrient.schluessel`); unbekannte von einer neueren App sind erlaubt, aber begrenzt. */
+    /**
+     * Nährstoff-Schlüssel (`Nutrient.schluessel`). Unbekannte von einer neueren App werden angenommen, aber begrenzt;
+     * eine ältere App speichert sie nicht und sendet sie nach einer Änderung nicht mit. Neue Nährstoffe brauchen daher
+     * eine neue Protokollversion.
+     */
     private val SCHLUESSEL = Regex("^[A-Za-z0-9]{1,40}$")
     private const val MAX_NAEHRWERTE = 60
 
