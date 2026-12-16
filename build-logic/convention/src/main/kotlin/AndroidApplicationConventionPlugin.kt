@@ -13,5 +13,6 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         }
         unitTestsNurDebug()
         robolectricOffline()
+        stilQuellen()
     }
 }

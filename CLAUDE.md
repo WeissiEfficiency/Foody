@@ -9,8 +9,9 @@ Offline-first Android-App für Rezepte, Nährwerte, Wochenplan und Einkaufsliste
   `ToDoS/aufraeumliste.md`.
   Die Fotoerkennung auf dem Gerät hat einen eigenen Plan (`ToDoS/foto-erkennung-plan.md`). Die KI-Hilfe über den
   Server ist gestrichen (ADR 0019, Plan archiviert); KI läuft nur auf dem Handy.
-- **Design: nur Milchglas** (ADR 0024). Die übrigen Stile ruhen: Code bleibt, neue Arbeit zieht sie nicht mit, bis
-  der Nutzer sie ausdrücklich wieder aufnimmt.
+- **Design: nur Milchglas** (ADR 0024). Die übrigen Stile ruhen und sind abgeschaltet (ADR 0025): ihr Code liegt in
+  `src/stile/` und `src/testStile/` und wird nur mit `-Pfoody.stile` gebaut. Neue Arbeit zieht sie nicht mit, bis der
+  Nutzer sie ausdrücklich wieder aufnimmt.
 - App-Code in `:app` (Hülle), `:core:*` und `:feature:*` (unter `android/`). Die v1 ist aus `main` entfernt; der
   echte Server läuft seit dem Umstieg von `main` (letzter v1-Stand: Tag `v1-final`).
 - Abhängigkeiten nur nach unten: `:app` → `:feature:*` → `:core:*` → `:domain`/`:api-protocol`.
@@ -32,6 +33,7 @@ JDK 21+ (JBR von Android Studio), Android SDK 37.1. Befehle in PowerShell mit `.
 ./gradlew check                               # alles + Lint, wie die CI
 ./gradlew ktlintPruefen                       # Kotlin-Stil (Regeln in .editorconfig), wie die CI
 ./gradlew ktlintKorrigieren                   # behebt, was ktlint selbst kann
+./gradlew check "-Pfoody.stile"               # mit den ruhenden Stilen (ADR 0025)
 ./gradlew :core:data:connectedCheck           # Room/Migration auf dem Emulator
 ./gradlew :core:erkennung:nativUebernehmen "-Pfoody.nativ"   # llama.cpp-Hülle neu bauen (NDK), Ergebnis in nativ/ einchecken
 ./gradlew :api-protocol:test :server-sync:test   # Server

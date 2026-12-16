@@ -56,24 +56,12 @@ import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.RunderKnopf
 import de.foody.core.designsystem.komponenten.roemisch
-import de.foody.core.designsystem.stil.FoodyStil
-import de.foody.core.designsystem.stil.grauen.GrauenSeite
-import de.foody.core.designsystem.stil.grauen.umblaettern
 import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.core.designsystem.token.GlasStufe
 import de.foody.domain.StepTimer
-import de.foody.feature.kochen.stil.BereitlegenSage
-import de.foody.feature.kochen.stil.BereitlegenStil
-import de.foody.feature.kochen.stil.KochKnoepfeSage
-import de.foody.feature.kochen.stil.KochKnoepfeStil
-import de.foody.feature.kochen.stil.KochKopfSage
-import de.foody.feature.kochen.stil.KochKopfStil
-import de.foody.feature.kochen.stil.KochSzene
-import de.foody.feature.kochen.stil.SchrittSage
-import de.foody.feature.kochen.stil.SchrittStil
-import de.foody.feature.kochen.stil.kochArt
+import de.foody.feature.kochen.stil.kochStil
 import de.foody.feature.kochen.timer.KochTimerDienst
 import kotlinx.coroutines.launch
 
@@ -181,48 +169,26 @@ private fun KochInhalt(
     val pager = rememberPagerState(initialPage = z.seite) { z.seitenzahl }
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect(onSeite) }
     LaunchedEffect(z.seite) { if (pager.currentPage != z.seite) pager.animateScrollToPage(z.seite) }
-    val sage = FoodyTheme.stil.szene(FoodyStil.SAGE)
-    val inszeniert = FoodyTheme.stil.inszeniert
-    val art = KochSzene.aktuell()?.let { kochArt(it, inszeniert) }
+    // Ein ruhender Stil (ADR 0025) zeigt Kopf, Seiten und Knöpfe selbst; ohne `-Pfoody.stile` immer null
+    val stil = kochStil()
     Column(modifier) {
-        when {
-            sage -> KochKopfSage(z, pager.currentPage, onSchliessen)
-            art != null -> KochKopfStil(art, z, pager.currentPage, onSchliessen)
-            else -> Kopf(z, pager.currentPage, onSchliessen)
-        }
-        // Grauen in Immersiv: jeder Schritt ist ein Blatt im Buch, das man umblättert (Runde 2 G2)
-        val buch = KochSzene.aktuell() == FoodyStil.GRAUEN && inszeniert
+        if (stil != null) stil.Kopf(z, pager.currentPage, onSchliessen) else Kopf(z, pager.currentPage, onSchliessen)
         HorizontalPager(pager, Modifier.weight(1f)) { seite ->
-            Column(
-                Modifier.fillMaxSize().then(if (buch) Modifier.umblaettern(pager, seite) else Modifier).verticalScroll(rememberScrollState())
-                    .padding(horizontal = if (sage || art != null) 20.dp else FoodyAbstaende.s4, vertical = FoodyAbstaende.s3),
-            ) {
-                val schritt = z.schritt(seite)
-                val naechster = z.schritt(seite + 1)?.text
-                if (buch) {
-                    GrauenSeite(null, roemisch(seite + 1), eselsohr = seite < pager.pageCount - 1) {
-                        val nummer = seite + if (z.hatBereitlegen) 0 else 1
-                        if (schritt == null) BereitlegenStil(art!!, z, a) else SchrittStil(art!!, schritt, nummer, z.schritte.size, z.abgehakt, a, naechster)
-                    }
-                    return@Column
-                }
-                when {
-                    sage && schritt == null -> BereitlegenSage(z, a)
-                    sage -> SchrittSage(schritt!!, seite + if (z.hatBereitlegen) 0 else 1, z.schritte.size, z.abgehakt, a, naechster)
-                    art != null && schritt == null -> BereitlegenStil(art, z, a)
-                    art != null -> SchrittStil(art, schritt!!, seite + if (z.hatBereitlegen) 0 else 1, z.schritte.size, z.abgehakt, a, naechster)
-                    schritt == null -> BereitlegenSeite(z, a)
-                    else -> SchrittSeite(schritt, z.abgehakt, a, naechster)
+            if (stil != null) {
+                stil.Seite(pager, seite, z, a)
+            } else {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .padding(horizontal = FoodyAbstaende.s4, vertical = FoodyAbstaende.s3),
+                ) {
+                    val schritt = z.schritt(seite)
+                    if (schritt == null) BereitlegenSeite(z, a) else SchrittSeite(schritt, z.abgehakt, a, z.schritt(seite + 1)?.text)
                 }
             }
         }
         // Laufende Timer über den Knöpfen
         timerLeiste()
-        when {
-            sage -> KochKnoepfeSage(pager.currentPage, z.seitenzahl, onSeite, onFertig)
-            art != null -> KochKnoepfeStil(art, pager.currentPage, z.seitenzahl, onSeite, onFertig)
-            else -> Knoepfe(z, pager, onSeite, onFertig)
-        }
+        if (stil != null) stil.Knoepfe(pager.currentPage, z.seitenzahl, onSeite, onFertig) else Knoepfe(z, pager, onSeite, onFertig)
     }
 }
 
