@@ -19,7 +19,7 @@ sealed class ServerFehler(val kennung: String, ursache: Throwable? = null) : Exc
     /** `409 protocol_too_old`: Die App spricht ein zu altes Protokoll. */
     class AppZuAlt : ServerFehler(APP_ZU_ALT)
 
-    /** `409 server_too_old` oder `404` auf `/api/v3`: Der Server kennt Protokoll 3 nicht. */
+    /** `409 server_too_old` oder `404` auf `/api/v3`: Der Server kennt das Protokoll der App nicht. */
     class ServerZuAlt : ServerFehler(SERVER_ZU_ALT)
 
     /** `410 cursor_expired`: Der Pull-Cursor liegt hinter der Kompaktierung; der Sync gleicht dann voll ab. */

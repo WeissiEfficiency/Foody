@@ -195,4 +195,6 @@ interface SyncDao {
     @Query("SELECT id FROM shopping_item") suspend fun einkaufsartikelIds(): List<String>
 
     @Query("SELECT id FROM tagebuch_eintrag") suspend fun tagebuchIds(): List<String>
+
+    @Query("SELECT id FROM off_produkt") suspend fun offProduktIds(): List<String>
 }

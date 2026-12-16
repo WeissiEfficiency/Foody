@@ -92,7 +92,10 @@ Aminosäuren.
   gilt für beide Geräte.
 
 **Folgen:**
-- Server neu bauen und vor der App ausrollen (`server/README.md`, Update).
+- Server neu bauen und vor der App ausrollen (`server/README.md`, Update). Umgesetzt als Protokoll 4, das zugleich das
+  Minimum ist: Eine App mit Protokoll 3 kennt `off_produkt` nicht und scheiterte sonst am Pull; sie bekommt „App zu
+  alt“, bis sie aktualisiert ist (ihre Änderungen warten so lange in der Outbox). Die neuen Werte stehen als Map nach
+  `Nutrient.schluessel` im Payload (`naehrwerte`), wie in der Sicherung.
 - Der BLS-Auszug wird größer (gut 30 statt 9 Spalten). Die Quelldatei liegt in `C:\Dev\Foody-Quellen\bls\`
   (außerhalb des Repos); `werkzeuge/bls_auszug.py` nennt den Ort.
 - Die Werte der Startdaten ändern sich in Richtung BLS; die zehn Testlebensmittel werden nach V14 neu gemessen.

@@ -1,5 +1,6 @@
 package de.foody.server
 
+import de.foody.api.protocol.Protocol
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -24,7 +25,7 @@ class ApiV3Test {
 
     private suspend fun HttpResponse.drahtCode(): String = feld(bodyAsText(), "code")
 
-    private suspend fun HttpClient.login(username: String, pfad: String = "/api/v3/auth/login", version: Int = 3) =
+    private suspend fun HttpClient.login(username: String, pfad: String = "/api/v3/auth/login", version: Int = Protocol.VERSION) =
         post(pfad) {
             protocol(version)
             contentType(ContentType.Application.Json)
@@ -59,7 +60,7 @@ class ApiV3Test {
     @Test
     fun neuererHeaderServerZuAlt() = testServer { env ->
         val (token, _) = env.setupKonto()
-        val response = client.get("/api/v3/sync/pull?since=0") { protocol(4); bearerAuth(token) }
+        val response = client.get("/api/v3/sync/pull?since=0") { protocol(Protocol.VERSION + 1); bearerAuth(token) }
         assertEquals(HttpStatusCode.Conflict, response.status)
         assertEquals("server_too_old", response.drahtCode())
     }
@@ -67,9 +68,9 @@ class ApiV3Test {
     @Test
     fun abmeldenWiderruftToken() = testServer { env ->
         val (token, _) = env.setupKonto()
-        val abmelden = client.post("/api/v3/auth/abmelden") { protocol(3); bearerAuth(token) }
+        val abmelden = client.post("/api/v3/auth/abmelden") { protocol(); bearerAuth(token) }
         assertEquals(HttpStatusCode.NoContent, abmelden.status)
-        val pull = client.get("/api/v3/sync/pull?since=0") { protocol(3); bearerAuth(token) }
+        val pull = client.get("/api/v3/sync/pull?since=0") { protocol(); bearerAuth(token) }
         assertEquals(HttpStatusCode.Unauthorized, pull.status)
         assertEquals("unauthorized", pull.drahtCode())
     }
@@ -94,7 +95,7 @@ class ApiV3Test {
     fun vorratWirdAbgelehnt() = testServer { env ->
         val (token, _) = env.setupKonto()
         val response = client.post("/api/v3/sync/push") {
-            protocol(3)
+            protocol()
             bearerAuth(token)
             contentType(ContentType.Application.Json)
             setBody(

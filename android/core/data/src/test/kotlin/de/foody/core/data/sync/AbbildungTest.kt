@@ -11,6 +11,7 @@ import de.foody.core.data.db.EinkaufsartikelEntity
 import de.foody.core.data.db.EinkaufsartikelQuelleEntity
 import de.foody.core.data.db.EinkaufslisteEntity
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.PlanEintragEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
@@ -81,6 +82,8 @@ class AbbildungTest {
         barcode = "4012345678901",
         // So leitet upsert Art und Herkunft ab („BLS“ allein ist kein BLS-Verweis)
         art = ZutatArt.PRODUKT, naehrwertHerkunft = NaehrwertHerkunft.EIGENE_ANGABE,
+        zusatz = ZusatzNaehrwerte(calcium = BigDecimal("120"), vitaminB12 = BigDecimal("0.40")), marke = "Weihenstephan",
+        herkunftCode = "4012345678901",
     )
     private val zutat2 = ZutatEntity(id = "z2", canonicalName = "Mehl", createdAt = 21, updatedAt = 21)
 
@@ -121,6 +124,13 @@ class AbbildungTest {
         rezeptId = "r1", planEintragId = "p1", portionen = BigDecimal("1.5"), energieKj = BigDecimal("1200.5"),
         eiweiss = BigDecimal("12"), kohlenhydrate = BigDecimal("40"), fett = BigDecimal("8"), vollstaendig = false,
         zucker = BigDecimal("6.25"), zuckerVollstaendig = true, createdAt = 70, updatedAt = 70,
+        ballaststoffe = BigDecimal("3"), salz = BigDecimal("0.8"), zusatz = ZusatzNaehrwerte(eisen = BigDecimal("1.2")),
+        herkunft = NaehrwertHerkunft.REZEPT, geschaetzt = true, unvollstaendig = "jod",
+    )
+    private val offProdukt = OffProduktEntity(
+        id = "4000540000108", name = "Kernige Haferflocken", marke = "Kölln", packungsgroesse = "500 g",
+        nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("1528"), protein = BigDecimal("13.5"),
+        zusatz = ZusatzNaehrwerte(magnesium = BigDecimal("130")), abgerufenAm = 75, createdAt = 75, updatedAt = 75,
     )
 
     private suspend fun befuellen(db: FoodyDatenbank) {
@@ -134,6 +144,7 @@ class AbbildungTest {
         db.einkaufsartikelDao().upsert(artikel)
         quellen.forEach { db.einkaufsartikelQuelleDao().upsert(it) }
         db.tagebuchDao().upsert(tagebuch)
+        db.offProduktDao().upsert(offProdukt)
     }
 
     /** Wie der Sync-Speicher (Task 7): beim Anwenden ruhen Outbox- und Pflege-Trigger. */
@@ -160,6 +171,7 @@ class AbbildungTest {
         db.einkaufsartikelDao().alle(),
         db.einkaufsartikelQuelleDao().alle(),
         db.tagebuchDao().alle(),
+        db.offProduktDao().alle(),
     )
 
     @Test
@@ -168,7 +180,7 @@ class AbbildungTest {
         val ids = listOf(
             RecordType.INGREDIENT to "z1", RecordType.INGREDIENT to "z2", RecordType.RECIPE to "r1",
             RecordType.MEAL_SLOT to "p1", RecordType.SHOPPING_LIST to "l1", RecordType.SHOPPING_ITEM to "a1",
-            RecordType.TAGEBUCH_EINTRAG to "t1",
+            RecordType.TAGEBUCH_EINTRAG to "t1", RecordType.OFF_PRODUKT to "4000540000108",
         )
         assertEquals(RecordType.entries.toSet(), ids.map { it.first }.toSet())
         val records = ids.map { (typ, id) -> record(quelle, typ, id) }
@@ -202,33 +214,41 @@ class AbbildungTest {
         assertEquals(rezept.copy(createdAt = 6, version = 3, imageUri = "file:/bild.jpg"), ziel.rezeptDao().nachId("r1"))
     }
 
-    /** Felder seit Datenbank 12 kennt das Protokoll noch nicht: ein Datensatz löscht sie nicht, solange er dazu passt. */
+    /** Ein Datensatz von vor Protokoll 4 (ohne `naehrwerte`) löscht die neuen Felder nicht, solange er dazu passt. */
     @Test
-    fun anwendenBehaeltFelderSeitDatenbankZwoelf() = runTest {
+    fun datensatzVonVorProtokollVierBehaeltNeueFelder() = runTest {
         befuellen(quelle)
         befuellen(ziel)
-        val zusatz = ZusatzNaehrwerte(calcium = BigDecimal("120"))
-        ziel.zutatDao().upsert(zutat.copy(zusatz = zusatz, marke = "Weihenstephan", herkunftCode = "M111300"))
-        anwendenWieSync(ziel, record(quelle, RecordType.INGREDIENT, "z1"))
-        assertEquals(zutat.copy(zusatz = zusatz, marke = "Weihenstephan", herkunftCode = "M111300"), ziel.zutatDao().nachId("z1"))
+        fun alt(r: SyncRecord) = r.copy(payload = JsonObject(r.payload!!.filterKeys { it !in setOf("naehrwerte", "art", "marke", "herkunftCode") }))
+        val nurAlt = zutat.copy(zusatz = ZusatzNaehrwerte(), marke = null, herkunftCode = null)
+        quelle.zutatDao().upsert(nurAlt)
+        anwendenWieSync(ziel, alt(record(quelle, RecordType.INGREDIENT, "z1")))
+        assertEquals(zutat, ziel.zutatDao().nachId("z1"))
 
-        // Neuer Nährwertblock von einem anderen Gerät: die alten übrigen Werte passen nicht mehr
-        quelle.zutatDao().upsert(zutat.copy(nutrientSource = "Packung (Foto)", updatedAt = 30))
-        anwendenWieSync(ziel, record(quelle, RecordType.INGREDIENT, "z1"))
+        // Neuer Nährwertblock: die alten übrigen Werte passen nicht mehr
+        quelle.zutatDao().upsert(nurAlt.copy(nutrientSource = "Packung (Foto)", updatedAt = 30))
+        anwendenWieSync(ziel, alt(record(quelle, RecordType.INGREDIENT, "z1")))
         val z1 = assertNotNull(ziel.zutatDao().nachId("z1"))
         assertEquals(ZusatzNaehrwerte(), z1.zusatz)
         assertNull(z1.herkunftCode)
         assertEquals("Weihenstephan", z1.marke)
         assertEquals(NaehrwertHerkunft.NAEHRWERTTABELLE, z1.naehrwertHerkunft)
 
-        val v4 = tagebuch.copy(salz = BigDecimal("0.5"), zusatz = zusatz, herkunft = NaehrwertHerkunft.BLS, geschaetzt = true)
-        quelle.tagebuchDao().upsert(tagebuch)
-        ziel.tagebuchDao().upsert(v4)
-        anwendenWieSync(ziel, record(quelle, RecordType.TAGEBUCH_EINTRAG, "t1"))
-        assertEquals(v4, ziel.tagebuchDao().nachId("t1"))
-        quelle.tagebuchDao().upsert(tagebuch.copy(energieKj = BigDecimal("900"), updatedAt = 80))
-        anwendenWieSync(ziel, record(quelle, RecordType.TAGEBUCH_EINTRAG, "t1"))
-        assertEquals(tagebuch.copy(energieKj = BigDecimal("900"), updatedAt = 80), ziel.tagebuchDao().nachId("t1"))
+        // Mit Protokoll 4 gilt der Datensatz, auch eine leere Map
+        quelle.zutatDao().upsert(nurAlt.copy(updatedAt = 40))
+        anwendenWieSync(ziel, record(quelle, RecordType.INGREDIENT, "z1"))
+        assertEquals(nurAlt.copy(updatedAt = 40), ziel.zutatDao().nachId("z1"))
+
+        fun altT(r: SyncRecord) = r.copy(
+            payload = JsonObject(r.payload!!.filterKeys { it !in setOf("naehrwerte", "herkunft", "herkunftCode", "geschaetzt", "unvollstaendig") }),
+        )
+        val tAlt = tagebuch.copy(ballaststoffe = null, salz = null, zusatz = ZusatzNaehrwerte(), herkunft = null, geschaetzt = false, unvollstaendig = null)
+        quelle.tagebuchDao().upsert(tAlt)
+        anwendenWieSync(ziel, altT(record(quelle, RecordType.TAGEBUCH_EINTRAG, "t1")))
+        assertEquals(tagebuch, ziel.tagebuchDao().nachId("t1"))
+        quelle.tagebuchDao().upsert(tAlt.copy(energieKj = BigDecimal("900"), updatedAt = 80))
+        anwendenWieSync(ziel, altT(record(quelle, RecordType.TAGEBUCH_EINTRAG, "t1")))
+        assertEquals(tAlt.copy(energieKj = BigDecimal("900"), updatedAt = 80), ziel.tagebuchDao().nachId("t1"))
     }
 
     @Test

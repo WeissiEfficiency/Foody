@@ -1,6 +1,8 @@
 package de.foody.server
 
 import de.foody.api.protocol.ErrorCode
+import de.foody.api.protocol.IngredientPayload
+import de.foody.api.protocol.OffProduktPayload
 import de.foody.api.protocol.Protocol
 import de.foody.api.protocol.PullResponse
 import de.foody.api.protocol.PushStatus
@@ -226,6 +228,45 @@ class SyncTest {
         assertEquals(payload, Protocol.json.decodeFromJsonElement<TagebuchPayload>(pulled.payload!!))
     }
 
+    /** Protokoll 4: übrige Nährwerte, Herkunft und gemerkte Produkte kommen unverändert zurück. */
+    @Test
+    fun naehrwerteUndOffProduktRoundTrip() = testServer { env ->
+        val (token, _) = env.setupKonto()
+        val zutat = IngredientPayload(
+            name = "Joghurt", basis = "PER_100_G", energyKj = "380", naehrwerte = mapOf("calcium" to "120", "vitaminB12" to "0.4"),
+            art = "PRODUKT", marke = "Weihenstephan", herkunftCode = "4006040002031", barcode = "4006040002031",
+        )
+        val eintrag = TagebuchPayload(
+            datum = "2026-12-16", mahlzeit = "SNACK", art = "ZUTAT", name = "Joghurt", energieKj = "570",
+            naehrwerte = mapOf("salz" to "0.15", "calcium" to "180"), herkunft = "OPEN_FOOD_FACTS", geschaetzt = true,
+            unvollstaendig = "vitaminD",
+        )
+        val produkt = OffProduktPayload(name = "Kernige Haferflocken", marke = "Kölln", basis = "PER_100_G", naehrwerte = mapOf("kj" to "1528"), abgerufenAm = 5)
+        val records = listOf(
+            SyncRecord(id = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", type = RecordType.INGREDIENT, updatedAt = 1, payload = obj(zutat)),
+            SyncRecord(id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd", type = RecordType.TAGEBUCH_EINTRAG, updatedAt = 1, payload = obj(eintrag)),
+            SyncRecord(id = "4000540000108", type = RecordType.OFF_PRODUKT, updatedAt = 1, payload = obj(produkt)),
+        )
+        assertEquals(List(3) { PushStatus.ACCEPTED }, client.pushOk(token, records).results.map { it.status })
+        val pulled = client.pull(token, 0).records.associateBy { it.type }
+        assertEquals(zutat, Protocol.json.decodeFromJsonElement<IngredientPayload>(pulled.getValue(RecordType.INGREDIENT).payload!!))
+        assertEquals(eintrag, Protocol.json.decodeFromJsonElement<TagebuchPayload>(pulled.getValue(RecordType.TAGEBUCH_EINTRAG).payload!!))
+        assertEquals(produkt, Protocol.json.decodeFromJsonElement<OffProduktPayload>(pulled.getValue(RecordType.OFF_PRODUKT).payload!!))
+
+        // Ein ungültiger Nährwert wird abgelehnt, nicht gespeichert
+        val falsch = records[0].copy(id = "ffffffff-ffff-4fff-8fff-ffffffffffff", payload = obj(zutat.copy(name = "Quark", naehrwerte = mapOf("calcium" to "-1"))))
+        assertEquals(listOf(PushStatus.REJECTED), client.pushOk(token, listOf(falsch)).results.map { it.status })
+    }
+
+    /** Eine App mit Protokoll 3 kennt off_produkt nicht und bekommt „bitte aktualisieren“ statt eines Dekodierfehlers. */
+    @Test
+    fun appMitProtokollDreiMussAktualisieren() = testServer { env ->
+        val (token, _) = env.setupKonto()
+        val alt = client.get("/api/v3/sync/pull?since=0") { protocol(3); bearerAuth(token) }
+        assertEquals(io.ktor.http.HttpStatusCode.Conflict, alt.status)
+        assertEquals(ErrorCode.PROTOCOL_TOO_OLD, alt.errorCode())
+    }
+
     /** Eine App ohne Tagebuch-Typ (Protokoll 1) bekommt „bitte aktualisieren“ statt eines Dekodierfehlers. */
     @Test
     fun appOhneTagebuchMussAktualisieren() = testServer { env ->
@@ -233,6 +274,6 @@ class SyncTest {
         val alt = client.get("/api/v3/sync/pull?since=0") { protocol(1); bearerAuth(token) }
         assertEquals(io.ktor.http.HttpStatusCode.Conflict, alt.status)
         assertEquals(ErrorCode.PROTOCOL_TOO_OLD, alt.errorCode())
-        assertEquals(3, Protocol.MIN_VERSION)
+        assertEquals(4, Protocol.MIN_VERSION)
     }
 }

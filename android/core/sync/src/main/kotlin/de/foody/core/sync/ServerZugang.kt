@@ -7,7 +7,7 @@ import de.foody.api.protocol.PushResponse
 import de.foody.api.protocol.SyncRecord
 
 /**
- * Zugang zum Sync-Server (Protokoll 3, `/api/v3`). Jeder Fehler kommt als [ServerFehler]; Coroutine-Abbrüche laufen
+ * Zugang zum Sync-Server (Protokoll 4, `/api/v3`). Jeder Fehler kommt als [ServerFehler]; Coroutine-Abbrüche laufen
  * unverändert durch.
  */
 interface ServerZugang {
