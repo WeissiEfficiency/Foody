@@ -118,48 +118,6 @@ class RezepteScreenshotTest {
         }
     }
 
-    /** Stile R–V, Immersiv: der Editor mit Knöpfen, Feldern und Wörtern des Stils. */
-    @Test
-    @Config(qualifiers = "w411dp-h1600dp")
-    fun stileEditor() {
-        for (stil in listOf(FoodyStil.ANIME, FoodyStil.EDO, FoodyStil.BAYRISCH, FoodyStil.GRAUEN, FoodyStil.KREUZER)) {
-            bild("stil_${stil.name.lowercase()}_editor_handy", dunkel = false, stil = stil) {
-                val ablage = FotoAblage(RuntimeEnvironment.getApplication())
-                EditorRoute("r1", {}, {}, vm = remember { halter.behalten(EditorViewModel(SavedStateHandle(), repo, db, ablage)) })
-            }
-        }
-    }
-
-    /** Alter Geschmack, Immersiv: das Grimoire. */
-    @Test
-    @Config(qualifiers = "w411dp-h1600dp")
-    fun sage() {
-        bild("sage_liste_handy", dunkel = false, stil = FoodyStil.SAGE) {
-            RezeptListeRoute({}, {}, vm = remember { halter.behalten(RezeptListeViewModel(repo)) })
-        }
-        bild("sage_editor_handy", dunkel = false, stil = FoodyStil.SAGE) {
-            val ablage = FotoAblage(RuntimeEnvironment.getApplication())
-            EditorRoute("r1", {}, {}, vm = remember { halter.behalten(EditorViewModel(SavedStateHandle(), repo, db, ablage)) })
-        }
-        bild("sage_detail_handy", dunkel = false, stil = FoodyStil.SAGE) {
-            RezeptDetailRoute("r1", { _, _ -> }, {}, {}, {}, vm = remember { halter.behalten(RezeptDetailViewModel(repo, db.einkauf())) })
-        }
-    }
-
-    /** Die Stile R–V, Immersiv: die Szenen der Rezeptliste und des Rezepts. */
-    @Test
-    @Config(qualifiers = "w411dp-h1100dp")
-    fun stileHandy() {
-        for (stil in listOf(FoodyStil.ANIME, FoodyStil.EDO, FoodyStil.BAYRISCH, FoodyStil.GRAUEN, FoodyStil.KREUZER)) {
-            bild("stil_${stil.name.lowercase()}_liste_handy", dunkel = false, stil = stil) {
-                RezeptListeRoute({}, {}, vm = remember { halter.behalten(RezeptListeViewModel(repo)) })
-            }
-            bild("stil_${stil.name.lowercase()}_rezept_handy", dunkel = false, stil = stil) {
-                RezeptDetailRoute("r1", { _, _ -> }, {}, {}, {}, vm = remember { halter.behalten(RezeptDetailViewModel(repo, db.einkauf())) })
-            }
-        }
-    }
-
     private fun bild(name: String, dunkel: Boolean, stil: FoodyStil = FoodyStil.MILCHGLAS, inhalt: @Composable () -> Unit) {
         captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = vergleich) {
             FoodyTheme(dunkel = dunkel, stil = stil, unschaerfe = false) { FoodyHintergrund { inhalt() } }

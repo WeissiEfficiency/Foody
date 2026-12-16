@@ -22,11 +22,8 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.RezeptkarteRaster
 import de.foody.core.designsystem.komponenten.rezeptBild
-import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.token.FoodyAbstaende
-import de.foody.feature.rezepte.liste.stil.RezepteSage
-import de.foody.feature.rezepte.liste.stil.RezepteStil
-import de.foody.feature.rezepte.liste.stil.RezepteSzene
+import de.foody.feature.rezepte.liste.stil.listeSzene
 
 /** Leere Liste: Markdown-Dateien importiert man in den Einstellungen. */
 internal const val LEER_TEXT = "Lege ein Rezept an oder importiere Markdown-Dateien in den Einstellungen."
@@ -47,14 +44,9 @@ fun RezeptListeRoute(
     vm: RezeptListeViewModel = hiltViewModel(),
 ) {
     val z by vm.zustand.collectAsStateWithLifecycle()
-    // Alter Geschmack in Immersiv: das Grimoire mit derselben Liste und denselben Filtern
-    if (FoodyTheme.stil.szene(FoodyStil.SAGE)) {
-        RezepteSage(z, vm::filter, vm::zuruecksetzen, onOeffnen, onNeu, onWoche)
-        return
-    }
-    // Stile R–V in Immersiv: ihre Szene mit derselben Liste, denselben Filtern und Zielen
-    RezepteSzene.aktuell()?.let { stil ->
-        RezepteStil(stil, z, vm::filter, vm::zuruecksetzen, onOeffnen, onNeu, offen = ausgewaehlt, nebenDetail = nebenDetail, onWoche = onWoche)
+    // Ein ruhender Stil (ADR 0025; ohne `-Pfoody.stile` immer null): seine Szene mit derselben Liste und denselben Filtern
+    listeSzene()?.let { szene ->
+        szene.Zeigen(z, vm::filter, vm::zuruecksetzen, onOeffnen, onNeu, ausgewaehlt, nebenDetail, onWoche)
         return
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {

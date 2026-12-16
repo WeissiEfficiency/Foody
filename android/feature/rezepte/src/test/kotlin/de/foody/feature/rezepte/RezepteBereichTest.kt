@@ -76,36 +76,6 @@ class RezepteBereichTest {
         }
     }
 
-    /**
-     * Szenen R–V auf dem Tablet: Die Wahl öffnet das Rezept rechts. Vorher wählte der Tipp nur aus, rechts blieb
-     * „Wähle ein Rezept“ (Gerätetest Tablet 2026-11-17). Die Bibliothek des Grauens hat keine Wahl, der Band schlägt
-     * direkt auf.
-     */
-    private fun szeneOeffnetRechts(stil: FoodyStil) {
-        zeigen(stil)
-        compose.warteAufText("Wähle ein Rezept")
-        val rezept = if (stil == FoodyStil.GRAUEN) hasContentDescription("Öffnen: Reispfanne", substring = true) else isSelectable()
-        compose.onAllNodes(rezept and hasContentDescription("Reispfanne", substring = true))[0].performClick()
-        compose.warteAufText("400 g")
-        assertEquals(emptyList(), geoeffnet)
-    }
-
-    @Test
-    @Config(qualifiers = "w1280dp-h800dp")
-    fun tabletEdoOeffnetRechts() = szeneOeffnetRechts(FoodyStil.EDO)
-
-    @Test
-    @Config(qualifiers = "w1280dp-h800dp")
-    fun tabletBayrischOeffnetRechts() = szeneOeffnetRechts(FoodyStil.BAYRISCH)
-
-    @Test
-    @Config(qualifiers = "w1280dp-h800dp")
-    fun tabletGrauenOeffnetRechts() = szeneOeffnetRechts(FoodyStil.GRAUEN)
-
-    @Test
-    @Config(qualifiers = "w1280dp-h800dp")
-    fun tabletKreuzerOeffnetRechts() = szeneOeffnetRechts(FoodyStil.KREUZER)
-
     @Test
     @Config(qualifiers = "w1280dp-h800dp")
     fun tabletFragtVorVerwerfen() {
