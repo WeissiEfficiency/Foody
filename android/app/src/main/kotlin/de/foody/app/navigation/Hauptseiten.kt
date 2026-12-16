@@ -36,23 +36,6 @@ import de.foody.core.designsystem.komponenten.Kapitelmarke
 import de.foody.core.designsystem.komponenten.SEITENWECHSEL_MS
 import de.foody.core.designsystem.komponenten.seiteLiegt
 import de.foody.core.designsystem.komponenten.seitenUebergang
-import de.foody.core.designsystem.stil.FoodyStil
-import de.foody.core.designsystem.stil.anime.animeBuehne
-import de.foody.core.designsystem.stil.anime.animeWechsel
-import de.foody.core.designsystem.stil.anime.rememberAnimeWechsel
-import de.foody.core.designsystem.stil.bayrisch.fensterlaeden
-import de.foody.core.designsystem.stil.edo.LocalSeitenklang
-import de.foody.core.designsystem.stil.edo.edoBuehne
-import de.foody.core.designsystem.stil.edo.edoWechsel
-import de.foody.core.designsystem.stil.edo.rememberEdoWechsel
-import de.foody.core.designsystem.stil.grauen.grauenBund
-import de.foody.core.designsystem.stil.grauen.nebel
-import de.foody.core.designsystem.stil.grauen.umblaettern
-import de.foody.core.designsystem.stil.kreuzer.kreuzerBuehne
-import de.foody.core.designsystem.stil.kreuzer.kreuzerWechsel
-import de.foody.core.designsystem.stil.kreuzer.rememberKreuzerWechsel
-import de.foody.core.designsystem.stil.sage.wandteppich
-import de.foody.core.designsystem.stil.sage.wandteppichWand
 import de.foody.core.designsystem.stil.stilText
 import de.foody.feature.heute.tagebuch.EintragenStart
 import kotlinx.coroutines.flow.drop
@@ -93,12 +76,13 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
         frisch = false
     }
     // Gewischt: festhalten, wo die Seite zur Ruhe kommt; nicht den alten Stand beim Zurückkommen (überschriebe [SEITE])
-    // Im Edo zupft dann die Shamisen, falls eingeschaltet ([LocalSeitenklang])
-    val klang by rememberUpdatedState(LocalSeitenklang.current.takeIf { FoodyTheme.stil.stil == FoodyStil.EDO })
+    // Ein ruhender Stil (ADR 0025; ohne `-Pfoody.stile` nie) blättert auf seine Art; im Edo zupft danach die Shamisen
+    val stil = seitenStil(pager)
+    val geblaettert by rememberUpdatedState(stil)
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.drop(1).collect {
             handle[SEITE] = it
-            klang?.zupfen(it)
+            geblaettert?.geblaettert(it)
         }
     }
     BackHandler(enabled = pager.currentPage != 0) { handle[SEITE] = 0 }
@@ -111,16 +95,6 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
         stilText("Einkauf", bayrisch = "Eikaufn", kreuzer = "Fracht"),
     )
     val kapitel = namen.zip(woerter) { name, wort -> Kapitel(wort, name.takeIf { it != wort }) }
-    val buch = FoodyTheme.stil.grauenBuch
-    val ominoes = FoodyTheme.stil.stil == FoodyStil.GRAUEN && !buch
-    val sage = FoodyTheme.stil.stil == FoodyStil.SAGE
-    val anime = FoodyTheme.stil.stil == FoodyStil.ANIME
-    val animeArt = rememberAnimeWechsel(pager)
-    val edo = FoodyTheme.stil.stil == FoodyStil.EDO
-    val edoArt = rememberEdoWechsel(pager)
-    val bayrisch = FoodyTheme.stil.stil == FoodyStil.BAYRISCH
-    val kreuzer = FoodyTheme.stil.stil == FoodyStil.KREUZER
-    val kreuzerArt = rememberKreuzerWechsel(pager)
     // Nach dem Loslassen gleitet die Seite wie nach einem Kapitel-Tipp in [SEITENWECHSEL_MS] ans Ziel
     val schnappen = PagerDefaults.flingBehavior(pager, snapAnimationSpec = seitenwechsel)
     val liegtFast by rememberLiegtFast(pager)
@@ -136,11 +110,7 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
             Modifier
                 .weight(1f)
                 .consumeWindowInsets(WindowInsets.statusBars)
-                .then(if (sage) Modifier.wandteppichWand(pager) else Modifier)
-                .then(if (anime) Modifier.animeBuehne(pager, animeArt) else Modifier)
-                .then(if (edo) Modifier.edoBuehne(pager, edoArt) else Modifier)
-                .then(if (bayrisch) Modifier.fensterlaeden(pager) else Modifier)
-                .then(if (kreuzer) Modifier.kreuzerBuehne(pager, kreuzerArt) else Modifier)
+                .then(stil?.buehne(pager) ?: Modifier)
                 .testTag(Hauptgeruest.SEITEN),
             key = { it },
             flingBehavior = schnappen,
@@ -154,22 +124,8 @@ internal fun Hauptseiten(handle: SavedStateHandle, nav: NavHostController, bilds
                     Hauptseite.EINKAUF -> bildschirme.einkauf(null, nav)
                 }
             }
-            if (buch) {
-                FoodyHintergrund(Modifier.umblaettern(pager, seite).grauenBund()) { inhalt() }
-            } else if (sage) {
-                // Der Teppich braucht einen deckenden Grund, sonst schiene die Wand durch die Seite
-                FoodyHintergrund(Modifier.wandteppich(pager, seite)) { inhalt() }
-            } else if (anime) {
-                FoodyHintergrund(Modifier.animeWechsel(pager, seite, animeArt)) { inhalt() }
-            } else if (edo) {
-                Box(Modifier.fillMaxSize().edoWechsel(pager, seite, edoArt)) { inhalt() }
-            } else if (bayrisch) {
-                Box(Modifier.fillMaxSize().seiteLiegt(pager, seite)) { inhalt() }
-            } else if (kreuzer) {
-                // Die stürzende Seite braucht ihren eigenen Sternengrund
-                FoodyHintergrund(Modifier.kreuzerWechsel(pager, seite, kreuzerArt)) { inhalt() }
-            } else if (ominoes) {
-                Box(Modifier.fillMaxSize().nebel(pager, seite)) { inhalt() }
+            if (stil != null) {
+                stil.Seite(pager, seite, inhalt)
             } else {
                 Box(Modifier.fillMaxSize().seitenUebergang(pager, seite)) { inhalt() }
             }
