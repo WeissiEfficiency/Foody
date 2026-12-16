@@ -266,48 +266,4 @@ class RezeptDetailScreenTest {
         compose.warteAufText("Nichts einzukaufen")
         assertTrue(runBlocking { db.einkaufslisteDao().alle() }.isEmpty())
     }
-
-    @Test
-    fun grimoireSeiteMitReitern() {
-        zeigen(stil = FoodyStil.SAGE)
-        compose.warteAufText("AUS DEM GRIMOIRE")
-        compose.warteAufText("400 g")
-        compose.onNodeWithContentDescription("Mehr Portionen").performClick()
-        compose.warteAufText("600 g")
-        compose.onNodeWithContentDescription("Zubereitung").performClick()
-        compose.warteAufText("Reis kochen.")
-        compose.onNodeWithContentDescription("Schritt 1").assertExists()
-        compose.onNodeWithContentDescription("Nährwerte").performClick()
-        compose.warteAufText("Energie")
-        compose.onNodeWithText("3 PORTIONEN").assertExists()
-    }
-
-    @Test
-    fun grimoireAktionen() {
-        zeigen(stil = FoodyStil.SAGE)
-        compose.warteAufText("AUS DEM GRIMOIRE")
-        compose.onNodeWithContentDescription("Kochen").performClick()
-        assertEquals(listOf("r1" to 2), gekocht)
-        compose.onNodeWithContentDescription("Als Favorit merken").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Favorit entfernen").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("Auf die Einkaufsliste").performClick()
-        compose.warteAufText("Hinzufügen")
-        compose.onNodeWithText("Abbrechen").performClick()
-        compose.onNodeWithContentDescription("Weitere Aktionen").performClick()
-        compose.onNodeWithText("Neu niederschreiben").performClick()
-        assertEquals(listOf("r1"), bearbeitet)
-        compose.onNodeWithContentDescription("Zurück").performClick()
-        assertEquals(1, zurueck)
-    }
-
-    @Test
-    fun grimoireArchivUndZurueckholen() {
-        zeigen(stil = FoodyStil.SAGE)
-        compose.warteAufText("AUS DEM GRIMOIRE")
-        compose.onNodeWithContentDescription("Weitere Aktionen").performClick()
-        compose.onNodeWithText("Ins Archiv verbannen").performClick()
-        compose.warteAufText("Dieses Rezept ruht im Archiv.")
-        compose.onNodeWithContentDescription("Wiederherstellen").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Dieses Rezept ruht im Archiv.").fetchSemanticsNodes().isEmpty() }
-    }
 }

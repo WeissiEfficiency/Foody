@@ -31,12 +31,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
-import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
-import de.foody.feature.rezepte.detail.stil.RezeptSage
-import de.foody.feature.rezepte.detail.stil.RezeptStil
-import de.foody.feature.rezepte.detail.stil.RezeptSzene
+import de.foody.feature.rezepte.detail.stil.detailSzene
 import kotlinx.coroutines.launch
 
 /** Was das Detail auslösen kann; die Navigation liegt in der App. */
@@ -94,8 +91,8 @@ fun RezeptDetailRoute(
         onZurueck = onZurueck,
         onWoche = { onWoche(id) },
     )
-    val sage = FoodyTheme.stil.szene(FoodyStil.SAGE)
-    val szene = RezeptSzene.aktuell()
+    // Ein ruhender Stil (ADR 0025; ohne `-Pfoody.stile` immer null) zeigt das Rezept als seine Szene
+    val szene = detailSzene()
     Box(Modifier.fillMaxSize()) {
         when (val z = zustand) {
             DetailZustand.Laden -> Unit
@@ -103,10 +100,8 @@ fun RezeptDetailRoute(
                 Icons.AutoMirrored.Outlined.MenuBook, "Rezept nicht gefunden", "Es wurde vielleicht gelöscht.",
                 aktionText = "Zurück", onAktion = onZurueck, modifier = Modifier.safeDrawingPadding().padding(FoodyAbstaende.s4),
             )
-            is DetailZustand.Da -> if (sage) {
-                RezeptSage(z, aktionen)
-            } else if (szene != null) {
-                RezeptStil(szene, z, aktionen)
+            is DetailZustand.Da -> if (szene != null) {
+                szene.Zeigen(z, aktionen)
             } else {
                 Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
                     Column(

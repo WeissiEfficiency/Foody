@@ -33,11 +33,9 @@ import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.komponenten.VerwerfenFrage
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.stilText
-import de.foody.core.designsystem.stil.szenenStil
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
-import de.foody.feature.rezepte.editor.stil.EditorSage
-import de.foody.feature.rezepte.editor.stil.EditorStil
+import de.foody.feature.rezepte.editor.stil.editorSzene
 import kotlinx.coroutines.launch
 
 /**
@@ -72,14 +70,11 @@ fun EditorRoute(
         null
     }
 
-    val sage = FoodyTheme.stil.szene(FoodyStil.SAGE)
-    if (sage || szenenStil() != null) {
+    // Ein ruhender Stil (ADR 0025; ohne `-Pfoody.stile` immer null) zeigt den Editor als seine Szene
+    val szene = editorSzene()
+    if (szene != null) {
         val hinweise = listOfNotNull(z.hinweis?.let { it to true }, portionenHinweis?.let { it to false })
-        if (sage) {
-            EditorSage(id == null, z, hinweise, moeglich, zurueck, speichern, vm)
-        } else {
-            EditorStil(id == null, z, hinweise, moeglich, zurueck, speichern, vm)
-        }
+        szene.Zeigen(id == null, z, hinweise, moeglich, zurueck, speichern, vm)
         if (fragen) VerwerfenFrage(onVerwerfen = { fragen = false; onZurueck() }, onWeiter = { fragen = false })
         return
     }
