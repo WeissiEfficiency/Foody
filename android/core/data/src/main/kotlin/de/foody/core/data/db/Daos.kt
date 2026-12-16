@@ -316,6 +316,10 @@ interface TagebuchDao {
     @Query("SELECT * FROM tagebuch_eintrag ORDER BY createdAt DESC, id DESC LIMIT :anzahl")
     fun juengste(anzahl: Int): Flow<List<TagebuchEintragEntity>>
 
+    /** Wie oft jede Zutat eingetragen wurde, für „oft gegessen“ in der Suche (Regel 44). */
+    @Query("SELECT zutatId, COUNT(*) AS anzahl FROM tagebuch_eintrag WHERE zutatId IS NOT NULL GROUP BY zutatId")
+    fun anzahlJeZutat(): Flow<List<ZutatAnzahl>>
+
     /** Gibt es schon einen Eintrag aus diesem Plan-Eintrag? */
     @Query("SELECT EXISTS(SELECT 1 FROM tagebuch_eintrag WHERE planEintragId = :planEintragId)")
     suspend fun gibtEsFuerPlan(planEintragId: String): Boolean
@@ -344,3 +348,20 @@ interface OffProduktDao {
 
     @Query("DELETE FROM off_produkt") suspend fun alleLoeschen()
 }
+
+/** Erfolglose Suchen beim Eintragen (V10), nur auf dem Gerät. */
+@Dao
+interface SucheOhneTrefferDao {
+    /** Häufigste zuerst, bei gleicher Anzahl die jüngste. */
+    @Query("SELECT * FROM suche_ohne_treffer ORDER BY anzahl DESC, zuletzt DESC, begriff")
+    fun alle(): Flow<List<SucheOhneTrefferEntity>>
+
+    @Query("SELECT * FROM suche_ohne_treffer WHERE begriff = :begriff") suspend fun nachBegriff(begriff: String): SucheOhneTrefferEntity?
+
+    @Upsert suspend fun upsert(e: SucheOhneTrefferEntity)
+
+    @Query("DELETE FROM suche_ohne_treffer") suspend fun alleLoeschen()
+}
+
+/** Anzahl der Tagebucheinträge einer Zutat. */
+data class ZutatAnzahl(val zutatId: String, val anzahl: Int)

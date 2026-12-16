@@ -58,6 +58,8 @@ abstract class FoodyDatenbank : RoomDatabase() {
 
     abstract fun offProduktDao(): OffProduktDao
 
+    abstract fun sucheOhneTrefferDao(): SucheOhneTrefferDao
+
     companion object {
         const val NAME = "foody.db"
 

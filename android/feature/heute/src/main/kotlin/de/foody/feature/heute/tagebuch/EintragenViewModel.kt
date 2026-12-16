@@ -1,5 +1,6 @@
 package de.foody.feature.heute.tagebuch
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,6 +8,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.foody.core.data.bls.BlsNachschlag
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.heute.HeuteRepository
+import de.foody.core.data.suche.SuchLuecken
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.data.tagebuch.naehrwerte
 import de.foody.core.data.tagebuch.zuletzt
@@ -27,12 +29,12 @@ import de.foody.core.scan.ScanLauf
 import de.foody.domain.BlsDichte
 import de.foody.domain.BlsTreffer
 import de.foody.domain.FotoVorschlag
-import de.foody.domain.IngredientCatalog
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.StueckSchaetzung
+import de.foody.domain.Suchrang
 import de.foody.domain.TagebuchArt
 import de.foody.feature.heute.mahlzeitNachUhrzeit
 import kotlinx.coroutines.CancellationException
@@ -107,6 +109,9 @@ class EintragenViewModel @Inject constructor(
     /** Während des Speicherns und nach Erfolg gesperrt (bis zum nächsten [oeffnen]): ein Doppeltipp legt nichts doppelt an. */
     private val gesperrt = MutableStateFlow(false)
 
+    /** Lücken-Liste (V10, Regel 45): Suchen, nach denen kein Treffer daraus eingetragen wurde. */
+    private val luecken = SuchLuecken(db) { uhr.millis() }
+
     /** Während „Als Produkt anlegen“ schreibt: Ein Doppeltipp legt nichts doppelt an. */
     private val legtAn = MutableStateFlow(false)
 
@@ -125,10 +130,11 @@ class EintragenViewModel @Inject constructor(
     private val katalog = db.zutatDao().alleFlow().stateIn(viewModelScope, SolangeAppOffen, emptyList())
 
     /** Katalog für die Suche: alle Zutaten, gescannte Produkte (mit Strichcode) eingeschlossen. */
-    private val katalogSicht = katalog.map { z ->
+    private val katalogSicht = combine(katalog, tagebuch.anzahlJeZutat()) { z, oft ->
         KatalogSicht(
             zutaten = z.sortedBy { it.canonicalName.lowercase() }.map { ZutatKurz(it.id, it.canonicalName) },
             nachId = z.associateBy { it.id },
+            oft = oft,
         )
     }
 
@@ -139,28 +145,44 @@ class EintragenViewModel @Inject constructor(
         ::Pair,
     )
 
-    /** BLS-Treffer zur Suche, nur im Schritt Erfassen; läuft im Speicher, bricht bei neuer Eingabe ab. */
+    /**
+     * BLS-Treffer zur Suche samt Ersatzwörtern, nur im Schritt Erfassen; läuft im Speicher, bricht bei neuer Eingabe ab.
+     */
     private val blsTreffer = eingaben.map { if (it.schritt == EintragenSchritt.ERFASSEN) it.suche.trim() else "" }
         .distinctUntilChanged()
-        .mapLatest { s -> bls.suchen(s) }
+        .mapLatest { s ->
+            if (s.isEmpty()) {
+                BlsSuchergebnis.LEER
+            } else {
+                val haupt = bls.gerankt(s, MAX_TREFFER)
+                val ersatz = if (haupt.isEmpty()) Suchrang.ersatzWoerter(s).associateWith { bls.gerankt(it, MAX_TREFFER) } else emptyMap()
+                BlsSuchergebnis(s, haupt, ersatz)
+            }
+        }
+
+    /** Rezeptvorschläge, einmal gerechnet für Suche und Zustand. */
+    private val vorschlaege = heute.rezeptVorschlaege(rezepte).shareIn(viewModelScope, SolangeAppOffen, replay = 1)
+
+    /** Treffer der Suche; rechnet nur bei neuem Suchtext, Katalog, Rezept oder BLS-Ergebnis, nicht bei jeder Eingabe. */
+    private val suchTreffer = combine(
+        eingaben.map { it.suche.trim() }.distinctUntilChanged(), vorschlaege, katalogSicht, blsTreffer, ::suchtreffer,
+    )
 
     /**
      * Startet mit den gesicherten Eingaben, bevor die Listen da sind: Nach einem Prozessende in Bestätigen blitzt so
      * nicht erst Erfassen auf.
      */
     val zustand: StateFlow<EintragenZustand> =
-        combine(eingaben, heute.rezeptVorschlaege(rezepte), katalogSicht, planUndZuletzt, blsTreffer) { e, rezepte, k, (plan, letzte), bls ->
+        combine(eingaben, vorschlaege, katalogSicht, planUndZuletzt, suchTreffer) { e, rezepte, k, (plan, letzte), treffer ->
             val s = e.suche.trim()
-            // Rezepte auch ohne Suchtext, Zutaten (gescannte Produkte eingeschlossen) erst mit
-            val gefunden = if (s.isEmpty()) emptyList() else k.zutaten.filter { passt(it.name, s) }.take(MAX_TREFFER)
-            val namen = k.zutaten.map { it.name.lowercase() }.toSet()
+            // Rezepte auch ohne Suchtext, Lebensmittel (gescannte Produkte eingeschlossen) erst mit
             EintragenZustand(
                 eingaben = e,
-                rezepte = rezepte.filter { it.titel.contains(s, ignoreCase = true) }.take(MAX_TREFFER),
-                zutaten = gefunden,
+                rezepte = treffer.rezepte,
+                lebensmittel = treffer.lebensmittel,
                 plan = plan,
                 produkt = if (e.weg == EintragenWeg.FREI) produktKnopf(e, k.zutaten) else null,
-                bls = bls.filterNot { it.vorschlagName.lowercase() in namen },
+                ersatzFuer = treffer.ersatzFuer,
                 auswahlName = auswahlName(e, rezepte, k.nachId, plan),
                 kcalDazu = kcalDazu(e, rezepte, k.nachId, plan),
                 einheiten = einheiten(e.zutatId?.let(k.nachId::get)),
@@ -215,8 +237,8 @@ class EintragenViewModel @Inject constructor(
     }
 
     fun mahlzeit(m: Mahlzeit) = eingaben.update { it.copy(mahlzeit = m) }
-    fun suche(text: String) = eingaben.update { it.copy(suche = text) }
-    fun rezeptWaehlen(id: String) = eingaben.update { it.bestaetigen().copy(rezeptId = id, weg = EintragenWeg.REZEPT) }
+    fun suche(text: String) = eingaben.update { it.copy(suche = text, getippt = text) }
+    fun rezeptWaehlen(id: String) = eingaben.update { it.bestaetigen().trefferGewaehlt().copy(rezeptId = id, weg = EintragenWeg.REZEPT) }
     fun portionen(text: String) = eingaben.update { it.copy(portionen = text) }
 
     /** − / + in Schritten von 0,5; nie unter 0,5. */
@@ -229,7 +251,7 @@ class EintragenViewModel @Inject constructor(
      * Zutat gewählt: Kennt sie ihr Stückgewicht, mit „1 Stück“ (Regel 37), sonst die Einheit nach ihrer Nährwert-Basis
      * (je 100 ml → ml, sonst g).
      */
-    fun zutatWaehlen(id: String) = eingaben.update { it.bestaetigen().mitZutat(id).copy(weg = EintragenWeg.ZUTAT) }
+    fun zutatWaehlen(id: String) = eingaben.update { it.bestaetigen().trefferGewaehlt().mitZutat(id).copy(weg = EintragenWeg.ZUTAT) }
 
     /** Zutat [id] mit Einheit, Menge („1“ in Stück, sonst wie bisher) und Stückgewicht nach dem Katalog. */
     private fun Eingaben.mitZutat(id: String): Eingaben {
@@ -269,7 +291,7 @@ class EintragenViewModel @Inject constructor(
                 else -> MeasureUnit.GRAM
             }
             val stueck = t.stueckG ?: StueckSchaetzung.gramm(t.vorschlagName) ?: StueckSchaetzung.gramm(t.lebensmittel.name)
-            it.bestaetigen().copy(
+            it.bestaetigen().trefferGewaehlt().copy(
                 zutatId = id, suche = t.vorschlagName, einheit = einheit, weg = EintragenWeg.ZUTAT, stueckG = stueck?.let(::zahlText).orEmpty(),
                 menge = if (einheit == MeasureUnit.PIECE) "1" else it.menge,
             )
@@ -309,7 +331,7 @@ class EintragenViewModel @Inject constructor(
     /** Geplantes gewählt: mit der Mahlzeit des Plans (so speichert es [TagebuchRepository.ausPlan] ohnehin). */
     fun planWaehlen(id: String) {
         val mahlzeit = zustand.value.plan.firstOrNull { it.planEintragId == id }?.let { Mahlzeit.ausText(it.slot) }
-        eingaben.update { it.bestaetigen().copy(planEintragId = id, weg = EintragenWeg.PLAN, mahlzeit = mahlzeit ?: it.mahlzeit) }
+        eingaben.update { it.bestaetigen().trefferGewaehlt().copy(planEintragId = id, weg = EintragenWeg.PLAN, mahlzeit = mahlzeit ?: it.mahlzeit) }
     }
 
     /**
@@ -329,7 +351,7 @@ class EintragenViewModel @Inject constructor(
                     freiEiweiss = zehntelText(e.eiweiss), freiKh = zehntelText(e.kohlenhydrate), freiFett = zehntelText(e.fett),
                     freiZucker = zehntelText(e.zucker),
                 )
-            }
+            }.trefferGewaehlt()
         }
     }
 
@@ -360,7 +382,11 @@ class EintragenViewModel @Inject constructor(
      */
     fun zurueck(): Boolean {
         val e = eingaben.value
-        if (e.schritt != EintragenSchritt.BESTAETIGEN) return false
+        if (e.schritt != EintragenSchritt.BESTAETIGEN) {
+            // Die Seite geht ohne Eintrag zu: Die Suche hat nichts gebracht (Regel 45); läuft zu Ende, auch wenn sie schließt
+            viewModelScope.launch { withContext(NonCancellable) { sucheOhneTreffer(e.getippt) } }
+            return false
+        }
         fotoLauf.abbrechen()
         scanLauf.abbrechen()
         scanLauf.zustand.menueVersuch()
@@ -446,7 +472,7 @@ class EintragenViewModel @Inject constructor(
      */
     fun imKatalog(t: ScanAusgang.ImKatalog) {
         eingaben.update {
-            it.bestaetigen().mitZutat(t.id).copy(weg = EintragenWeg.ZUTAT, suche = t.name, packung = null)
+            it.bestaetigen().trefferGewaehlt().mitZutat(t.id).copy(weg = EintragenWeg.ZUTAT, suche = t.name, packung = null)
         }
         fokus.trySend(Unit)
     }
@@ -496,10 +522,6 @@ class EintragenViewModel @Inject constructor(
     /** Warum „Als Produkt anlegen“ zuletzt nichts angelegt hat ([anlegenMeldung]); `null` nach Erfolg und vor dem ersten Tipp. */
     val anlegenFehler = MutableStateFlow<String?>(null)
 
-    /** Teilstring ohne Groß/klein oder der Katalogname zur Eingabe („Semmel“ findet „Brötchen“). */
-    private fun passt(name: String, suche: String): Boolean =
-        name.contains(suche, ignoreCase = true) || (suche.isNotEmpty() && name.equals(IngredientCatalog.canonicalName(suche), ignoreCase = true))
-
     /**
      * Speichert nach dem gewählten Weg; `null`, wenn die Eingaben ungültig sind oder Rezept/Zutat/Plan fehlen. Das
      * Schreiben läuft zu Ende, auch wenn die Seite mittendrin gedreht wird; nur ein Fehler gibt „Speichern“ wieder frei.
@@ -539,7 +561,20 @@ class EintragenViewModel @Inject constructor(
             }
         }
         if (id == null) gesperrt.value = false
+        // Frei, Packung oder Foto statt eines Treffers: Die Suche davor hat nichts gebracht (Regel 45)
+        if (id != null && e.weg == EintragenWeg.FREI) sucheOhneTreffer(e.getippt)
         return id
+    }
+
+    /** Zählt [suche] in der Lücken-Liste; ein Fehler dabei stört das Eintragen nicht. */
+    private suspend fun sucheOhneTreffer(suche: String) {
+        try {
+            luecken.merken(suche)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Eintragen", "Erfolglose Suche nicht gezählt", e)
+        }
     }
 }
 

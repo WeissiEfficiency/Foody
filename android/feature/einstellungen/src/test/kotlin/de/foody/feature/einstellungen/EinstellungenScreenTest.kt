@@ -330,6 +330,17 @@ class EinstellungenScreenTest {
         assertNull(runBlocking { u.db.rezeptDao().nachId("r1") })
     }
 
+    /** V10: Die Lücken-Liste zeigt Begriff, Anzahl und Tag; „Liste leeren“ leert sie. */
+    @Test
+    fun erfolgloseSuchenZeigenUndLeeren() {
+        runBlocking { repeat(2) { u.luecken.merken("Müsli") } }
+        zeigen()
+        compose.warteAufText("müsli")
+        compose.onNodeWithText("2× · 28.10.").assertExists()
+        knopf("Liste leeren").performClick()
+        compose.warteAufText("Noch keine. Hier steht, wonach du beim Eintragen gesucht und nichts davon gewählt hast.")
+    }
+
     @Test
     fun gesperrtBeiSync() {
         u.verbinden()

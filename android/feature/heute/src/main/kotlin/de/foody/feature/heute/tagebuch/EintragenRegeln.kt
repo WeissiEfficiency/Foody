@@ -24,18 +24,26 @@ import de.foody.domain.Plausibilitaet
 import de.foody.domain.Produktwerte
 import de.foody.domain.Quantity
 import de.foody.domain.QuantityFormatter
+import de.foody.domain.Suchrang
 import de.foody.domain.Tagebuch
 import de.foody.domain.TagebuchArt
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-internal data class KatalogSicht(val zutaten: List<ZutatKurz>, val nachId: Map<String, ZutatEntity>)
+internal data class KatalogSicht(val zutaten: List<ZutatKurz>, val nachId: Map<String, ZutatEntity>, val oft: Map<String, Int> = emptyMap()) {
+    /** Die Namen einmal zerlegt, für jede Suche wieder (Regel 44). */
+    val suchnamen: Map<String, Suchrang.Suchname> = zutaten.associate { it.id to Suchrang.Suchname(it.name) }
+}
 
 /** Weiter zu Bestätigen; ein Sofort-Start ist damit erledigt. */
 internal fun Eingaben.bestaetigen() = copy(schritt = EintragenSchritt.BESTAETIGEN, sofort = null)
 
 /** Erfassen mit Datum, Mahlzeit und Suche; Wahl, Felder, Packung und Foto sind verworfen. */
-internal fun Eingaben.erfassenStand() = Eingaben(geoeffnet = geoeffnet, datum = datum, mahlzeit = mahlzeit, mahlzeitStart = mahlzeitStart, suche = suche)
+internal fun Eingaben.erfassenStand() =
+    Eingaben(geoeffnet = geoeffnet, datum = datum, mahlzeit = mahlzeit, mahlzeitStart = mahlzeitStart, suche = suche, getippt = getippt)
+
+/** Ein Treffer aus Suche, Geplantem oder „Zuletzt“ ist gewählt: Die Suche davor war nicht erfolglos (Regel 45). */
+internal fun Eingaben.trefferGewaehlt() = copy(getippt = "")
 
 /** Packung ohne Werte zum Selbst-Ausfüllen; [code] merkt sich die Zutat beim Speichern. */
 internal fun leerePackung(code: String?) = Packungswerte(null, null, emptyMap(), code, PackungScan.QUELLE_HAND)

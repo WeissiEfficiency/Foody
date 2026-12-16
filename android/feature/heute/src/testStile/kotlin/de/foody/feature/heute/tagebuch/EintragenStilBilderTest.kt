@@ -122,7 +122,7 @@ class EintragenStilBilderTest {
         stil = FoodyStil.SAGE
         val vm = zeigen()
         compose.runOnIdle { vm.suche("Reis") }
-        compose.warteAufText("Zutaten")
+        compose.warteAufText("Lebensmittel")
         compose.waitForIdle()
         captureScreenRoboImage("src/test/screenshots/eintragen_sage_erfassen_suche.png", roborazziOptions = FoodyBildvergleich)
     }

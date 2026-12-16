@@ -20,6 +20,7 @@ import de.foody.domain.NutrientProfile
 import de.foody.domain.Tagebuch
 import de.foody.domain.TagebuchArt
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -34,6 +35,9 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
 
     /** Die jüngsten Einträge für „Zuletzt“ ([zuletzt]); genug, damit nach dem Zusammenfassen einige übrig bleiben. */
     fun juengste(): Flow<List<TagebuchEintragEntity>> = dao.juengste(JUENGSTE)
+
+    /** Wie oft jede Zutat eingetragen wurde (Zutat-ID → Anzahl), für „oft gegessen“ in der Suche (Regel 44). */
+    fun anzahlJeZutat(): Flow<Map<String, Int>> = dao.anzahlJeZutat().map { l -> l.associate { it.zutatId to it.anzahl } }
 
     /** Neue ID; `null`, wenn es das Rezept nicht (mehr) gibt. */
     suspend fun ausRezept(datum: LocalDate, mahlzeit: Mahlzeit, rezeptId: String, portionen: BigDecimal): String? {

@@ -137,7 +137,7 @@ fun EinstellungenRoute(
                 if (!kontoOben) KontoAbschnitt(z.konto, System.currentTimeMillis(), onServer, vm::jetztAbgleichen, vm::trennen)
                 RezepteAbschnitt(onRezepteImport)
                 SicherungAbschnitt(z, onErstellen = dateien.erstellen, onWiederherstellen = dateien.oeffnen)
-                DatenAbschnitt(z, onLoeschen = { loeschen = true })
+                DatenAbschnitt(z, onLoeschen = { loeschen = true }, onSuchenLeeren = vm::erfolgloseSuchenLeeren)
                 HinweiseAbschnitt()
             }
         }

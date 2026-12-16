@@ -95,7 +95,8 @@
     Einkaufsliste zeigt dann weiter „2 Dosen“.
 32. BLS nachschlagen (ADR 0018): Ein Treffer aus dem Bundeslebensmittelschlüssel wird nur auf Tipp des Nutzers zur
     Katalog-Zutat (Werte je 100 g, Quelle „BLS 4.0 (MRI): <Name>“); heißt schon eine Zutat so, wird sie gewählt und
-    nicht verändert. Die Suche ergänzt regionale Namen über eine feste Liste und rät nie über Ähnlichkeit (vgl. Regel 15).
+    nicht verändert. Die Suche ergänzt regionale Namen über eine feste Liste; Ähnliches (Tippfehler, Regel 44) bietet
+    sie nur an, zusammengeführt wird darüber nie (vgl. Regel 15).
 33. Dichte aus dem BLS (zu Regel 3): Der BLS kennt keine Dichte. Flüssiges (Gruppen N und P ganz, sonst nach dem
     Lebensmittel vorne im Namen: Saft, Milch, Sahne, Drink, Öl, Essig, Brühe, Suppe, Sirup …; Pulver und Brühwürfel
     nur angerührt) bekommt eine aus den Bestandteilen: Wasser 1 ml/g, Fett 1,087, gelöste Trockenmasse 0,62, Alkohol
@@ -171,6 +172,26 @@
     Die Zeile unter einem Eintrag nennt Herkunft, „geschätzt“ und Menge („BLS · 80 g“). Alte Einträge bekommen die
     übrigen Werte einmal je Gerät aus heutigem Rezept bzw. heutiger Zutat (`NaehrwerteNachtragen`); Energie, Makros,
     Zucker und die leere Herkunft bleiben.
+44. Suche beim Eintragen (V4, `Suchrang`): Katalog und BLS stehen in einer Liste „Lebensmittel“, Rezepte darüber.
+    Verglichen wird ohne Groß/klein und Umlautpunkte (ä = a, ß = ss); im Namen zählt bis zum ersten Komma (nicht dem
+    in „1,5“) oder zur ersten Klammer, Leerzeichen und Bindestriche werden zusammengezogen („Hafer Flocken“ =
+    „Haferflocken“). Suchwörter zählen ab zwei Zeichen, Zahlen auch einstellig („Milch 1,5“). Rang:
+    gleich → beginnt mit dem Wort („Milch 3,5 %“) → beginnt damit („Milchreis“) → ein späteres Wort beginnt damit →
+    steckt in einem Wort („Buttermilch“) → mit Tippfehler (ab vier Zeichen einer, ab acht zwei, je Wort oder im
+    zusammengezogenen Kopf, nie über andere Wortgrenzen, nie mit einer Ziffer in der Eingabe). Tippfehler-Treffer
+    kommen nur, wenn es weniger als drei andere gibt. Ein Katalogname gilt über sein Synonym als gleich („Semmel“ →
+    „Brötchen“); ein genau getippter regionaler Name macht seinen BLS-Eintrag gleich, ein nur angefangener (oder ein
+    ganzes Wort wie „Butter“, mit dem einer beginnt) höchstens „beginnt damit“. Bei gleichem Rang: was öfter
+    eingetragen wurde, dann Katalog vor BLS, dann der bevorzugte Eintrag eines regionalen Namens, dann kürzer.
+    Mehrere Wörter müssen alle passen; finden sie zusammen weder Rezept noch Lebensmittel, zeigt die Liste die Treffer
+    des ersten einzelnen Worts von hinten, das ohne Tippfehler etwas findet („Barilla Spaghetti“ → „Spaghetti“), mit
+    Hinweis. Jede Zeile nennt Quelle (Zutat, Produkt mit Marke, BLS) und kcal je 100 g bzw. 100 ml.
+45. Erfolglose Suchen (V10, Lücken-Liste): Eine Suche zählt als erfolglos, wenn danach kein Treffer gewählt und
+    frei, über Packung oder Foto eingetragen oder die Seite ohne Eintrag geschlossen wurde. Gezählt wird der getippte
+    Text, nie der Name eines gewählten Treffers; nach einer Wahl zählt erst neu Getipptes. Gezählt wird
+    je Begriff (klein, Leerraum zusammengezogen, ab zwei Zeichen) mit Anzahl und letztem Tag, nur auf dem Gerät
+    (weder Sync noch Sicherung). Einstellungen › Daten zeigt die häufigsten zuerst und leert die Liste; „Alle Daten
+    löschen“ leert sie mit.
 
 ## Tests je Regel
 
@@ -221,3 +242,5 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 41 | `NaehrstoffeTest`, `BlsNachschlagTest.liestDieNeuenNaehrstoffeAusDemEchtenAuszug`, `BlsNachschlagTest.dieKopfzeileBestimmtDieSpalten`, `BlsNachschlagTest.ohneKopfzeileGiltDieReihenfolgeDesAuszugs` |
 | 42 | `HerkunftTest`, `DaoTest.speichernLeitetHerkunftUndArtAb`, `MigrationTest.elfAufZwoelf`, `PackungswerteTest.mitPackungswertenAusAndererHerkunftVerwirftUebrigeWerte`, `PackungswerteTest.alleMakrosLeerenLeertAuchUebrigeWerte`, `PackungswerteTest.makrosAendernBehaeltUebrigeWerte` |
 | 43 | `TagebuchTest.eintragHaeltAlleNaehrwerteUndLuecken`, `TagebuchTest.skaliertAuchDieUebrigenWerte`, `TagebuchTest.freiOhneGetippteWerteBehaeltDieUebrigenWerte`, `TagebuchTest.freiMitGetipptenWertenVerwirftDieUebrigenWerte`, `TagebuchTest.makroSummeMitLuecken`, `TagebuchRepositoryTest.ausZutatHaeltAlleWerteUndDieHerkunft`, `TagebuchRepositoryTest.aendernSkaliertAuchDieUebrigenWerte`, `TagebuchRepositoryTest.stueckMitNeuemGewichtIstGeschaetzt`, `TagebuchRepositoryTest.herkunftJeWeg`, `TagebuchRepositoryTest.freiAendernBehaeltUebrigeWerteBisJemandTippt`, `TagebuchRepositoryTest.rezeptMitTeilweiseBekanntenWertenMerktLuecken`, `NaehrwerteNachtragenTest`, `HerkunftZeileTest`, `NaehrwertbalkenTest.makrosAlsUntergrenze`, `TagebuchTagScreenTest.packungAendernBehaeltUebrigeWerteBisZumTippen` |
+| 44 | `SuchrangTest`, `BlsSucheTest.ganzesWortSchlaegtAngefangenenRegionalnamen`, `BlsSucheTest.tippfehlerFindetNochWasDaIst`, `EintragenViewModelTest.sucheOrdnetKatalogUndBlsGemeinsam`, `EintragenViewModelTest.oftGegessenesZuerst`, `EintragenViewModelTest.tippfehlerUndErsatzwort` |
+| 45 | `SuchrangTest.begriffEinerErfolglosenSuche`, `SuchLueckenTest`, `EintragenViewModelTest.erfolgloseSucheBeimFreienEintrag`, `EintragenViewModelTest.erfolgloseSucheBeimSchliessen`, `EintragenViewModelTest.gewaehlterTrefferZaehltNicht`, `SicherungLoeschenTest.erfolgloseSuchenGeleert`, `EinstellungenScreenTest.erfolgloseSuchenZeigenUndLeeren` |

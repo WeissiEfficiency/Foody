@@ -45,6 +45,17 @@ class BlsSucheTest {
         assertTrue("B723000" !in codes("br"))
     }
 
+    @Test fun ganzesWortSchlaegtAngefangenenRegionalnamen() {
+        // „Butter“ ist ein ganzes Wort: Die Butterbreze (beginnt nur damit) steht hinter „Butter gesalzen“
+        val mitButter = alle + l("Q100100", "Butter gesalzen")
+        assertEquals("Q100100", BlsSuche.suchen(mitButter, "Butter").first().lebensmittel.code)
+        assertEquals("X061410", BlsSuche.suchen(mitButter, "Butterbrezn").first().lebensmittel.code)
+    }
+
+    @Test fun tippfehlerFindetNochWasDaIst() {
+        assertEquals(listOf("G311100"), codes("Blumenkhol"))
+    }
+
     @Test fun derOriginalbegriffSuchtWeiterMit() {
         // „Semmel“ findet Brötchen und trotzdem den Semmelknödel; „Brezel“ auch die Salzbrezeln
         assertTrue("E606032" in codes("Semmel"))

@@ -40,6 +40,11 @@ data class Eingaben(
     val mahlzeitStart: Mahlzeit = Mahlzeit.ABENDESSEN,
     val weg: EintragenWeg = EintragenWeg.REZEPT,
     val suche: String = "",
+    /**
+     * Was zuletzt gesucht und noch nicht über einen Treffer gewählt wurde (Regel 45); leer nach einer Wahl. Anders als
+     * [suche], das auch der Name eines gewählten Treffers sein kann.
+     */
+    val getippt: String = "",
     val rezeptId: String? = null,
     val portionen: String = "1",
     val zutatId: String? = null,
@@ -129,16 +134,17 @@ internal fun fotoHinweis(e: Eingaben): Boolean {
         .any { (feld, wert) -> wieImFoto(feld, wert) }
 }
 
-/** Eingaben plus Trefferlisten: Suche als Teilstring ohne Groß/klein, höchstens [MAX_TREFFER]. */
+/** Eingaben plus Trefferlisten, geordnet nach Regel 44, höchstens [MAX_TREFFER]. */
 data class EintragenZustand(
     val eingaben: Eingaben,
     val rezepte: List<RezeptKurz>,
-    val zutaten: List<ZutatKurz>,
+    /** Katalog und BLS gemeinsam geordnet (Regel 44). */
+    val lebensmittel: List<Lebensmitteltreffer>,
     val plan: List<GeplanteMahlzeit>,
     /** Knopf „Als Produkt anlegen“ auf dem Weg [EintragenWeg.FREI] (Packung, Foto, frei); sonst `null`. */
     val produkt: ProduktKnopf? = null,
-    /** Treffer im BLS zur Zutatensuche, ohne die, die schon so im Katalog stehen. */
-    val bls: List<BlsTreffer> = emptyList(),
+    /** Ersatzwort, wenn die ganze Suche nichts fand und [lebensmittel] Treffer für dieses Wort sind (Regel 44). */
+    val ersatzFuer: String? = null,
     /** Titel des gewählten Rezepts bzw. Geplanten oder Name der Zutat; `null` bei [EintragenWeg.FREI] oder ohne Wahl. */
     val auswahlName: String? = null,
     /** kcal, die der Eintrag dazubringt (Rezept × Portionen, Zutat in der Menge, Geplantes je Portion); sonst `null`. */
@@ -151,6 +157,12 @@ data class EintragenZustand(
     val zuletzt: List<TagebuchEintragEntity> = emptyList(),
 ) {
     val mahlzeit: Mahlzeit get() = eingaben.mahlzeit
+
+    /** Die Katalogtreffer unter [lebensmittel], in ihrer Reihenfolge. */
+    val zutaten: List<ZutatKurz> get() = lebensmittel.mapNotNull { t -> t.zutatId?.let { ZutatKurz(it, t.name) } }
+
+    /** Die BLS-Treffer unter [lebensmittel], in ihrer Reihenfolge. */
+    val bls: List<BlsTreffer> get() = lebensmittel.mapNotNull { it.bls }
 }
 
 const val MAX_TREFFER = 30

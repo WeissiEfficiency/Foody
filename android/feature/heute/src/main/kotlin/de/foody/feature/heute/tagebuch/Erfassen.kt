@@ -134,13 +134,16 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
         abschnitt("Rezepte")
         z.rezepte.forEach { r -> treffer(r.titel, null) { vm.rezeptWaehlen(r.id) } }
     }
-    if (z.zutaten.isNotEmpty()) {
-        abschnitt("Zutaten")
-        z.zutaten.forEach { t -> treffer(t.name, null) { vm.zutatWaehlen(t.id) } }
-    }
-    if (z.bls.isNotEmpty()) {
-        abschnitt("Aus dem Bundeslebensmittelschlüssel")
-        z.bls.forEach { t -> treffer(t.vorschlagName, blsInfo(t)) { vm.blsWaehlen(t) } }
+    if (z.lebensmittel.isNotEmpty()) {
+        abschnitt(z.ersatzFuer?.let { "Nichts zu allen Wörtern – Treffer zu „$it“" } ?: "Lebensmittel")
+        z.lebensmittel.forEach { t ->
+            treffer(t.name, t.info) {
+                when {
+                    t.zutatId != null -> vm.zutatWaehlen(t.zutatId)
+                    t.bls != null -> vm.blsWaehlen(t.bls)
+                }
+            }
+        }
     }
     if (fotoKnopf == true) FoodyKnopf("Nicht dabei? Frei eintragen", vm::freiEintragen, art = KnopfArt.TEXT)
 }

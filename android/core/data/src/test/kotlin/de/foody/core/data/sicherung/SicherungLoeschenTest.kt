@@ -103,6 +103,14 @@ class SicherungLoeschenTest {
         assertNotNull(db.zutatDao().nachId("seed-reis"))
     }
 
+    /** K8: „Alle Daten löschen“ leert auch die gezählten erfolglosen Suchen (V10). */
+    @Test
+    fun erfolgloseSuchenGeleert() = runTest {
+        db.openHelper.writableDatabase.execSQL("INSERT INTO suche_ohne_treffer (begriff, anzahl, zuletzt) VALUES ('müsli', 2, 9)")
+        sicherung.allesLoeschen()
+        assertEquals(0, anzahl("suche_ohne_treffer"))
+    }
+
     @Test
     fun eigeneFotosEntferntFremdeDateienNicht() = runTest {
         val datei = assertNotNull(ablage.datei(foto))

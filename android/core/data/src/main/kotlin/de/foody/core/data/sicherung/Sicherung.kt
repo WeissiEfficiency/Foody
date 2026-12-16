@@ -455,6 +455,8 @@ class Sicherung(
                 // Die Sperre wird hier geprüft, in der Transaktion: der Sync könnte gerade erst verbunden worden sein
                 if (db.syncDao().zustand()?.active == true) return@withTransaction true
                 db.fachdatenLeeren(mitZutaten = true)
+                // „Alle Daten“ heißt auch die gezählten erfolglosen Suchen; die Sicherung lässt sie dagegen stehen
+                db.sucheOhneTrefferDao().alleLoeschen()
                 false
             }
             if (gesperrt) {
