@@ -10,7 +10,7 @@ Git-Verlauf. Wie die App heute aussieht, zeigen die Referenzbilder der Features 
 
 - **Milchglas:** Glasflächen mit Unschärfe 40 dp, feinem Korn (Rauschen 8 % hell, 5 % dunkel) und Lichtkante (weiß 78 % hell, 12 % dunkel). Deckkraft leicht 0,55/0,50, dicht 0,78/0,72, auf Bildern 0,92. Glas ist mit 4 % der Hauptfarbe getönt.
 - **Verlauf:** Ton 1 oben links, Ton 2 unten rechts über dem Grund, beide aus der Hauptfarbe (Ton 2 um 28° verschoben, bei Grün Richtung Gelb). Bilder und App zeigen nur diese zwei Flecken; zwei weitere aus dem ersten Canvas-Stand drückten den Kontrast unter AA.
-- **Formen Rund:** Ecken klein 14 dp, mittel 23 dp, groß 32 dp, Leiste 39 dp; Knöpfe, Chips und Kreise als Pille.
+- **Formen Rund:** Ecken klein 14 dp, mittel 23 dp, groß 32 dp; Knöpfe, Chips und Kreise als Pille.
 
 ## Farben (Stand App)
 

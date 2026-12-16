@@ -1,9 +1,10 @@
 # ADR 0011: V3 – Funktionsumfang nach Review, ein Nutzer, schlanker Sync, KI über den Server
 
-Status: angenommen (2026-10-17). Löst ADR 0009 teilweise und ADR 0010 weitgehend ab. Plan: `ToDoS/archiv/v3-plan.md` (Git-Verlauf),
-Abnahme: `ToDoS/archiv/v3-abnahme.md` (Git-Verlauf).
+Status: angenommen (2026-10-17). Löst ADR 0009 teilweise ab und ersetzt den v2-Sync mit Haushaltsdienst (früher
+ADR 0010, gelöscht, Git-Verlauf). Später geändert: `:core:scan` (ADR 0013), KI nur auf dem Gerät (ADR 0017, 0019),
+Navigation (ADR 0023: Seiten wischen statt Tabs). Plan und Abnahme der V3: Git-Verlauf (Tag `v3-final`).
 
-**Kontext:** Der v2-Plan (ADR 0009/0010) wollte App, Web-App und Sync mit gleichem Funktionsumfang neu bauen. Ein
+**Kontext:** Der v2-Plan (ADR 0009 und der Haushaltsdienst-ADR 0010) wollte App, Web-App und Sync mit gleichem Funktionsumfang neu bauen. Ein
 Review aller Funktionen (Fragenkatalog „Foody V3 Review“, 2026-10-17) hat ergeben:
 - Foody nutzt **eine Person** auf **zwei Geräten** (Handy und Tablet). Haushalte, Einladungen und Geräteverwaltung
   werden nicht gebraucht.
@@ -36,7 +37,7 @@ Review aller Funktionen (Fragenkatalog „Foody V3 Review“, 2026-10-17) hat er
 
 **Verworfen:**
 - *v2 wie geplant, Ausbau danach:* hätte gestrichene Funktionen noch einmal neu gebaut.
-- *ADR 0010 (Haushaltsdienst, feldweises Zusammenführen):* war vor allem für die Web-App und mehrere Personen nötig.
+- *Haushaltsdienst und feldweises Zusammenführen (ADR 0010):* war vor allem für die Web-App und mehrere Personen nötig.
   Bei einer Person auf zwei Geräten sind gleichzeitige Änderungen am selben Rezept selten; Last-Writer-Wins reicht.
 - *Sync ohne eigenen Server über OpenCloud-Dateien:* kein Server zu betreiben, aber Konflikte über Dateien sind
   schwerer zu lösen und die KI bräuchte einen Schlüssel auf dem Gerät.

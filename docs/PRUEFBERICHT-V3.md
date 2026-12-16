@@ -320,8 +320,8 @@ Sync-Protokoll nachziehen, mit Server-Rebuild.
 | A11 | Abnahme: Repo-Struktur-Check erneut, nichts Rotes; frische Session versteht das Projekt aus `CLAUDE.md` und README | Konzept |
 
 **Stand 16.12.2026:** erledigt A1 (Tag `v3-final`, Sicherung), A10 (Repo-Hygiene), A4 (#436), A2 (#437), A8 und A9
-(#438), A13 (#439–#444; Designsystem, Schriften und Widget-Farben bleiben bewusst im normalen Build, ADR 0025). Offen:
-A7, A3 und A5, A6 und A11.
+(#438), A13 (#439–#444; Designsystem, Schriften und Widget-Farben bleiben bewusst im normalen Build, ADR 0025), A7
+(#446), A3 und A5 (#447), A6 und A11 (#448; Struktur-Check ohne Rot). Alle Muss-Aufgaben von Schritt 2 sind erledigt.
 
 Die Sicherheitswarnungen ergeben keine Muss-Aufgabe: Keine davon erreicht die App auf dem Handy oder den Server.
 

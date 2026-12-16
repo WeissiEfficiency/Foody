@@ -1,6 +1,7 @@
 # ADR 0022: Kosmisches Grauen mit zwei immersiven Gesichtern
 
-Status: angenommen (2026-11-25). Ändert ADR 0020 für einen Stil. Entwurf:
+Status: angenommen (2026-11-25), **ruht seit ADR 0024**, Code nur mit `-Pfoody.stile` (ADR 0025). Die Leiste unten
+ersetzt ADR 0023. Ändert ADR 0020 für einen Stil. Entwurf:
 `docs/superpowers/specs/2026-11-25-grauen-zwei-gesichter-design.md` (Git-Verlauf), Plan:
 `docs/superpowers/plans/2026-11-25-grauen-zwei-gesichter.md` (Git-Verlauf).
 

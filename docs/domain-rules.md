@@ -1,9 +1,12 @@
 # Fachliche Invarianten
 
 1. Skalierte Menge = Rezeptmenge × geplante Portionen / Standardportionen.
-2. Einheiten gehören zu genau einer Dimension (Masse, Volumen, Anzahl). Innerhalb einer Dimension wird frei umgerechnet.
-3. Masse ↔ Volumen nur mit hinterlegter Dichte; Stück ↔ Masse nur mit Stückgewicht. Sonst bleiben Positionen getrennt.
-4. Rechnen erfolgt mit `BigDecimal` in Basiseinheiten (g, ml, Stück), nie mit `Float`.
+2. Einheiten gehören zu genau einer von fünf Dimensionen: Masse, Volumen, Anzahl, Packung, Dose (`Dimension` in
+   `Units.kt`, ADR 0003). Innerhalb einer Dimension wird frei umgerechnet.
+3. Masse ↔ Volumen nur mit hinterlegter Dichte; Stück, Packung oder Dose ↔ Masse nur mit Stück-, Packungs- bzw.
+   Dosengewicht der Zutat. Sonst bleiben Positionen getrennt. Beim Eintragen in Stück schätzt Foody ein fehlendes
+   Stückgewicht (Regel 34).
+4. Rechnen erfolgt mit `BigDecimal` in Basiseinheiten (g, ml, Stück, Pck., Dose), nie mit `Float`.
 5. Eine fehlende Nährwertangabe ist unbekannt, nicht null. Die UI zeigt Vollständigkeit und markiert Untergrenzen.
 6. Energie wird in kJ gespeichert; kcal ist eine abgeleitete Anzeige (÷ 4,184).
 7. Zusammengeführt wird nur bei gleicher kanonischer Zutat und kompatibler Dimension – nie über Freitextähnlichkeit.

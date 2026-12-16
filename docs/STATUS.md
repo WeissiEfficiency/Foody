@@ -31,11 +31,17 @@ Stand: 16.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
   - A13: Ruhende Stile abgeschaltet (ADR 0025, #439–#444). Ihre Szenen und Tests liegen in `src/stile/` bzw.
     `src/testStile/` und werden nur mit `-Pfoody.stile` gebaut. Bewusst im normalen Build geblieben: die Bausteine je
     Stil im Designsystem, die Schriften der Stile und die Widget-Farben (Entscheidung 16.12.).
+- **Etappe 2, zweiter Teil** (16.12.2026) – damit ist Schritt 2 abgeschlossen:
+  - A7: ADRs gegen den Code geprüft, Status und Details nachgezogen, 0005 und 0010 gelöscht (#446).
+  - A3 + A5: README, `security.md` und `architecture.md` (911 → 259 Zeilen) auf den Ist-Stand, jede Aussage am Code
+    geprüft (#447).
+  - A6 + A11: `CLAUDE.md` für V4 (80 Zeilen); Repo-Struktur-Check ohne Rot (`docs/STRUKTUR-CHECK.md`, #448).
 
 ## Offen
 
-- **Etappe 2 – Aufräumen** (Schritt 2), Rest: A7 → A3+A5 → A6+A11, in kleinen PRs gegen `main`. Gelöscht wird
-  jeweils erst nach deiner Freigabe des Pakets.
+- **Etappe 3 – Lebensmittel finden und erkennen** (Schritt 3): V1–V10 und V14 aus dem Prüfbericht, rote Punkte zuerst.
+- **Kann-Aufgaben aus Schritt 2** (A12, A14–A23) nur auf Wunsch; A12 (Test-Hilfen zusammenführen) ist der einzige
+  orange Punkt im Struktur-Check.
 - **12 Sicherheitswarnungen von GitHub (Dependabot)** sind offen, darunter eine kritische. Alle stecken nur in Werkzeugen
   zum Bauen und Prüfen, nicht in der App oder im Server; behoben werden sie mit A20–A23 (Kann).
 - **Nicht geprüft:**
@@ -47,5 +53,6 @@ Stand: 16.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 
 ## Nächste Session startet mit
 
-1. Etappe 2 mit A7 fortsetzen (ADRs bereinigen), dann A3+A5 und A6+A11.
-2. Abnahme von Schritt 2: Repo-Struktur-Check ohne Rot, `CLAUDE.md` für V4 neu geschrieben.
+1. Etappe 3 planen: V1 (Datenmodell mit Mikronährstoffen, eigene ADR) zuerst, weil V2, V5, V9 und V11 darauf
+   aufbauen.
+2. Vorher klären, ob die Kann-Aufgaben A12 und A20–A23 mitlaufen sollen.

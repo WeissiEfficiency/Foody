@@ -33,12 +33,16 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 | bedenken | `:core:data` ist gewachsen (6.640 Zeilen, beobachtet ab 6.250): die Sicherung als `:core:sicherung` abtrennen. Jede Änderung dort baut alle Features neu | `:core:data` | Wenn der Check spürbar langsamer wird (heute rund 2 Minuten) | Aufräumplan E6/O3 |
 | bedenken | Fotoerkennung: Gerichtnamen eintragen, sobald das Modell ihn geschrieben hat (Median 34 s); Modell nach einer Erkennung kurz geladen lassen (hält rund 3,7 GB) | `foody_erkennung.cpp`, `:core:erkennung` | Mit V28, vorher auf dem Handy messen | Aufräumplan O1/O2 |
 | bedenken | `libfoody_erkennung.so` in der CI nachbauen und mit der eingecheckten vergleichen (Restrisiko in `docs/security.md`) | CI, `:core:erkennung` | Vorher klären, ob der Bau bitgenau wiederholbar ist | Aufräumplan O4 |
+| bedenken | `EintragenViewModel` und `EditorViewModel` lesen den Zutatenkatalog direkt über `db.zutatDao()` statt über `ZutatenRepository` (in `architecture.md` als Ausnahme benannt) | `:feature:heute`, `:feature:rezepte` | Beim nächsten Umbau von Eintragen oder Editor | A5, Struktur-Check N1 |
+| bedenken | Nicht am Code prüfbar und darum nur aus Quellen übernommen: Play-Dienste melden Nutzungsdaten an Google; `allowBackup` gilt ab Android 12 nur fürs Cloud-Backup; das Tablet kann das arm64-Modell laden | `README.md`, `docs/security.md` | Wenn sich Google oder das Tablet ändert | A3 |
+| bedenken | Worktree `dependabot-check-d5f0ef` steht auf dem gemergten Branch `Weissi/v4-a13-abschluss` | `.claude/worktrees/` | Kann weg, wenn ihn keine Session mehr nutzt | Struktur-Check N2 |
 | bedenken | Optional `.claude/settings.json` im Projekt mit erlaubten Gradle-Befehlen | Repo | Wenn Rückfragen bei Gradle-Befehlen stören | Aufräumplan P5 |
 
 ## Erledigt
 
 | Datum | Was | PR |
 |---|---|---|
+| 2026-12-16 | Etappe 2 abgeschlossen: ADRs gegen den Code geprüft, 0005 und 0010 gelöscht (A7); README, `security.md`, `architecture.md` (911 → 259 Zeilen) auf den Ist-Stand (A3, A5); `CLAUDE.md` für V4, Struktur-Check ohne Rot (A6, A11) | #446–#448 |
 | 2026-12-16 | Ruhende Stile hinter den Schalter `-Pfoody.stile` (ADR 0025): Kochen, Woche, Einkauf, Rezepte, Heute, Einstellungen, Blättern in der App | #439–#444 |
 | 2026-12-16 | Dependabot-PR #400 (Actions) gemergt | #400 |
 | 2026-12-14 | Tabellenerkennung: Brennwert-Zeile als zweiter Anker für die Neigung (`NaehrwertScan.ankerSteigung`); auf dem gewölbten Proteinpulver-Etikett rutschten die Werte eine Zeile weiter (Eiweiß las „0,9 g“ von Salz) | #432 |

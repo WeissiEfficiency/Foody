@@ -1,9 +1,9 @@
 # ADR 0015: Wählbare Farbwelten und Milchglas
 
 Status: angenommen (2026-10-31). Ersetzt in ADR 0012 die Farben „Ofenwarm“ und die Glaswerte; Haze, Glasstufen,
-Kontrast-Regel, Schrift und das Modul `:core:designsystem` gelten weiter. Entwürfe als Bilder:
-`docs/design/milchglas/` (Übersicht mit allen Farbwerten in der `README.md`). Spec:
-`docs/superpowers/specs/2026-10-31-farbwelten-milchglas-design.md` (Git-Verlauf).
+Kontrast-Regel, Schrift und das Modul `:core:designsystem` gelten weiter. Farbwerte: `docs/design/milchglas/README.md`
+(die Entwurfsbilder sind gelöscht, Quelle ist `Farbwelt.kt` in `:core:designsystem`). Spec:
+`2026-10-31-farbwelten-milchglas-design.md` (Git-Verlauf).
 
 **Kontext:** Nach dem Umstieg wurde das Aussehen im Design-Canvas „Foody Design“ noch einmal ausprobiert: andere
 Farben (u. a. „Beere“), Oberflächen (Glas, Matt, Papier, Tonal, Milchglas …) und Formen (Rund, Kantig, Pille,
@@ -20,7 +20,8 @@ Squircle …). Der Nutzer wollte eine Oberfläche, die er selbst einfärben kann
   `foody` unter `farbwelt` (Name der Farbwelt), fehlend = Standard. Vorerst nur auf dem Gerät, kein Sync.
 - **Milchglas:** Unschärfe 40 dp statt 24 dp, feines Korn (Haze `noiseFactor` 0,08 hell, 0,05 dunkel), Tönung je
   Farbwelt; Deckkraft der Stufen unverändert.
-- **Formen „Rund“:** Ecken 14/23/32 dp (vorher 12/20/28), Navigationsleiste 39 dp; Knöpfe und Chips bleiben Pillen.
+- **Formen „Rund“:** Ecken 14/23/32 dp (vorher 12/20/28); Knöpfe und Chips bleiben Pillen. Die Navigationsleiste
+  (39 dp) ist mit ADR 0023 entfallen.
 - **Kontrast-Regel unverändert:** Der Test prüft jetzt jede Farbwelt in beiden Modi – auch Text direkt auf dem
   Verlauf. Dafür musste der Nebentext im hellen Modus gegenüber dem Canvas etwas dunkler werden.
 
