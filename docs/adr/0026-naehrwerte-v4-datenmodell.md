@@ -52,7 +52,7 @@ Aminosäuren.
    Zutaten). Dazu `herkunftCode` (BLS-Code oder Strichcode). Der Freitext `nutrientSource` bleibt als Detail. Die
    Migration ordnet vorhandene Freitexte zu („BLS 4.0 (MRI): …“ → `BLS`, „Näherungswert (Startdaten)“ →
    `STARTDATEN`, Open Food Facts → `OPEN_FOOD_FACTS`, sonst `EIGENE_ANGABE`).
-5. **Tagebuch hält alles fest:** alle 30 Nährwerte, Herkunft, `herkunftCode` und `geschaetzt` (Teller-Foto, geschätztes
+5. **Tagebuch hält alles fest:** alle 28 Nährwerte, Herkunft, `herkunftCode` und `geschaetzt` (Teller-Foto, geschätztes
    Stückgewicht nach Regel 34). Was nur für einen Teil eines Eintrags bekannt ist, steht in `unvollstaendig` (Liste
    der Nährstoffe); Summen zeigen dafür „mind.“ (V3). `vollstaendig` und `zuckerVollstaendig` bleiben und werden aus
    der Liste mitgeführt, damit alte Sicherungen und ein zweites Gerät mit älterer App nichts falsch lesen.
@@ -92,7 +92,10 @@ Aminosäuren.
   gilt für beide Geräte.
 
 **Folgen:**
-- Server neu bauen und vor der App ausrollen (`server/README.md`, Update).
+- Server neu bauen und vor der App ausrollen (`server/README.md`, Update). Umgesetzt als Protokoll 4, das zugleich das
+  Minimum ist: Eine App mit Protokoll 3 kennt `off_produkt` nicht und scheiterte sonst am Pull; sie bekommt „App zu
+  alt“, bis sie aktualisiert ist (ihre Änderungen warten so lange in der Outbox). Die neuen Werte stehen als Map nach
+  `Nutrient.schluessel` im Payload (`naehrwerte`), wie in der Sicherung.
 - Der BLS-Auszug wird größer (gut 30 statt 9 Spalten). Die Quelldatei liegt in `C:\Dev\Foody-Quellen\bls\`
   (außerhalb des Repos); `werkzeuge/bls_auszug.py` nennt den Ort.
 - Die Werte der Startdaten ändern sich in Richtung BLS; die zehn Testlebensmittel werden nach V14 neu gemessen.

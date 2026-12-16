@@ -26,7 +26,7 @@ class ProtocolTest {
     @Test
     fun recordTypeOrderIsDependencyOrder() {
         assertEquals(
-            listOf("ingredient", "recipe", "meal_slot", "shopping_list", "shopping_item", "tagebuch_eintrag"),
+            listOf("ingredient", "recipe", "meal_slot", "shopping_list", "shopping_item", "tagebuch_eintrag", "off_produkt"),
             RecordType.entries.map { it.wire },
         )
     }
@@ -50,7 +50,10 @@ class ProtocolTest {
     @Test
     fun everyPayloadRoundTripsThroughDecode() {
         val samples: Map<RecordType, Any> = mapOf(
-            RecordType.INGREDIENT to IngredientPayload(name = "Mehl", density = "0.6", basis = "PER_100_G", energyKj = "1500"),
+            RecordType.INGREDIENT to IngredientPayload(
+                name = "Mehl", density = "0.6", basis = "PER_100_G", energyKj = "1500", naehrwerte = mapOf("eisen" to "1.5"),
+                art = "ZUTAT", herkunftCode = "C111000",
+            ),
             RecordType.RECIPE to RecipePayload(
                 name = "Brot", servings = 4, prep = 10, cook = null, photo = null, notes = "n", tags = "a,b", archivedAt = null,
                 favorite = true, sourceUrl = null, rating = 4,
@@ -66,8 +69,10 @@ class ProtocolTest {
             ),
             RecordType.TAGEBUCH_EINTRAG to TagebuchPayload(
                 datum = "2026-10-10", mahlzeit = "SNACK", art = "ZUTAT", name = "Joghurt", zutatId = id1, menge = "150",
-                einheit = "GRAM", energieKj = "380", eiweiss = "5", vollstaendig = false,
+                einheit = "GRAM", energieKj = "380", eiweiss = "5", vollstaendig = false, naehrwerte = mapOf("calcium" to "180"),
+                herkunft = "BLS", geschaetzt = true, unvollstaendig = "vitaminD",
             ),
+            RecordType.OFF_PRODUKT to OffProduktPayload(name = "Haferflocken", marke = "Kölln", naehrwerte = mapOf("kj" to "1528"), abgerufenAm = 5),
         )
         assertEquals(RecordType.entries.toSet(), samples.keys)
         for ((type, expected) in samples) {
@@ -78,6 +83,7 @@ class ProtocolTest {
                 is ShoppingListPayload -> obj(expected)
                 is ShoppingItemPayload -> obj(expected)
                 is TagebuchPayload -> obj(expected)
+                is OffProduktPayload -> obj(expected)
                 else -> error("unerwartet")
             }
             assertEquals(expected, type.decode(encoded), type.name)
@@ -94,9 +100,10 @@ class ProtocolTest {
     }
 
     @Test
-    fun version3() {
-        assertEquals(3, Protocol.VERSION)
-        assertEquals(3, Protocol.MIN_VERSION)
+    fun version4() {
+        assertEquals(4, Protocol.VERSION)
+        // Eine App mit Protokoll 3 kennt off_produkt nicht: Sie muss aktualisiert werden, statt am Pull zu scheitern.
+        assertEquals(4, Protocol.MIN_VERSION)
     }
 
     @Test

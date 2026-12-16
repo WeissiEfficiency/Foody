@@ -6,9 +6,11 @@ import kotlinx.serialization.json.Json
 object Protocol {
     /**
      * 3: Konto statt Haushalt, ohne Vorrat (ADR 0011).
+     * 4: alle Nährwerte, Herkunft, Produkte und `off_produkt` (ADR 0026). Eine App mit Protokoll 3 kennt den neuen
+     *    Datensatztyp nicht und muss aktualisiert werden.
      */
-    const val VERSION = 3
-    const val MIN_VERSION = 3
+    const val VERSION = 4
+    const val MIN_VERSION = 4
 
     /** Header, den jede `/api/v3`-Anfrage mit der Protokollversion des Clients trägt. */
     const val HEADER = "X-Foody-Protocol"

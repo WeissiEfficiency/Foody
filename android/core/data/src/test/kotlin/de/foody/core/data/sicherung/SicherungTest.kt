@@ -477,6 +477,26 @@ class SicherungTest {
         assertTrue(fotodateien().isEmpty(), "${fotodateien()}")
     }
 
+    /** Ungültige Werte von V4 verwerfen die ganze Datei mit Meldung; nichts wird geändert. */
+    @Test
+    fun ungueltigeWerteVonFormatVierWerdenAbgelehnt() = runTest {
+        kleinerBestand()
+        fun datei(json: String) = zip("backup.json" to json.toByteArray())
+        val falscheArt = lesen(datei("""{"format": 4, "ingredients": [{"id": "z1", "name": "Tomate", "createdAt": 1, "updatedAt": 1, "art": "REZEPT"}]}"""))
+        assertIs<ImportErgebnis.Fehler>(falscheArt)
+        val falscheId = lesen(
+            datei("""{"format": 4, "offProdukte": [{"id": "../x", "name": "Hafer", "abgerufenAm": 1, "createdAt": 1, "updatedAt": 1}]}"""),
+        )
+        assertEquals("Ungültiger Strichcode in der Sicherung", assertIs<ImportErgebnis.Fehler>(falscheId).grund)
+        val zuGross = lesen(
+            datei("""{"format": 4, "offProdukte": [{"id": "4001", "name": "Hafer", "naehrwerte": {"eisen": "1e99"}, "abgerufenAm": 1, "createdAt": 1, "updatedAt": 1}]}"""),
+        )
+        assertIs<ImportErgebnis.Fehler>(zuGross)
+        assertEquals(listOf("z1"), db.zutatDao().alle().map { it.id })
+        assertEquals("Mehl", db.zutatDao().nachId("z1")?.canonicalName)
+        assertTrue(db.offProduktDao().alle().isEmpty())
+    }
+
     @Test
     fun unbekanntesFormatWirdAbgelehnt() = runTest {
         kleinerBestand()

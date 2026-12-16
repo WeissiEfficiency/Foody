@@ -36,7 +36,7 @@ class StartdatenLader @Inject constructor(
                 val neu = when {
                     vorhanden == null -> start
                     // Starteintrag mit Startwerten (gleicher Name, Startquelle): Korrekturen der Nährwerte übernehmen;
-                    // Kategorie, Dichte, Stückgewicht und Strichcode können im Katalog bearbeitet sein und bleiben
+                    // Kategorie, Dichte, Stückgewicht, Strichcode, Art und Marke können im Katalog bearbeitet sein und bleiben
                     vorhanden.id == start.id && vorhanden.canonicalName.equals(start.canonicalName, ignoreCase = true) &&
                         vorhanden.nutrientSource in setOf(Startdaten.QUELLE, start.nutrientSource) ->
                         start.copy(
@@ -45,6 +45,8 @@ class StartdatenLader @Inject constructor(
                             densityGPerMl = vorhanden.densityGPerMl ?: start.densityGPerMl,
                             pieceWeightG = vorhanden.pieceWeightG ?: start.pieceWeightG,
                             barcode = vorhanden.barcode ?: start.barcode,
+                            art = vorhanden.art,
+                            marke = vorhanden.marke,
                         )
                     else -> vorhanden.ergaenztUm(start)
                 }

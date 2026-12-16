@@ -87,7 +87,7 @@ interface SyncDao {
     @Query(
         """
         SELECT p.type AS typ, p.recordId AS id, p.code AS code, p.at AS seit,
-            COALESCE(z.canonicalName, r.name, pr.name, l.name, a.name, t.name) AS name
+            COALESCE(z.canonicalName, r.name, pr.name, l.name, a.name, t.name, o.name) AS name
         FROM sync_problem p
         LEFT JOIN ingredient z ON p.type = 'ingredient' AND z.id = p.recordId
         LEFT JOIN recipe r ON p.type = 'recipe' AND r.id = p.recordId
@@ -96,6 +96,7 @@ interface SyncDao {
         LEFT JOIN shopping_list l ON p.type = 'shopping_list' AND l.id = p.recordId
         LEFT JOIN shopping_item a ON p.type = 'shopping_item' AND a.id = p.recordId
         LEFT JOIN tagebuch_eintrag t ON p.type = 'tagebuch_eintrag' AND t.id = p.recordId
+        LEFT JOIN off_produkt o ON p.type = 'off_produkt' AND o.id = p.recordId
         ORDER BY p.at DESC, p.type, p.recordId
         """,
     )
@@ -195,4 +196,6 @@ interface SyncDao {
     @Query("SELECT id FROM shopping_item") suspend fun einkaufsartikelIds(): List<String>
 
     @Query("SELECT id FROM tagebuch_eintrag") suspend fun tagebuchIds(): List<String>
+
+    @Query("SELECT id FROM off_produkt") suspend fun offProduktIds(): List<String>
 }

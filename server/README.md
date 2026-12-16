@@ -88,11 +88,13 @@ docker compose -p foody-test -f docker-compose.yml -f docker-compose.test.yml up
 
 Vom PC: `ssh -N -L 8081:127.0.0.1:8081 homeserver.lan`, dann in der Debug-App (Emulator) die Adresse
 `http://10.0.2.2:8081`. Admin-Befehle mit demselben `-p foody-test -f … -f …`. Aus `main` spricht der Test-Server
-Protokoll 3.
+Protokoll 4.
 
 ## Datenbank und Migrationen
 
-Der Server kennt nur ein Konto je Person, Push/Pull, Fotos und das KI-Gerüst (API v3, Protokoll 3; ADR 0011).
+Der Server kennt nur ein Konto je Person, Push/Pull, Fotos und das KI-Gerüst (API v3, ADR 0011). Protokoll 4 (ADR 0026)
+trägt alle Nährwerte und gemerkte Produkte (`off_produkt`); eine App mit Protokoll 3 bekommt „App zu alt“: erst den
+Server, dann beide Apps aktualisieren.
 Haushalte, Einladungen, Registrierung, Geräteliste und Web-Oberfläche gibt es nicht mehr. Der Umstieg von der v1 lief
 am 2026-10-28; der Rückweg dorthin ist seit dem 2026-10-31 geschlossen (Stand davor: Tag `v1-final`).
 

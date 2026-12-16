@@ -2,6 +2,7 @@ package de.foody.core.data.sync
 
 import de.foody.api.protocol.IngredientPayload
 import de.foody.api.protocol.MealSlotPayload
+import de.foody.api.protocol.OffProduktPayload
 import de.foody.api.protocol.PayloadValidator
 import de.foody.api.protocol.Protocol
 import de.foody.api.protocol.RecipePayload
@@ -16,23 +17,29 @@ import de.foody.core.data.db.EinkaufsartikelEntity
 import de.foody.core.data.db.EinkaufsartikelQuelleEntity
 import de.foody.core.data.db.EinkaufslisteEntity
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.PlanEintragEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
+import de.foody.core.data.db.alsNaehrwerte
+import de.foody.core.data.db.alsText
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
+import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.TagebuchArt
+import de.foody.domain.ZutatArt
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 import java.math.BigDecimal
 import java.time.LocalDate
 
 /**
- * Abbildung zwischen den lokalen Zeilen von `foody.db` und den Sync-Datensätzen des Protokolls 3 – in beide Richtungen.
+ * Abbildung zwischen den lokalen Zeilen von `foody.db` und den Sync-Datensätzen des Protokolls 4 – in beide Richtungen.
  *
  * Wire-Formate wie die Sicherung: Zahlen als `toPlainString()`, Datumswerte ISO-8601, Aufzählungen über den Namen.
  * Ein Rezept ist mit seinen Zeilen (`recipe_ingredient`) und Schritten (`instruction_step`) ein Datensatz, ein
@@ -71,6 +78,8 @@ object Abbildung {
             }
             RecordType.TAGEBUCH_EINTRAG ->
                 db.tagebuchDao().nachId(id)?.let { it.updatedAt to json(TagebuchPayload.serializer(), tagebuch(it)) }
+            RecordType.OFF_PRODUKT ->
+                db.offProduktDao().nachId(id)?.let { it.updatedAt to json(OffProduktPayload.serializer(), offProdukt(it)) }
         } ?: return null
         return SyncRecord(id = id, type = typ, deleted = false, updatedAt = updatedAt, baseRev = baseRev, payload = payload)
     }
@@ -113,6 +122,7 @@ object Abbildung {
                 quellen.forEach { db.einkaufsartikelQuelleDao().upsert(it) }
             }
             is TagebuchPayload -> db.tagebuchDao().upsert(tagebuch(id, p, zeit, db.tagebuchDao().nachId(id)))
+            is OffProduktPayload -> db.offProduktDao().upsert(offProdukt(id, p, zeit, db.offProduktDao().nachId(id)))
             else -> error("Unbekannter Payload-Typ ${p::class.simpleName}")
         }
     }
@@ -130,6 +140,7 @@ object Abbildung {
             RecordType.SHOPPING_LIST -> db.einkaufslisteDao().loeschen(id)
             RecordType.SHOPPING_ITEM -> db.einkaufsartikelDao().loeschen(id)
             RecordType.TAGEBUCH_EINTRAG -> db.tagebuchDao().loeschen(id)
+            RecordType.OFF_PRODUKT -> db.offProduktDao().loeschen(id)
         }
     }
 
@@ -155,6 +166,10 @@ object Abbildung {
         salt = e.salt?.wire(),
         source = e.nutrientSource,
         barcode = e.barcode,
+        naehrwerte = e.zusatz.werte().alsText().orEmpty(),
+        art = e.art.name,
+        marke = e.marke,
+        herkunftCode = e.herkunftCode,
     )
 
     private fun zutat(id: String, p: IngredientPayload, updatedAt: Long, vorhanden: ZutatEntity?) = ZutatEntity(
@@ -176,10 +191,14 @@ object Abbildung {
         updatedAt = updatedAt,
         version = vorhanden?.version ?: 1,
         barcode = p.barcode,
+        zusatz = ZusatzNaehrwerte.aus(p.naehrwerte.alsNaehrwerte(::BigDecimal)),
+        art = p.art?.let(ZutatArt::valueOf) ?: ZutatArt.ZUTAT,
+        marke = p.marke,
+        herkunftCode = p.herkunftCode,
     ).let { neu ->
-        // Felder seit Datenbank 12 trägt das Protokoll noch nicht: von der vorhandenen Zeile übernehmen, die übrigen
-        // Nährwerte nur, solange der Nährwertblock (Basis, Quelle) derselbe bleibt.
-        if (vorhanden == null) return@let neu
+        // Ein Datensatz von vor Protokoll 4 (ohne `naehrwerte`) kennt die neuen Felder nicht: von der vorhandenen Zeile
+        // übernehmen, die übrigen Nährwerte nur, solange der Nährwertblock (Basis, Quelle) derselbe bleibt.
+        if (vorhanden == null || p.naehrwerte != null) return@let neu
         val gleicherBlock = vorhanden.nutrientBasis == neu.nutrientBasis && vorhanden.nutrientSource == neu.nutrientSource
         neu.copy(
             zusatz = if (gleicherBlock) vorhanden.zusatz else ZusatzNaehrwerte(),
@@ -366,6 +385,11 @@ object Abbildung {
         vollstaendig = e.vollstaendig,
         zucker = e.zucker?.wire(),
         zuckerVollstaendig = e.zuckerVollstaendig,
+        naehrwerte = (e.zusatz.werte() + mapOf(Nutrient.FIBER_G to e.ballaststoffe, Nutrient.SALT_G to e.salz)).alsText().orEmpty(),
+        herkunft = e.herkunft?.name,
+        herkunftCode = e.herkunftCode,
+        geschaetzt = e.geschaetzt,
+        unvollstaendig = e.unvollstaendig,
     )
 
     private fun tagebuch(id: String, p: TagebuchPayload, updatedAt: Long, vorhanden: TagebuchEintragEntity?) = TagebuchEintragEntity(
@@ -390,13 +414,41 @@ object Abbildung {
         zucker = p.zucker?.let(::BigDecimal),
         zuckerVollstaendig = p.zucker != null && p.zuckerVollstaendig,
     ).let { neu ->
-        // Felder seit Datenbank 12 trägt das Protokoll noch nicht: von der vorhandenen Zeile übernehmen, solange die
-        // Energie dieselbe bleibt (sonst gehörten sie zu einem anderen Eintrag und sind unbekannt).
-        if (vorhanden == null || vorhanden.energieKj != neu.energieKj) return@let neu
+        val werte = p.naehrwerte.alsNaehrwerte(::BigDecimal)
+        neu.copy(
+            ballaststoffe = werte[Nutrient.FIBER_G], salz = werte[Nutrient.SALT_G], zusatz = ZusatzNaehrwerte.aus(werte),
+            herkunft = p.herkunft?.let(NaehrwertHerkunft::valueOf), herkunftCode = p.herkunftCode, geschaetzt = p.geschaetzt,
+            unvollstaendig = p.unvollstaendig,
+        )
+    }.let { neu ->
+        // Ein Datensatz von vor Protokoll 4 (ohne `naehrwerte`) kennt die neuen Felder nicht: von der vorhandenen Zeile
+        // übernehmen, solange die Energie dieselbe bleibt (sonst gehörten sie zu einem anderen Eintrag).
+        if (vorhanden == null || p.naehrwerte != null || vorhanden.energieKj != neu.energieKj) return@let neu
         neu.copy(
             ballaststoffe = vorhanden.ballaststoffe, salz = vorhanden.salz, zusatz = vorhanden.zusatz,
             herkunft = vorhanden.herkunft, herkunftCode = vorhanden.herkunftCode, geschaetzt = vorhanden.geschaetzt,
             unvollstaendig = vorhanden.unvollstaendig,
         )
     }
+
+    // --- Open Food Facts ---
+
+    private fun offProdukt(e: OffProduktEntity) = OffProduktPayload(
+        name = e.name,
+        marke = e.marke,
+        packungsgroesse = e.packungsgroesse,
+        basis = e.nutrientBasis?.name,
+        naehrwerte = e.naehrwerte().alsText().orEmpty(),
+        abgerufenAm = e.abgerufenAm,
+    )
+
+    private fun offProdukt(id: String, p: OffProduktPayload, updatedAt: Long, vorhanden: OffProduktEntity?) = OffProduktEntity(
+        id = id,
+        name = p.name,
+        marke = p.marke,
+        packungsgroesse = p.packungsgroesse,
+        abgerufenAm = p.abgerufenAm,
+        createdAt = vorhanden?.createdAt ?: updatedAt,
+        updatedAt = updatedAt,
+    ).mitNaehrwerten(p.basis?.let(NutrientBasis::valueOf), p.naehrwerte.alsNaehrwerte(::BigDecimal))
 }

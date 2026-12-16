@@ -1,5 +1,6 @@
 package de.foody.core.data.zutaten
 
+import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
@@ -58,7 +59,8 @@ internal fun ZutatEntity.mitAenderungen(
             nutrientSource = if (nachher.quelle == vorher.quelle && nachher.quelle != scan?.quelle) EIGENE_ANGABE else z.nutrientSource,
         )
     } else {
-        z.copy(nutrientBasis = null, nutrientSource = null)
+        // Ohne Makros keine Basis; übrige Werte und Herkunfts-Code hingen an ihr
+        z.copy(nutrientBasis = null, nutrientSource = null, zusatz = ZusatzNaehrwerte(), herkunftCode = null)
     }
     return z
 }

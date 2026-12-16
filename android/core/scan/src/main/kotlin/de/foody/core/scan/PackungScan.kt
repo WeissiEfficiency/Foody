@@ -1,6 +1,7 @@
 package de.foody.core.scan
 
 import de.foody.core.data.zutaten.Packungswerte
+import de.foody.domain.NaehrwertHerkunft
 import javax.inject.Inject
 
 /**
@@ -63,7 +64,7 @@ class PackungScan @Inject constructor(
     }
 
     companion object {
-        const val QUELLE_FOTO = "Packung (Foto)"
+        const val QUELLE_FOTO = NaehrwertHerkunft.FOTO_TEXT
 
         /** Quelle der leeren Packung, die der Nutzer selbst ausfüllt (Strichcode ohne Werte). */
         const val QUELLE_HAND = "Eigene Angabe"

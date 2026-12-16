@@ -178,4 +178,37 @@ class PayloadValidatorTest {
         assertEquals(ErrorCode.INVALID_PAYLOAD, PayloadValidator.validate(rec(RecordType.INGREDIENT, IngredientPayload(name = "J", barcode = "123456789012345"))))
         assertEquals(ErrorCode.INVALID_PAYLOAD, PayloadValidator.validate(rec(RecordType.INGREDIENT, IngredientPayload(name = "J", barcode = "40060x"))))
     }
+
+    @Test
+    fun naehrwerteSeitProtokollVier() {
+        fun zutat(p: IngredientPayload) = PayloadValidator.validate(rec(RecordType.INGREDIENT, p))
+        val ok = IngredientPayload(name = "Joghurt", naehrwerte = mapOf("calcium" to "120", "vitaminB12" to "0.4"), art = "PRODUKT", marke = "Weihenstephan")
+        assertNull(zutat(ok))
+        assertNull(zutat(ok.copy(naehrwerte = emptyMap())))
+        // Unbekannte Schlüssel einer neueren App sind erlaubt, aber nur als einfache Namen
+        assertNull(zutat(ok.copy(naehrwerte = mapOf("omega3" to "1"))))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, zutat(ok.copy(naehrwerte = mapOf("calcium" to "-1"))))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, zutat(ok.copy(naehrwerte = mapOf("calcium" to "viel"))))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, zutat(ok.copy(naehrwerte = mapOf("../x" to "1"))))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, zutat(ok.copy(naehrwerte = (1..61).associate { "n$it" to "1" })))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, zutat(ok.copy(art = "REZEPT")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, zutat(ok.copy(marke = "m".repeat(201))))
+
+        fun eintrag(p: TagebuchPayload) = PayloadValidator.validate(rec(RecordType.TAGEBUCH_EINTRAG, p))
+        val t = tagebuch().copy(naehrwerte = mapOf("salz" to "0.5"), herkunft = "BLS", herkunftCode = "B101000", geschaetzt = true)
+        assertNull(eintrag(t))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, eintrag(t.copy(herkunft = "IRGENDWO")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, eintrag(t.copy(naehrwerte = mapOf("salz" to "-0.5"))))
+    }
+
+    @Test
+    fun offProduktMitStrichcodeAlsId() {
+        val p = OffProduktPayload(name = "Kernige Haferflocken", marke = "Kölln", basis = "PER_100_G", naehrwerte = mapOf("kj" to "1528"), abgerufenAm = 5)
+        assertNull(PayloadValidator.validate(rec(RecordType.OFF_PRODUKT, p, id = "4000540000108")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, PayloadValidator.validate(rec(RecordType.OFF_PRODUKT, p, id = a)))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, PayloadValidator.validate(rec(RecordType.OFF_PRODUKT, p.copy(name = " "), id = "4000540000108")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, PayloadValidator.validate(rec(RecordType.OFF_PRODUKT, p.copy(basis = "PER_STUECK"), id = "4000540000108")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, PayloadValidator.validate(rec(RecordType.OFF_PRODUKT, p.copy(abgerufenAm = -1), id = "4000540000108")))
+        assertEquals(emptyList(), PayloadValidator.references(rec(RecordType.OFF_PRODUKT, p, id = "4000540000108")))
+    }
 }

@@ -67,7 +67,7 @@ hinter Traefik mit HTTPS) und verbindet die App unter Einstellungen → Konto. A
 | `android/baselineprofile/` | `:baselineprofile` | Baseline-Profil der App, Kurztest der R8-Variante (CI) |
 | `build-logic/` | – | Convention-Plugins (`foody.android.application`, `.library`, `.feature`, `.test`) |
 | `shared/domain/` | `:domain` | reines Kotlin: Einheiten, Skalierung, Nährwerte, Einkauf, Import, Suche |
-| `shared/api-protocol/` | `:api-protocol` | Protokoll 3 des Servers (`/api/v3`): DTOs, Prüfung, Version |
+| `shared/api-protocol/` | `:api-protocol` | Protokoll 4 des Servers (`/api/v3`): DTOs, Prüfung, Version |
 | `server/sync/` | `:server-sync` | optionaler Sync-Server (Ktor + SQLite): API, Konten, Sync, Fotos, Admin-Befehle |
 | `server/start/` | `:server` | Startpunkt (`main`) und Docker-Image |
 | `werkzeuge/` | – | `bls_auszug.py` (BLS-Auszug aus der amtlichen Excel-Datei); für die ruhenden Stile `schriften_beschneiden.py`, `pergament_erzeugen.py`, `shamisen_erzeugen.py` |

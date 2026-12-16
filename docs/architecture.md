@@ -8,7 +8,7 @@ Sicherheit in `docs/security.md`. Der Verlauf der Phasen liegt im Git-Verlauf (S
 | Gruppe | Module |
 |---|---|
 | App unter `android/` | `:app` (Hülle), `:feature:{heute, rezepte, kochen, woche, einkauf, einstellungen, zutaten}`, `:core:{data, sync, scan, erkennung, designsystem, testing}`, `:katalog`, `:baselineprofile` |
-| Gemeinsam unter `shared/` | `:domain` (reines Kotlin), `:api-protocol` (Protokoll 3) |
+| Gemeinsam unter `shared/` | `:domain` (reines Kotlin), `:api-protocol` (Protokoll 4) |
 | Server unter `server/` | `:server-sync` (Ktor + SQLite), `:server` (nur `main`, Docker-Image) |
 | Build | `build-logic/` (Convention-Plugins) |
 
@@ -234,7 +234,7 @@ Heute, Tagebuch und Eintragen.
 
 ## Server (`:server-sync`, `:server`)
 
-Ktor + SQLite, Routen unter `/api/v3` (nur `GET /health` liegt außerhalb), Header `X-Foody-Protocol` (`Protocol.VERSION = 3` in `:api-protocol`); ein
+Ktor + SQLite, Routen unter `/api/v3` (nur `GET /health` liegt außerhalb), Header `X-Foody-Protocol` (`Protocol.VERSION = 4` in `:api-protocol`, auch das Minimum); ein
 älterer Header ergibt `409 protocol_too_old`, ein neuerer `409 server_too_old`. Betrieb und Update: `server/README.md`.
 
 - **Konten:** ein Konto je Person (ADR 0011), angelegt nur mit `foody-admin konto-anlegen` oder beim ersten Start aus

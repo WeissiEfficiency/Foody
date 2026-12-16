@@ -18,6 +18,18 @@ object PayloadValidator {
     private val BARCODE = Regex("^[0-9]{1,14}$")
     private val MAHLZEITEN = setOf("FRUEHSTUECK", "MITTAGESSEN", "ABENDESSEN", "SNACK")
     private val TAGEBUCH_ARTEN = setOf("REZEPT", "ZUTAT", "FREI")
+    private val ZUTAT_ARTEN = setOf("ZUTAT", "PRODUKT")
+    private val HERKUNFT = setOf(
+        "EIGENE_ANGABE", "STARTDATEN", "BLS", "OPEN_FOOD_FACTS", "NAEHRWERTTABELLE", "KI_SCHAETZUNG", "REZEPT",
+    )
+
+    /**
+     * Nährstoff-Schlüssel (`Nutrient.schluessel`). Unbekannte von einer neueren App werden angenommen, aber begrenzt;
+     * eine ältere App speichert sie nicht und sendet sie nach einer Änderung nicht mit. Neue Nährstoffe brauchen daher
+     * eine neue Protokollversion.
+     */
+    private val SCHLUESSEL = Regex("^[A-Za-z0-9]{1,40}$")
+    private const val MAX_NAEHRWERTE = 60
 
     /** Interner Abbruch bei der ersten Verletzung; ohne Stacktrace, da reiner Kontrollfluss. */
     private class Invalid : Exception(null, null, false, false)
@@ -30,6 +42,7 @@ object PayloadValidator {
     /** `null` = gültig, sonst [ErrorCode.INVALID_PAYLOAD]. */
     fun validate(record: SyncRecord): ErrorCode? {
         if (!isValidId(record.id)) return ErrorCode.INVALID_PAYLOAD
+        if (record.type == RecordType.OFF_PRODUKT && !BARCODE.matches(record.id)) return ErrorCode.INVALID_PAYLOAD
         val payload = record.payload
         if (record.deleted) return if (payload == null) null else ErrorCode.INVALID_PAYLOAD
         if (payload == null) return ErrorCode.INVALID_PAYLOAD
@@ -78,6 +91,10 @@ object PayloadValidator {
                 with(payload) {
                     listOf(density, pieceWeight, energyKj, protein, carbs, fat, fiber, sugar, salt).forEach { optNumber(it) }
                 }
+                naehrwerte(payload.naehrwerte)
+                ensure(payload.art == null || payload.art in ZUTAT_ARTEN)
+                optText(payload.marke, MAX_NAME)
+                optText(payload.herkunftCode, MAX_NAME)
             }
             is RecipePayload -> {
                 name(payload.name)
@@ -138,8 +155,29 @@ object PayloadValidator {
                 ensure(payload.einheit == null || payload.einheit in UNITS)
                 listOf(payload.portionen, payload.menge, payload.energieKj, payload.eiweiss, payload.kohlenhydrate, payload.fett, payload.zucker)
                     .forEach { nonNegative(it) }
+                naehrwerte(payload.naehrwerte)
+                ensure(payload.herkunft == null || payload.herkunft in HERKUNFT)
+                optText(payload.herkunftCode, MAX_NAME)
+                optText(payload.unvollstaendig, MAX_TAGS)
+            }
+            is OffProduktPayload -> {
+                name(payload.name)
+                optText(payload.marke, MAX_NAME)
+                optText(payload.packungsgroesse, MAX_NAME)
+                ensure(payload.basis == null || payload.basis in BASES)
+                naehrwerte(payload.naehrwerte)
+                ensure(payload.abgerufenAm >= 0)
             }
             else -> fail()
+        }
+    }
+
+    private fun naehrwerte(werte: Map<String, String>?) {
+        if (werte == null) return
+        ensure(werte.size <= MAX_NAEHRWERTE)
+        werte.forEach { (schluessel, wert) ->
+            ensure(SCHLUESSEL.matches(schluessel))
+            nonNegative(wert)
         }
     }
 

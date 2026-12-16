@@ -26,6 +26,7 @@ internal class LokaleDatensaetze(private val db: FoodyDatenbank) {
         RecordType.SHOPPING_LIST -> db.einkaufslisteDao().nachId(id) != null
         RecordType.SHOPPING_ITEM -> db.einkaufsartikelDao().nachId(id) != null
         RecordType.TAGEBUCH_EINTRAG -> db.tagebuchDao().nachId(id) != null
+        RecordType.OFF_PRODUKT -> db.offProduktDao().nachId(id) != null
     }
 
     /** Alle lokalen IDs eines Typs (Voll-Abgleich). */
@@ -36,5 +37,6 @@ internal class LokaleDatensaetze(private val db: FoodyDatenbank) {
         RecordType.SHOPPING_LIST -> dao.einkaufslisteIds()
         RecordType.SHOPPING_ITEM -> dao.einkaufsartikelIds()
         RecordType.TAGEBUCH_EINTRAG -> dao.tagebuchIds()
+        RecordType.OFF_PRODUKT -> dao.offProduktIds()
     }
 }

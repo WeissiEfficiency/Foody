@@ -19,6 +19,9 @@ enum class RecordType(val wire: String) {
 
     /** Seit App-DB v8; der Name ist der Tabellenname, den die Sync-Trigger in die Outbox schreiben. */
     @SerialName("tagebuch_eintrag") TAGEBUCH_EINTRAG("tagebuch_eintrag"),
+
+    /** Gemerktes Produkt aus Open Food Facts (Protokoll 4); ID ist der Strichcode. */
+    @SerialName("off_produkt") OFF_PRODUKT("off_produkt"),
 }
 
 /**

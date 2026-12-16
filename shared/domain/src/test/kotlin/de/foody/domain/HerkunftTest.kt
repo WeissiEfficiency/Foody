@@ -24,4 +24,13 @@ class HerkunftTest {
         // Einige Startzutaten nennen schon ihr BLS-Lebensmittel
         assertEquals(NaehrwertHerkunft.BLS, NaehrwertHerkunft.ausQuelle("BLS 4.0 (MRI): Speisesalz"))
     }
+
+    @Test fun mitgelieferteFremdquellenSindStartdaten() {
+        // Startzutaten aus USDA oder aus BLS-Lebensmitteln gemischt: mitgeliefert, keine eigene Angabe
+        assertEquals(NaehrwertHerkunft.STARTDATEN, NaehrwertHerkunft.ausQuelle("USDA FoodData Central 174531: Fischsauce"))
+        assertEquals(
+            NaehrwertHerkunft.STARTDATEN,
+            NaehrwertHerkunft.ausQuelle("berechnet aus BLS 4.0 (MRI): Butter + Weizenmehl Type 405 (1:1)"),
+        )
+    }
 }

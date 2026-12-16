@@ -1,6 +1,7 @@
 package de.foody.core.data.startdaten
 
 import de.foody.core.data.db.ZutatEntity
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.NutrientBasis
 import java.math.BigDecimal
 
@@ -12,7 +13,7 @@ import java.math.BigDecimal
  * Rezepte, die danach noch fehlten.
  */
 object Startdaten {
-    const val QUELLE = "Näherungswert (Startdaten)"
+    const val QUELLE = NaehrwertHerkunft.STARTDATEN_TEXT
 
     /** Bei Erweiterung erhöhen: neue Zeilen kommen dann auch in bestehende Installationen. */
     const val VERSION = 10

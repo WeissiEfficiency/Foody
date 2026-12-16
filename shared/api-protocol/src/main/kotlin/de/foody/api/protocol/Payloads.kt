@@ -23,6 +23,16 @@ data class IngredientPayload(
     val source: String? = null,
     /** Strichcode der Packung; seit App-DB v9 (optional, ältere Apps ignorieren ihn). */
     val barcode: String? = null,
+    /**
+     * Seit Protokoll 4: die übrigen Nährwerte nach Schlüssel (`Nutrient.schluessel`, Regel 41). Eine App mit
+     * Protokoll 4 sendet die Map immer (leer, wenn nichts bekannt ist); fehlt sie, stammt der Datensatz von davor.
+     */
+    val naehrwerte: Map<String, String>? = null,
+    /** `ZUTAT` oder `PRODUKT`. */
+    val art: String? = null,
+    val marke: String? = null,
+    /** BLS-Code oder Strichcode, aus dem die Nährwerte stammen. */
+    val herkunftCode: String? = null,
 )
 
 @Serializable
@@ -124,6 +134,26 @@ data class TagebuchPayload(
     /** Gesamtzucker in g; fehlt bei älteren Apps (unbekannt). */
     val zucker: String? = null,
     val zuckerVollstaendig: Boolean = false,
+    /** Seit Protokoll 4: Ballaststoffe, Salz und die übrigen Nährwerte nach Schlüssel; wie bei [IngredientPayload.naehrwerte]. */
+    val naehrwerte: Map<String, String>? = null,
+    /** Herkunft der Werte (`NaehrwertHerkunft`). */
+    val herkunft: String? = null,
+    val herkunftCode: String? = null,
+    val geschaetzt: Boolean = false,
+    /** Schlüssel der Nährstoffe, die in der Summe fehlen (kommagetrennt). */
+    val unvollstaendig: String? = null,
+)
+
+/** Gemerktes Produkt aus Open Food Facts (Protokoll 4); die Datensatz-ID ist der Strichcode. */
+@Serializable
+data class OffProduktPayload(
+    val name: String,
+    val marke: String? = null,
+    val packungsgroesse: String? = null,
+    val basis: String? = null,
+    /** Alle Nährwerte nach Schlüssel (`Nutrient.schluessel`), auch Energie und Makros. */
+    val naehrwerte: Map<String, String> = emptyMap(),
+    val abgerufenAm: Long,
 )
 
 /** Dekodiert [payload] in den zum Typ passenden Payload-Typ; wirft [SerializationException] bei Formfehlern. */
@@ -136,5 +166,6 @@ fun RecordType.decode(payload: JsonObject): Any {
         RecordType.SHOPPING_LIST -> json.decodeFromJsonElement(ShoppingListPayload.serializer(), payload)
         RecordType.SHOPPING_ITEM -> json.decodeFromJsonElement(ShoppingItemPayload.serializer(), payload)
         RecordType.TAGEBUCH_EINTRAG -> json.decodeFromJsonElement(TagebuchPayload.serializer(), payload)
+        RecordType.OFF_PRODUKT -> json.decodeFromJsonElement(OffProduktPayload.serializer(), payload)
     }
 }
