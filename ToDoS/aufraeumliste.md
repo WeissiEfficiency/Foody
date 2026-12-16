@@ -19,14 +19,16 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 | neu | „Zuletzt“ beim Erfassen: `TagebuchDao.juengste`, `zuletzt(...)`, `EintragenViewModel.zuletztWaehlen`, `zuletztInfo` | `:core:data`, `:feature:heute` | – | Zuletzt eingetragen |
 | bedenken | „Zuletzt“ ohne Häufigkeit, Anheften oder Entfernen; erst ergänzen, wenn es im Alltag fehlt | `Zuletzt.kt` | Nach ein paar Wochen Nutzung fragen | Zuletzt eingetragen |
 | veraltet | Alte Gedächtnis-Einträge ohne `gramm` werden noch gelesen | `FotoGedaechtnis.kt` (Lesen von `gramm`) | Kann bleiben (eine Zeile); weg, wenn das Gedächtnis einmal neu angelegt wird | Produkt anlegen |
-| veraltet | Dependabot-PR #400 (Actions) offen; #401 (Temurin 24) am 2026-12-15 geschlossen | GitHub | Schließen oder mergen, wenn Zeit ist | Aufräumplan S3 |
 | neu | Freie Einträge mit Menge (Regel 39): `ausPackung`/`frei(mengeG)` halten Menge und Einheit, Ändern rechnet um (`FreiWerteText`) | `:core:data`, `:feature:heute` | – | Eintragen prüfen |
 | neu | Werte prüfen (Regel 40): `Plausibilitaet` (`:domain`), `werteHinweis`, `produktFehlt`, `anlegenMeldung`, `EintragenViewModel.anlegenFehler` | `:domain`, `:feature:heute` | – | Eintragen prüfen |
 | bedenken | Toleranz des kcal-Hinweises (30 kcal / 35 %) ist geschätzt; Bier und Wein liegen knapp darunter bzw. darüber | `Plausibilitaet.kt` | Wenn der Hinweis im Alltag zu oft oder zu selten kommt | Eintragen prüfen |
 | bedenken | Die frühere Lesung „Eiweiß 0,88“ ließ sich ohne ML-Kit-Ausgabe nicht nachstellen; behoben ist die versetzte Zeilenzuordnung (Eiweiß 0,9 = Salz). Liest ein Etikett weiter falsch: Foto plus ML-Kit-Zeilen sichern | `NaehrwertScan` | Wenn es wieder vorkommt | Etikett gewölbt |
 | bedenken | Ältere freie Einträge haben keine Menge; Nachtragen geht nicht (die Menge ist nirgends gespeichert) | Tagebuch | – | Eintragen prüfen |
 | neu | Stile ruhen (ADR 0024): `FoodyStil.Waehlbar`, `ruhendeStileAus` (`StileRuhen.kt`, Aufruf in `FoodyApp`), keine Stilwahl in Darstellung | `:core:designsystem`, `:app`, `:feature:einstellungen` | – | Stile ruhen |
-| veraltet | Code der ruhenden Stile (`stil/` außer Milchglas, Übergänge in `Hauptseiten`, Widget-Aussehen, Stil-Tests und -Bilder) läuft ungenutzt mit; Kachel-Tests der Stilwahl sind `@Ignore` | `:core:designsystem`, `:app`, `:feature:*` | Bleibt bewusst; beim Wiederaufnehmen Schritte aus ADR 0024 | Stile ruhen |
+| neu | Ruhende Stile abgeschaltet (ADR 0025): Szenen in `src/stile/`, Tests in `src/testStile/`, Stubs in `src/ohneStile/`; gebaut nur mit `-Pfoody.stile`; `GEBAUTE_STILE` für Tests „in allen Stilen“ | `:feature:*`, `:app` (`SeitenStil`), `build-logic` (`stilQuellen`) | – | A13 |
+| bedenken | Nicht hinter dem Schalter: Bausteine je Stil (`designsystem/stil/<stil>/`), `StilBausteine`, `StilFelder`, Weichen in Komponenten und Theme, 22 Schriften, Widget-Farben, `:katalog`; Kachel-Tests der Stilwahl sind `@Ignore` | `:core:designsystem`, `:app/widget`, `:katalog` | Bleibt bewusst (Entscheidung 16.12.2026); abschalten nach dem Muster aus ADR 0025, wenn es stört | A13 |
+| bedenken | Mit `-Pfoody.stile` muss alles neu kompiliert werden (der Schalter ist Eingabe der Kotlin-Tasks, sonst blieben alte Klassen aus dem Build-Cache liegen) | `build-logic/FoodyAndroid.kt` | – | A13 |
+| veraltet | Baseline-Profil nennt noch `GrosseSchriftKt` (seit A2 gelöscht); schadet nicht | `app/src/release/generated/baselineProfiles/` | Beim nächsten Erzeugen des Profils | A2 |
 | bedenken | Neue Bildschirme werden nur in Milchglas gebaut; die ruhenden Stile haben dort dann Lücken | alle Features | Beim Wiederaufnehmen nachziehen | Stile ruhen |
 | bedenken | `:core:data` ist gewachsen (6.640 Zeilen, beobachtet ab 6.250): die Sicherung als `:core:sicherung` abtrennen. Jede Änderung dort baut alle Features neu | `:core:data` | Wenn der Check spürbar langsamer wird (heute rund 2 Minuten) | Aufräumplan E6/O3 |
 | bedenken | Fotoerkennung: Gerichtnamen eintragen, sobald das Modell ihn geschrieben hat (Median 34 s); Modell nach einer Erkennung kurz geladen lassen (hält rund 3,7 GB) | `foody_erkennung.cpp`, `:core:erkennung` | Mit V28, vorher auf dem Handy messen | Aufräumplan O1/O2 |
@@ -37,6 +39,8 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 
 | Datum | Was | PR |
 |---|---|---|
+| 2026-12-16 | Ruhende Stile hinter den Schalter `-Pfoody.stile` (ADR 0025): Kochen, Woche, Einkauf, Rezepte, Heute, Einstellungen, Blättern in der App | #439–#444 |
+| 2026-12-16 | Dependabot-PR #400 (Actions) gemergt | #400 |
 | 2026-12-14 | Tabellenerkennung: Brennwert-Zeile als zweiter Anker für die Neigung (`NaehrwertScan.ankerSteigung`); auf dem gewölbten Proteinpulver-Etikett rutschten die Werte eine Zeile weiter (Eiweiß las „0,9 g“ von Salz) | #432 |
 | 2026-12-14 | Diagnose-Log der Navigation (`NavProtokoll`, `foodynav.log`) entfernt: Ursache waren Tipps im Auslauf des Seitenwechsels (behoben in 3.13.1), in Milchglas vom Nutzer bestätigt. Eine alte `foodynav.log` bleibt im App-Ordner, bis die App-Daten gelöscht werden | #431 |
 | 2026-12-07 | Editor-Reiter gestrichen: Spec und Plan `2026-12-05-editor-einlesen*` gelöscht (Git-Verlauf), Vermerk im Stile-Plan | #426 |

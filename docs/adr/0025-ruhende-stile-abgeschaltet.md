@@ -1,6 +1,6 @@
 # ADR 0025: Ruhende Stile hinter einer Grenze, standardmäßig abgeschaltet
 
-Status: angenommen (2026-12-16), Umsetzung läuft (Etappe 2, A13). Ergänzt ADR 0024 (Stile ruhen) und ändert ADR 0020
+Status: angenommen und umgesetzt (2026-12-16, Etappe 2, A13, #439–#444). Ergänzt ADR 0024 (Stile ruhen) und ändert ADR 0020
 in einem Punkt: Die Szenen liegen weiter im Feature, aber in einem eigenen Quellordner.
 
 **Kontext:** Seit ADR 0024 steht nur Milchglas zur Wahl. Der Code der sechs ruhenden Stile wurde aber weiter
@@ -49,7 +49,12 @@ Datenmodell im Tagebuch), müssten alle Szenen mitgeändert werden.
 **Folgen:**
 - Die Stile veralten, solange sie abgeschaltet sind. Wer sie zurückholt, baut zuerst mit `-Pfoody.stile` und behebt
   die Brüche, die V4 hinterlassen hat. Der letzte Stand, in dem alles zusammen lief, ist der Tag `v3-final`.
-- Build und Tests ohne Schalter werden schneller (146 Bilder weniger), die APK wird kleiner (Schriften und Code).
-- Umsetzung in kleinen PRs, jeder mit unveränderten Milchglas-Bildern und grün mit und ohne Schalter: Kochen (mit dem
-  Schalter selbst), Woche und Einkauf, Rezepte, Heute, Designsystem mit Schriften, Widgets und Stilwahl, Doku.
+- Build und Tests ohne Schalter werden schneller (146 Bilder weniger), die APK wird kleiner (Code der Szenen).
+- Umgesetzt in sechs PRs, jeder mit unveränderten Milchglas-Bildern und grün mit und ohne Schalter: Kochen (mit dem
+  Schalter selbst), Woche und Einkauf, Rezepte, Heute, Einstellungen, Blättern in der App (`SeitenStil`, Shamisen).
+  Einstellungen und App kamen vor dem Designsystem, weil sie Bausteine der Stile direkt nutzten.
+- **Nicht hinter dem Schalter** (Entscheidung des Nutzers vom 16.12.2026, hier aufzuhören): `:core:designsystem` mit
+  den Bausteinen je Stil (`stil/<stil>/`), `StilBausteine`, `StilFelder`, den Weichen in Komponenten und Theme und den
+  22 Schriften der Stile; dazu die Widget-Farben in `:app` und `:katalog`. Kein Feature greift mehr direkt darauf zu;
+  der Code wird mitgebaut, aber nicht weiterentwickelt. Wer ihn später abschaltet, macht es nach demselben Muster.
 - Kein Server-Rebuild.

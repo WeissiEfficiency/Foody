@@ -1,6 +1,6 @@
 # Status Foody V4
 
-Stand: 15.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Planung` (bewusst außerhalb des Repos).
+Stand: 16.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Planung` (bewusst außerhalb des Repos).
 
 ## Erledigt
 
@@ -24,11 +24,18 @@ Stand: 15.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 - Prüfbericht, Status und Struktur-Check sind in `main` (#433, #434).
 - **A1:** Git-Tag `v3-final` auf `main` 4566ae9f gesetzt; die Sicherung der echten Daten liegt in OpenCloud
   (`Foody-Modell/foody-sicherung-2026-12-15.zip`, geprüft lesbar), 15.12.2026.
+- **Etappe 2, erster Teil** (15.–16.12.2026):
+  - A10: Worktrees und übernommene Branches entfernt, #401 geschlossen; Dependabot-PR #400 gemergt.
+  - A4: Verlaufsdoku gelöscht (#436). A2: Große Schrift komplett entfernt (#437). A8 und A9: Kommentare und toter Code
+    (#438).
+  - A13: Ruhende Stile abgeschaltet (ADR 0025, #439–#444). Ihre Szenen und Tests liegen in `src/stile/` bzw.
+    `src/testStile/` und werden nur mit `-Pfoody.stile` gebaut. Bewusst im normalen Build geblieben: die Bausteine je
+    Stil im Designsystem, die Schriften der Stile und die Widget-Farben (Entscheidung 16.12.).
 
 ## Offen
 
-- **Etappe 2 – Aufräumen** (Schritt 2) läuft, Reihenfolge: A1 → A10 → A4 → A2 → A8+A9 → A13 → A7 → A3+A5 → A6+A11,
-  in kleinen PRs gegen `main`. Gelöscht wird jeweils erst nach deiner Freigabe des Pakets.
+- **Etappe 2 – Aufräumen** (Schritt 2), Rest: A7 → A3+A5 → A6+A11, in kleinen PRs gegen `main`. Gelöscht wird
+  jeweils erst nach deiner Freigabe des Pakets.
 - **12 Sicherheitswarnungen von GitHub (Dependabot)** sind offen, darunter eine kritische. Alle stecken nur in Werkzeugen
   zum Bauen und Prüfen, nicht in der App oder im Server; behoben werden sie mit A20–A23 (Kann).
 - **Nicht geprüft:**
@@ -40,5 +47,5 @@ Stand: 15.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 
 ## Nächste Session startet mit
 
-1. Nachsehen, wo Etappe 2 steht (Liste oben unter „Offen“), und dort weitermachen.
+1. Etappe 2 mit A7 fortsetzen (ADRs bereinigen), dann A3+A5 und A6+A11.
 2. Abnahme von Schritt 2: Repo-Struktur-Check ohne Rot, `CLAUDE.md` für V4 neu geschrieben.
