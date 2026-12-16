@@ -1,7 +1,8 @@
 # ADR 0021: Eintragen als eigenes Ziel
 
 Status: angenommen (2026-11-21), umgesetzt 2026-11-22 (#297–#300). Ändert einen Punkt von ADR 0020: Eintragen hat
-keine eigene Form je Stil mehr (Blatt oder Seite, Reiter, Knopfwörter). Spec:
+keine eigene Form je Stil mehr (Blatt oder Seite, Reiter, Knopfwörter). Seit ADR 0024 gibt es nur Milchglas; Eintragen
+öffnet sich über die Kapitelmarke (ADR 0023). Spec:
 `docs/superpowers/specs/2026-11-21-eintragen-neu-design.md` (Git-Verlauf), Plan: `docs/superpowers/plans/2026-11-21-eintragen-neu.md` (Git-Verlauf),
 Ergebnis: `ToDoS/stile-plan.md` („Teil B“, Git-Verlauf).
 
@@ -22,7 +23,7 @@ erst erfassen (Foto, Scan, Suche) und dann erst Name und kcal sehen, in allen St
   „Foto“, „Scannen“ und „Eintragen“.
 - **Zwei Schritte in einem ViewModel** (`EintragenViewModel`): Erfassen (Foto, Scannen, Suche, Geplantes, „Nicht dabei?
   Frei eintragen“), dann Bestätigen (je nach Quelle Portionen, Menge, Packung, Foto oder freie Felder, darunter die
-  Mahlzeit über `FoodyMenue`, unten „Eintragen“). Zurück führt von Bestätigen nach Erfassen und von dort zur Herkunft.
+  Mahlzeit als Pillen (`MahlzeitZeile`), unten „Eintragen“). Zurück führt von Bestätigen nach Erfassen und von dort zur Herkunft.
 - **Sofort-Start:** Mit `sofort` (`FOTO` oder `SCANNEN`) öffnet die Seite gleich Kamera bzw. Scanner und bleibt leer,
   bis ein Ergebnis da ist; ein Abbruch schließt sie. Die Knöpfe „Scannen“ und „Foto“ in den Heute-Szenen und die
   Widgets öffnen dafür nur das Ziel mit `sofort`.

@@ -1,6 +1,7 @@
 # ADR 0020: Wählbare Stile
 
-Status: angenommen (2026-11-13). Erweitert ADR 0015: Milchglas mit den Farbwelten bleibt der Standard und wird ein
+Status: angenommen (2026-11-13), **ruht seit ADR 0024** (nur Milchglas wählbar); seit ADR 0025 liegen die Szenen in
+`src/stile/` und werden nur mit `-Pfoody.stile` gebaut. Die Leiste unten ersetzt ADR 0023. Erweitert ADR 0015: Milchglas mit den Farbwelten bleibt der Standard und wird ein
 Stil unter sieben. Plan und Ergebnisse: `ToDoS/stile-plan.md` (Git-Verlauf). Entwürfe: Design-Canvas „Foody Design“ (privat), Q bis V
 mit je 14 Screens und Widgets. Für Eintragen ist die Form je Stil (Blatt oder Seite, Reiter, Knopfwörter) seit
 2026-11-22 durch ADR 0021 ersetzt: eine Seite, in allen Stilen gleich aufgebaut. Für das Kosmische Grauen gelten

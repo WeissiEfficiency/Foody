@@ -1,6 +1,10 @@
 # ADR 0009: Neubau v2 – Module, Navigation, Designsystem
 
-Status: angenommen (2026-10-13), teilweise abgelöst durch ADR 0011 (Umfang, Web-App, Navigation, Tokens). Plan: `ToDoS/archiv/v2-plan.md`, Abnahme: `ToDoS/archiv/v2-abnahme.md`; beide und `ToDoS/archiv/projektstruktur-regeln.md` seit 2026-11-01 nur im Git-Verlauf.
+Status: angenommen (2026-10-13), weitgehend abgelöst. Es gilt weiter: die Modulstruktur `:app` → `:feature:*` →
+`:core:*` → `shared/`, Features kennen sich nicht, Convention-Plugins in `build-logic/`, Glas-Optik, nur Android mit
+`minSdk` 36. Abgelöst sind Umfang, Web-App, Token-Datei, `:feature:kueche` und `:core:timer` (ADR 0011), `:core:scan`
+(neu begründet in ADR 0013) und die Tabs (ADR 0011, dann ADR 0023: Seiten wischen). Die aktuelle Modulliste steht in
+`settings.gradle.kts`. Plan und Abnahme der v2: Git-Verlauf.
 
 **Kontext:** Die Handy-App ist ein einziges Modul `:app` (13.319 Zeilen, 84 Dateien); einzelne Screens haben über
 500 Zeilen. Vorrat und Zutaten liegen versteckt unter „Mehr“, das Tagebuch hat einen eigenen Tab. Web-Oberfläche

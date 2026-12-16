@@ -1,6 +1,8 @@
 # ADR 0006: Optionaler selbst gehosteter Sync
 
-Status: angenommen. Löst ADR 0001 für den optionalen Fall teilweise ab.
+Status: angenommen. Löst ADR 0001 für den optionalen Fall teilweise ab. Geändert durch ADR 0011: ein Konto statt
+Haushalten, keine Einladungen und keine Geräteverwaltung; Konten legt der Admin an (`foody admin`). Die Module heißen
+heute `:api-protocol`, `:server` und `:server-sync`, die Schnittstelle `/api/v3`. Unten steht die ursprüngliche Fassung.
 
 ## Kontext
 
