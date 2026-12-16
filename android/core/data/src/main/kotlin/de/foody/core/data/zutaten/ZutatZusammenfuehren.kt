@@ -5,13 +5,15 @@ import de.foody.core.data.db.ZutatEntity
 
 /**
  * Füllt Lücken aus [andere] (wie v1 `fillFrom`): Nährwerte samt Quelle als Block nur, wenn diese Zutat keine hat;
- * Kategorie, Dichte, Stückgewicht und Strichcode einzeln, wo leer. Genutzt von Sync, Startdaten und Katalog.
+ * Kategorie, Dichte, Stückgewicht, Strichcode, Marke und BLS-Code einzeln, wo leer. Genutzt von Sync, Startdaten und
+ * Katalog.
  */
 internal fun ZutatEntity.ergaenztUm(andere: ZutatEntity): ZutatEntity {
     val mitNaehrwerten = if (nutrientBasis == null && andere.nutrientBasis != null) {
         copy(
             nutrientBasis = andere.nutrientBasis, energyKj = andere.energyKj, protein = andere.protein, carbs = andere.carbs,
             fat = andere.fat, fiber = andere.fiber, sugar = andere.sugar, salt = andere.salt, nutrientSource = andere.nutrientSource,
+            zusatz = andere.zusatz, herkunftCode = andere.herkunftCode,
         )
     } else {
         this
@@ -21,6 +23,7 @@ internal fun ZutatEntity.ergaenztUm(andere: ZutatEntity): ZutatEntity {
         densityGPerMl = densityGPerMl ?: andere.densityGPerMl,
         pieceWeightG = pieceWeightG ?: andere.pieceWeightG,
         barcode = barcode ?: andere.barcode,
+        marke = marke ?: andere.marke,
     )
 }
 

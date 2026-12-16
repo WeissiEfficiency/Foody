@@ -1,7 +1,8 @@
 package de.foody.core.data.db
 
 /**
- * Leert die Fachtabellen, Kinder zuerst; mit [mitZutaten] auch den Zutatenkatalog. Eine neue Fachtabelle kommt nur hier
+ * Leert die Fachtabellen, Kinder zuerst; mit [mitZutaten] auch den Zutatenkatalog und die gemerkten Produkte aus
+ * Open Food Facts. Erfolglose Suchen bleiben (nur auf dem Gerät, nicht in Sicherung und Sync). Eine neue Fachtabelle kommt nur hier
  * dazu: Die Sicherung ersetzt alles, das Verwerfen beim Trennen vom Server behält die Zutaten. Nur in einer Transaktion
  * aufrufen.
  */
@@ -14,5 +15,8 @@ suspend fun FoodyDatenbank.fachdatenLeeren(mitZutaten: Boolean) {
     arbeitsschrittDao().alleLoeschen()
     rezeptZutatDao().alleLoeschen()
     rezeptDao().alleLoeschen()
-    if (mitZutaten) zutatDao().alleLoeschen()
+    if (mitZutaten) {
+        zutatDao().alleLoeschen()
+        offProduktDao().alleLoeschen()
+    }
 }

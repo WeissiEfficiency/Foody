@@ -4,7 +4,7 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * SQLite-Trigger von Version 10: Sie merken jede lokale Änderung der Wurzeltabellen und ihrer Kindtabellen in
+ * SQLite-Trigger (Fassung von Version 10, seit Version 12 mit `off_produkt`): Sie merken jede lokale Änderung der Wurzeltabellen und ihrer Kindtabellen in
  * `sync_outbox` vor – in derselben Transaktion wie die Änderung, sodass keine Schreibstelle den Sync vergessen kann.
  * Outbox-Trigger wirken nur bei `sync_state.active = 1` und `applyingRemote = 0`; fehlt die Zeile, bleibt der Sync aus.
  *
@@ -27,8 +27,11 @@ object SyncTrigger {
     /** Pflege-Trigger laufen auch bei inaktivem Sync, nur nicht beim Anwenden von Server-Daten. */
     private const val NICHT_ANWENDEN = "COALESCE((SELECT applyingRemote FROM sync_state WHERE id = 1), 0) = 0"
 
-    /** Tabellen, deren Zeilen selbst Sync-Datensätze sind (Tabellenname = Datensatztyp). */
+    /** Tabellen, deren Zeilen selbst Sync-Datensätze sind (Tabellenname = Datensatztyp), Fassung von Version 10. */
     private val wurzeln = listOf("ingredient", "recipe", "meal_slot", "shopping_list", "shopping_item", "tagebuch_eintrag")
+
+    /** Wurzeltabellen seit Version 12 (ADR 0026). */
+    private val wurzelnAb12 = listOf("off_produkt")
 
     private data class Kind(val tabelle: String, val eltern: String, val fremdschluessel: String)
 
@@ -39,13 +42,15 @@ object SyncTrigger {
         Kind("shopping_item_source", "shopping_item", "shoppingItemId"),
     )
 
-    /** `CREATE TRIGGER`-Anweisungen von Version 10 (für `onCreate` und die Migration 9 → 10). */
-    val anweisungen: List<String> = buildList {
-        for (t in wurzeln) {
-            add(trigger("sync_${t}_ai", "AFTER INSERT ON $t", AKTIV, vormerken("'$t'", "NEW.id", geloescht = false)))
-            add(trigger("sync_${t}_au", "AFTER UPDATE ON $t", AKTIV, vormerken("'$t'", "NEW.id", geloescht = false)))
-            add(trigger("sync_${t}_ad", "AFTER DELETE ON $t", AKTIV, vormerken("'$t'", "OLD.id", geloescht = true)))
-        }
+    private fun wurzelTrigger(t: String) = listOf(
+        trigger("sync_${t}_ai", "AFTER INSERT ON $t", AKTIV, vormerken("'$t'", "NEW.id", geloescht = false)),
+        trigger("sync_${t}_au", "AFTER UPDATE ON $t", AKTIV, vormerken("'$t'", "NEW.id", geloescht = false)),
+        trigger("sync_${t}_ad", "AFTER DELETE ON $t", AKTIV, vormerken("'$t'", "OLD.id", geloescht = true)),
+    )
+
+    /** `CREATE TRIGGER`-Anweisungen der Fassung von Version 10 (für die Migration 9 → 10). */
+    val anweisungenFassung10: List<String> = buildList {
+        for (t in wurzeln) addAll(wurzelTrigger(t))
         for ((tabelle, eltern, fk) in kinder) {
             // Nur wenn die Elternzeile noch existiert (wie v1): Beim kaskadierenden Löschen des Elternteils darf ein
             // Kind-Trigger die vorgemerkte Löschung nie als Änderung (deleted = 0) überschreiben – unabhängig davon,
@@ -95,13 +100,22 @@ object SyncTrigger {
         )
     }
 
+    /** Alle `CREATE TRIGGER`-Anweisungen der aktuellen Version (für `onCreate` und die Migration 11 → 12). */
+    val anweisungen: List<String> = anweisungenFassung10 + wurzelnAb12.flatMap(::wurzelTrigger)
+
     private val namensMuster = Regex("""^CREATE TRIGGER IF NOT EXISTS (\w+) """)
 
     /** Namen aller Trigger aus [anweisungen] (für `DROP TRIGGER` in Migrationen). */
     val namen: List<String> = anweisungen.map { namensMuster.find(it)!!.groupValues[1] }
 
+    /** Namen der Trigger aus [anweisungenFassung10]. */
+    val namenFassung10: List<String> = anweisungenFassung10.map { namensMuster.find(it)!!.groupValues[1] }
+
     /** Legt alle Trigger an (idempotent). */
     fun anlegen(db: SupportSQLiteDatabase) = anweisungen.forEach(db::execSQL)
+
+    /** Legt die Trigger der Fassung von Version 10 an (idempotent), solange `off_produkt` noch fehlt. */
+    fun anlegenFassung10(db: SupportSQLiteDatabase) = anweisungenFassung10.forEach(db::execSQL)
 
     /** Entfernt alle Trigger dieser Fassung. */
     fun entfernen(db: SupportSQLiteDatabase) = namen.forEach { db.execSQL("DROP TRIGGER IF EXISTS $it") }

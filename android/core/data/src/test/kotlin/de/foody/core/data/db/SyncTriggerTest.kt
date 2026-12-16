@@ -107,8 +107,12 @@ class SyncTriggerTest {
         db.einkaufslisteDao().upsert(liste)
         db.einkaufsartikelDao().upsert(artikel)
         db.tagebuchDao().upsert(TagebuchEintragEntity(id = "t1", datum = tag, mahlzeit = "MITTAG", art = de.foody.domain.TagebuchArt.entries.first(), name = "Brot", createdAt = 1, updatedAt = 2))
+        db.offProduktDao().upsert(OffProduktEntity(id = "4000540000108", name = "Haferflocken", abgerufenAm = 1, createdAt = 1, updatedAt = 2))
         assertEquals(
-            setOf("ingredient" to "z1", "recipe" to "r1", "meal_slot" to "p1", "shopping_list" to "l1", "shopping_item" to "a1", "tagebuch_eintrag" to "t1"),
+            setOf(
+                "ingredient" to "z1", "recipe" to "r1", "meal_slot" to "p1", "shopping_list" to "l1", "shopping_item" to "a1",
+                "tagebuch_eintrag" to "t1", "off_produkt" to "4000540000108",
+            ),
             outbox().map { it.first to it.second }.toSet(),
         )
     }
@@ -222,7 +226,7 @@ class SyncTriggerTest {
     fun triggernamenFolgenDemSchema() {
         val tabellen = listOf(
             "ingredient", "recipe", "meal_slot", "shopping_list", "shopping_item", "tagebuch_eintrag",
-            "recipe_ingredient", "instruction_step", "shopping_item_source",
+            "recipe_ingredient", "instruction_step", "shopping_item_source", "off_produkt",
         )
         for (t in tabellen) for (e in listOf("ai", "au", "ad")) assertTrue("sync_${t}_$e" in SyncTrigger.namen, "sync_${t}_$e fehlt")
     }

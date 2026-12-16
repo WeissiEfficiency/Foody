@@ -10,18 +10,22 @@ import de.foody.core.data.db.EinkaufsartikelEntity
 import de.foody.core.data.db.EinkaufsartikelQuelleEntity
 import de.foody.core.data.db.EinkaufslisteEntity
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.PlanEintragEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.fotos.FotoAblage
 import de.foody.core.data.fotos.FotoIndex
 import de.foody.core.data.startdaten.StartdatenLader
 import de.foody.core.data.sync.SyncSpeicher
 import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.NutrientBasis
 import de.foody.domain.TagebuchArt
+import de.foody.domain.ZutatArt
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -188,7 +192,7 @@ class SicherungTest {
     // --- Tests ---
 
     @Test
-    fun rundreiseFormatDrei() = runTest {
+    fun rundreiseFormatVier() = runTest {
         db.zutatDao().upsert(
             ZutatEntity(
                 id = "z1", canonicalName = "Joghurt", category = "Milch", densityGPerMl = BigDecimal("1.03"),
@@ -196,6 +200,8 @@ class SicherungTest {
                 protein = BigDecimal("3.5"), carbs = BigDecimal("4.0"), fat = BigDecimal("3.8"), fiber = BigDecimal("0"),
                 sugar = BigDecimal("4.0"), salt = BigDecimal("0.10"), nutrientSource = "Packung", createdAt = 1, updatedAt = 2,
                 barcode = "4006040002031",
+                zusatz = ZusatzNaehrwerte(gesaettigteFettsaeuren = BigDecimal("2.4"), calcium = BigDecimal("120"), vitaminB12 = BigDecimal("0.4")),
+                marke = "Weihenstephan", herkunftCode = "M111300",
             ),
         )
         db.zutatDao().upsert(zutat("z2", "Hafer"))
@@ -225,19 +231,34 @@ class SicherungTest {
                 id = "t1", datum = LocalDate.of(2026, 10, 10), mahlzeit = "SNACK", art = TagebuchArt.ZUTAT, name = "Joghurt",
                 zutatId = "z1", menge = BigDecimal("150"), einheit = MeasureUnit.GRAM, energieKj = BigDecimal("380.5"),
                 vollstaendig = false, zucker = BigDecimal("6.0"), zuckerVollstaendig = true, createdAt = 1, updatedAt = 2,
+                ballaststoffe = BigDecimal("0"), salz = BigDecimal("0.15"), zusatz = ZusatzNaehrwerte(calcium = BigDecimal("180")),
+                herkunft = NaehrwertHerkunft.OPEN_FOOD_FACTS, herkunftCode = "4006040002031", geschaetzt = true,
+                unvollstaendig = "calcium,salz",
             ),
         )
+        db.offProduktDao().upsert(
+            OffProduktEntity(
+                id = "4000540000108", name = "Kernige Haferflocken", marke = "Kölln", packungsgroesse = "500 g",
+                nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("1528"), protein = BigDecimal("13.5"),
+                zusatz = ZusatzNaehrwerte(magnesium = BigDecimal("130")), abgerufenAm = 5, createdAt = 5, updatedAt = 6,
+            ),
+        )
+        db.openHelper.writableDatabase.execSQL("INSERT INTO suche_ohne_treffer (begriff, anzahl, zuletzt) VALUES ('müsli', 2, 9)")
 
         val bytes = schreiben()
         val text = eintraege(bytes).getValue("backup.json").decodeToString()
-        assertTrue(Regex(""""format"\s*:\s*3""").containsMatchIn(text), text)
-        assertFalse("pantry" in text, "Format 3 enthält keinen Vorrat")
+        assertTrue(Regex(""""format"\s*:\s*4""").containsMatchIn(text), text)
+        assertFalse("pantry" in text, "Format 4 enthält keinen Vorrat")
+        assertFalse("müsli" in text, "Erfolglose Suchen bleiben auf dem Gerät")
 
         val ziel = neueDatenbank()
         val ergebnis = lesen(bytes, sicherungFuer(ziel))
         assertEquals(ImportErgebnis.Fertig(rezepte = 1, zutaten = 2, fotos = 0), ergebnis)
 
         assertEquals(db.zutatDao().alle(), ziel.zutatDao().alle())
+        assertEquals(ZutatArt.PRODUKT, ziel.zutatDao().nachId("z1")?.art)
+        assertEquals(NaehrwertHerkunft.EIGENE_ANGABE, ziel.zutatDao().nachId("z1")?.naehrwertHerkunft)
+        assertEquals(db.offProduktDao().alle(), ziel.offProduktDao().alle())
         assertEquals(db.rezeptDao().alle(), ziel.rezeptDao().alle())
         assertEquals(db.rezeptZutatDao().alle(), ziel.rezeptZutatDao().alle())
         assertEquals(db.arbeitsschrittDao().alle(), ziel.arbeitsschrittDao().alle())
@@ -289,8 +310,14 @@ class SicherungTest {
         assertEquals(1, db.einkaufsartikelQuelleDao().alle().size)
         val t1 = assertNotNull(db.tagebuchDao().nachId("t1"))
         assertEquals(BigDecimal("113.25"), t1.energieKj)
-        // Ältere Sicherungen kennen keinen Zucker: unbekannt, nicht 0 g.
+        // Ältere Sicherungen kennen keinen Zucker und keine Werte von V4: unbekannt, nicht 0 g.
         assertNull(t1.zucker)
+        assertNull(t1.ballaststoffe)
+        assertEquals(ZusatzNaehrwerte(), t1.zusatz)
+        assertNull(t1.herkunft)
+        // Herkunft und Art des Katalogs folgen aus Quelle und Strichcode
+        assertEquals(ZutatArt.PRODUKT, db.zutatDao().nachId("z1")?.art)
+        assertEquals(NaehrwertHerkunft.EIGENE_ANGABE, db.zutatDao().nachId("z1")?.naehrwertHerkunft)
         assertFalse(t1.zuckerVollstaendig)
         assertTrue(db.syncDao().outbox().isEmpty())
     }

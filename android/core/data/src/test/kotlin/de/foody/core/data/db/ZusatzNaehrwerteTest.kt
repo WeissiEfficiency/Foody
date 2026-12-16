@@ -1,0 +1,24 @@
+package de.foody.core.data.db
+
+import de.foody.domain.Nutrient
+import org.junit.Test
+import java.math.BigDecimal
+import kotlin.test.assertEquals
+
+class ZusatzNaehrwerteTest {
+    @Test
+    fun spaltenSindDieNeuenNaehrstoffeUndHeissenWieIhrSchluessel() {
+        assertEquals(Nutrient.entries.drop(7), ZusatzNaehrwerte.NAEHRSTOFFE)
+        // Room benennt die Spalten nach den Eigenschaften: Sie müssen die Schlüssel sein (Migration, Sync, Sicherung).
+        val eigenschaften = ZusatzNaehrwerte::class.java.declaredFields.filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) }
+        assertEquals(ZusatzNaehrwerte.SPALTEN.toSet(), eigenschaften.map { it.name }.toSet())
+    }
+
+    @Test
+    fun hinUndZurueckOhneVerlust() {
+        val werte = ZusatzNaehrwerte.NAEHRSTOFFE.withIndex().associate { (i, n) -> n to BigDecimal(i).add(BigDecimal("0.5")) }
+        assertEquals(werte, ZusatzNaehrwerte.aus(werte).werte())
+        // Energie und Makros haben eigene Spalten und zählen hier nicht
+        assertEquals(ZusatzNaehrwerte(), ZusatzNaehrwerte.aus(mapOf(Nutrient.ENERGY_KJ to BigDecimal.ONE)))
+    }
+}

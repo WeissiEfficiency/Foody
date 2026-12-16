@@ -150,6 +150,11 @@
     Folat, B12 und Jod in µg. Der BLS-Auszug übernimmt sie aus dem BLS 4.0 (Vitamin A als Retinol-Aktivitäts-,
     Niacin und Folat als Äquivalent; Vitamin B6 von µg in mg umgerechnet). Jeder Nährstoff hat einen festen Schlüssel
     (`schluessel`), der die Spalten des Auszugs benennt. Mikros rechnen wie Makros (Regel 5: fehlend = unbekannt).
+42. Herkunft und Art im Katalog (ADR 0026): Die Herkunft der Nährwerte (`NaehrwertHerkunft`) folgt aus der Quelle
+    (`NaehrwertHerkunft.ausQuelle`): „BLS 4.0 (MRI): …“ → BLS, „Näherungswert (Startdaten)“ → Startdaten, „Open Food
+    Facts…“ → Open Food Facts, „Packung (Foto)“ → Nährwerttabelle, jede andere Quelle → eigene Angabe, keine Quelle →
+    keine Herkunft. Eine Zutat mit Strichcode ist ein Produkt, sonst bleibt ihre Art. Beides leitet das Speichern ab
+    (`ZutatDao.upsert`) und einmalig die Migration 11 → 12; Werte von außen zählen nicht.
 
 ## Tests je Regel
 
@@ -198,3 +203,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 39 | `TagebuchRepositoryTest.packungBehaeltMengeUndEinheit`, `TagebuchRepositoryTest.freiMitMengeInGramm`, `TagebuchRepositoryTest.aendernFreiMitMenge`, `FreiWerteTextTest`, `EintragenZuletztTest.freiMitMenge`, `TagebuchTagScreenTest.freiMitMengeAendern` |
 | 40 | `PlausibilitaetTest`, `EintragenPruefenTest`, `EintragenSeiteTest.packungZeigtWerteHinweisUndWasFehlt` |
 | 41 | `NaehrstoffeTest`, `BlsNachschlagTest.liestDieNeuenNaehrstoffeAusDemEchtenAuszug`, `BlsNachschlagTest.dieKopfzeileBestimmtDieSpalten`, `BlsNachschlagTest.ohneKopfzeileGiltDieReihenfolgeDesAuszugs` |
+| 42 | `HerkunftTest`, `DaoTest.speichernLeitetHerkunftUndArtAb`, `MigrationTest.elfAufZwoelf` |

@@ -988,7 +988,7 @@ class SyncLaufTest {
      * dazu die Vorrats-Trigger und ein veralteter Name; jeder trägt die Markierung `v9alt`.
      */
     private fun v9Trigger(): List<String> {
-        val markiert = SyncTrigger.anweisungen.map { it.replace(" BEGIN\n", " BEGIN\nSELECT 'v9alt';\n") }
+        val markiert = SyncTrigger.anweisungenFassung10.map { it.replace(" BEGIN\n", " BEGIN\nSELECT 'v9alt';\n") }
         val vorrat = markiert.filter { Regex("""EXISTS sync_ingredient_a[iud] """).containsMatchIn(it) }
             .map { it.replace("ingredient", "pantry_item") }
         check(vorrat.size == 3)

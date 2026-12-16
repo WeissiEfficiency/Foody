@@ -1,5 +1,6 @@
 package de.foody.core.data.zutaten
 
+import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
@@ -97,6 +98,7 @@ internal fun ZutatEntity.mitPackungswerten(p: Packungswerte): ZutatEntity {
         fat = w(Nutrient.FAT_G, fat),
         fiber = w(Nutrient.FIBER_G, fiber),
         salt = w(Nutrient.SALT_G, salt),
+        zusatz = ZusatzNaehrwerte.aus(ZusatzNaehrwerte.NAEHRSTOFFE.associateWith { w(it, zusatz.werte()[it]) }),
         nutrientSource = p.quelle,
     )
 }

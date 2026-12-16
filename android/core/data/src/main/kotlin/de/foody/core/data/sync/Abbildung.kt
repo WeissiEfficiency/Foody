@@ -20,6 +20,7 @@ import de.foody.core.data.db.PlanEintragEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
@@ -175,7 +176,18 @@ object Abbildung {
         updatedAt = updatedAt,
         version = vorhanden?.version ?: 1,
         barcode = p.barcode,
-    )
+    ).let { neu ->
+        // Felder seit Datenbank 12 trägt das Protokoll noch nicht: von der vorhandenen Zeile übernehmen, die übrigen
+        // Nährwerte nur, solange der Nährwertblock (Basis, Quelle) derselbe bleibt.
+        if (vorhanden == null) return@let neu
+        val gleicherBlock = vorhanden.nutrientBasis == neu.nutrientBasis && vorhanden.nutrientSource == neu.nutrientSource
+        neu.copy(
+            zusatz = if (gleicherBlock) vorhanden.zusatz else ZusatzNaehrwerte(),
+            herkunftCode = if (gleicherBlock) vorhanden.herkunftCode else null,
+            art = vorhanden.art,
+            marke = vorhanden.marke,
+        )
+    }
 
     // --- Rezept ---
 
@@ -377,5 +389,14 @@ object Abbildung {
         updatedAt = updatedAt,
         zucker = p.zucker?.let(::BigDecimal),
         zuckerVollstaendig = p.zucker != null && p.zuckerVollstaendig,
-    )
+    ).let { neu ->
+        // Felder seit Datenbank 12 trägt das Protokoll noch nicht: von der vorhandenen Zeile übernehmen, solange die
+        // Energie dieselbe bleibt (sonst gehörten sie zu einem anderen Eintrag und sind unbekannt).
+        if (vorhanden == null || vorhanden.energieKj != neu.energieKj) return@let neu
+        neu.copy(
+            ballaststoffe = vorhanden.ballaststoffe, salz = vorhanden.salz, zusatz = vorhanden.zusatz,
+            herkunft = vorhanden.herkunft, herkunftCode = vorhanden.herkunftCode, geschaetzt = vorhanden.geschaetzt,
+            unvollstaendig = vorhanden.unvollstaendig,
+        )
+    }
 }
