@@ -46,9 +46,7 @@ import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
-import de.foody.core.designsystem.komponenten.zeilenImStil
 import de.foody.core.designsystem.stil.FoodyStil
-import de.foody.core.designsystem.stil.StilAktion
 import de.foody.core.designsystem.stil.StilAkzent
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.stilText
@@ -58,13 +56,13 @@ import de.foody.core.designsystem.token.GlasStufe
 
 /**
  * Innenabstand der Glasfläche eines [Abschnitt]s, der größte aller Stile: Die Karten von Anime und Bayrisch
- * ([StilRahmen]) haben 14 dp, Edo, Grauen und Kreuzer legen Darstellung ohne Karte auf die Seite.
+ * (`StilRahmen`) haben 14 dp, Edo, Grauen und Kreuzer legen Darstellung ohne Karte auf die Seite.
  */
 private val GLAS_INNEN = FoodyAbstaende.s4
 
 /**
- * Ein Abschnitt der Seite: Glasfläche mit Augenbraue. In den Stilen R–V (Immersiv) der Rahmen des Stils ([StilRahmen])
- * mit dem Wort des Stils als Überschrift; [ohneKopfImStil] lässt sie dort weg wie im Entwurf, [sync] = Karte des Abgleichs.
+ * Ein Abschnitt der Seite: Glasfläche mit Augenbraue. In den Stilen R–V (Immersiv, ADR 0025) der Rahmen des Stils
+ * ([EinstellungenStil.Rahmen]) mit dem Wort des Stils als Überschrift; [ohneKopfImStil] lässt sie dort weg wie im Entwurf, [sync] = Karte des Abgleichs.
  */
 @Composable
 internal fun Abschnitt(
@@ -80,9 +78,9 @@ internal fun Abschnitt(
     inhalt: @Composable ColumnScope.() -> Unit,
 ) {
     val wort = stilText(titel, sage = sage, anime = anime, edo = edo, bayrisch = bayrisch, grauen = grauen, kreuzer = kreuzer)
-    if (zeilenImStil()) {
+    einstellungenStil()?.let { stil ->
         // TalkBack liest das normale Wort, auch wenn der Stil Versalien zeigt
-        StilRahmen(wort.takeUnless { ohneKopfImStil }, titel, sync, inhalt)
+        stil.Rahmen(wort.takeUnless { ohneKopfImStil }, titel, sync, inhalt)
         return
     }
     GlasFlaeche(GlasStufe.DICHT, Modifier.fillMaxWidth(), form = FoodyTheme.formen.gross) {
@@ -96,20 +94,20 @@ internal fun Abschnitt(
 @Composable
 private fun Klein(text: String) = Text(
     text,
-    style = if (zeilenImStil()) zeilenSchrift().second.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize) else MaterialTheme.typography.bodyMedium,
+    style = einstellungenStil()?.zeilenSchrift()?.second?.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize) ?: MaterialTheme.typography.bodyMedium,
     color = FoodyTheme.farben.nebentext,
 )
 
 /** Text in normaler Größe: im Stil in der Schrift seiner Zeilen. */
 @Composable
 private fun Satz(text: String, farbe: Color = FoodyTheme.farben.text) =
-    Text(text, style = if (zeilenImStil()) zeilenSchrift().first else MaterialTheme.typography.bodyLarge, color = farbe)
+    Text(text, style = einstellungenStil()?.zeilenSchrift()?.first ?: MaterialTheme.typography.bodyLarge, color = farbe)
 
-/** Schalter-Zeile: im Stil [SchalterZeile], sonst Text mit Material-Schalter. */
+/** Schalter-Zeile: im Stil dessen Zeile ([EinstellungenStil.Schalter]), sonst Text mit Material-Schalter. */
 @Composable
 private fun Schalter(titel: String, info: String, an: Boolean, onWechsel: (Boolean) -> Unit) {
-    if (zeilenImStil()) {
-        SchalterZeile(titel, info, an, onWechsel)
+    einstellungenStil()?.let { stil ->
+        stil.Schalter(titel, info, an, onWechsel)
         return
     }
     Row(
@@ -150,18 +148,19 @@ internal fun KontoAbschnitt(
     grauen = "Verbindung zum fernen Archiv", kreuzer = "Verbindung zur Basis", sync = true,
 ) {
     val verbunden = konto?.takeIf { it.verbunden }
-    if (zeilenImStil()) {
+    val stil = einstellungenStil()
+    if (stil != null) {
         val kreuzer = FoodyTheme.stil.stil == FoodyStil.KREUZER
         val titel = when {
             verbunden == null -> "Nicht verbunden"
             kreuzer -> "VERBUNDEN · ${verbunden.adresse.orEmpty().uppercase()}"
             else -> "Verbunden mit ${verbunden.adresse.orEmpty()}"
         }
-        VerweisZeile(
+        stil.Verweis(
             titel,
             if (verbunden != null) "Zuletzt synchronisiert: ${zuletztText(verbunden.letzterSync, jetzt)}" else "Server verbinden",
             onServer,
-            anfang = if (verbunden != null) ({ VerbundenMarke() }) else null,
+            anfang = if (verbunden != null) ({ stil.VerbundenMarke() }) else null,
         )
     } else Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onServer),
@@ -190,9 +189,10 @@ internal fun KontoAbschnitt(
 private fun KontoKnoepfe(onJetzt: () -> Unit, onTrennen: () -> Unit) {
     var fragen by rememberSaveable { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
-        if (zeilenImStil()) {
-            StilAktion(Konto.JETZT, onJetzt, Modifier.weight(1f).heightIn(min = 48.dp), voll = true)
-            StilAktion(Konto.TRENNEN, { fragen = true }, Modifier.weight(1f).heightIn(min = 48.dp))
+        val stil = einstellungenStil()
+        if (stil != null) {
+            stil.Aktion(Konto.JETZT, onJetzt, Modifier.weight(1f).heightIn(min = 48.dp), voll = true)
+            stil.Aktion(Konto.TRENNEN, { fragen = true }, Modifier.weight(1f).heightIn(min = 48.dp), voll = false)
         } else {
             FoodyKnopf(Konto.JETZT, onJetzt, Modifier.weight(1f))
             FoodyKnopf(Konto.TRENNEN, { fragen = true }, Modifier.weight(1f), art = KnopfArt.UMRISS)
@@ -247,18 +247,19 @@ private fun DarstellungInhalt(
 ) = Abschnitt(
     "Darstellung", sage = "Gestalt", edo = "Aussehen", bayrisch = "Wia’s ausschaut", grauen = "Der Schein", kreuzer = "Anzeige",
 ) {
-    if (zeilenImStil()) {
+    val stil = einstellungenStil()
+    if (stil != null) {
         if (FoodyStil.Waehlbar.size > 1) {
-            Unterkopf("Stil")
+            stil.Unterkopf("Stil")
             StilWahl(z.stil, z.variante, rasterBreite, onStil)
         }
-        Unterkopf("Variante")
-        Segmente(StilVariante.entries.map { it to z.stil.variantenName(it) }, z.variante, onVariante)
+        stil.Unterkopf("Variante")
+        stil.Segmente(StilVariante.entries.map { it to z.stil.variantenName(it) }, z.variante, onVariante)
         Klein(variantenHinweis(z.stil, z.variante))
         // Beim Grauen gibt es keine Farbe zur Wahl (ADR 0022)
         z.stil.akzent(z.akzent)?.takeIf { z.stil.akzente.size > 1 }?.let { akzent ->
-            Unterkopf("Farbe")
-            AkzentReihe(z.stil.akzente, akzent, onAkzent)
+            stil.Unterkopf("Farbe")
+            stil.Akzente(z.stil.akzente, akzent, onAkzent)
         }
         if (z.stil == FoodyStil.EDO) ShamisenSchalter(z.shamisen, onShamisen)
         return@Abschnitt
@@ -313,8 +314,8 @@ internal fun TageszielAbschnitt(text: String, fehler: Boolean, onFertig: () -> U
     sage = "Vitalität · Tagesziel",
     ohneKopfImStil = FoodyTheme.stil.stil != FoodyStil.ANIME,
 ) {
-    if (zeilenImStil()) {
-        ZielStil(text, fehler, onText, onFertig)
+    einstellungenStil()?.let { stil ->
+        stil.Ziel(text, fehler, onText, onFertig)
         return@Abschnitt
     }
     OutlinedTextField(
@@ -346,11 +347,13 @@ internal fun ZutatenAbschnitt(anzahl: Int?, onlineSuche: Boolean, onZutaten: () 
     sage = "Wissen",
     ohneKopfImStil = FoodyTheme.stil.stil.let { it != FoodyStil.ANIME && it != FoodyStil.EDO },
 ) {
-    if (zeilenImStil()) {
-        VerweisZeile(
+    val stil = einstellungenStil()
+    if (stil != null) {
+        stil.Verweis(
             stilText("Zutatenkatalog", grauen = "Verzeichnis der Substanzen", kreuzer = "Ressourcen-Datenbank"),
             anzahl?.let { if (FoodyTheme.stil.stil == FoodyStil.KREUZER) "$it EINTRÄGE" else "$it Zutaten" },
             onZutaten,
+            anfang = null,
         )
     } else Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onZutaten),
