@@ -69,19 +69,36 @@ fun BlsLebensmittel.quelle(): String = "$BLS_QUELLE$name"
 fun BlsTreffer.alsPackung(): Packungswerte =
     Packungswerte(name = vorschlagName, basis = NutrientBasis.PER_100_G, werte = lebensmittel.werte, strichcode = null, quelle = lebensmittel.quelle())
 
-/** Spalten des Auszugs nach Code und Name, in dieser Reihenfolge. */
-private val NAEHRSTOFFE = listOf(
+/**
+ * Spalten nach Code und Name, wenn der Auszug keine Kopfzeile hat (Tests): die sieben alten in ihrer Reihenfolge,
+ * dahinter die übrigen wie in `werkzeuge/bls_auszug.py`.
+ */
+private val OHNE_KOPF: List<Nutrient?> = listOf(
     Nutrient.ENERGY_KJ, Nutrient.PROTEIN_G, Nutrient.CARBS_G, Nutrient.SUGAR_G, Nutrient.FAT_G, Nutrient.FIBER_G, Nutrient.SALT_G,
-)
+).let { alt -> alt + (Nutrient.entries - alt.toSet()) }
 
-/** Liest den Auszug: Kommentarzeilen (`#`) und die Kopfzeile fallen weg, leere Werte heißen „unbekannt“. */
-internal fun blsAuszugLesen(zeilen: Sequence<String>): List<BlsLebensmittel> = zeilen
-    .filterNot { it.isBlank() || it.startsWith("#") || it.startsWith("code\t") }
-    .map { zeile ->
-        val felder = zeile.split('\t')
-        val werte = buildMap {
-            NAEHRSTOFFE.forEachIndexed { i, n -> felder.getOrNull(i + 2)?.takeIf { it.isNotBlank() }?.let { put(n, BigDecimal(it)) } }
+private const val KOPF = "code\t"
+
+/**
+ * Liest den Auszug: Kommentarzeilen (`#`) fallen weg, die Kopfzeile ordnet die Spalten den Nährstoffen zu
+ * (`Nutrient.schluessel`, unbekannte Spalten zählen nicht), leere Werte heißen „unbekannt“.
+ */
+internal fun blsAuszugLesen(zeilen: Sequence<String>): List<BlsLebensmittel> {
+    var spalten = OHNE_KOPF
+    return zeilen
+        .filterNot { it.isBlank() || it.startsWith("#") }
+        .filter { zeile ->
+            if (zeile.startsWith(KOPF)) spalten = zeile.split('\t').drop(2).map(Nutrient::ausSchluessel)
+            !zeile.startsWith(KOPF)
         }
-        BlsLebensmittel(code = felder[0], name = felder[1], werte = werte)
-    }
-    .toList()
+        .map { zeile ->
+            val felder = zeile.split('\t')
+            val werte = buildMap {
+                spalten.forEachIndexed { i, n ->
+                    if (n != null) felder.getOrNull(i + 2)?.takeIf { it.isNotBlank() }?.let { put(n, BigDecimal(it)) }
+                }
+            }
+            BlsLebensmittel(code = felder[0], name = felder[1], werte = werte)
+        }
+        .toList()
+}

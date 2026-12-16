@@ -144,6 +144,12 @@
     kommt vorher: Eiweiß, Kohlenhydrate und Fett zusammen über 100 g je 100. Der Hinweis hält nichts auf. Ist „Als
     Produkt anlegen“ grau, während „Eintragen“ geht, nennt die Zeile darunter die leeren Pflichtfelder (Regel 37);
     legt der Knopf nichts an, steht der Grund darunter.
+41. Nährstoffe (`Nutrient`, ADR 0026): 28 Werte je 100 g bzw. 100 ml, jeder in fester Einheit – Energie in kJ;
+    Eiweiß, Kohlenhydrate, Fett, Ballaststoffe, Zucker, Salz, gesättigte Fettsäuren und Alkohol in g; Natrium,
+    Vitamin E, B1, B2, Niacin, B6, C, Kalium, Calcium, Magnesium, Phosphor, Eisen und Zink in mg; Vitamin A, D, K,
+    Folat, B12 und Jod in µg. Der BLS-Auszug übernimmt sie aus dem BLS 4.0 (Vitamin A als Retinol-Aktivitäts-,
+    Niacin und Folat als Äquivalent; Vitamin B6 von µg in mg umgerechnet). Jeder Nährstoff hat einen festen Schlüssel
+    (`schluessel`), der die Spalten des Auszugs benennt. Mikros rechnen wie Makros (Regel 5: fehlend = unbekannt).
 
 ## Tests je Regel
 
@@ -191,3 +197,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 38 | `ZuletztTest`, `TagebuchRepositoryTest.juengsteNachAnlegen`, `EintragenZuletztTest` |
 | 39 | `TagebuchRepositoryTest.packungBehaeltMengeUndEinheit`, `TagebuchRepositoryTest.freiMitMengeInGramm`, `TagebuchRepositoryTest.aendernFreiMitMenge`, `FreiWerteTextTest`, `EintragenZuletztTest.freiMitMenge`, `TagebuchTagScreenTest.freiMitMengeAendern` |
 | 40 | `PlausibilitaetTest`, `EintragenPruefenTest`, `EintragenSeiteTest.packungZeigtWerteHinweisUndWasFehlt` |
+| 41 | `NaehrstoffeTest`, `BlsNachschlagTest.liestDieNeuenNaehrstoffeAusDemEchtenAuszug`, `BlsNachschlagTest.dieKopfzeileBestimmtDieSpalten`, `BlsNachschlagTest.ohneKopfzeileGiltDieReihenfolgeDesAuszugs` |
