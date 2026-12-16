@@ -28,6 +28,42 @@ class BlsNachschlagTest {
     }
 
     @Test
+    fun liestDieNeuenNaehrstoffeAusDemEchtenAuszug() {
+        val alle = blsAuszugLesen(asset.readLines(Charsets.UTF_8).asSequence())
+        val brot = alle.single { it.code == "B101000" }
+        assertEquals(Nutrient.entries.toSet(), brot.werte.keys)
+        assertEquals(0, BigDecimal("479").compareTo(brot.werte[Nutrient.SODIUM_MG]))
+        assertEquals(0, BigDecimal("1.843").compareTo(brot.werte[Nutrient.IRON_MG]))
+        assertEquals(0, BigDecimal("0.12").compareTo(brot.werte[Nutrient.SATURATED_FAT_G]))
+        // Vitamin B6 steht im BLS in µg (168), in der App in mg
+        assertEquals(0, BigDecimal("0.168").compareTo(brot.werte[Nutrient.VITAMIN_B6_MG]))
+        // Jeder neue Nährstoff ist bei mindestens 80 % der Lebensmittel bekannt (Stand BLS 4.0: Jod 87 %, sonst ≥ 94 %)
+        Nutrient.entries.drop(7).forEach { n ->
+            val anteil = alle.count { n in it.werte }.toDouble() / alle.size
+            assertTrue(anteil >= 0.8, "$n nur bei ${"%.1f".format(anteil * 100)} %")
+        }
+    }
+
+    @Test
+    fun dieKopfzeileBestimmtDieSpalten() {
+        val zeilen = sequenceOf("code\tname\tjod\tkj\tunbekannt\tvitaminB6", "X1\tTest\t12\t100\t7\t0.2")
+        val l = blsAuszugLesen(zeilen).single()
+        assertEquals(
+            mapOf(Nutrient.IODINE_UG to BigDecimal("12"), Nutrient.ENERGY_KJ to BigDecimal("100"), Nutrient.VITAMIN_B6_MG to BigDecimal("0.2")),
+            l.werte,
+        )
+    }
+
+    @Test
+    fun ohneKopfzeileGiltDieReihenfolgeDesAuszugs() {
+        val l = blsAuszugLesen(sequenceOf("X1\tTest\t100\t1\t2\t3\t4\t5\t6\t7\t8\t9")).single()
+        assertEquals(0, BigDecimal("3").compareTo(l.werte[Nutrient.SUGAR_G]))
+        assertEquals(0, BigDecimal("4").compareTo(l.werte[Nutrient.FAT_G]))
+        assertEquals(0, BigDecimal("7").compareTo(l.werte[Nutrient.SATURATED_FAT_G]))
+        assertEquals(0, BigDecimal("9").compareTo(l.werte[Nutrient.SODIUM_MG]))
+    }
+
+    @Test
     fun fluessigesImEchtenAuszugHatEineDichte() {
         val alle = blsAuszugLesen(asset.readLines(Charsets.UTF_8).asSequence())
         val mitDichte = alle.filter { BlsDichte.gProMl(it) != null }
