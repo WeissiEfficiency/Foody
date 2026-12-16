@@ -35,10 +35,12 @@ import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.GlasFlaeche
 import de.foody.core.designsystem.komponenten.LeererZustandZeile
+import de.foody.core.designsystem.komponenten.MakroUntergrenzen
 import de.foody.core.designsystem.komponenten.Zuckerstand
 import de.foody.core.designsystem.komponenten.Zuckerzeile
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
+import de.foody.core.designsystem.komponenten.grammText
 import de.foody.core.designsystem.komponenten.kcalStand
 import de.foody.core.designsystem.komponenten.kcalText
 import de.foody.core.designsystem.komponenten.kcalZahl
@@ -52,15 +54,25 @@ import de.foody.feature.heute.uhrzeitText
 
 /**
  * Tagesbilanz wie im Entwurf: Ring mit den kcal (mit Tagesziel als Anteil, sonst voll), daneben Eiweiß, KH und Fett
- * als Balken. Makroziele gibt es nicht; die Balken zeigen den Anteil an der Energie des Tages.
+ * als Balken. Makroziele gibt es nicht; die Balken zeigen den Anteil an der Energie des Tages. [untergrenzen]: Makros,
+ * deren Summe nur eine Untergrenze ist („mind.“, Regel 43).
  */
 @Composable
-internal fun TagBilanz(kcal: Int, ziel: Int?, eiweiss: Int, kh: Int, fett: Int, vollstaendig: Boolean = true, zucker: Zuckerstand? = null) {
+internal fun TagBilanz(
+    kcal: Int,
+    ziel: Int?,
+    eiweiss: Int,
+    kh: Int,
+    fett: Int,
+    vollstaendig: Boolean = true,
+    zucker: Zuckerstand? = null,
+    untergrenzen: MakroUntergrenzen = MakroUntergrenzen(),
+) {
     val f = FoodyTheme.farben
     val hatZiel = ziel != null && ziel > 0
     val anteil = zielAnteil(kcal, ziel) ?: if (kcal > 0) 1f else 0f
     val beschreibung = kcalStand(kcal, ziel, vollstaendig) +
-        ": " + makroSatz(eiweiss, kh, fett)
+        ": " + makroSatz(eiweiss, kh, fett, untergrenzen = untergrenzen)
     val energie = (eiweiss * 4 + kh * 4 + fett * 9).coerceAtLeast(1)
     GlasFlaeche(GlasStufe.DICHT, Modifier.fillMaxWidth()) {
         Column(Modifier.padding(FoodyAbstaende.s4), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
@@ -87,9 +99,9 @@ internal fun TagBilanz(kcal: Int, ziel: Int?, eiweiss: Int, kh: Int, fett: Int, 
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
-                    MakroBalken("Eiweiß", eiweiss, eiweiss * 4f / energie, f.makro.eiweiss)
-                    MakroBalken("KH", kh, kh * 4f / energie, f.makro.kohlenhydrate)
-                    MakroBalken("Fett", fett, fett * 9f / energie, f.makro.fett)
+                    MakroBalken("Eiweiß", grammText(eiweiss, untergrenzen.eiweiss), eiweiss * 4f / energie, f.makro.eiweiss)
+                    MakroBalken("KH", grammText(kh, untergrenzen.kohlenhydrate), kh * 4f / energie, f.makro.kohlenhydrate)
+                    MakroBalken("Fett", grammText(fett, untergrenzen.fett), fett * 9f / energie, f.makro.fett)
                 }
             }
             zucker?.let { Zuckerzeile(it) }
@@ -98,11 +110,11 @@ internal fun TagBilanz(kcal: Int, ziel: Int?, eiweiss: Int, kh: Int, fett: Int, 
 }
 
 @Composable
-private fun MakroBalken(name: String, gramm: Int, anteil: Float, farbe: Color) {
+private fun MakroBalken(name: String, gramm: String, anteil: Float, farbe: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s1)) {
         Row {
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = FoodyTheme.farben.text)
-            Text("$gramm g", style = MaterialTheme.typography.labelMedium, color = FoodyTheme.farben.nebentext)
+            Text(gramm, style = MaterialTheme.typography.labelMedium, color = FoodyTheme.farben.nebentext)
         }
         Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(FoodyTheme.farben.balkenSpur)) {
             if (anteil > 0f) Box(Modifier.fillMaxWidth(anteil.coerceIn(0f, 1f)).height(6.dp).clip(CircleShape).background(farbe))
@@ -148,7 +160,10 @@ internal fun MahlzeitKarte(
     }
 }
 
-/** Zeile in der Mahlzeitkarte: Name, darunter die Menge, rechts die kcal und der Papierkorb. */
+/**
+ * Zeile in der Mahlzeitkarte: Name, darunter Herkunft der Werte und Menge ([herkunftZeile], Regel 43), rechts die kcal
+ * und der Papierkorb.
+ */
 @Composable
 internal fun EintragKartenZeile(e: TagebuchEintragEntity, onAendern: () -> Unit, onLoeschen: () -> Unit) {
     val zeit = e.uhrzeit()?.let(::uhrzeitText)
@@ -160,7 +175,10 @@ internal fun EintragKartenZeile(e: TagebuchEintragEntity, onAendern: () -> Unit,
         zeit?.let {
             Text(it, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext)
         }
-        Text(e.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
+        Column(Modifier.weight(1f)) {
+            Text(e.name, style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
+            herkunftZeile(e)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = FoodyTheme.farben.nebentext) }
+        }
         Column(horizontalAlignment = Alignment.End) {
             Text(kcalText(e.werte().kcal, e.vollstaendig), style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text)
             mahlzeitZucker(listOf(e))?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = FoodyTheme.farben.nebentext) }

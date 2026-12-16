@@ -158,7 +158,19 @@
     Speichern ab (`ZutatDao.upsert`) und einmalig die Migration 11 → 12; Werte von außen zählen nicht. Übernimmt eine
     Zutat Packungswerte einer anderen Herkunft, fallen ihre übrigen Nährwerte und der Herkunfts-Code weg (sie gehörten
     zu einem anderen Lebensmittel); bei derselben Herkunft bleiben fehlende wie die Makros. Ohne Makros (alle geleert)
-    gibt es auch keine übrigen Werte.
+    gibt es auch keine übrigen Werte. Werden im Zutat-Editor nur kcal oder Makros geändert, bleiben die übrigen Werte.
+43. Tagebuch mit allen Nährwerten (V2, V3, ADR 0026): Ein Eintrag hält beim Eintragen alle 28 Nährstoffe fest
+    (`Naehrwerte.weitere` für alles außer Energie, Makros und Zucker), dazu die Nährstoffe, die nur für einen Teil
+    bekannt waren (`luecken`, Spalte `unvollstaendig`). Ändern skaliert alle Werte im Verhältnis (ADR 0007). Herkunft:
+    Rezept und Geplantes → Rezept; Zutat → Herkunft und Code der Zutat; Packung → nach ihrer Quelle, Code = Strichcode;
+    frei → eigene Angabe, nach einem Teller-Foto KI-Schätzung und „geschätzt“. In Stück mit einem Gewicht, das die
+    Zutat noch nicht kannte, ist der Eintrag „geschätzt“ (Regel 34). Ein freier Eintrag behält beim Ändern seine
+    übrigen Werte, im Verhältnis einer neuen Menge (`Tagebuch.freiGeaendert`); tippt jemand Werte, gelten nur sie, die
+    übrigen sind unbekannt und die Herkunft wird eigene Angabe. Summen von Eiweiß, Kohlenhydraten und Fett sind
+    Untergrenzen („mind.“), sobald der Wert bei einem Eintrag fehlt oder nur teilweise bekannt ist – nie still 0.
+    Die Zeile unter einem Eintrag nennt Herkunft, „geschätzt“ und Menge („BLS · 80 g“). Alte Einträge bekommen die
+    übrigen Werte einmal je Gerät aus heutigem Rezept bzw. heutiger Zutat (`NaehrwerteNachtragen`); Energie, Makros,
+    Zucker und die leere Herkunft bleiben.
 
 ## Tests je Regel
 
@@ -207,4 +219,5 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 39 | `TagebuchRepositoryTest.packungBehaeltMengeUndEinheit`, `TagebuchRepositoryTest.freiMitMengeInGramm`, `TagebuchRepositoryTest.aendernFreiMitMenge`, `FreiWerteTextTest`, `EintragenZuletztTest.freiMitMenge`, `TagebuchTagScreenTest.freiMitMengeAendern` |
 | 40 | `PlausibilitaetTest`, `EintragenPruefenTest`, `EintragenSeiteTest.packungZeigtWerteHinweisUndWasFehlt` |
 | 41 | `NaehrstoffeTest`, `BlsNachschlagTest.liestDieNeuenNaehrstoffeAusDemEchtenAuszug`, `BlsNachschlagTest.dieKopfzeileBestimmtDieSpalten`, `BlsNachschlagTest.ohneKopfzeileGiltDieReihenfolgeDesAuszugs` |
-| 42 | `HerkunftTest`, `DaoTest.speichernLeitetHerkunftUndArtAb`, `MigrationTest.elfAufZwoelf`, `PackungswerteTest.mitPackungswertenAusAndererHerkunftVerwirftUebrigeWerte`, `PackungswerteTest.alleMakrosLeerenLeertAuchUebrigeWerte` |
+| 42 | `HerkunftTest`, `DaoTest.speichernLeitetHerkunftUndArtAb`, `MigrationTest.elfAufZwoelf`, `PackungswerteTest.mitPackungswertenAusAndererHerkunftVerwirftUebrigeWerte`, `PackungswerteTest.alleMakrosLeerenLeertAuchUebrigeWerte`, `PackungswerteTest.makrosAendernBehaeltUebrigeWerte` |
+| 43 | `TagebuchTest.eintragHaeltAlleNaehrwerteUndLuecken`, `TagebuchTest.skaliertAuchDieUebrigenWerte`, `TagebuchTest.freiOhneGetippteWerteBehaeltDieUebrigenWerte`, `TagebuchTest.freiMitGetipptenWertenVerwirftDieUebrigenWerte`, `TagebuchTest.makroSummeMitLuecken`, `TagebuchRepositoryTest.ausZutatHaeltAlleWerteUndDieHerkunft`, `TagebuchRepositoryTest.aendernSkaliertAuchDieUebrigenWerte`, `TagebuchRepositoryTest.stueckMitNeuemGewichtIstGeschaetzt`, `TagebuchRepositoryTest.herkunftJeWeg`, `TagebuchRepositoryTest.freiAendernBehaeltUebrigeWerteBisJemandTippt`, `TagebuchRepositoryTest.rezeptMitTeilweiseBekanntenWertenMerktLuecken`, `NaehrwerteNachtragenTest`, `HerkunftZeileTest`, `NaehrwertbalkenTest.makrosAlsUntergrenze`, `TagebuchTagScreenTest.packungAendernBehaeltUebrigeWerteBisZumTippen` |

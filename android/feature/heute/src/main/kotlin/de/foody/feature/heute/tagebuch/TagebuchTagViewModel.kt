@@ -59,8 +59,9 @@ class TagebuchTagViewModel @Inject constructor(
         datum.value = tag
     }
 
-    fun aendern(id: String, menge: BigDecimal?, mahlzeit: Mahlzeit, tag: LocalDate, freiWerte: Naehrwerte?) {
-        viewModelScope.launch { tagebuch.aendern(id, menge, mahlzeit, tag, freiWerte) }
+    /** Ändert einen Eintrag; [getippt]: Werte eines freien Eintrags getippt, nicht nur umgerechnet (Regel 43). */
+    fun aendern(id: String, menge: BigDecimal?, mahlzeit: Mahlzeit, tag: LocalDate, freiWerte: Naehrwerte?, getippt: Boolean = false) {
+        viewModelScope.launch { tagebuch.aendern(id, menge, mahlzeit, tag, freiWerte, getippt) }
     }
 
     /** Löscht und liefert den Eintrag für „Rückgängig“. */

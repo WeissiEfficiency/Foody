@@ -84,4 +84,28 @@ class NaehrwertbalkenTest {
         compose.setContent { FoodyTheme { Naehrwertbalken(1240, null, 68, 142, 41) } }
         compose.onNodeWithText("1.240 kcal").assertExists()
     }
+
+    /** Regel 43: Makros, die bei einem Eintrag fehlen oder nur teilweise bekannt sind, stehen mit „mind.“. */
+    @Test
+    fun makrosAlsUntergrenze() {
+        val u = MakroUntergrenzen(eiweiss = true, fett = true)
+        compose.setContent { FoodyTheme { Naehrwertbalken(1240, 2000, 68, 142, 41, untergrenzen = u) } }
+        compose.onNodeWithText("Eiweiß mind. 68 g").assertExists()
+        compose.onNodeWithText("KH 142 g").assertExists()
+        compose.onNodeWithText("Fett mind. 41 g").assertExists()
+        compose.onNode(
+            SemanticsMatcher.expectValue(
+                SemanticsProperties.ContentDescription,
+                listOf("1.240 von 2.000 kcal: Eiweiß mindestens 68 g, Kohlenhydrate 142 g, Fett mindestens 41 g"),
+            ),
+        ).assertExists()
+    }
+
+    @Test
+    fun untergrenzenAusDerSumme() {
+        val s = de.foody.domain.Summe(100, 1, 2, 3, true, kohlenhydrateVollstaendig = false)
+        assertEquals(MakroUntergrenzen(kohlenhydrate = true), MakroUntergrenzen.aus(s))
+        assertEquals("mind. 1.200 g", grammText(1200, untergrenze = true))
+        assertEquals("12 g", grammText(12))
+    }
 }

@@ -47,9 +47,19 @@ fun balkenanteile(kcal: Int, ziel: Int?, eiweissG: Int, khG: Int, fettG: Int): B
 /**
  * kcal-Stand gegen das Tagesziel mit Aufteilung Eiweiß (Oliv), Kohlenhydrate (Safran) und Fett (Tomate). Die Legende
  * nennt die Grammzahlen, damit die Farbe nicht allein trägt; TalkBack liest den ganzen Stand als einen Satz.
+ * [untergrenzen]: Makros, deren Summe nur eine Untergrenze ist („mind.“, Regel 43).
  */
 @Composable
-fun Naehrwertbalken(kcal: Int, ziel: Int?, eiweissG: Int, khG: Int, fettG: Int, modifier: Modifier = Modifier, vollstaendig: Boolean = true) {
+fun Naehrwertbalken(
+    kcal: Int,
+    ziel: Int?,
+    eiweissG: Int,
+    khG: Int,
+    fettG: Int,
+    modifier: Modifier = Modifier,
+    vollstaendig: Boolean = true,
+    untergrenzen: MakroUntergrenzen = MakroUntergrenzen(),
+) {
     val f = FoodyTheme.farben
     val a = balkenanteile(kcal, ziel, eiweissG, khG, fettG)
     val hatZiel = ziel != null && ziel > 0
@@ -57,7 +67,7 @@ fun Naehrwertbalken(kcal: Int, ziel: Int?, eiweissG: Int, khG: Int, fettG: Int, 
     val kopf = if (a.ueberZiel) "$stand · über Ziel" else stand
     val satzStand = kcalStand(kcal, ziel, vollstaendig)
     val beschreibung = (if (a.ueberZiel) "$satzStand, über Ziel" else satzStand) +
-        ": " + makroSatz(eiweissG, khG, fettG)
+        ": " + makroSatz(eiweissG, khG, fettG, untergrenzen = untergrenzen)
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
         Text(kopf, style = MaterialTheme.typography.titleSmall, color = f.text)
@@ -78,9 +88,9 @@ fun Naehrwertbalken(kcal: Int, ziel: Int?, eiweissG: Int, khG: Int, fettG: Int, 
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s1)) {
-            Legende("Eiweiß $eiweissG g", f.makro.eiweiss)
-            Legende("KH $khG g", f.makro.kohlenhydrate)
-            Legende("Fett $fettG g", f.makro.fett)
+            Legende("Eiweiß ${grammText(eiweissG, untergrenzen.eiweiss)}", f.makro.eiweiss)
+            Legende("KH ${grammText(khG, untergrenzen.kohlenhydrate)}", f.makro.kohlenhydrate)
+            Legende("Fett ${grammText(fettG, untergrenzen.fett)}", f.makro.fett)
         }
     }
 }

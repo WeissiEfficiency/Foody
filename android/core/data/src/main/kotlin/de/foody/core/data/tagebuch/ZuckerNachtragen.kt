@@ -45,7 +45,7 @@ class ZuckerNachtragen(
             val katalog = db.zutatDao().alle().associate { it.id to it.alsIngredient() }
             val jetzt = uhr()
             offen.count { e ->
-                val w = werte(e, katalog)
+                val w = heutigeWerte(db, e, katalog)
                 val zucker = w?.zucker ?: return@count false
                 db.tagebuchDao().upsert(
                     e.copy(zucker = zucker, zuckerVollstaendig = w.zuckerVollstaendig, updatedAt = maxOf(jetzt, e.updatedAt + 1)),
@@ -56,21 +56,25 @@ class ZuckerNachtragen(
         prefs.edit { putBoolean(Einstellungsschluessel.ZUCKER_NACHGETRAGEN, true) }
         return anzahl
     }
+}
 
-    private suspend fun werte(e: TagebuchEintragEntity, katalog: Map<String, Ingredient>): Naehrwerte? = when (e.art) {
-        TagebuchArt.REZEPT -> {
-            val rezept = e.rezeptId?.let { db.rezeptDao().nachId(it) }
-            val portionen = e.portionen
-            if (rezept == null || portionen == null) {
-                null
-            } else {
-                Tagebuch.naehrwerteRezept(rezept.alsRecipe(db.rezeptZutatDao().nachRezept(rezept.id)), katalog, portionen)
-            }
+/**
+ * Werte des Eintrags [e] aus dem heutigen Rezept (für seine Portionen) bzw. der heutigen Zutat (für seine Menge);
+ * `null` bei freien Einträgen und wenn Rezept, Zutat oder Menge fehlen. Für die einmaligen Nachträge.
+ */
+internal suspend fun heutigeWerte(db: FoodyDatenbank, e: TagebuchEintragEntity, katalog: Map<String, Ingredient>): Naehrwerte? = when (e.art) {
+    TagebuchArt.REZEPT -> {
+        val rezept = e.rezeptId?.let { db.rezeptDao().nachId(it) }
+        val portionen = e.portionen
+        if (rezept == null || portionen == null) {
+            null
+        } else {
+            Tagebuch.naehrwerteRezept(rezept.alsRecipe(db.rezeptZutatDao().nachRezept(rezept.id)), katalog, portionen)
         }
-        TagebuchArt.ZUTAT -> {
-            val zutat = e.zutatId?.let(katalog::get)
-            if (zutat == null || e.menge == null || e.einheit == null) null else Tagebuch.naehrwerteZutat(zutat, e.menge, e.einheit)
-        }
-        TagebuchArt.FREI -> null
     }
+    TagebuchArt.ZUTAT -> {
+        val zutat = e.zutatId?.let(katalog::get)
+        if (zutat == null || e.menge == null || e.einheit == null) null else Tagebuch.naehrwerteZutat(zutat, e.menge, e.einheit)
+    }
+    TagebuchArt.FREI -> null
 }

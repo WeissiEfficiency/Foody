@@ -12,10 +12,12 @@ import de.foody.core.data.zutaten.ZutatErgebnis
 import de.foody.core.data.zutaten.nameBereinigt
 import de.foody.core.data.zutaten.zahlAus
 import de.foody.core.data.zutaten.zahlText
+import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.scan.PackungScan
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.Plausibilitaet
@@ -185,13 +187,25 @@ internal fun formularWerte(e: Eingaben): Packungswerte {
  * Nebenzeile eines Eintrags unter „Zuletzt“: Menge vom letzten Mal und ihre kcal, etwa „2 Portionen · 640 kcal“,
  * „250 g · 180 kcal“; frei mit Menge ebenso (Regel 39), sonst nur „420 kcal“.
  */
-internal fun zuletztInfo(e: TagebuchEintragEntity): String {
-    val menge = when (e.art) {
-        TagebuchArt.REZEPT -> e.portionen?.let { p -> zahlText(p) + if (p.compareTo(BigDecimal.ONE) == 0) " Portion" else " Portionen" }
-        TagebuchArt.ZUTAT, TagebuchArt.FREI -> e.menge?.let { m -> e.einheit?.let { QuantityFormatter.format(Quantity.of(m, it), it) } }
-    }
-    return listOfNotNull(menge, e.naehrwerte().kcal?.let { "$it kcal" }).joinToString(" · ")
+internal fun zuletztInfo(e: TagebuchEintragEntity): String =
+    listOfNotNull(mengeText(e), e.naehrwerte().kcal?.let { "$it kcal" }).joinToString(" · ")
+
+/** Menge eines Eintrags: Portionen beim Rezept („2 Portionen“), sonst Menge mit Einheit („250 g“); `null` ohne. */
+internal fun mengeText(e: TagebuchEintragEntity): String? = when (e.art) {
+    TagebuchArt.REZEPT -> e.portionen?.let { p -> zahlText(p) + if (p.compareTo(BigDecimal.ONE) == 0) " Portion" else " Portionen" }
+    TagebuchArt.ZUTAT, TagebuchArt.FREI -> e.menge?.let { m -> e.einheit?.let { QuantityFormatter.format(Quantity.of(m, it), it) } }
 }
+
+/**
+ * Nebenzeile eines Eintrags in der Mahlzeitkarte (Regel 43): Herkunft der Werte, „geschätzt“ (geschätztes Stückgewicht)
+ * und die Menge, etwa „BLS · 80 g“, „Rezept · 2 Portionen“; Einträge von vor V4 haben keine Herkunft und zeigen nur die
+ * Menge. `null`, wenn nichts davon bekannt ist.
+ */
+internal fun herkunftZeile(e: TagebuchEintragEntity): String? = listOfNotNull(
+    e.herkunft?.anzeigename(),
+    "geschätzt".takeIf { e.geschaetzt && e.herkunft != NaehrwertHerkunft.KI_SCHAETZUNG },
+    mengeText(e),
+).joinToString(" · ").ifEmpty { null }
 
 /** Makro eines Eintrags fürs Formular, aufs Zehntel (berechnete Werte haben mehr Stellen). */
 internal fun zehntelText(wert: BigDecimal?): String = zahlText(wert?.setScale(1, RoundingMode.HALF_UP))

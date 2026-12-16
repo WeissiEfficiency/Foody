@@ -1,5 +1,6 @@
 package de.foody.core.designsystem.komponenten
 
+import de.foody.domain.Summe
 import java.util.Locale
 
 /** Ganzzahl mit deutschem Tausenderpunkt (1240 → „1.240“). */
@@ -22,9 +23,29 @@ fun kcalRest(rest: Int, vollstaendig: Boolean = true): String = (if (vollstaendi
 fun kcalStand(kcal: Int, ziel: Int?, vollstaendig: Boolean = true): String =
     if (ziel != null && ziel > 0) "${kcalZahl(kcal, vollstaendig)} von ${ganzzahlDeutsch(ziel)} kcal" else kcalText(kcal, vollstaendig)
 
-/** „Eiweiß 42 g, Kohlenhydrate 96 g, Fett 31 g“ – so liest TalkBack die Nährwerte überall; [trenner] für sichtbaren Text. */
-fun makroSatz(eiweiss: Int, kohlenhydrate: Int, fett: Int, trenner: String = ", "): String =
-    "Eiweiß $eiweiss g${trenner}Kohlenhydrate $kohlenhydrate g${trenner}Fett $fett g"
+/**
+ * Welche Makro-Summen nur Untergrenzen sind (Regel 43): Einem Eintrag fehlt der Wert, oder er ist nur für einen Teil
+ * bekannt. Angezeigt als „mind.“ wie beim Zucker.
+ */
+data class MakroUntergrenzen(val eiweiss: Boolean = false, val kohlenhydrate: Boolean = false, val fett: Boolean = false) {
+    companion object {
+        /** Die Untergrenzen einer Summe aus dem Tagebuch. */
+        fun aus(s: Summe) = MakroUntergrenzen(!s.eiweissVollstaendig, !s.kohlenhydrateVollstaendig, !s.fettVollstaendig)
+    }
+}
+
+/** Gramm, als Untergrenze mit „mind.“ davor („mind. 42 g“). */
+fun grammText(gramm: Int, untergrenze: Boolean = false): String = (if (untergrenze) "mind. " else "") + "${ganzzahlDeutsch(gramm)} g"
+
+/**
+ * „Eiweiß 42 g, Kohlenhydrate 96 g, Fett 31 g“ – so liest TalkBack die Nährwerte überall; Untergrenzen mit
+ * „mindestens“; [trenner] für sichtbaren Text.
+ */
+fun makroSatz(eiweiss: Int, kohlenhydrate: Int, fett: Int, trenner: String = ", ", untergrenzen: MakroUntergrenzen = MakroUntergrenzen()): String {
+    fun mind(u: Boolean) = if (u) "mindestens " else ""
+    return "Eiweiß ${mind(untergrenzen.eiweiss)}$eiweiss g${trenner}Kohlenhydrate ${mind(untergrenzen.kohlenhydrate)}$kohlenhydrate g" +
+        "${trenner}Fett ${mind(untergrenzen.fett)}$fett g"
+}
 
 /** „1 Portion“, „4 Portionen“. */
 fun portionenText(n: Int): String = if (n == 1) "1 Portion" else "$n Portionen"

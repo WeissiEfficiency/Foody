@@ -12,6 +12,7 @@ import de.foody.core.data.DarstellungSpeicher
 import de.foody.core.data.bls.BlsDichteNachtragen
 import de.foody.core.data.rezepte.KuechenmasseNachtragen
 import de.foody.core.data.startdaten.StartdatenLader
+import de.foody.core.data.tagebuch.NaehrwerteNachtragen
 import de.foody.core.data.tagebuch.ZuckerNachtragen
 import de.foody.core.designsystem.AppOffen
 import de.foody.core.sync.SyncAusloeser
@@ -41,6 +42,8 @@ class FoodyApp : Application(), Configuration.Provider {
 
     @Inject lateinit var zucker: ZuckerNachtragen
 
+    @Inject lateinit var naehrwerte: NaehrwerteNachtragen
+
     @Inject lateinit var widgets: WidgetBeobachter
 
     /** Lebt so lange wie der Prozess; Fehler eines Auftrags beenden die anderen nicht. */
@@ -59,6 +62,7 @@ class FoodyApp : Application(), Configuration.Provider {
             blsDichte.nachtragen()
             // Nach der Dichte: Zutaten in ml rechnen sich erst mit ihr.
             zucker.nachtragen()
+            naehrwerte.nachtragen()
         }
         widgets.sicherstellen(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(

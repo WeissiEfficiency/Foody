@@ -35,6 +35,7 @@ import de.foody.core.designsystem.komponenten.Kachel
 import de.foody.core.designsystem.komponenten.KartenAktion
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.LeererZustandZeile
+import de.foody.core.designsystem.komponenten.MakroUntergrenzen
 import de.foody.core.designsystem.komponenten.Naehrwertbalken
 import de.foody.core.designsystem.komponenten.RezeptkarteGross
 import de.foody.core.designsystem.komponenten.SyncAnzeige
@@ -136,7 +137,10 @@ internal fun TagebuchBilanzKarte(t: TagebuchHeute, aktionen: HeuteAktionen) {
 @Composable
 private fun TagebuchBilanz(t: TagebuchHeute, titel: String, aktionen: HeuteAktionen) {
     Abschnittskopf(titel, linkText = "Alle Einträge", onLink = aktionen.onAlleEintraege)
-    Naehrwertbalken(t.summe.kcal, t.ziel, t.summe.eiweiss, t.summe.kohlenhydrate, t.summe.fett, vollstaendig = t.summe.vollstaendig)
+    Naehrwertbalken(
+        t.summe.kcal, t.ziel, t.summe.eiweiss, t.summe.kohlenhydrate, t.summe.fett,
+        vollstaendig = t.summe.vollstaendig, untergrenzen = MakroUntergrenzen.aus(t.summe),
+    )
     Zuckerzeile(t.zucker)
 }
 

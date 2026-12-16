@@ -70,7 +70,7 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   WHEN-Bedingung falsch (`MAX(jetzt, alt + 1)`). Auf Wurzeltabellen `@Upsert` statt `REPLACE`, das sonst die
   Lösch-Trigger auslöst.
 - **Repositories:** `HeuteRepository`, `TagebuchRepository` (Werte beim Eintragen festhalten, ADR 0007; `ausPlan`,
-  `ausZutat`, `ausPackung`, `frei`), `RezeptRepository`, `RezeptImportDienst`, `KochenRepository`, `WocheRepository`,
+  `ausZutat`, `ausPackung`, `frei`; alle Nährwerte, Herkunft und „geschätzt“, Regel 43), `RezeptRepository`, `RezeptImportDienst`, `KochenRepository`, `WocheRepository`,
   `EinkaufRepository` (Liste, Vorschau, Abgleich gegen den Plan, ADR 0004), `ZutatenRepository` (Katalog, Zusammenführen,
   `produktAnlegen`, `ausBls`). Speicher in den Prefs: `DarstellungSpeicher` (Modus, Farbwelt, Stilwahl),
   `TageszielSpeicher`, `NichtGegessenSpeicher`.
@@ -83,7 +83,7 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   Wiederherstellen: `docs/security.md`.
 - **Startdaten und Nachträge** beim App-Start (`FoodyApp`): `StartdatenLader` (Startkatalog `Startdaten`, versioniert;
   überschreibt bearbeitete Felder nicht), `KuechenmasseNachtragen` (Regeln 30, 31), `BlsDichteNachtragen` (Regel 33),
-  `ZuckerNachtragen` (einmal je Gerät). `PortionenNachtrag` ordnet Markdown-Dateien über `sourceUrl` zu (aus dem
+  `ZuckerNachtragen` und `NaehrwerteNachtragen` (einmal je Gerät, Regel 43). `PortionenNachtrag` ordnet Markdown-Dateien über `sourceUrl` zu (aus dem
   Import-Blatt).
 - **BLS-Auszug** (ADR 0018, 0026): `assets/bls/bls_4_0.tsv` mit den 28 Nährstoffen (Regel 41), erzeugt mit
   `werkzeuge/bls_auszug.py` aus der Quelldatei in `C:\Dev\Foody-Quellen\bls\`; `BlsNachschlag` lädt ihn beim ersten
@@ -196,7 +196,8 @@ Heute, Tagebuch und Eintragen.
   aus), Bilanz mit `Naehrwertbalken` und `Zuckerzeile` (Regel 36), offener Einkauf. Ab 840 dp zwei Spalten
   (`HeuteZweiSpalten`): links Heute, rechts der Tag wie in „Alle Einträge“.
 - **Tagebuch** (`tagebuch/`): „Alle Einträge“ (`TagebuchTagRoute`, Blättern, Datumsauswahl, Ändern, Löschen mit
-  „Rückgängig“; `TagSteuerung` gemeinsam mit Tablet-Heute), Uhrzeiten (Regel 35).
+  „Rückgängig“; `TagSteuerung` gemeinsam mit Tablet-Heute), Uhrzeiten (Regel 35), unter jedem Eintrag Herkunft und
+  Menge (`herkunftZeile`), Makro-Summen mit „mind.“ (`MakroUntergrenzen`, Regel 43).
 - **Eintragen** (ADR 0021, Ziel `Eintragen(datum, mahlzeit?, sofort?, auftrag)`; nur ein neuer `auftrag` setzt die
   Eingaben zurück): `EintragenViewModel` mit zwei Schritten.
   - Erfassen: „Foto“ (ohne Modell „Frei eintragen“) und „Scannen“, mit Modell „Aus der Galerie“, „Nährwerttabelle“,

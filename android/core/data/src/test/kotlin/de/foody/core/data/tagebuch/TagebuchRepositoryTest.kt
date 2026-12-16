@@ -5,6 +5,7 @@ import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.SyncZustandEntity
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.heute.bestand
 import de.foody.core.data.heute.plan
@@ -12,6 +13,7 @@ import de.foody.core.data.zutaten.Packungswerte
 import de.foody.domain.IngredientCatalog
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.Naehrwerte
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
@@ -269,5 +271,109 @@ class TagebuchRepositoryTest {
         val a = r.frei(heute, Mahlzeit.SNACK, "A", 100, null, null, null)
         val b = r.frei(heute.minusDays(3), Mahlzeit.SNACK, "B", 100, null, null, null)
         assertEquals(listOf(b, a), r.juengste().first().map { it.id })
+    }
+
+    // --- Regel 43: alle Nährwerte, Herkunft und „geschätzt“ (V2) ---
+
+    private suspend fun hafer(stueckG: BigDecimal? = null) = db.zutatDao().upsert(
+        ZutatEntity(
+            id = "z-hafer", canonicalName = "Haferflocken", nutrientBasis = NutrientBasis.PER_100_G, pieceWeightG = stueckG,
+            energyKj = BigDecimal("1500"), protein = BigDecimal("13"), carbs = BigDecimal("59"), fat = BigDecimal("7"),
+            fiber = BigDecimal("10"), salt = BigDecimal("0.02"), nutrientSource = "BLS 4.0 (MRI): Haferflocken",
+            zusatz = ZusatzNaehrwerte(eisen = BigDecimal("4"), magnesium = BigDecimal("130")), herkunftCode = "C133000",
+            createdAt = 1, updatedAt = 1,
+        ),
+    )
+
+    private fun BigDecimal?.ist(erwartet: String) = assertEquals(0, BigDecimal(erwartet).compareTo(assertNotNull(this)), "$this ≠ $erwartet")
+
+    @Test
+    fun ausZutatHaeltAlleWerteUndDieHerkunft() = runTest {
+        hafer()
+        val e = assertNotNull(db.tagebuchDao().nachId(assertNotNull(repo.ausZutat(heute, Mahlzeit.FRUEHSTUECK, "z-hafer", BigDecimal("50"), MeasureUnit.GRAM))))
+        e.ballaststoffe.ist("5")
+        e.salz.ist("0.01")
+        e.zusatz.eisen.ist("2")
+        e.zusatz.magnesium.ist("65")
+        assertNull(e.zusatz.vitaminC, "unbekannt bleibt unbekannt")
+        assertEquals(NaehrwertHerkunft.BLS, e.herkunft)
+        assertEquals("C133000", e.herkunftCode)
+        assertFalse(e.geschaetzt)
+        assertNull(e.unvollstaendig)
+        assertEquals(e.naehrwerte().weitere[Nutrient.IRON_MG], e.zusatz.eisen)
+    }
+
+    @Test
+    fun aendernSkaliertAuchDieUebrigenWerte() = runTest {
+        hafer()
+        val id = assertNotNull(repo.ausZutat(heute, Mahlzeit.FRUEHSTUECK, "z-hafer", BigDecimal("50"), MeasureUnit.GRAM))
+        repo.aendern(id, BigDecimal("100"), Mahlzeit.FRUEHSTUECK, heute, null)
+        val e = assertNotNull(db.tagebuchDao().nachId(id))
+        e.ballaststoffe.ist("10")
+        e.salz.ist("0.02")
+        e.zusatz.eisen.ist("4")
+        assertEquals(NaehrwertHerkunft.BLS, e.herkunft)
+    }
+
+    @Test
+    fun stueckMitNeuemGewichtIstGeschaetzt() = runTest {
+        hafer()
+        val erst = repo.ausZutat(heute, Mahlzeit.SNACK, "z-hafer", BigDecimal.ONE, MeasureUnit.PIECE, stueckG = BigDecimal("40"))
+        assertTrue(assertNotNull(db.tagebuchDao().nachId(assertNotNull(erst))).geschaetzt, "Gewicht je Stück war der Zutat neu")
+        val dann = repo.ausZutat(heute, Mahlzeit.SNACK, "z-hafer", BigDecimal.ONE, MeasureUnit.PIECE, stueckG = BigDecimal("40"))
+        assertFalse(assertNotNull(db.tagebuchDao().nachId(assertNotNull(dann))).geschaetzt, "die Zutat kennt das Gewicht jetzt")
+    }
+
+    @Test
+    fun herkunftJeWeg() = runTest {
+        db.bestand()
+        suspend fun herkunft(id: String?) = assertNotNull(db.tagebuchDao().nachId(assertNotNull(id)))
+        assertEquals(NaehrwertHerkunft.REZEPT, herkunft(repo.ausRezept(heute, Mahlzeit.ABENDESSEN, "r1", BigDecimal.ONE)).herkunft)
+        db.planEintragDao().upsert(plan("p1", heute, "Abendessen", "r1"))
+        assertEquals(NaehrwertHerkunft.REZEPT, herkunft(repo.ausPlan("p1")).herkunft)
+        val frei = herkunft(repo.frei(heute, Mahlzeit.SNACK, "Kuchen", 300, null, null, null))
+        assertEquals(NaehrwertHerkunft.EIGENE_ANGABE, frei.herkunft)
+        assertFalse(frei.geschaetzt)
+        val foto = herkunft(repo.frei(heute, Mahlzeit.SNACK, "Nudeln", 600, null, null, null, geschaetzt = true))
+        assertEquals(NaehrwertHerkunft.KI_SCHAETZUNG, foto.herkunft)
+        assertTrue(foto.geschaetzt)
+        val p = packung(mapOf(Nutrient.ENERGY_KJ to kjAus(400), Nutrient.FIBER_G to BigDecimal("6")), strichcode = "4000000000001")
+        val packung = herkunft(repo.ausPackung(heute, Mahlzeit.SNACK, "Müsli", BigDecimal("50"), MeasureUnit.GRAM, p))
+        assertEquals(NaehrwertHerkunft.OPEN_FOOD_FACTS, packung.herkunft)
+        assertEquals("4000000000001", packung.herkunftCode)
+        packung.ballaststoffe.ist("3")
+    }
+
+    @Test
+    fun freiAendernBehaeltUebrigeWerteBisJemandTippt() = runTest {
+        val p = packung(mapOf(Nutrient.ENERGY_KJ to kjAus(400), Nutrient.FIBER_G to BigDecimal("6")), strichcode = "4000000000001")
+        val id = assertNotNull(repo.ausPackung(heute, Mahlzeit.SNACK, "Müsli", BigDecimal("50"), MeasureUnit.GRAM, p))
+        // Neue Menge, Felder nur umgerechnet: übrige Werte im Verhältnis, Herkunft bleibt
+        repo.aendern(id, BigDecimal("100"), Mahlzeit.SNACK, heute, Tagebuch.freiWerte(400, null, null, null), freiGetippt = false)
+        val doppelt = assertNotNull(db.tagebuchDao().nachId(id))
+        doppelt.ballaststoffe.ist("6")
+        assertEquals(NaehrwertHerkunft.OPEN_FOOD_FACTS, doppelt.herkunft)
+        // Getippte Werte gelten allein
+        repo.aendern(id, null, Mahlzeit.SNACK, heute, Tagebuch.freiWerte(350, null, null, null), freiGetippt = true)
+        val getippt = assertNotNull(db.tagebuchDao().nachId(id))
+        assertNull(getippt.ballaststoffe)
+        assertEquals(NaehrwertHerkunft.EIGENE_ANGABE, getippt.herkunft)
+        assertNull(getippt.herkunftCode)
+        assertEquals(350, kcal(getippt))
+    }
+
+    @Test
+    fun rezeptMitTeilweiseBekanntenWertenMerktLuecken() = runTest {
+        db.bestand()
+        hafer()
+        db.zutatDao().upsert(ZutatEntity(id = "z-x", canonicalName = "Gewürz", nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("100"), createdAt = 1, updatedAt = 1))
+        db.rezeptZutatDao().upsert(RezeptZutatEntity("l2", "r1", "z-hafer", BigDecimal("100"), MeasureUnit.GRAM, 1, null, false))
+        db.rezeptZutatDao().upsert(RezeptZutatEntity("l3", "r1", "z-x", BigDecimal("10"), MeasureUnit.GRAM, 2, null, false))
+        val e = assertNotNull(db.tagebuchDao().nachId(assertNotNull(repo.ausRezept(heute, Mahlzeit.ABENDESSEN, "r1", BigDecimal.ONE))))
+        val luecken = e.naehrwerte().luecken
+        assertTrue(Nutrient.PROTEIN_G in luecken && Nutrient.IRON_MG in luecken && Nutrient.FIBER_G in luecken, "$luecken")
+        assertFalse(Nutrient.ENERGY_KJ in luecken)
+        assertTrue(e.vollstaendig)
+        e.zusatz.eisen.ist("2") // 100 g Hafer ÷ 2 Portionen
     }
 }

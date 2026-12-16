@@ -216,4 +216,71 @@ class TagebuchTest {
         assertEquals(50, zuckerRichtwert(0))
         assertEquals(50, zuckerRichtwert(-5))
     }
+
+    // Regel 43: alle Nährwerte im Tagebuch, Lücken und „mind.“ (V2, V3)
+    private fun profilMit(vararg werte: Pair<Nutrient, String>) = NutrientProfile(NutrientBasis.PER_100_G, werte.associate { (n, v) -> n to bd(v) })
+    private val hafer = Ingredient(
+        "hafer", "Hafer",
+        nutrients = profilMit(Nutrient.ENERGY_KJ to "1500", Nutrient.PROTEIN_G to "13", Nutrient.FIBER_G to "10", Nutrient.IRON_MG to "4"),
+    )
+    private val banane = Ingredient("banane", "Banane", nutrients = profilMit(Nutrient.ENERGY_KJ to "400", Nutrient.FIBER_G to "2"))
+    private val obst = mapOf(hafer.id to hafer, banane.id to banane)
+
+    @Test fun eintragHaeltAlleNaehrwerteUndLuecken() {
+        val r = rezept(RecipeIngredient("a", "hafer", bd("100"), MeasureUnit.GRAM), RecipeIngredient("b", "banane", bd("100"), MeasureUnit.GRAM))
+        val w = Tagebuch.naehrwerteRezept(r, obst, BigDecimal.ONE)
+        assertBd("6", w.weitere[Nutrient.FIBER_G])
+        assertBd("2", w.weitere[Nutrient.IRON_MG])
+        assertEquals(setOf(Nutrient.PROTEIN_G, Nutrient.IRON_MG), w.luecken, "nur für den Hafer bekannt")
+        assertBd("6.5", w.eiweiss)
+        assertTrue(w.weitere.keys.none { it in Tagebuch.KERN }, "Energie, Makros und Zucker stehen in eigenen Feldern")
+        assertNull(w.weitere[Nutrient.VITAMIN_C_MG], "unbekannt bleibt unbekannt")
+        val z = Tagebuch.naehrwerteZutat(hafer, bd("50"), MeasureUnit.GRAM)!!
+        assertBd("2", z.weitere[Nutrient.IRON_MG])
+        assertEquals(emptySet(), z.luecken)
+    }
+
+    @Test fun skaliertAuchDieUebrigenWerte() {
+        val w = Tagebuch.naehrwerteZutat(hafer, bd("100"), MeasureUnit.GRAM)!!
+        val neu = Tagebuch.skaliert(TagebuchArt.ZUTAT, w, bd("100"), bd("150"))
+        assertBd("15", neu.weitere[Nutrient.FIBER_G])
+        assertBd("6", neu.weitere[Nutrient.IRON_MG])
+    }
+
+    @Test fun freiOhneGetippteWerteBehaeltDieUebrigenWerte() {
+        val alt = Tagebuch.naehrwerteZutat(hafer, bd("100"), MeasureUnit.GRAM)!!.copy(luecken = setOf(Nutrient.IRON_MG))
+        val feld = Tagebuch.freiWerte(717, bd("26"), null, null)
+        val neu = Tagebuch.freiGeaendert(alt, feld, bd("100"), bd("200"), getippt = false)
+        assertBd("20", neu.weitere[Nutrient.FIBER_G])
+        assertBd("8", neu.weitere[Nutrient.IRON_MG])
+        assertEquals(setOf(Nutrient.IRON_MG), neu.luecken)
+        assertBd("26", neu.eiweiss)
+        assertEquals(717, neu.kcal)
+        val gleich = Tagebuch.freiGeaendert(alt, feld, bd("100"), null, getippt = false)
+        assertBd("10", gleich.weitere[Nutrient.FIBER_G])
+    }
+
+    @Test fun freiMitGetipptenWertenVerwirftDieUebrigenWerte() {
+        val alt = Tagebuch.naehrwerteZutat(hafer, bd("100"), MeasureUnit.GRAM)!!.copy(luecken = setOf(Nutrient.IRON_MG))
+        val feld = Tagebuch.freiWerte(300, bd("10"), null, null)
+        val neu = Tagebuch.freiGeaendert(alt, feld, bd("100"), bd("200"), getippt = true)
+        assertEquals(feld, neu)
+        assertEquals(emptyMap(), neu.weitere)
+        assertEquals(emptySet(), neu.luecken)
+    }
+
+    @Test fun makroSummeMitLuecken() {
+        val voll = Naehrwerte(bd("418.4"), bd("5"), bd("10"), bd("2"), true)
+        val teilweise = Naehrwerte(bd("418.4"), null, bd("3"), bd("1"), true, luecken = setOf(Nutrient.CARBS_G))
+        val tag = Tagebuch.bilanz(listOf(EintragWerte(Mahlzeit.FRUEHSTUECK, voll), EintragWerte(Mahlzeit.MITTAGESSEN, teilweise))).tag
+        assertEquals(5, tag.eiweiss)
+        assertFalse(tag.eiweissVollstaendig, "Eiweiß fehlt beim zweiten Eintrag")
+        assertEquals(13, tag.kohlenhydrate)
+        assertFalse(tag.kohlenhydrateVollstaendig, "KH nur teilweise bekannt")
+        assertTrue(tag.fettVollstaendig)
+        val leer = Tagebuch.bilanz(emptyList()).tag
+        assertTrue(leer.eiweissVollstaendig && leer.kohlenhydrateVollstaendig && leer.fettVollstaendig)
+        val nurVoll = Tagebuch.bilanz(listOf(EintragWerte(Mahlzeit.FRUEHSTUECK, voll))).jeMahlzeit.getValue(Mahlzeit.FRUEHSTUECK)
+        assertTrue(nurVoll.eiweissVollstaendig && nurVoll.kohlenhydrateVollstaendig && nurVoll.fettVollstaendig)
+    }
 }

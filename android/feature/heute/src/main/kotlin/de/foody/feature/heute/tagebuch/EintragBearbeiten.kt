@@ -52,13 +52,14 @@ private val TAG_KURZ = DateTimeFormatter.ofPattern("EE, d. MMMM", Locale.GERMAN)
 /**
  * Ändern eines Eintrags: Portionen (Rezept) bzw. Menge (Zutat) – die Werte skaliert das Repository –, Mahlzeit und Tag;
  * bei freien Einträgen die Werte selbst, mit Menge darüber auch sie: Eine neue Menge rechnet die Felder vom zuletzt
- * getippten Stand aus um ([FreiWerteText.fuer], Regel 39). „Speichern“ nur mit gültigen Eingaben.
+ * getippten Stand aus um ([FreiWerteText.fuer], Regel 39). „Speichern“ nur mit gültigen Eingaben. `getippt` sagt dem
+ * Repository, ob jemand Werte getippt hat (dann gelten nur sie, Regel 43) oder sie nur umgerechnet wurden.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EintragBearbeiten(
     e: TagebuchEintragEntity,
-    onSpeichern: (menge: BigDecimal?, mahlzeit: Mahlzeit, tag: LocalDate, freiWerte: Naehrwerte?) -> Unit,
+    onSpeichern: (menge: BigDecimal?, mahlzeit: Mahlzeit, tag: LocalDate, freiWerte: Naehrwerte?, getippt: Boolean) -> Unit,
     onAbbrechen: () -> Unit,
 ) {
     var menge by rememberSaveable { mutableStateOf(zahlText(if (e.art == TagebuchArt.REZEPT) e.portionen else e.menge)) }
@@ -69,6 +70,7 @@ internal fun EintragBearbeiten(
     // Stand, von dem aus eine neue Menge umrechnet: die Werte nach dem letzten Tippen und die Menge dazu
     var basis by rememberSaveable { mutableStateOf(anfang) }
     var basisMenge by rememberSaveable { mutableStateOf(menge) }
+    var getippt by rememberSaveable { mutableStateOf(false) }
     var mahlzeit by rememberSaveable { mutableStateOf(e.eintragMahlzeit()) }
     var tag by rememberSaveable { mutableStateOf(e.datum) }
 
@@ -83,6 +85,7 @@ internal fun EintragBearbeiten(
         mengeOk
     }
     fun wert(neu: FreiWerteText) {
+        if (neu != werte) getippt = true
         werte = neu
         basis = neu
         basisMenge = menge
@@ -136,7 +139,7 @@ internal fun EintragBearbeiten(
                 } else {
                     null
                 }
-                onSpeichern(if (frei && !freiMitMenge) null else zahlAus(menge), mahlzeit, tag, neu)
+                onSpeichern(if (frei && !freiMitMenge) null else zahlAus(menge), mahlzeit, tag, neu, getippt)
             }, aktiv = gueltig)
         },
         dismissButton = { FoodyKnopf("Abbrechen", onAbbrechen, art = KnopfArt.TEXT) },

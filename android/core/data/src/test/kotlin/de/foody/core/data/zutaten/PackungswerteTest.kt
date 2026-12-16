@@ -157,6 +157,21 @@ class PackungswerteTest {
     }
 
     @Test
+    fun makrosAendernBehaeltUebrigeWerte() {
+        // Regel 42 (Entscheidung vom 16.12.): Nur kcal oder Makros geändert – die übrigen Werte bleiben
+        val z = ZutatEntity(
+            id = "z", canonicalName = "Reis", nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("1500"),
+            protein = BigDecimal("7"), nutrientSource = "BLS 4.0 (MRI): Reis", herkunftCode = "C351000",
+            zusatz = ZusatzNaehrwerte(eisen = BigDecimal("0.8")), createdAt = 1, updatedAt = 1,
+        )
+        val vorher = ZutatEntwurf.aus(z)
+        val neu = z.mitAenderungen(vorher, vorher.copy(kcal = "350", eiweiss = "8"))
+        assertEquals(0, BigDecimal("8").compareTo(neu.protein))
+        assertEquals(BigDecimal("0.8"), neu.zusatz.eisen)
+        assertEquals("C351000", neu.herkunftCode)
+    }
+
+    @Test
     fun mitPackungNeueBasisLeertAlteWerte() {
         val milch = leer.copy(basis = NutrientBasis.PER_100_ML, fett = "3,5", kcal = "64")
         val (e, markiert) = milch.mitPackung(packung(mapOf(Nutrient.PROTEIN_G to BigDecimal("3"))))
