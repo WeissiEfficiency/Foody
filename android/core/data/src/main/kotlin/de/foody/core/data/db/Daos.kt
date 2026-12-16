@@ -4,6 +4,8 @@ import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Query
 import androidx.room.Upsert
+import de.foody.domain.NaehrwertHerkunft
+import de.foody.domain.ZutatArt
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -34,7 +36,19 @@ interface ZutatDao {
     @Query("SELECT * FROM ingredient WHERE canonicalName = :name COLLATE NOCASE LIMIT 1")
     suspend fun nachNameOhneGross(name: String): ZutatEntity?
 
-    @Upsert suspend fun upsert(e: ZutatEntity)
+    /** Nur über [upsert]: so bleiben Herkunft und Art zur Quelle und zum Strichcode passend. */
+    @Upsert suspend fun upsertGenau(e: ZutatEntity)
+
+    /**
+     * Speichert [e] (einzige Schreibstelle der Tabelle). Die Herkunft folgt aus dem Freitext `nutrientSource`
+     * ([NaehrwertHerkunft.ausQuelle], wie in der Migration 11 → 12); mit Strichcode ist die Zutat ein Produkt.
+     */
+    suspend fun upsert(e: ZutatEntity) = upsertGenau(
+        e.copy(
+            naehrwertHerkunft = NaehrwertHerkunft.ausQuelle(e.nutrientSource),
+            art = if (e.barcode.isNullOrBlank()) e.art else ZutatArt.PRODUKT,
+        ),
+    )
 
     // Zutatenkatalog (Phase 6e2)
 
@@ -316,3 +330,17 @@ interface TagebuchDao {
 
 /** Ergebnis von [PlanEintragDao.gekochtJeRezept]. */
 data class GekochtZahl(val recipeId: String, val anzahl: Int)
+
+/** Gemerkte Produkte aus Open Food Facts (`off_produkt`, seit Version 12). */
+@Dao
+interface OffProduktDao {
+    @Query("SELECT * FROM off_produkt ORDER BY id") suspend fun alle(): List<OffProduktEntity>
+
+    @Query("SELECT * FROM off_produkt WHERE id = :id") suspend fun nachId(id: String): OffProduktEntity?
+
+    @Upsert suspend fun upsert(e: OffProduktEntity)
+
+    @Query("DELETE FROM off_produkt WHERE id = :id") suspend fun loeschen(id: String)
+
+    @Query("DELETE FROM off_produkt") suspend fun alleLoeschen()
+}

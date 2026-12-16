@@ -1,21 +1,25 @@
 package de.foody.core.data.db
 
 import androidx.room.ColumnInfo
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
+import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.TagebuchArt
+import de.foody.domain.ZutatArt
 import java.math.BigDecimal
 import java.time.LocalDate
 
 /*
- * Fachtabellen von foody.db, Version 11. Tabellen-, Spalten- und Indexnamen, Typen, NOT NULL, Standardwerte und
+ * Fachtabellen von foody.db, Version 12. Tabellen-, Spalten- und Indexnamen, Typen, NOT NULL, Standardwerte und
  * Fremdschlüssel entsprechen Schema 9 der v1 (SchemaVergleichTest), damit die Datenbank auf dem Handy per
- * Migration 9 → 10 übernommen werden konnte; Version 11 ergänzt den Zucker im Tagebuch. Die Eigenschaften heißen wie
- * die Spalten.
+ * Migration 9 → 10 übernommen werden konnte; Version 11 ergänzt den Zucker im Tagebuch, Version 12 die Nährwerte von
+ * V4, Herkunft, Produkte, Open Food Facts und erfolglose Suchen (ADR 0026). Die Eigenschaften heißen wie die Spalten.
  */
 
 /** Zutat mit Nährwerten (`ingredient`). */
@@ -40,6 +44,15 @@ data class ZutatEntity(
     val version: Int = 1,
     /** Strichcode (EAN/UPC) der Packung, damit ein erneuter Scan die Zutat offline findet. */
     val barcode: String? = null,
+    /** Seit Version 12: Nährwerte über die sieben älteren hinaus. */
+    @Embedded val zusatz: ZusatzNaehrwerte = ZusatzNaehrwerte(),
+    /** Zutat oder Produkt (seit Version 12; vorher alles mit Strichcode ein Produkt). */
+    @ColumnInfo(defaultValue = "ZUTAT") val art: ZutatArt = ZutatArt.ZUTAT,
+    val marke: String? = null,
+    /** Herkunft der Nährwerte; `null` ohne Nährwerte. [nutrientSource] bleibt als Detail. */
+    val naehrwertHerkunft: NaehrwertHerkunft? = null,
+    /** BLS-Code bei Herkunft [NaehrwertHerkunft.BLS]. */
+    val herkunftCode: String? = null,
 )
 
 /** Rezept (`recipe`). */
@@ -205,4 +218,68 @@ data class TagebuchEintragEntity(
     val zucker: BigDecimal? = null,
     /** Zucker für alles im Eintrag bekannt; `false` ohne [zucker] oder wenn er nur für einen Teil bekannt ist. */
     @ColumnInfo(defaultValue = "0") val zuckerVollstaendig: Boolean = false,
+    /** Seit Version 12: Ballaststoffe in g; `null` = unbekannt. */
+    val ballaststoffe: BigDecimal? = null,
+    /** Seit Version 12: Salz in g; `null` = unbekannt. */
+    val salz: BigDecimal? = null,
+    /** Seit Version 12: die übrigen Nährwerte. */
+    @Embedded val zusatz: ZusatzNaehrwerte = ZusatzNaehrwerte(),
+    /** Herkunft der Werte; `null` bei Einträgen vor Version 12. */
+    val herkunft: NaehrwertHerkunft? = null,
+    /** BLS-Code oder Strichcode zur [herkunft]. */
+    val herkunftCode: String? = null,
+    /** Werte geschätzt (Teller-Foto, geschätztes Stückgewicht). */
+    @ColumnInfo(defaultValue = "0") val geschaetzt: Boolean = false,
+    /** Schlüssel (`Nutrient.schluessel`, kommagetrennt) der Werte, die nur für einen Teil des Eintrags bekannt sind. */
+    val unvollstaendig: String? = null,
+)
+
+/**
+ * Gemerktes Produkt aus Open Food Facts (`off_produkt`, seit Version 12): eigene Tabelle wegen der Lizenz (ODbL,
+ * ADR 0026), getrennt von BLS und Katalog. [id] ist der Strichcode, damit beide Geräte dasselbe Produkt unter
+ * derselben Kennung merken. Werte je 100 g bzw. 100 ml wie in `ingredient`.
+ */
+@Entity(tableName = "off_produkt", indices = [Index("name")])
+data class OffProduktEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val marke: String? = null,
+    /** Packungsgröße, wie Open Food Facts sie nennt („500 g“). */
+    val packungsgroesse: String? = null,
+    val nutrientBasis: NutrientBasis? = null,
+    val energyKj: BigDecimal? = null,
+    val protein: BigDecimal? = null,
+    val carbs: BigDecimal? = null,
+    val fat: BigDecimal? = null,
+    val fiber: BigDecimal? = null,
+    val sugar: BigDecimal? = null,
+    val salt: BigDecimal? = null,
+    @Embedded val zusatz: ZusatzNaehrwerte = ZusatzNaehrwerte(),
+    /** Zeitpunkt des Abrufs bei Open Food Facts (Epoch-ms). */
+    val abgerufenAm: Long,
+    val createdAt: Long,
+    val updatedAt: Long,
+) {
+    /** Alle Nährwerte nach Nährstoff, auch die unbekannten (`null`). */
+    fun naehrwerte(): Map<Nutrient, BigDecimal?> = mapOf(
+        Nutrient.ENERGY_KJ to energyKj, Nutrient.PROTEIN_G to protein, Nutrient.CARBS_G to carbs, Nutrient.FAT_G to fat,
+        Nutrient.FIBER_G to fiber, Nutrient.SUGAR_G to sugar, Nutrient.SALT_G to salt,
+    ) + zusatz.werte()
+
+    /** Mit Basis [basis] und genau den Werten aus [werte]; was fehlt, ist unbekannt. */
+    fun mitNaehrwerten(basis: NutrientBasis?, werte: Map<Nutrient, BigDecimal?>): OffProduktEntity = copy(
+        nutrientBasis = basis, energyKj = werte[Nutrient.ENERGY_KJ], protein = werte[Nutrient.PROTEIN_G],
+        carbs = werte[Nutrient.CARBS_G], fat = werte[Nutrient.FAT_G], fiber = werte[Nutrient.FIBER_G],
+        sugar = werte[Nutrient.SUGAR_G], salt = werte[Nutrient.SALT_G], zusatz = ZusatzNaehrwerte.aus(werte),
+    )
+}
+
+/** Erfolglose Suche beim Eintragen (`suche_ohne_treffer`, seit Version 12, V10): nur auf dem Gerät, ohne Sync. */
+@Entity(tableName = "suche_ohne_treffer")
+data class SucheOhneTrefferEntity(
+    /** Suchbegriff, klein geschrieben und ohne Leerraum am Rand. */
+    @PrimaryKey val begriff: String,
+    val anzahl: Int,
+    /** Zuletzt gesucht (Epoch-ms). */
+    val zuletzt: Long,
 )

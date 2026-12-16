@@ -7,6 +7,7 @@ import de.foody.core.data.zutaten.Packungswerte
 import de.foody.domain.BlsLebensmittel
 import de.foody.domain.BlsSuche
 import de.foody.domain.BlsTreffer
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import kotlinx.coroutines.sync.Mutex
@@ -60,7 +61,7 @@ class BlsNachschlag(
 }
 
 /** Anfang der Herkunft übernommener BLS-Zutaten; danach folgt der Name im BLS. */
-const val BLS_QUELLE = "BLS 4.0 (MRI): "
+const val BLS_QUELLE = NaehrwertHerkunft.BLS_PRAEFIX
 
 /** Herkunft wie bei den Startdaten: „BLS 4.0 (MRI): <Name im BLS>“. */
 fun BlsLebensmittel.quelle(): String = "$BLS_QUELLE$name"

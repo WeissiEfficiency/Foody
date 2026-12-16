@@ -3,7 +3,8 @@ package de.foody.core.data.sicherung
 import kotlinx.serialization.Serializable
 
 /**
- * Inhalt von `backup.json` im Format 3 (`"format": 3`). Die Feldnamen stammen aus der v1 (`BackupDto`); Sicherungen der
+ * Inhalt von `backup.json` im Format 4 (`"format": 4`, seit Datenbank 12; Format 3 wird weiter gelesen, ihm fehlen
+ * nur die Felder von V4). Die Feldnamen stammen aus der v1 (`BackupDto`); Sicherungen der
  * v1 selbst (`formatVersion`, mit Vorrat) liest die App seit dem Ende des Rückwegs nicht mehr (C8, Tag `v1-final`).
  * Zahlen stehen als Strings (verlustfrei), Datumswerte als ISO-8601, Aufzählungen über den Namen.
  *
@@ -22,6 +23,8 @@ internal data class SicherungDaten(
     val shoppingItems: List<Einkaufsartikel> = emptyList(),
     val shoppingSources: List<Quelle> = emptyList(),
     val tagebuch: List<Tagebuch> = emptyList(),
+    /** Seit Format 4: gemerkte Produkte aus Open Food Facts. */
+    val offProdukte: List<OffProdukt> = emptyList(),
 ) {
     @Serializable
     data class Zutat(
@@ -30,6 +33,9 @@ internal data class SicherungDaten(
         val protein: String? = null, val carbs: String? = null, val fat: String? = null, val fiber: String? = null,
         val sugar: String? = null, val salt: String? = null, val source: String? = null,
         val createdAt: Long, val updatedAt: Long, val barcode: String? = null,
+        // Seit Format 4: übrige Nährwerte nach Schlüssel (Regel 41), Art, Marke, BLS-Code
+        val naehrwerte: Map<String, String>? = null, val art: String? = null, val marke: String? = null,
+        val herkunftCode: String? = null,
     )
 
     @Serializable
@@ -85,11 +91,24 @@ internal data class SicherungDaten(
         val fett: String? = null, val vollstaendig: Boolean = true, val createdAt: Long, val updatedAt: Long,
         // Seit Zucker im Tagebuch; ältere Sicherungen haben beides nicht (unbekannt).
         val zucker: String? = null, val zuckerVollstaendig: Boolean = false,
+        // Seit Format 4: Ballaststoffe, Salz und übrige Nährwerte nach Schlüssel, Herkunft, „geschätzt“, Lücken
+        val naehrwerte: Map<String, String>? = null, val herkunft: String? = null, val herkunftCode: String? = null,
+        val geschaetzt: Boolean = false, val unvollstaendig: String? = null,
+    )
+
+    @Serializable
+    data class OffProdukt(
+        val id: String, val name: String, val marke: String? = null, val packungsgroesse: String? = null,
+        val basis: String? = null, val naehrwerte: Map<String, String>? = null, val abgerufenAm: Long,
+        val createdAt: Long, val updatedAt: Long,
     )
 
     companion object {
-        /** Formatnummer, die die V3 schreibt und liest. */
-        const val FORMAT = 3
+        /** Formatnummer, die die App schreibt. */
+        const val FORMAT = 4
+
+        /** Formatnummern, die die App liest. */
+        val LESBAR = setOf(3, FORMAT)
 
         /** Eintrag mit den Daten in der ZIP. */
         const val DATEN_EINTRAG = "backup.json"

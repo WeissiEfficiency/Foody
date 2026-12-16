@@ -43,7 +43,7 @@ fun ZutatEntity.alsIngredient(): Ingredient = Ingredient(
                 Nutrient.FIBER_G to fiber,
                 Nutrient.SUGAR_G to sugar,
                 Nutrient.SALT_G to salt,
-            ),
+            ) + zusatz.werte(),
             source = nutrientSource ?: "",
         )
     },

@@ -12,11 +12,15 @@ import de.foody.core.data.db.EinkaufsartikelEntity
 import de.foody.core.data.db.EinkaufsartikelQuelleEntity
 import de.foody.core.data.db.EinkaufslisteEntity
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.PlanEintragEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
+import de.foody.core.data.db.alsNaehrwerte
+import de.foody.core.data.db.alsText
 import de.foody.core.data.db.fachdatenLeeren
 import de.foody.core.data.fotos.FotoAblage
 import de.foody.core.data.sicherung.SicherungDaten.Companion.DATEN_EINTRAG
@@ -31,8 +35,11 @@ import de.foody.core.data.startdaten.StartdatenLader
 import de.foody.core.data.sync.SyncSpeicher
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
+import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.TagebuchArt
+import de.foody.domain.ZutatArt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -139,7 +146,8 @@ class Sicherung(
                 pieceWeight = it.pieceWeightG.text(), basis = it.nutrientBasis?.name, energyKj = it.energyKj.text(),
                 protein = it.protein.text(), carbs = it.carbs.text(), fat = it.fat.text(), fiber = it.fiber.text(),
                 sugar = it.sugar.text(), salt = it.salt.text(), source = it.nutrientSource, createdAt = it.createdAt,
-                updatedAt = it.updatedAt, barcode = it.barcode,
+                updatedAt = it.updatedAt, barcode = it.barcode, naehrwerte = it.zusatz.werte().alsText(), art = it.art.name,
+                marke = it.marke, herkunftCode = it.herkunftCode,
             )
         },
         recipes = db.rezeptDao().alle().map {
@@ -186,6 +194,15 @@ class Sicherung(
                 kohlenhydrate = it.kohlenhydrate.text(), fett = it.fett.text(), vollstaendig = it.vollstaendig,
                 zucker = it.zucker.text(), zuckerVollstaendig = it.zuckerVollstaendig,
                 createdAt = it.createdAt, updatedAt = it.updatedAt,
+                naehrwerte = (it.zusatz.werte() + mapOf(Nutrient.FIBER_G to it.ballaststoffe, Nutrient.SALT_G to it.salz)).alsText(),
+                herkunft = it.herkunft?.name, herkunftCode = it.herkunftCode, geschaetzt = it.geschaetzt,
+                unvollstaendig = it.unvollstaendig,
+            )
+        },
+        offProdukte = db.offProduktDao().alle().map {
+            SicherungDaten.OffProdukt(
+                id = it.id, name = it.name, marke = it.marke, packungsgroesse = it.packungsgroesse, basis = it.nutrientBasis?.name,
+                naehrwerte = it.naehrwerte().alsText(), abgerufenAm = it.abgerufenAm, createdAt = it.createdAt, updatedAt = it.updatedAt,
             )
         },
     )
@@ -309,7 +326,7 @@ class Sicherung(
         }
         // Ohne "format" (mit oder ohne "formatVersion") stammt die Datei aus der v1
         val format = nummer("format") ?: throw SicherungsFehler(V1_SICHERUNG)
-        if (format != FORMAT) throw SicherungsFehler("Unbekanntes Format $format")
+        if (format !in SicherungDaten.LESBAR) throw SicherungsFehler("Unbekanntes Format $format")
         return json.decodeFromJsonElement(SicherungDaten.serializer(), baum)
     }
 
@@ -324,6 +341,7 @@ class Sicherung(
         val artikel: List<EinkaufsartikelEntity>,
         val quellen: List<EinkaufsartikelQuelleEntity>,
         val tagebuch: List<TagebuchEintragEntity>,
+        val offProdukte: List<OffProduktEntity>,
     )
 
     private fun abbilden(d: SicherungDaten, abgelegt: Map<String, String>) = Eintraege(
@@ -334,7 +352,8 @@ class Sicherung(
                 energyKj = it.energyKj.zahlOderNull(), protein = it.protein.zahlOderNull(), carbs = it.carbs.zahlOderNull(),
                 fat = it.fat.zahlOderNull(), fiber = it.fiber.zahlOderNull(), sugar = it.sugar.zahlOderNull(),
                 salt = it.salt.zahlOderNull(), nutrientSource = it.source, createdAt = it.createdAt, updatedAt = it.updatedAt,
-                barcode = it.barcode,
+                barcode = it.barcode, zusatz = ZusatzNaehrwerte.aus(it.naehrwerte.alsNaehrwerte(::zahl)),
+                art = it.art?.let(ZutatArt::valueOf) ?: ZutatArt.ZUTAT, marke = it.marke, herkunftCode = it.herkunftCode,
             )
         },
         rezepte = d.recipes.map {
@@ -385,7 +404,20 @@ class Sicherung(
                 kohlenhydrate = it.kohlenhydrate.zahlOderNull(), fett = it.fett.zahlOderNull(), vollstaendig = it.vollstaendig,
                 createdAt = it.createdAt, updatedAt = it.updatedAt,
                 zucker = it.zucker.zahlOderNull(), zuckerVollstaendig = it.zucker != null && it.zuckerVollstaendig,
-            )
+            ).let { e ->
+                val werte = it.naehrwerte.alsNaehrwerte(::zahl)
+                e.copy(
+                    ballaststoffe = werte[Nutrient.FIBER_G], salz = werte[Nutrient.SALT_G], zusatz = ZusatzNaehrwerte.aus(werte),
+                    herkunft = it.herkunft?.let(NaehrwertHerkunft::valueOf), herkunftCode = it.herkunftCode,
+                    geschaetzt = it.geschaetzt, unvollstaendig = it.unvollstaendig,
+                )
+            }
+        },
+        offProdukte = d.offProdukte.map {
+            OffProduktEntity(
+                id = it.id, name = it.name, marke = it.marke, packungsgroesse = it.packungsgroesse,
+                abgerufenAm = it.abgerufenAm, createdAt = it.createdAt, updatedAt = it.updatedAt,
+            ).mitNaehrwerten(it.basis?.let(NutrientBasis::valueOf), it.naehrwerte.alsNaehrwerte(::zahl))
         },
     )
 
@@ -449,6 +481,7 @@ class Sicherung(
         e.artikel.forEach { db.einkaufsartikelDao().upsert(it) }
         e.quellen.forEach { db.einkaufsartikelQuelleDao().upsert(it) }
         e.tagebuch.forEach { db.tagebuchDao().upsert(it) }
+        e.offProdukte.forEach { db.offProduktDao().upsert(it) }
     }
 
     /** Feste deutsche Meldung je Fehlerart; nie Dateiinhalte. */

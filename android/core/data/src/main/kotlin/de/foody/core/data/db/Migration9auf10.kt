@@ -24,7 +24,7 @@ private const val LETZTER_FEHLER_V3 =
  *    `kontoId = NULL` (Haushalts- ≠ Konto-ID). Cursor und Aktivierung bleiben → kein Voll-Abgleich. `lastError` wird auf
  *    die festen Kennungen der V3 abgebildet ([LETZTER_FEHLER_V3]); alles andere der v1 (`no_household`, Freitexte wie
  *    `transient: …`) wird `NULL`.
- * 4. Die Sync-Trigger von Version 10 anlegen.
+ * 4. Die Sync-Trigger der Fassung von Version 10 anlegen.
  */
 val MIGRATION_9_10: Migration = object : Migration(9, 10) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -58,6 +58,6 @@ val MIGRATION_9_10: Migration = object : Migration(9, 10) {
         db.execSQL("INSERT OR IGNORE INTO sync_state(id) VALUES (1)")
 
         // 4.
-        SyncTrigger.anlegen(db)
+        SyncTrigger.anlegenFassung10(db)
     }
 }

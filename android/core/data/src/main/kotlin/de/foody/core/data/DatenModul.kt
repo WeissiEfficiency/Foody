@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.MIGRATION_10_11
+import de.foody.core.data.db.MIGRATION_11_12
 import de.foody.core.data.db.MIGRATION_9_10
 import de.foody.core.data.einkauf.EinkaufRepository
 import de.foody.core.data.einkauf.IgnorierteSchluessel
@@ -37,7 +38,7 @@ import kotlin.coroutines.CoroutineContext
  */
 fun baueDatenbank(context: Context, name: String = FoodyDatenbank.NAME): FoodyDatenbank =
     Room.databaseBuilder(context, FoodyDatenbank::class.java, name)
-        .addMigrations(MIGRATION_9_10, MIGRATION_10_11)
+        .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
         .addCallback(FoodyDatenbank.CALLBACK)
         .build()
 

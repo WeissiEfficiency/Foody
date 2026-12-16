@@ -2,8 +2,10 @@ package de.foody.core.data.db
 
 import androidx.room.Room
 import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.NutrientBasis
 import de.foody.domain.TagebuchArt
+import de.foody.domain.ZutatArt
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -45,6 +47,8 @@ class DaoTest {
         createdAt = 1,
         updatedAt = 2,
         barcode = "4000000000001",
+        // Mit Strichcode ein Produkt (wie upsert es ableitet)
+        art = ZutatArt.PRODUKT,
     )
 
     private val rezept = RezeptEntity(
@@ -92,6 +96,18 @@ class DaoTest {
         assertEquals(zutat, dao.nachId("z1"))
         dao.loeschen("z1")
         assertNull(dao.nachId("z1"))
+    }
+
+    @Test
+    fun speichernLeitetHerkunftUndArtAb() = runTest {
+        val dao = db.zutatDao()
+        dao.upsert(zutat.copy(barcode = null, art = ZutatArt.ZUTAT, nutrientSource = "BLS 4.0 (MRI): Weizenmehl Type 405"))
+        assertEquals(NaehrwertHerkunft.BLS, dao.nachId("z1")?.naehrwertHerkunft)
+        assertEquals(ZutatArt.ZUTAT, dao.nachId("z1")?.art)
+        // Eine falsch übergebene Herkunft zählt nicht; ohne Quelle keine; Strichcode macht ein Produkt
+        dao.upsert(zutat.copy(nutrientSource = null, naehrwertHerkunft = NaehrwertHerkunft.KI_SCHAETZUNG, art = ZutatArt.ZUTAT))
+        assertNull(dao.nachId("z1")?.naehrwertHerkunft)
+        assertEquals(ZutatArt.PRODUKT, dao.nachId("z1")?.art)
     }
 
     @Test

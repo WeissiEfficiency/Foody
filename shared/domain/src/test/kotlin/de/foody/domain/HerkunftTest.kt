@@ -1,0 +1,27 @@
+package de.foody.domain
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** Regel 42: Herkunft der Nährwerte aus dem bisherigen Freitext (ADR 0026). */
+class HerkunftTest {
+    @Test fun freitextWirdZurHerkunft() {
+        assertEquals(NaehrwertHerkunft.BLS, NaehrwertHerkunft.ausQuelle("BLS 4.0 (MRI): Vollkornbrot"))
+        assertEquals(NaehrwertHerkunft.STARTDATEN, NaehrwertHerkunft.ausQuelle("Näherungswert (Startdaten)"))
+        assertEquals(NaehrwertHerkunft.OPEN_FOOD_FACTS, NaehrwertHerkunft.ausQuelle("Open Food Facts"))
+        assertEquals(NaehrwertHerkunft.NAEHRWERTTABELLE, NaehrwertHerkunft.ausQuelle("Packung (Foto)"))
+        assertEquals(NaehrwertHerkunft.EIGENE_ANGABE, NaehrwertHerkunft.ausQuelle("Eigene Angabe"))
+        assertEquals(NaehrwertHerkunft.EIGENE_ANGABE, NaehrwertHerkunft.ausQuelle("Oma"))
+    }
+
+    @Test fun ohneQuelleKeineHerkunft() {
+        assertNull(NaehrwertHerkunft.ausQuelle(null))
+        assertNull(NaehrwertHerkunft.ausQuelle("  "))
+    }
+
+    @Test fun startdatenMitBlsQuelleSindBls() {
+        // Einige Startzutaten nennen schon ihr BLS-Lebensmittel
+        assertEquals(NaehrwertHerkunft.BLS, NaehrwertHerkunft.ausQuelle("BLS 4.0 (MRI): Speisesalz"))
+    }
+}

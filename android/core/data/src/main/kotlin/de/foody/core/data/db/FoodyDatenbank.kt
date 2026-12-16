@@ -5,7 +5,8 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 /**
- * Lokale Datenbank (`foody.db`), Version 11: Zucker im Tagebuch ([MIGRATION_10_11]). Davor Version 10 = Schema 9
+ * Lokale Datenbank (`foody.db`), Version 12: Nährwerte von V4, Herkunft, Produkte, Open Food Facts und erfolglose
+ * Suchen ([MIGRATION_11_12], ADR 0026). Version 11: Zucker im Tagebuch ([MIGRATION_10_11]). Davor Version 10 = Schema 9
  * der v1 ohne `pantry_item` und mit `sync_state.kontoId` statt `householdId`; sie entstand auf dem Handy per
  * Migration 9 → 10 aus der v1-Datenbank.
  * Schemata liegen unter `schemas/`; nie destruktive Migrationen.
@@ -27,8 +28,10 @@ import androidx.room.TypeConverters
         SyncProblemEntity::class,
         SyncFotoLokalEntity::class,
         SyncFotoGewuenschtEntity::class,
+        OffProduktEntity::class,
+        SucheOhneTrefferEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -52,6 +55,8 @@ abstract class FoodyDatenbank : RoomDatabase() {
     abstract fun tagebuchDao(): TagebuchDao
 
     abstract fun syncDao(): SyncDao
+
+    abstract fun offProduktDao(): OffProduktDao
 
     companion object {
         const val NAME = "foody.db"

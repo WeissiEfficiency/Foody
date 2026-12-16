@@ -17,10 +17,13 @@ import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.SyncRevisionEntity
 import de.foody.core.data.db.SyncZustandEntity
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.NutrientBasis
 import de.foody.domain.TagebuchArt
+import de.foody.domain.ZutatArt
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -76,6 +79,8 @@ class AbbildungTest {
         protein = BigDecimal("3.4"), carbs = BigDecimal("4.80"), fat = BigDecimal("0.15"), fiber = BigDecimal("0"),
         sugar = BigDecimal("4.8"), salt = BigDecimal("0.1"), nutrientSource = "BLS", createdAt = 20, updatedAt = 20,
         barcode = "4012345678901",
+        // So leitet upsert Art und Herkunft ab („BLS“ allein ist kein BLS-Verweis)
+        art = ZutatArt.PRODUKT, naehrwertHerkunft = NaehrwertHerkunft.EIGENE_ANGABE,
     )
     private val zutat2 = ZutatEntity(id = "z2", canonicalName = "Mehl", createdAt = 21, updatedAt = 21)
 
@@ -195,6 +200,35 @@ class AbbildungTest {
         assertEquals(zutat.copy(createdAt = 5, version = 7), ziel.zutatDao().nachId("z1"))
         // Das Fotofeld des Datensatzes wird hier ignoriert, der lokale Link bleibt.
         assertEquals(rezept.copy(createdAt = 6, version = 3, imageUri = "file:/bild.jpg"), ziel.rezeptDao().nachId("r1"))
+    }
+
+    /** Felder seit Datenbank 12 kennt das Protokoll noch nicht: ein Datensatz löscht sie nicht, solange er dazu passt. */
+    @Test
+    fun anwendenBehaeltFelderSeitDatenbankZwoelf() = runTest {
+        befuellen(quelle)
+        befuellen(ziel)
+        val zusatz = ZusatzNaehrwerte(calcium = BigDecimal("120"))
+        ziel.zutatDao().upsert(zutat.copy(zusatz = zusatz, marke = "Weihenstephan", herkunftCode = "M111300"))
+        anwendenWieSync(ziel, record(quelle, RecordType.INGREDIENT, "z1"))
+        assertEquals(zutat.copy(zusatz = zusatz, marke = "Weihenstephan", herkunftCode = "M111300"), ziel.zutatDao().nachId("z1"))
+
+        // Neuer Nährwertblock von einem anderen Gerät: die alten übrigen Werte passen nicht mehr
+        quelle.zutatDao().upsert(zutat.copy(nutrientSource = "Packung (Foto)", updatedAt = 30))
+        anwendenWieSync(ziel, record(quelle, RecordType.INGREDIENT, "z1"))
+        val z1 = assertNotNull(ziel.zutatDao().nachId("z1"))
+        assertEquals(ZusatzNaehrwerte(), z1.zusatz)
+        assertNull(z1.herkunftCode)
+        assertEquals("Weihenstephan", z1.marke)
+        assertEquals(NaehrwertHerkunft.NAEHRWERTTABELLE, z1.naehrwertHerkunft)
+
+        val v4 = tagebuch.copy(salz = BigDecimal("0.5"), zusatz = zusatz, herkunft = NaehrwertHerkunft.BLS, geschaetzt = true)
+        quelle.tagebuchDao().upsert(tagebuch)
+        ziel.tagebuchDao().upsert(v4)
+        anwendenWieSync(ziel, record(quelle, RecordType.TAGEBUCH_EINTRAG, "t1"))
+        assertEquals(v4, ziel.tagebuchDao().nachId("t1"))
+        quelle.tagebuchDao().upsert(tagebuch.copy(energieKj = BigDecimal("900"), updatedAt = 80))
+        anwendenWieSync(ziel, record(quelle, RecordType.TAGEBUCH_EINTRAG, "t1"))
+        assertEquals(tagebuch.copy(energieKj = BigDecimal("900"), updatedAt = 80), ziel.tagebuchDao().nachId("t1"))
     }
 
     @Test

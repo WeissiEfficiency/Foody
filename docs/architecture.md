@@ -54,13 +54,18 @@ Reines Kotlin ohne Android, nur von der App genutzt, mit JVM-Tests (`:domain:tes
 Room als einzige Quelle; Repositories bilden Zeilen auf `:domain`-Modelle ab, Schreiben über mehrere Tabellen in
 Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeigen deren Typen).
 
-- **Datenbank `foody.db`, Version 11** (`FoodyDatenbank`, Schemata 9–11 unter `android/core/data/schemas`).
-  `baueDatenbank` registriert `MIGRATION_9_10`, `MIGRATION_10_11` und den Callback für neue Datenbanken, nie einen
+- **Datenbank `foody.db`, Version 12** (`FoodyDatenbank`, Schemata 9–12 unter `android/core/data/schemas`).
+  `baueDatenbank` registriert `MIGRATION_9_10` bis `MIGRATION_11_12` und den Callback für neue Datenbanken, nie einen
   destruktiven Fallback. 9 → 10 (Umstieg von der v1): Vorrat entfernt, `sync_state.kontoId` statt `householdId`, alle
-  Trigger neu. 10 → 11: `tagebuch_eintrag.zucker` und `zuckerVollstaendig`. Migrationstests laufen auf dem Emulator
+  Trigger neu. 10 → 11: `tagebuch_eintrag.zucker` und `zuckerVollstaendig`. 11 → 12 (ADR 0026): die übrigen 21
+  Nährstoffe als Spalten (`ZusatzNaehrwerte`, eingebettet) in `ingredient` und `tagebuch_eintrag`; im Katalog Art
+  (Zutat/Produkt), Marke, Herkunft und BLS-Code (Regel 42, `ZutatDao.upsert` leitet Herkunft und Art ab); im Tagebuch
+  Ballaststoffe, Salz, Herkunft, „geschätzt“ und Lücken; neue Tabellen `off_produkt` (gemerkte Open-Food-Facts-Produkte,
+  Sync-Wurzel) und `suche_ohne_treffer` (nur lokal, weder Sync noch Sicherung). `SyncTrigger` führt die Trigger je
+  Fassung (`anlegenFassung10` für die Migration 9 → 10). Migrationstests laufen auf dem Emulator
   (`:core:data:connectedCheck`).
 - **Sync-Trigger** (`SyncTrigger`): Jede lokale Änderung an `ingredient`, `recipe`, `meal_slot`, `shopping_list`,
-  `shopping_item`, `tagebuch_eintrag` und ihren Kindtabellen landet in derselben Transaktion in `sync_outbox`, nur bei
+  `shopping_item`, `tagebuch_eintrag`, `off_produkt` und ihren Kindtabellen landet in derselben Transaktion in `sync_outbox`, nur bei
   `active = 1` und `applyingRemote = 0`. Room setzt `recursive_triggers = 1`: Jeder Trigger-Rumpf macht seine eigene
   WHEN-Bedingung falsch (`MAX(jetzt, alt + 1)`). Auf Wurzeltabellen `@Upsert` statt `REPLACE`, das sonst die
   Lösch-Trigger auslöst.
@@ -72,7 +77,8 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
 - **Fotos** (`FotoAblage`, `FotoIndex`): `filesDir/recipe_images`, höchstens 1.600 px und 600 KB, JPEG 85.
   Kamerafotos über `KameraDatei` und den FileProvider `KameraFotoProvider` (`cache/kamera/`, `cache/scan/`,
   `cache/mahlzeit/`).
-- **Sicherung** (`Sicherung`): ZIP mit `backup.json` (Format 3) und `photos/`; Import ersetzt alles atomar und ist bei
+- **Sicherung** (`Sicherung`): ZIP mit `backup.json` (Format 4, liest auch 3; übrige Nährwerte als Map nach
+  `Nutrient.schluessel`, dazu `offProdukte`) und `photos/`; Import ersetzt alles atomar und ist bei
   aktivem Sync gesperrt; `allesLoeschen()` leert die Fachtabellen und spielt den Startkatalog neu ein. Prüfungen beim
   Wiederherstellen: `docs/security.md`.
 - **Startdaten und Nachträge** beim App-Start (`FoodyApp`): `StartdatenLader` (Startkatalog `Startdaten`, versioniert;
