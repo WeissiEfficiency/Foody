@@ -66,18 +66,10 @@ import de.foody.core.designsystem.stil.sage.sageLinieUnten
 import de.foody.core.designsystem.stil.svgPfad
 import de.foody.core.designsystem.stil.szenenWort
 import de.foody.core.designsystem.token.FoodyBreiten
+import de.foody.feature.woche.WocheSageAktionen
 import de.foody.feature.woche.wochenTitel
 import java.time.LocalDate
 import java.util.Locale
-
-/** Was die Karte der Woche auslösen kann; die Blätter (Mahlzeit, Wahl, Füllen) liegen weiter in der Route. */
-internal class WocheSageAktionen(
-    val onBlaettern: (Long) -> Unit,
-    val onHeute: () -> Unit,
-    val onEintrag: (PlanEintrag) -> Unit,
-    val onPlus: (LocalDate) -> Unit,
-    val onFuellen: () -> Unit,
-)
 
 /**
  * „Woche“ der Düsteren Sage in Immersiv (Entwurf `Q-Woche`): Kopf „Karte der Woche“ mit Blättern, eine Karte mit

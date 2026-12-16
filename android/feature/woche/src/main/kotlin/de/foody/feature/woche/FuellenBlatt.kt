@@ -32,12 +32,10 @@ import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ueberschrift
 import de.foody.core.designsystem.komponenten.zeilenImStil
-import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.domain.Mahlzeit
-import de.foody.feature.woche.stil.VorschlagStil
-import de.foody.feature.woche.stil.planenEinleitung
+import de.foody.feature.woche.stil.wochenStil
 import java.time.LocalDate
 
 /** Was das Füllen-Blatt auslösen kann. */
@@ -79,24 +77,19 @@ internal fun FuellenBlatt(z: FuellenZustand, namen: Map<String, String>, a: Fuel
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FuellenInhalt(z: FuellenZustand, namen: Map<String, String>, a: FuellenAktionen) {
-    if (FoodyTheme.stil.immersiv(FoodyStil.SAGE)) {
-        Text(
-            "Für jeden leeren Tag wählt das Grimoire ein Mahl, das du länger nicht hattest.",
-            style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.nebentext,
-        )
-    }
-    planenEinleitung()?.let { (satz, schrift) -> Text(satz, style = schrift, color = FoodyTheme.farben.nebentext) }
+    val stil = wochenStil()
+    stil?.Einleitung()
     FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
         listOf(Mahlzeit.FRUEHSTUECK, Mahlzeit.MITTAGESSEN, Mahlzeit.SNACK, Mahlzeit.ABENDESSEN).forEach { m ->
             FoodyChip(m.anzeigename(), ausgewaehlt = m == z.mahlzeit, onKlick = { a.onMahlzeit(m) })
         }
     }
     z.hinweis?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext) }
-    val imStil = zeilenImStil()
+    val imStil = stil != null && zeilenImStil()
     z.tage.forEachIndexed { nr, tag ->
         val name = z.vorschlag[tag]?.let { namen[it] }
         if (imStil) {
-            VorschlagStil(tag, tagKurz(tag), name, tag !in z.abgewaehlt, nr, { a.onAbwaehlen(tag) }, { a.onTagNeu(tag) })
+            stil.Vorschlag(tag, tagKurz(tag), name, tag !in z.abgewaehlt, nr, { a.onAbwaehlen(tag) }, { a.onTagNeu(tag) })
         } else {
             VorschlagZeile(tag, name, tag !in z.abgewaehlt, a)
         }

@@ -84,84 +84,6 @@ class PlanenSeiteTest {
 
     private fun eintraege() = runBlocking { db.planEintragDao().alle() }
 
-    /** Über „Leere Tage füllen“ öffnet die Seite mit den Vorschlägen; „Selbst wählen“ plant Gemüsecurry am Freitag mittags. */
-    private fun selbst(stil: FoodyStil, variante: StilVariante = StilVariante.IMMERSIV) {
-        zeigen(stil, variante)
-        fuellenTippen()
-        compose.waitUntil(5_000) { seiteDa() }
-        reiter("Vorschlagen lassen").assertIsSelected()
-        compose.warteAufText("Neu mischen")
-        reiter("Selbst wählen").performClick()
-        reiter("Selbst wählen").assertIsSelected()
-        compose.onNode(hasContentDescription("Freitag, 30.10.") and isSelectable()).performScrollTo().performClick()
-        compose.onNodeWithText("Mittagessen").performScrollTo().performClick()
-        compose.onNodeWithText("Gemüsecurry").performScrollTo().performClick()
-        compose.onNodeWithTag(PLANEN_EINPLANEN).performClick()
-        compose.waitUntil(5_000) { eintraege().isNotEmpty() }
-        val e = eintraege().single()
-        assertEquals(MONTAG.plusDays(4), e.date)
-        assertEquals("MITTAGESSEN", e.slotType)
-        assertEquals("h1", e.recipeId)
-        assertEquals(2, e.servings)
-        compose.waitUntil(5_000) { !seiteDa() }
-        assertNull(vm.fuellen.value)
-    }
-
-    @Test fun sage() = selbst(FoodyStil.SAGE)
-
-    @Test fun anime() = selbst(FoodyStil.ANIME)
-
-    @Test fun edo() = selbst(FoodyStil.EDO)
-
-    @Test fun bayrisch() = selbst(FoodyStil.BAYRISCH)
-
-    @Test fun grauen() = selbst(FoodyStil.GRAUEN)
-
-    @Test fun kreuzer() = selbst(FoodyStil.KREUZER)
-
-    @Test fun ruhig() = selbst(FoodyStil.EDO, StilVariante.RUHIG)
-
-    /**
-     * „+ Mahlzeit“ am gewählten Tag öffnet „Selbst wählen“ mit diesem Tag und Abendessen; Portionen ± wirken. Seit alle
-     * Stile auch in Ruhig ihre Szene zeigen, geht das über den Knopf der Szene (hier Kreuzer in Ruhig).
-     */
-    @Test
-    fun plusMitPortionen() {
-        runBlocking { db.planen("p1", MONTAG, "MITTAGESSEN") }
-        zeigen(FoodyStil.KREUZER, StilVariante.RUHIG)
-        // Chips und Liste wählen beide den Tag; der Chip kommt zuerst
-        compose.onAllNodes(hasContentDescription("Montag, 26.10.", substring = true) and isSelectable()).onFirst().performClick()
-        compose.onNodeWithContentDescription("Mahlzeit hinzufügen").performScrollTo().performClick()
-        compose.waitUntil(5_000) { seiteDa() }
-        reiter("Selbst wählen").assertIsSelected()
-        compose.onNode(hasContentDescription("Montag, 26.10.") and isSelectable()).assertIsSelected()
-        compose.onNodeWithText("Pilzrisotto").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Mehr Portionen").performClick()
-        compose.onNodeWithTag(PLANEN_EINPLANEN).performClick()
-        compose.waitUntil(5_000) { eintraege().size == 2 }
-        val e = eintraege().single { it.recipeId == "h3" }
-        assertEquals(MONTAG, e.date)
-        assertEquals("ABENDESSEN", e.slotType)
-        assertEquals(3, e.servings)
-    }
-
-    /** Zurück schließt ohne zu planen; „Vorschlagen lassen“ übernimmt die Vorschläge und schließt die Seite. */
-    @Test
-    fun vorschlaegeUndZurueck() {
-        zeigen(FoodyStil.KREUZER)
-        fuellenTippen()
-        compose.waitUntil(5_000) { seiteDa() }
-        compose.onNodeWithContentDescription("Zurück").performClick()
-        compose.waitUntil(5_000) { !seiteDa() }
-        assertNull(vm.fuellen.value)
-        assertTrue(eintraege().isEmpty())
-        fuellenTippen()
-        compose.waitUntil(5_000) { vm.fuellen.value?.vorschlag?.isNotEmpty() == true }
-        compose.onNodeWithText("Route übernehmen", substring = true).performClick()
-        compose.waitUntil(5_000) { !seiteDa() }
-        assertTrue(eintraege().isNotEmpty())
-    }
-
     /** Milchglas hat keinen Entwurf: „Leere Tage füllen“ bleibt ein Blatt, keine Seite. */
     @Test
     fun milchglasBlatt() {
@@ -200,8 +122,6 @@ class PlanenSeiteTest {
 
     @Test fun ausDemRezeptMilchglas() = ausDemRezept(FoodyStil.MILCHGLAS)
 
-    @Test fun ausDemRezeptEdo() = ausDemRezept(FoodyStil.EDO)
-
     /** Zurück aus der Seite plant nichts und führt zum Rezept zurück. */
     @Test
     fun ausDemRezeptZurueck() {
@@ -231,7 +151,7 @@ class PlanenSeiteTest {
     fun ausDemRezeptUeberstehtNeuaufbau() {
         vm = u.vm()
         val neu = StateRestorationTester(compose)
-        neu.setContent { FoodyTheme(stil = FoodyStil.EDO, unschaerfe = false) { WocheRoute({ _, _ -> }, {}, planenMit = "h1", vm = vm) } }
+        neu.setContent { FoodyTheme(unschaerfe = false) { WocheRoute({ _, _ -> }, {}, planenMit = "h1", vm = vm) } }
         compose.waitUntil(5_000) { seiteDa() }
         reiter("Vorschlagen lassen").performClick()
         neu.emulateSavedInstanceStateRestore()

@@ -145,66 +145,9 @@ class EinkaufScreenshotTest {
         captureScreenRoboImage("src/test/screenshots/$name.png", roborazziOptions = vergleich)
     }
 
-    /** Alter Geschmack, Immersiv: der Händler. */
-    @Test
-    @Config(qualifiers = "w411dp-h1600dp")
-    fun sage() {
-        liste()
-        val vm = u.vm()
-        bild("sage_einkauf_handy", dunkel = false, stil = FoodyStil.SAGE) { EinkaufRoute(null, {}, {}, vm = vm) }
-    }
-
-    /** Stile R–V, Immersiv: die Szenen des Einkaufs. */
-    @Test
-    @Config(qualifiers = "w411dp-h1600dp")
-    fun stileHandy() {
-        liste()
-        for (stil in listOf(FoodyStil.ANIME, FoodyStil.EDO, FoodyStil.BAYRISCH, FoodyStil.GRAUEN, FoodyStil.KREUZER)) {
-            val vm = u.vm()
-            bild("stil_${stil.name.lowercase()}_einkauf_handy", dunkel = false, stil = stil) { EinkaufRoute(null, {}, {}, vm = vm) }
-        }
-    }
-
     private fun bild(name: String, dunkel: Boolean, stil: FoodyStil = FoodyStil.MILCHGLAS, inhalt: @Composable () -> Unit) {
         captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = vergleich) {
             FoodyTheme(dunkel = dunkel, stil = stil, unschaerfe = false) { FoodyHintergrund { inhalt() } }
         }
     }
-
-    /** Alter Geschmack, Immersiv: „Listen des Händlers“ (frühere Listen) auf der Listen-Seite, im Kopf der Papierkorb. */
-    @Test
-    @Config(qualifiers = "w411dp-h891dp")
-    fun sageListenHandy() = blatt("sage_listen_handy", dunkel = false, warteAuf = "Listen des Händlers", stil = FoodyStil.SAGE) { fruehereZeigen() }
-
-    /** Stile R–V, Immersiv: frühere Listen mit den Zeilen des Stils, auf der Listen-Seite (Reiter „Frühere“). */
-    private fun stilListen(stil: FoodyStil, titel: String) =
-        blatt("stil_${stil.name.lowercase()}_listen_handy", dunkel = false, warteAuf = titel, stil = stil) { fruehereZeigen() }
-
-    /** „Listen“ öffnet die Seite auf „Neue Liste“; die Bilder zeigen den Reiter „Frühere“. */
-    private fun fruehereZeigen() {
-        compose.onNodeWithContentDescription("Einkaufslisten").performClick()
-        val reiter = hasContentDescription("Frühere Listen") and isSelectable()
-        compose.waitUntil(5_000) { compose.onAllNodes(reiter).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(reiter).performClick()
-    }
-
-    @Test
-    @Config(qualifiers = "w411dp-h891dp")
-    fun animeListen() = stilListen(FoodyStil.ANIME, "Listen!")
-
-    @Test
-    @Config(qualifiers = "w411dp-h891dp")
-    fun edoListen() = stilListen(FoodyStil.EDO, "Einkaufslisten")
-
-    @Test
-    @Config(qualifiers = "w411dp-h891dp")
-    fun bayrischListen() = stilListen(FoodyStil.BAYRISCH, "Eikaufszettl")
-
-    @Test
-    @Config(qualifiers = "w411dp-h891dp")
-    fun grauenListen() = stilListen(FoodyStil.GRAUEN, "Listen")
-
-    @Test
-    @Config(qualifiers = "w411dp-h891dp")
-    fun kreuzerListen() = stilListen(FoodyStil.KREUZER, "Ladelisten")
 }

@@ -50,15 +50,11 @@ import de.foody.core.designsystem.komponenten.RunderKnopf
 import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.komponenten.Tagesleiste
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
-import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
-import de.foody.feature.woche.stil.WocheSage
-import de.foody.feature.woche.stil.WocheSageAktionen
-import de.foody.feature.woche.stil.WocheStil
-import de.foody.feature.woche.stil.WocheSzene
+import de.foody.feature.woche.stil.wochenStil
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -96,8 +92,10 @@ fun WocheRoute(
     var umbenennen by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val bereich = rememberCoroutineScope()
-    // Stile Q–V: Planen als eigene Seite mit Reitern wie in den Entwürfen; Milchglas behält die Blätter
-    val planenSeite = FoodyTheme.stil.stil != FoodyStil.MILCHGLAS
+    // Ruhende Stile (ADR 0025; ohne `-Pfoody.stile` immer null): Planen als eigene Seite mit Reitern wie in den
+    // Entwürfen, dazu ihre Szene statt der Liste; Milchglas behält die Blätter
+    val stil = wochenStil()
+    val planenSeite = stil != null
     var planen by rememberSaveable {
         mutableStateOf(planenMit?.let { PlanenStart(PlanenReiter.SELBST, vm.heuteDatum, Mahlzeit.ABENDESSEN.name, it).alsText() })
     }
@@ -151,7 +149,6 @@ fun WocheRoute(
             onBlaettern = vm::blaettern, onHeute = vm::heute, onEintrag = { offen = it.id },
             onPlus = plus, onFuellen = fuellenAuf,
         )
-        val szene = WocheSzene.aktuell()
         if (start != null) {
             PlanenSeite(
                 start, karten, fuellen,
@@ -163,10 +160,8 @@ fun WocheRoute(
                     fuellen = fuellenAktionen,
                 ),
             )
-        } else if (FoodyTheme.stil.szene(FoodyStil.SAGE)) {
-            WocheSage(woche, vm.heuteDatum, zeigtHeute, szenenAktionen, unten = LISTE_UNTEN)
-        } else if (szene != null) {
-            WocheStil(szene, woche, vm.heuteDatum, zeigtHeute, szenenAktionen, unten = LISTE_UNTEN)
+        } else if (stil != null && stil.hatSzene) {
+            stil.Szene(woche, vm.heuteDatum, zeigtHeute, szenenAktionen, unten = LISTE_UNTEN)
         } else {
             val zweispaltig = maxWidth >= FoodyBreiten.zweispaltig
             Column(

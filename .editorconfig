@@ -30,5 +30,5 @@ ktlint_standard_filename = disabled
 [**/startdaten/Startdaten.kt]
 max_line_length = off
 
-[**/src/{test,androidTest}/**.kt]
+[**/src/{test,testStile,androidTest}/**.kt]
 max_line_length = off
