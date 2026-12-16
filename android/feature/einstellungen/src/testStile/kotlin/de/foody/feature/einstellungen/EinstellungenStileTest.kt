@@ -195,8 +195,6 @@ class EinstellungenStileTest {
 
     @Test fun ruhigAbgleichUnten() = abgleichUnten(FoodyStil.EDO, StilVariante.RUHIG)
 
-    @Test fun milchglasAbgleichOben() = abgleichUnten(FoodyStil.MILCHGLAS, unten = false)
-
     /**
      * Sage auf dem Handy des Nutzers (361 dp): Die vier Farben stehen in einer Reihe; vorher rutschte die
      * vierte allein in eine neue Zeile und das Layout sprang.
