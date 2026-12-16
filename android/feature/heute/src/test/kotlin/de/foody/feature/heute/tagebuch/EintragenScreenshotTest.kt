@@ -26,6 +26,7 @@ import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.FoodyHintergrund
 import de.foody.core.designsystem.stil.FoodyStil
+import de.foody.core.designsystem.stil.GEBAUTE_STILE
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.erkennung.ErkennungStatus
 import de.foody.core.erkennung.ErkennungTexte
@@ -121,7 +122,7 @@ class EintragenScreenshotTest {
 
     /** Ein Bild je Stil vom jetzigen Zustand. */
     private fun jeStil(zustand: String) {
-        FoodyStil.entries.forEach {
+        GEBAUTE_STILE.forEach {
             stil = it
             compose.waitForIdle()
             captureScreenRoboImage("src/test/screenshots/eintragen_${it.name.lowercase()}_$zustand.png", roborazziOptions = FoodyBildvergleich)
@@ -148,17 +149,6 @@ class EintragenScreenshotTest {
         zeigen()
         compose.warteAufText("Zuletzt")
         jeStil("erfassen_zuletzt")
-    }
-
-    /** Sage Immersiv (Runde 2 S2): Inventarfelder und die Treffer der Suche als Liste im Stil. */
-    @Test
-    fun erfassenSucheSage() {
-        stil = FoodyStil.SAGE
-        val vm = zeigen()
-        compose.runOnIdle { vm.suche("Reis") }
-        compose.warteAufText("Zutaten")
-        compose.waitForIdle()
-        captureScreenRoboImage("src/test/screenshots/eintragen_sage_erfassen_suche.png", roborazziOptions = FoodyBildvergleich)
     }
 
     @Test

@@ -42,6 +42,7 @@ import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageText
 import de.foody.core.designsystem.stil.sage.SageTitel
 import de.foody.core.designsystem.stil.sage.sageHell
+import de.foody.feature.heute.tagebuch.Werkzeug
 import java.util.Locale
 
 /*
@@ -53,20 +54,6 @@ import java.util.Locale
 
 private val FACH_DUNKEL = Color(0xFF0B0A08)
 private val FACH_HELL = Color(0xFF1A1712)
-
-/**
- * Ein Gegenstand im Inventar: [name] für TalkBack, [kurz] steht unter dem Feld (in Sage kürzer, damit vier in eine Reihe
- * passen), [tag] als Test-Tag.
- */
-internal class Werkzeug(
-    val name: String,
-    val kurz: String,
-    val symbol: ImageVector,
-    val onKlick: () -> Unit,
-    val aktiv: Boolean = true,
-    val laeuft: Boolean = false,
-    val tag: String? = null,
-)
 
 /**
  * Vier Inventarfelder in einer Reihe; `null` lässt ein Feld leer (noch nicht bekannt bzw. nicht verfügbar), damit

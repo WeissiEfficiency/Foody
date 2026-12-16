@@ -30,6 +30,7 @@ import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.FoodyHintergrund
 import de.foody.core.designsystem.stil.FoodyStil
+import de.foody.core.designsystem.stil.GEBAUTE_STILE
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.testing.FoodyBildvergleich
 import de.foody.core.testing.ViewModelHalter
@@ -57,7 +58,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * „Als Produkt anlegen“ und „Eintragen“ in allen Stilen (Plan Produkt anlegen, Schritt 6): volle Breite, gleich breit
+ * „Als Produkt anlegen“ und „Eintragen“ in allen gebauten Stilen ([GEBAUTE_STILE]) (Plan Produkt anlegen, Schritt 6): volle Breite, gleich breit
  * untereinander, Text in einer Zeile mittig – „Als Produkt anlegen“ und „Produkt aktualisieren“,
  * auf dem Handy und dem Tablet. Bilder `eintragen_<stil>_produkt.png` (Handy, Immersiv).
  */
@@ -113,7 +114,7 @@ class ProduktKnopfStileTest {
         compose.waitUntil(5_000) { vm.zustand.value.produkt?.text == text }
     }
 
-    private val varianten = FoodyStil.entries.flatMap { s -> StilVariante.entries.map { s to it } }
+    private val varianten = GEBAUTE_STILE.flatMap { s -> StilVariante.entries.map { s to it } }
 
     private fun knoten(tag: String): SemanticsNode = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().single()
 
@@ -174,7 +175,7 @@ class ProduktKnopfStileTest {
     @Test
     fun bilder() {
         zeigen(vorhanden = false)
-        FoodyStil.entries.forEach {
+        GEBAUTE_STILE.forEach {
             stil = it
             compose.waitForIdle()
             compose.onAllNodesWithTag(PRODUKT_ANLEGEN).onFirst().performScrollTo()

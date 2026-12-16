@@ -49,6 +49,7 @@ import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
+import de.foody.core.designsystem.stil.GEBAUTE_STILE
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.erkennung.ErkennungStatus
 import de.foody.core.erkennung.ErkennungTexte
@@ -510,7 +511,7 @@ class EintragenSeiteTest {
         val erwartet = listOf("Foto", "Scannen", "Aus der Galerie", "Nährwerttabelle", "Reispfanne", "Nicht dabei? Frei eintragen")
         val verboten = listOf("Siegel", "Deuten", "Ins Bordbuch", "Eintragen! ✓", "In die Chronik", "Ins Logbuch")
         val fehler = mutableListOf<String>()
-        for (stil in FoodyStil.entries) {
+        for (stil in GEBAUTE_STILE) {
             for (variante in StilVariante.entries) {
                 auswahl = stil to variante
                 compose.waitForIdle()
