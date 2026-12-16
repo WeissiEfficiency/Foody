@@ -1,7 +1,9 @@
 package de.foody.core.scan
 
+import android.util.Log
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.domain.NaehrwertHerkunft
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 /**
@@ -16,6 +18,7 @@ class PackungScan @Inject constructor(
     private val katalog: KatalogSuche,
     private val play: PlayDienste,
     private val online: OnlineSucheErlaubt,
+    private val gedaechtnis: ProduktGedaechtnis = ProduktGedaechtnis {},
 ) {
     val verfuegbar: Boolean get() = play.verfuegbar()
 
@@ -45,9 +48,20 @@ class PackungScan @Inject constructor(
     suspend fun online(code: String): ScanAusgang {
         if (!online.erlaubt()) return ScanAusgang.NichtGefunden(code, ScanAusgang.Grund.ONLINE_AUS)
         return when (val a = suche.suche(code)) {
-            is ProduktSuche.Antwort.Gefunden -> ScanAusgang.Gefunden(a.packung)
+            is ProduktSuche.Antwort.Gefunden -> ScanAusgang.Gefunden(a.packung).also { merken(a.packung) }
             ProduktSuche.Antwort.Unbekannt -> ScanAusgang.NichtGefunden(code, ScanAusgang.Grund.UNBEKANNT)
             ProduktSuche.Antwort.Offline -> ScanAusgang.NichtGefunden(code, ScanAusgang.Grund.OFFLINE)
+        }
+    }
+
+    /** Merkt [p] (Regel 46); scheitert das, bleibt der Treffer trotzdem nutzbar. */
+    private suspend fun merken(p: Packungswerte) {
+        try {
+            gedaechtnis.merken(p)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("PackungScan", "Produkt nicht gemerkt", e)
         }
     }
 

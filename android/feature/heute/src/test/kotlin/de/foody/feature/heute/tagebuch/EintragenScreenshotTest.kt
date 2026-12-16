@@ -23,6 +23,8 @@ import de.foody.core.data.bls.BlsNachschlag
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.zutaten.OffProdukte
+import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.FoodyHintergrund
@@ -37,6 +39,8 @@ import de.foody.core.testing.ViewModelHalter
 import de.foody.domain.FotoVorschlag
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
+import de.foody.domain.Nutrient
+import de.foody.domain.NutrientBasis
 import de.foody.feature.heute.bestand
 import de.foody.feature.heute.planen
 import de.foody.feature.heute.testBls
@@ -152,9 +156,20 @@ class EintragenScreenshotTest {
         jeStil("erfassen_zuletzt")
     }
 
-    /** Suche (Regel 44): Rezept, darunter Katalog und BLS gemeinsam nach Rang, jede Zeile mit Quelle und kcal. */
+    /**
+     * Suche (Regel 44, 46): Rezept, darunter Katalog, BLS und ein gemerktes Produkt aus Open Food Facts gemeinsam nach
+     * Rang, jede Zeile mit Quelle und kcal.
+     */
     @Test
     fun erfassenSuche() {
+        runBlocking {
+            OffProdukte(db) { 1L }.merken(
+                Packungswerte(
+                    "Reiswaffeln Natur", NutrientBasis.PER_100_G, mapOf(Nutrient.ENERGY_KJ to BigDecimal(1630)), "4000000000017",
+                    Packungswerte.QUELLE_OFF, marke = "Kornfeld",
+                ),
+            )
+        }
         val vm = zeigen(
             testBls(
                 "C134000	Reis, parboiled, roh	1471	7.4	77	1.2			",
@@ -164,6 +179,7 @@ class EintragenScreenshotTest {
         )
         compose.runOnIdle { vm.suche("Reis") }
         compose.warteAufText("Reis, parboiled, roh")
+        compose.warteAufText("Reiswaffeln Natur")
         jeStil("erfassen_suche")
     }
 

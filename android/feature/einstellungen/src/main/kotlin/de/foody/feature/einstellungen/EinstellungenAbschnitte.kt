@@ -364,9 +364,10 @@ internal fun ZutatenAbschnitt(anzahl: Int?, onlineSuche: Boolean, onZutaten: () 
         anzahl?.let { Klein(it.toString()) }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = FoodyTheme.farben.text)
     }
-    Schalter("Online-Produktsuche", "Open Food Facts; gesendet wird nur die Produktnummer", onlineSuche, onOnlineSuche)
-    // CC BY 4.0 verlangt die Nennung des Herausgebers (ADR 0018)
+    Schalter("Online-Produktsuche", "Open Food Facts; gesendet werden Produktnummer und Suchtext", onlineSuche, onOnlineSuche)
+    // CC BY 4.0 verlangt die Nennung des Herausgebers (ADR 0018), die ODbL die Quelle der Produktdaten (ADR 0026)
     Klein("Nährwerte zum Nachschlagen: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS) 4.0, Lizenz CC BY 4.0")
+    Klein("Produkte: Open Food Facts (openfoodfacts.org), Lizenz ODbL")
 }
 
 /**

@@ -46,6 +46,36 @@ class OpenFoodFactsTest {
         assertEquals("Saft", p.name)
     }
 
+    /** V5: Antwort der Namenssuche (search.openfoodfacts.org); Marke ohne Sprachpräfix, ohne Energie kein Treffer. */
+    @Test fun trefferDerNamenssuche() {
+        val t = OpenFoodFacts.treffer(
+            json(
+                """{"hits":[
+                {"code":"3017620422003","product_name":"Nutella","product_name_de":"Nutella","brands":["xx:Ferrero","xx:Nutella"],
+                 "quantity":"450 g","nutrition_data_per":"100g","nutriments":{"energy-kj_100g":2252,"fat_100g":30.9,"proteins_100g":6.3}},
+                {"code":"1","product_name":"Ohne Werte","nutriments":{}},
+                {"code":"","product_name":"Ohne Code","nutriments":{"energy-kj_100g":100}},
+                {"code":"2","nutriments":{"energy-kj_100g":100}},
+                {"code":"3","product_name":"Cola","brands":"Coca-Cola, The Coca-Cola Company","nutrition_data_per":"100ml","nutriments":{"energy-kcal_100g":0.2}}
+                ,{"code":"4006040A","product_name":"Code mit Buchstaben","nutriments":{"energy-kj_100g":100}},
+                {"code":"123456789012345","product_name":"Code zu lang","nutriments":{"energy-kj_100g":100}},
+                {"code":"5","product_name":"Kaputter Wert","nutriments":{"energy-kj_100g":100,"fat_100g":{"x":1}}},
+                {"code":"6","product_name":"Riegel","brands":["xx:ritter-sport"],"nutriments":{"energy-kj_100g":2200}},
+                {"code":"7","product_name":"${"N".repeat(300)}","nutriments":{"energy-kj_100g":100}}
+                ],"count":5}""",
+            ),
+        )
+        assertEquals(listOf("3017620422003", "3", "5", "6", "7"), t.map { it.strichcode })
+        assertEquals("Ferrero", t[0].marke)
+        assertEquals("Ritter Sport", t[3].marke)
+        assertEquals(200, t[4].name!!.length)
+        assertEquals("450 g", t[0].packungsgroesse)
+        assertEquals("2252", t[0].wert(Nutrient.ENERGY_KJ))
+        assertEquals(OpenFoodFacts.QUELLE, t[0].quelle)
+        assertEquals("Coca-Cola", t[1].marke)
+        assertEquals(NutrientBasis.PER_100_ML, t[1].basis)
+    }
+
     @Test fun ohneEnergieGiltAlsNichtGefunden() =
         assertNull(OpenFoodFacts.auswerten(json("""{"status":1,"product":{"product_name":"X","nutriments":{"fat_100g":3}}}"""), "1"))
 

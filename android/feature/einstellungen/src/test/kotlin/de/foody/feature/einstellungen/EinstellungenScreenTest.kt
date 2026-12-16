@@ -128,7 +128,7 @@ class EinstellungenScreenTest {
     fun onlineSchalter() {
         zeigen()
         compose.warteAufText("Online-Produktsuche")
-        compose.onNodeWithText("Open Food Facts; gesendet wird nur die Produktnummer", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Open Food Facts; gesendet werden Produktnummer und Suchtext", useUnmergedTree = true).assertExists()
         val schalter = compose.onNodeWithText("Online-Produktsuche").performScrollTo()
         schalter.assertIsOn()
         schalter.performClick()

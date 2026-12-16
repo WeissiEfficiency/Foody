@@ -255,7 +255,7 @@ data class OffProduktEntity(
     val sugar: BigDecimal? = null,
     val salt: BigDecimal? = null,
     @Embedded val zusatz: ZusatzNaehrwerte = ZusatzNaehrwerte(),
-    /** Zeitpunkt des Abrufs bei Open Food Facts (Epoch-ms). */
+    /** Zeitpunkt des letzten Abrufs bei Open Food Facts, der etwas änderte (Epoch-ms). */
     val abgerufenAm: Long,
     val createdAt: Long,
     val updatedAt: Long,

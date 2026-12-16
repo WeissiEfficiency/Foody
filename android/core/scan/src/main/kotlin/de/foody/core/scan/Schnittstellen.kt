@@ -28,15 +28,35 @@ sealed interface ScanStatus {
     data object Fehler : ScanStatus
 }
 
-/** Online-Produktsuche per Strichcode. */
+/** Online-Produktsuche per Strichcode und, für die Markensuche (V5), per Name. */
 fun interface ProduktSuche {
     suspend fun suche(code: String): Antwort
+
+    /** Produkte zum Suchtext [text]; ohne eigene Umsetzung offline. */
+    suspend fun namen(text: String): NamenAntwort = NamenAntwort.Offline
 
     sealed interface Antwort {
         data class Gefunden(val packung: Packungswerte) : Antwort
         data object Unbekannt : Antwort
         data object Offline : Antwort
     }
+
+    sealed interface NamenAntwort {
+        /** Eintragbare Treffer (mit Strichcode, Namen und Energie), in der Reihenfolge von Open Food Facts. */
+        data class Gefunden(val treffer: List<Packungswerte>) : NamenAntwort
+        data object Offline : NamenAntwort
+
+        /** Die Online-Produktsuche ist aus: Es ging keine Anfrage hinaus. */
+        data object Aus : NamenAntwort
+
+        /** Zu viele Suchen in der letzten Minute (Grenze von Open Food Facts): Es ging keine Anfrage hinaus. */
+        data object Gebremst : NamenAntwort
+    }
+}
+
+/** Merkt Treffer aus Open Food Facts (`off_produkt`, Regel 46). */
+fun interface ProduktGedaechtnis {
+    suspend fun merken(p: Packungswerte)
 }
 
 /** Eine eigene Zutat, die einen Strichcode trägt. */
@@ -55,7 +75,7 @@ fun interface PlayDienste {
     fun vorladen() {}
 }
 
-/** Darf die Produktnummer an Open Food Facts gehen? (Einstellung „Online-Produktsuche“) */
+/** Dürfen Produktnummer und Suchtext an Open Food Facts gehen? (Einstellung „Online-Produktsuche“) */
 fun interface OnlineSucheErlaubt {
     fun erlaubt(): Boolean
 }

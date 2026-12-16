@@ -192,6 +192,18 @@
     je Begriff (klein, Leerraum zusammengezogen, ab zwei Zeichen) mit Anzahl und letztem Tag, nur auf dem Gerät
     (weder Sync noch Sicherung). Einstellungen › Daten zeigt die häufigsten zuerst und leert die Liste; „Alle Daten
     löschen“ leert sie mit.
+46. Markensuche (V5, ADR 0026): Mit eingeschalteter Online-Produktsuche fragt die Eintragen-Suche ab drei Zeichen
+    und nach einer Sekunde Tipp-Pause Open Food Facts nach dem Suchtext (Zeichen der Abfragesprache als Leerzeichen),
+    höchstens zehnmal je Minute; eine Antwort mit Treffern gilt für denselben Text weiter (die letzten 30 Suchen,
+    solange die App läuft). Ist Open Food Facts nicht erreichbar oder die Grenze erreicht, sagt ein Hinweis das; bei
+    der Grenze fragt die Suche nach 10 s von selbst noch einmal. Treffer brauchen einen Strichcode aus höchstens 14
+    Ziffern, Namen und Energie und stehen nach Rang unter „Lebensmittel“ (Name oder „Marke Name“, Quelle „Open Food
+    Facts“ mit Marke, wenn der Name sie nicht schon nennt, und kcal); Treffer der letzten Antwort bleiben, solange sie
+    zur Suche passen, auch wenn die nächste nicht durchkam. Produkte, deren Strichcode eine eigene Zutat trägt, und
+    Doppelte (Strichcode, Name mit Marke) fallen weg. Gemerkt (`off_produkt`, mit Sync; Texte höchstens 200 Zeichen)
+    wird ein Produkt, wenn es per Strichcode gefunden oder aus der Suche gewählt wird; geschrieben wird nur bei
+    geänderten Werten. Gemerkte stehen auch ohne Netz in der Suche. Gewählt geht es wie ein Strichcode-Treffer zum
+    Bestätigen (Herkunft Open Food Facts mit Strichcode).
 
 ## Tests je Regel
 
@@ -244,3 +256,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 43 | `TagebuchTest.eintragHaeltAlleNaehrwerteUndLuecken`, `TagebuchTest.skaliertAuchDieUebrigenWerte`, `TagebuchTest.freiOhneGetippteWerteBehaeltDieUebrigenWerte`, `TagebuchTest.freiMitGetipptenWertenVerwirftDieUebrigenWerte`, `TagebuchTest.makroSummeMitLuecken`, `TagebuchRepositoryTest.ausZutatHaeltAlleWerteUndDieHerkunft`, `TagebuchRepositoryTest.aendernSkaliertAuchDieUebrigenWerte`, `TagebuchRepositoryTest.stueckMitNeuemGewichtIstGeschaetzt`, `TagebuchRepositoryTest.herkunftJeWeg`, `TagebuchRepositoryTest.freiAendernBehaeltUebrigeWerteBisJemandTippt`, `TagebuchRepositoryTest.rezeptMitTeilweiseBekanntenWertenMerktLuecken`, `NaehrwerteNachtragenTest`, `HerkunftZeileTest`, `NaehrwertbalkenTest.makrosAlsUntergrenze`, `TagebuchTagScreenTest.packungAendernBehaeltUebrigeWerteBisZumTippen` |
 | 44 | `SuchrangTest`, `BlsSucheTest.ganzesWortSchlaegtAngefangenenRegionalnamen`, `BlsSucheTest.tippfehlerFindetNochWasDaIst`, `EintragenViewModelTest.sucheOrdnetKatalogUndBlsGemeinsam`, `EintragenViewModelTest.oftGegessenesZuerst`, `EintragenViewModelTest.tippfehlerUndErsatzwort` |
 | 45 | `SuchrangTest.begriffEinerErfolglosenSuche`, `SuchLueckenTest`, `EintragenViewModelTest.erfolgloseSucheBeimFreienEintrag`, `EintragenViewModelTest.erfolgloseSucheBeimSchliessen`, `EintragenViewModelTest.gewaehlterTrefferZaehltNicht`, `SicherungLoeschenTest.erfolgloseSuchenGeleert`, `EinstellungenScreenTest.erfolgloseSuchenZeigenUndLeeren` |
+| 46 | `MarkensucheTest`, `OpenFoodFactsTest.trefferDerNamenssuche`, `OffProduktSucheTest.namenssuche`, `OffProdukteTest`, `PackungScanTest.openFoodFactsTrefferWirdGemerkt`, `EintragenViewModelTest.gemerktesProduktOhneNetz`, `EintragenViewModelTest.markensucheFindetMerktUndTraegtEin`, `EintragenViewModelTest.markensucheHinweisUndNeuerVersuch`, `LebensmittelsucheTest` |

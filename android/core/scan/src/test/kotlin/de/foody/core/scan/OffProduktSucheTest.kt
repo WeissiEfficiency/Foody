@@ -31,6 +31,35 @@ class OffProduktSucheTest {
         assertTrue(userAgent!!.startsWith("Foody/1.2.3"), userAgent)
     }
 
+    private var anfrage: io.ktor.http.Url? = null
+
+    private fun namen(antwort: suspend io.ktor.client.engine.mock.MockRequestHandleScope.() -> io.ktor.client.request.HttpResponseData) =
+        OffProduktSuche(HttpClient(MockEngine { req -> userAgent = req.headers[HttpHeaders.UserAgent]; anfrage = req.url; antwort() }), "1.2.3")
+
+    /**
+     * V5: Der Suchtext geht an die Namenssuche, mit Foody im User-Agent; Serverfehler, kein Netz und zu Großes gelten als
+     * offline, 429 als gebremst, ein unverstandener Text (400) als „nichts gefunden“.
+     */
+    @Test fun namenssuche() = runTest {
+        val a = namen {
+            respond("""{"hits":[{"code":"3017620422003","product_name":"Nutella","nutriments":{"energy-kj_100g":2252}}]}""")
+        }.namen("Nutella Ferrero")
+        assertEquals(listOf("Nutella"), assertIs<ProduktSuche.NamenAntwort.Gefunden>(a).treffer.map { it.name })
+        assertEquals("search.openfoodfacts.org", anfrage!!.host)
+        assertEquals("/search", anfrage!!.encodedPath)
+        assertEquals("Nutella Ferrero", anfrage!!.parameters["q"])
+        assertEquals("de,en", anfrage!!.parameters["langs"])
+        assertEquals("20", anfrage!!.parameters["page_size"])
+        assertEquals(OpenFoodFacts.FELDER, anfrage!!.parameters["fields"])
+        assertTrue(userAgent!!.startsWith("Foody/1.2.3"), userAgent)
+        assertEquals(ProduktSuche.NamenAntwort.Offline, namen { respondError(HttpStatusCode.ServiceUnavailable) }.namen("x"))
+        assertEquals(ProduktSuche.NamenAntwort.Offline, namen { throw IOException("kein Netz") }.namen("x"))
+        assertEquals(ProduktSuche.NamenAntwort.Gebremst, namen { respondError(HttpStatusCode.TooManyRequests) }.namen("x"))
+        assertEquals(ProduktSuche.NamenAntwort.Gefunden(emptyList()), namen { respondError(HttpStatusCode.BadRequest) }.namen("x"))
+        val gross = """{"hits":[{"code":"1","product_name":"${"x".repeat(OffProduktSuche.MAX_ANTWORT_BYTES.toInt())}"}]}"""
+        assertEquals(ProduktSuche.NamenAntwort.Offline, namen { respond(gross) }.namen("x"))
+    }
+
     @Test fun unbekannt() = runTest {
         assertEquals(ProduktSuche.Antwort.Unbekannt, suche { respond("""{"status":0}""", HttpStatusCode.NotFound) }.suche("1"))
     }

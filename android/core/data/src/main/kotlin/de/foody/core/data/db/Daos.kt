@@ -340,6 +340,9 @@ data class GekochtZahl(val recipeId: String, val anzahl: Int)
 interface OffProduktDao {
     @Query("SELECT * FROM off_produkt ORDER BY id") suspend fun alle(): List<OffProduktEntity>
 
+    /** Alle gemerkten Produkte für die Suche, laufend aktuell. */
+    @Query("SELECT * FROM off_produkt ORDER BY name") fun beobachten(): Flow<List<OffProduktEntity>>
+
     @Query("SELECT * FROM off_produkt WHERE id = :id") suspend fun nachId(id: String): OffProduktEntity?
 
     @Upsert suspend fun upsert(e: OffProduktEntity)

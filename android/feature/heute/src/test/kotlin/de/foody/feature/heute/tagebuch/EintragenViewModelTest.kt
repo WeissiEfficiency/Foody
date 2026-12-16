@@ -6,10 +6,16 @@ import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.zutaten.OffProdukte
+import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatenRepository
+import de.foody.core.scan.Markensuche
+import de.foody.core.scan.ProduktSuche
 import de.foody.core.testing.ViewModelHalter
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
+import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.TagebuchArt
 import de.foody.feature.heute.bestand
@@ -322,6 +328,110 @@ class EintragenViewModelTest {
         vm.suche("Milka Schokolade")
         assertEquals(emptyList(), vm.zustand.first().lebensmittel)
         assertNull(vm.zustand.first().ersatzFuer)
+    }
+
+    private val nutella = Packungswerte(
+        "Nutella", NutrientBasis.PER_100_G, mapOf(Nutrient.ENERGY_KJ to BigDecimal(2252)), "3017620422003", Packungswerte.QUELLE_OFF,
+        marke = "Ferrero",
+    )
+
+    /** Regel 46: Gemerkte Produkte stehen offline in der Suche, außer eine eigene Zutat trägt ihren Strichcode. */
+    @Test
+    fun gemerktesProduktOhneNetz() = runTest {
+        OffProdukte(db) { 1L }.merken(nutella)
+        vm.suche("Nutella")
+        val t = vm.zustand.first { it.lebensmittel.isNotEmpty() }.lebensmittel.single()
+        assertEquals("Open Food Facts · Ferrero · 538 kcal je 100 g", t.info)
+        assertEquals(nutella, t.off)
+        db.zutatDao().upsert(ZutatEntity(id = "z-n", canonicalName = "Nuss-Nougat-Creme", barcode = nutella.strichcode, createdAt = 1, updatedAt = 1))
+        assertEquals(emptyList(), vm.zustand.first { it.lebensmittel.none { l -> l.off != null } }.lebensmittel)
+    }
+
+    /**
+     * Regel 46: Die Markensuche fragt erst ab drei Zeichen und nach einer Tipp-Pause; der gewählte Treffer wird gemerkt
+     * und wie ein Strichcode-Treffer eingetragen (Herkunft Open Food Facts, Strichcode), die Suche zählt nicht als
+     * erfolglos.
+     */
+    @Test
+    fun markensucheFindetMerktUndTraegtEin() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val gefragt = mutableListOf<String>()
+        val marken = Markensuche(
+            object : ProduktSuche {
+                override suspend fun suche(code: String) = ProduktSuche.Antwort.Unbekannt
+                override suspend fun namen(text: String): ProduktSuche.NamenAntwort {
+                    gefragt += text
+                    return ProduktSuche.NamenAntwort.Gefunden(listOf(nutella))
+                }
+            },
+            { true },
+            { 0L },
+        )
+        val m = halter.behalten(
+            EintragenViewModel(
+                SavedStateHandle(), HeuteRepository(db, EmptyCoroutineContext), TagebuchRepository(db) { 1L }, db, testScan(), keinErkenner,
+                testErkennung(), testGedaechtnis(), testBls(), ZutatenRepository(db) { 1L }, markensuche = marken,
+            ),
+        )
+        m.suche("Nu")
+        assertEquals(emptyList(), m.zustand.first().lebensmittel)
+        // Weitertippen vor Ablauf der Pause: Nur der letzte Text geht hinaus
+        m.suche("Nut")
+        m.suche("Ferrero Nutella")
+        val t = m.zustand.first { it.lebensmittel.isNotEmpty() }.lebensmittel.single()
+        assertEquals(listOf("ferrero nutella"), gefragt)
+        m.offWaehlen(t.off!!)
+        assertEquals(EintragenWeg.FREI, m.zustand.first().eingaben.weg)
+        m.pMenge("20")
+        val id = assertNotNull(m.speichern())
+        val e = db.tagebuchDao().nachId(id)!!
+        assertEquals(NaehrwertHerkunft.OPEN_FOOD_FACTS, e.herkunft)
+        assertEquals(nutella.strichcode, e.herkunftCode)
+        assertNotNull(db.offProduktDao().nachId(nutella.strichcode!!))
+        assertEquals(emptyMap(), luecken())
+    }
+
+    /**
+     * Regel 46: Kommt Open Food Facts nicht durch, sagt ein Hinweis das (nur zum Text, für den gefragt wurde) und
+     * frühere passende Treffer bleiben; gebremst fragt sie später von selbst noch einmal.
+     */
+    @Test
+    fun markensucheHinweisUndNeuerVersuch() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val antworten = ArrayDeque(
+            listOf(
+                ProduktSuche.NamenAntwort.Gefunden(listOf(nutella)),
+                ProduktSuche.NamenAntwort.Offline,
+                ProduktSuche.NamenAntwort.Gebremst,
+                ProduktSuche.NamenAntwort.Gefunden(listOf(nutella.copy(strichcode = "2", name = "Nutella B-ready"))),
+            ),
+        )
+        val marken = Markensuche(
+            object : ProduktSuche {
+                override suspend fun suche(code: String) = ProduktSuche.Antwort.Unbekannt
+                override suspend fun namen(text: String) = antworten.removeFirst()
+            },
+            { true },
+            { 0L },
+        )
+        val m = halter.behalten(
+            EintragenViewModel(
+                SavedStateHandle(), HeuteRepository(db, EmptyCoroutineContext), TagebuchRepository(db) { 1L }, db, testScan(), keinErkenner,
+                testErkennung(), testGedaechtnis(), testBls(), ZutatenRepository(db) { 1L }, markensuche = marken,
+            ),
+        )
+        m.suche("Nutella")
+        m.zustand.first { it.lebensmittel.isNotEmpty() }
+        m.suche("Nutella Glas")
+        // Nichts passt zu „Glas“, aber der Hinweis gilt dieser Suche
+        assertEquals(OFF_OFFLINE, m.zustand.first { it.offHinweis != null }.offHinweis)
+        m.suche("Nutell")
+        val z = m.zustand.first { it.eingaben.suche == "Nutell" && it.offHinweis != null }
+        assertEquals(OFF_GEBREMST, z.offHinweis)
+        assertEquals(listOf("Nutella"), z.lebensmittel.map { it.name })
+        val danach = m.zustand.first { it.offHinweis == null && it.lebensmittel.any { l -> l.name == "Nutella B-ready" } }
+        assertEquals(listOf("Nutella B-ready"), danach.lebensmittel.map { it.name })
+        assertTrue(antworten.isEmpty())
     }
 
     private suspend fun luecken() = db.sucheOhneTrefferDao().alle().first().associate { it.begriff to it.anzahl }
