@@ -92,7 +92,7 @@ class EintragenZuletztTest {
         assertEquals(listOf("Kaffee", "Reis", "Reispfanne"), z.map { it.name })
         assertEquals(listOf("5 kcal", "250 g · 896 kcal", "2 Portionen · 1434 kcal"), z.map(::zuletztInfo))
         vm.suche("Rei")
-        assertTrue(vm.zustand.value.zuletzt.isEmpty(), "mit Suchtext nur Treffer")
+        assertEquals(listOf("Reis", "Reispfanne"), vm.zustand.value.zuletzt.map { it.name }, "beim Tippen nur Passendes")
         vm.suche("")
         assertEquals(3, vm.zustand.value.zuletzt.size)
     }

@@ -206,7 +206,9 @@ Heute, Tagebuch und Eintragen.
   Eingaben zurück): `EintragenViewModel` mit zwei Schritten.
   - Erfassen: „Foto“ (ohne Modell „Frei eintragen“) und „Scannen“, mit Modell „Aus der Galerie“, „Nährwerttabelle“,
     Suche über Geplantes, Rezepte und „Lebensmittel“ (Katalog, BLS und Open Food Facts gemeinsam nach Rang,
-    `Lebensmittelsuche.kt`, Regel 44, 46; die Markensuche nach Tipp-Pause), ohne Suchtext „Zuletzt“ (Regel 38).
+    `Lebensmittelsuche.kt`, Regel 44, 46; die Markensuche nach Tipp-Pause) und „Zuletzt & oft“, das beim Tippen
+    mitfiltert (Regel 38). Die Suche hat beim Öffnen den Fokus; gewählte Zutaten und Packungen starten mit der Menge
+    vom letzten Mal (`TagebuchRepository.letzteMengen`, Regel 47).
     Erfolglose Suchen zählt `SuchLuecken` (Regel 45).
   - Bestätigen: je nach Quelle Portionen, Menge mit Einheit, Packung (`PackungEingabe`), Foto oder freie Felder mit
     Hinweis bei unplausiblen Werten (Regel 40); darunter die Mahlzeit als Pillen (`MahlzeitZeile`), auf den freien

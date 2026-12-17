@@ -8,9 +8,13 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import kotlin.test.assertEquals
 
-/** „Zuletzt“ beim Eintragen (Regel 38). */
+/** „Zuletzt & oft“ beim Eintragen (Regel 38). */
 class ZuletztTest {
     private val tag = LocalDate.of(2026, 12, 5)
+
+    /** Ohne Suchtext bzw. mit [suche]: die IDs der Liste „Zuletzt & oft“. */
+    private fun zuletzt(liste: List<TagebuchEintragEntity>, rezepte: Set<String>, zutaten: Set<String>, suche: String = "") =
+        zuletztUndOft(zuletztKandidaten(liste, rezepte, zutaten, tag), suche).map { it.id }
 
     private fun eintrag(
         id: String,
@@ -23,8 +27,9 @@ class ZuletztTest {
         menge: String? = null,
         einheit: MeasureUnit? = null,
         kj: String? = "418.4",
+        datum: LocalDate = tag,
     ) = TagebuchEintragEntity(
-        id = id, datum = tag, mahlzeit = "SNACK", art = art, name = name, rezeptId = rezeptId, portionen = portionen?.let(::BigDecimal),
+        id = id, datum = datum, mahlzeit = "SNACK", art = art, name = name, rezeptId = rezeptId, portionen = portionen?.let(::BigDecimal),
         zutatId = zutatId, menge = menge?.let(::BigDecimal), einheit = einheit, energieKj = kj?.let(::BigDecimal),
         createdAt = angelegt, updatedAt = angelegt,
     )
@@ -39,7 +44,7 @@ class ZuletztTest {
             eintrag("e", 3, TagebuchArt.FREI, name = "Kaffee"),
             eintrag("f", 6, TagebuchArt.FREI, name = " kaffee "),
         )
-        assertEquals(listOf("f", "b", "d"), zuletzt(liste, setOf("r1"), setOf("z1")).map { it.id })
+        assertEquals(listOf("f", "b", "d"), zuletzt(liste, setOf("r1"), setOf("z1")))
     }
 
     @Test
@@ -54,19 +59,46 @@ class ZuletztTest {
             eintrag("ohneName", 3, TagebuchArt.FREI, name = " "),
             eintrag("gut", 2, TagebuchArt.REZEPT, rezeptId = "r1", portionen = "1"),
         )
-        assertEquals(listOf("gut"), zuletzt(liste, setOf("r1"), setOf("z1")).map { it.id })
+        assertEquals(listOf("gut"), zuletzt(liste, setOf("r1"), setOf("z1")))
     }
 
     @Test
     fun hoechstensMaxUndNeuesteZuerst() {
         val liste = (1..10).map { eintrag("e$it", it.toLong(), TagebuchArt.FREI, name = "Frei $it") }
-        assertEquals(listOf("e10", "e9", "e8", "e7", "e6", "e5"), zuletzt(liste.shuffled(), emptySet(), emptySet()).map { it.id })
-        assertEquals(ZULETZT_MAX, 6)
+        assertEquals(listOf("e10", "e9", "e8", "e7", "e6", "e5", "e4", "e3"), zuletzt(liste.shuffled(), emptySet(), emptySet()))
+        assertEquals(ZULETZT_MAX, 8)
     }
 
     @Test
     fun gleicheZeitNachId() {
         val liste = listOf(eintrag("a", 1, TagebuchArt.FREI, name = "A"), eintrag("b", 1, TagebuchArt.FREI, name = "B"))
-        assertEquals(listOf("b", "a"), zuletzt(liste, emptySet(), emptySet()).map { it.id })
+        assertEquals(listOf("b", "a"), zuletzt(liste, emptySet(), emptySet()))
+    }
+
+    /** Die jüngsten vier, dann was in den letzten 30 Tagen mindestens zweimal kam (häufigste zuerst), dann weitere jüngste. */
+    @Test
+    fun juengsteUndHaeufigsteGemischt() {
+        val alt = tag.minusDays(31)
+        val liste = (1..6).map { eintrag("neu$it", 100L + it, TagebuchArt.FREI, name = "Neu $it") } +
+            (1..3).map { eintrag("kaffee$it", it.toLong(), TagebuchArt.FREI, name = "Kaffee") } +
+            (1..2).map { eintrag("tee$it", 10L + it, TagebuchArt.FREI, name = "Tee") } +
+            (1..5).map { eintrag("altbrot$it", 20L + it, TagebuchArt.FREI, name = "Altes Brot", datum = alt) }
+        assertEquals(
+            listOf("neu6", "neu5", "neu4", "neu3", "kaffee3", "tee2", "neu2", "neu1"),
+            zuletzt(liste, emptySet(), emptySet()),
+        )
+    }
+
+    /** Beim Tippen: alles Passende (nicht nur die angezeigten acht), nach Rang, dann wie oft, dann wie jung. */
+    @Test
+    fun filtertBeimTippen() {
+        val liste = (1..10).map { eintrag("x$it", 100L + it, TagebuchArt.FREI, name = "Anderes $it") } +
+            listOf(
+                eintrag("skyr", 1, TagebuchArt.ZUTAT, name = "Skyr Natur", zutatId = "z1", menge = "150", einheit = MeasureUnit.GRAM),
+                eintrag("joghurt1", 2, TagebuchArt.FREI, name = "Joghurt mit Skyr"),
+                eintrag("sky", 3, TagebuchArt.FREI, name = "Sky Beer"),
+            )
+        assertEquals(listOf("skyr", "joghurt1"), zuletzt(liste, emptySet(), setOf("z1"), suche = "Skyr"))
+        assertEquals(emptyList(), zuletzt(liste, emptySet(), setOf("z1"), suche = "Brezel"))
     }
 }

@@ -23,6 +23,7 @@ import de.foody.feature.heute.testDatenbank
 import de.foody.feature.heute.testErkennung
 import de.foody.feature.heute.testGedaechtnis
 import de.foody.feature.heute.testScan
+import de.foody.feature.heute.wiederholenBis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -117,7 +118,7 @@ class EintragenPackungTest {
         vm.packungUebernehmen(p)
         assertEquals(p, e.packung)
         assertEquals("Haferflocken zart", e.pName)
-        assertEquals("", e.pMenge)
+        assertEquals(STANDARD_MENGE, e.pMenge, "Regel 47: ohne letztes Mal 100")
         assertEquals(NutrientBasis.PER_100_G, e.pBasis)
         assertEquals("359", e.pKcal)
         assertEquals("13,5", e.pEiweiss)
@@ -315,8 +316,9 @@ class EintragenPackungTest {
         assertEquals("z-reis", z.eingaben.zutatId)
         assertEquals("Reis", z.eingaben.suche)
         assertEquals(listOf("Reis"), z.zutaten.map { it.name })
-        // Der Fokus soll auf die Menge
-        withTimeout(1_000) { vm.mengeFokus.first() }
+        // Regel 47: Menge vorbelegt, Eintragen geht sofort
+        assertEquals(STANDARD_MENGE, z.eingaben.menge)
+        assertTrue(vm.speichernMoeglich.first { it })
     }
 
     @Test
@@ -330,7 +332,10 @@ class EintragenPackungTest {
         assertEquals(1, db.tagebuchDao().alle().size)
     }
 
-    /** Angelegte Produkte stehen beim nächsten Mal in der Suche wie andere Zutaten, mit der Einheit nach ihrer Basis. */
+    /**
+     * Angelegte Produkte stehen beim nächsten Mal in der Suche wie andere Zutaten; einmal gegessen oben unter „Zuletzt &
+     * oft“ (Regel 38), gewählt mit der Menge vom letzten Mal (Regel 47).
+     */
     @Test
     fun angelegtesProduktBeimNaechstenMalInDerSuche() = runTest {
         vm.packungUebernehmen(haferflocken(name = "Corny Classic", basis = NutrientBasis.PER_100_ML))
@@ -341,13 +346,45 @@ class EintragenPackungTest {
 
         vm.oeffnen(heute, Mahlzeit.SNACK)
         vm.suche("corn")
-        val z = withTimeout(5_000) { vm.zustand.first { it.eingaben.suche == "corn" && it.zutaten.isNotEmpty() } }
-        assertEquals(listOf(produkt.id), z.zutaten.map { it.id })
+        val z = withTimeout(5_000) { vm.zustand.first { it.eingaben.suche == "corn" && it.zuletzt.isNotEmpty() } }
+        assertEquals(listOf(produkt.id), z.zuletzt.map { it.zutatId })
+        assertEquals(emptyList(), z.zutaten, "nicht doppelt")
 
-        vm.zutatWaehlen(produkt.id)
+        wiederholenBis("25", { e.menge }) { vm.zutatWaehlen(produkt.id) }
         assertEquals(EintragenSchritt.BESTAETIGEN, e.schritt)
         assertEquals(EintragenWeg.ZUTAT, e.weg)
         assertEquals(produkt.id, e.zutatId)
         assertEquals(MeasureUnit.MILLILITER, e.einheit)
+    }
+
+    /**
+     * Regel 47 über den echten Scan: Erst kommt die leere Packung (je 100 g), dann Open Food Facts je 100 ml; die Menge
+     * vom letzten Mal in ml kommt trotzdem.
+     */
+    @Test
+    fun scanInMlMitMengeVomLetztenMal() = runTest {
+        val saft = haferflocken(name = "Saft", basis = NutrientBasis.PER_100_ML)
+        vm.packungUebernehmen(saft)
+        vm.pMenge("330")
+        assertNotNull(vm.speichern())
+        val scanVm = halter.behalten(EintragenViewModel(SavedStateHandle(), HeuteRepository(db, EmptyCoroutineContext), TagebuchRepository(db) { 1L }, db, testScan(packung = saft), keinErkenner, testErkennung(), testGedaechtnis(), testBls(), ZutatenRepository(db) { 1L })).sichtbar()
+        var n = 0
+        wiederholenBis("330" to MeasureUnit.MILLILITER, { scanVm.zustand.value.eingaben.let { it.pMenge to packungsEinheit(it.pBasis) } }) {
+            scanVm.oeffnen(heute, Mahlzeit.SNACK, auftrag = "scan-${n++}")
+            scanVm.scanLauf.strichcode()
+        }
+    }
+
+    /** Regel 47: Eine Packung mit bekanntem Strichcode startet mit der Menge vom letzten Mal. */
+    @Test
+    fun packungMitMengeVomLetztenMal() = runTest {
+        vm.packungUebernehmen(haferflocken())
+        vm.pMenge("45")
+        assertNotNull(vm.speichern())
+        var n = 0
+        wiederholenBis("45", { e.pMenge }) {
+            vm.oeffnen(heute, Mahlzeit.SNACK, auftrag = "auftrag-${n++}")
+            vm.packungUebernehmen(haferflocken())
+        }
     }
 }

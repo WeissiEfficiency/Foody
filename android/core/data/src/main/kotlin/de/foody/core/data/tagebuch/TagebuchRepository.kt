@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import de.foody.core.data.alsIngredient
 import de.foody.core.data.alsRecipe
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.LetzteMenge
 import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.neueId
@@ -20,6 +21,7 @@ import de.foody.domain.NutrientProfile
 import de.foody.domain.Tagebuch
 import de.foody.domain.TagebuchArt
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -38,6 +40,11 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
 
     /** Wie oft jede Zutat eingetragen wurde (Zutat-ID → Anzahl), für „oft gegessen“ in der Suche (Regel 44). */
     fun anzahlJeZutat(): Flow<Map<String, Int>> = dao.anzahlJeZutat().map { l -> l.associate { it.zutatId to it.anzahl } }
+
+    /** Menge und Einheit vom letzten Mal (Regel 47): je Zutat und je Strichcode einer Packung. */
+    fun letzteMengen(): Flow<LetzteMengen> = combine(dao.letzteMengeJeZutat(), dao.letzteMengeJeStrichcode()) { z, s ->
+        LetzteMengen(z.associateBy { it.schluessel }, s.associateBy { it.schluessel })
+    }
 
     /** Neue ID; `null`, wenn es das Rezept nicht (mehr) gibt. */
     suspend fun ausRezept(datum: LocalDate, mahlzeit: Mahlzeit, rezeptId: String, portionen: BigDecimal): String? {
@@ -203,3 +210,6 @@ internal fun lueckenText(luecken: Set<Nutrient>): String? =
 /** Lücken aus `unvollstaendig`; unbekannte Schlüssel (neuere App) fallen weg. */
 internal fun lueckenAus(text: String?): Set<Nutrient> =
     text?.split(',')?.mapNotNull { Nutrient.ausSchluessel(it.trim()) }?.toSet().orEmpty()
+
+/** Menge und Einheit vom letzten Mal je Zutat-ID ([zutat]) und je Strichcode einer Packung ([strichcode]). */
+data class LetzteMengen(val zutat: Map<String, LetzteMenge> = emptyMap(), val strichcode: Map<String, LetzteMenge> = emptyMap())

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -15,11 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.foody.core.data.zutaten.zahlAus
@@ -44,8 +44,9 @@ internal fun eintragenTitel() = stilText("Eintragen", sage = "Mahl eintragen", a
 
 /** Die eine Suche in Erfassen über Rezepte, Zutaten und den BLS. */
 @Composable
-internal fun Suche(text: String, onText: (String) -> Unit) {
-    FoodyTextfeld("Rezept oder Zutat suchen", text, onWert = onText)
+internal fun Suche(text: String, onText: (String) -> Unit, fokus: FocusRequester? = null) {
+    val breit = Modifier.fillMaxWidth()
+    FoodyTextfeld("Rezept oder Zutat suchen", text, if (fokus != null) breit.focusRequester(fokus) else breit, onWert = onText)
 }
 
 /** Portionen des gewählten Rezepts: − / Feld / + in Schritten von 0,5. */
@@ -64,16 +65,14 @@ internal fun PortionenZeile(e: Eingaben, vm: EintragenViewModel) {
 }
 
 /**
- * Menge und Einheit einer Zutat, nur Einheiten, die sich rechnen lassen; nach „im Katalog“ (Scan) und einem BLS-Treffer
- * geht der Fokus auf die Menge. In Stück darunter das Gewicht je Stück, geschätzt, solange die Zutat keines kennt.
+ * Menge und Einheit einer Zutat, nur Einheiten, die sich rechnen lassen; vorbelegt (Regel 47), darum ohne Fokus. In
+ * Stück darunter das Gewicht je Stück, geschätzt, solange die Zutat keines kennt.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MengeEingabe(z: EintragenZustand, vm: EintragenViewModel) {
     val e = z.eingaben
-    val mengeFokus = remember { FocusRequester() }
-    LaunchedEffect(vm) { vm.mengeFokus.collect { mengeFokus.requestFocus() } }
-    Zahlfeld("Menge", e.menge, focusRequester = mengeFokus, onWert = vm::menge)
+    Zahlfeld("Menge", e.menge, onWert = vm::menge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
         z.einheiten.forEach { u -> FoodyChip(u.symbol, u == e.einheit, { vm.einheit(u) }) }
     }

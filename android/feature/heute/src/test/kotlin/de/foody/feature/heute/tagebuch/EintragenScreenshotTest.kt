@@ -141,7 +141,7 @@ class EintragenScreenshotTest {
         jeStil("erfassen")
     }
 
-    /** „Zuletzt“ (Regel 38) mit einer Zutat und einem freien Eintrag von gestern, über den Rezepten. */
+    /** „Zuletzt & oft“ (Regel 38) mit einer Zutat und einem freien Eintrag von gestern, über den Rezepten. */
     @Test
     fun erfassenZuletzt() {
         runBlocking {
@@ -152,7 +152,7 @@ class EintragenScreenshotTest {
             t.frei(tag.minusDays(1), Mahlzeit.FRUEHSTUECK, "Cappuccino", 120, null, null, null)
         }
         zeigen()
-        compose.warteAufText("Zuletzt")
+        compose.warteAufText("Zuletzt & oft")
         jeStil("erfassen_zuletzt")
     }
 

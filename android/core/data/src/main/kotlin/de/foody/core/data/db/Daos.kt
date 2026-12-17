@@ -4,9 +4,11 @@ import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Query
 import androidx.room.Upsert
+import de.foody.domain.MeasureUnit
 import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.ZutatArt
 import kotlinx.coroutines.flow.Flow
+import java.math.BigDecimal
 import java.time.LocalDate
 
 /*
@@ -320,6 +322,20 @@ interface TagebuchDao {
     @Query("SELECT zutatId, COUNT(*) AS anzahl FROM tagebuch_eintrag WHERE zutatId IS NOT NULL GROUP BY zutatId")
     fun anzahlJeZutat(): Flow<List<ZutatAnzahl>>
 
+    /** Je Zutat Menge und Einheit ihres jüngsten Eintrags (Regel 47, Menge vorbelegt). */
+    @Query(
+        "SELECT zutatId AS schluessel, menge, einheit, MAX(createdAt) AS angelegt FROM tagebuch_eintrag " +
+            "WHERE art = 'ZUTAT' AND zutatId IS NOT NULL AND menge IS NOT NULL AND einheit IS NOT NULL GROUP BY zutatId",
+    )
+    fun letzteMengeJeZutat(): Flow<List<LetzteMenge>>
+
+    /** Je Strichcode Menge und Einheit des jüngsten Eintrags aus einer Packung (Regel 47). */
+    @Query(
+        "SELECT herkunftCode AS schluessel, menge, einheit, MAX(createdAt) AS angelegt FROM tagebuch_eintrag " +
+            "WHERE art = 'FREI' AND herkunftCode IS NOT NULL AND menge IS NOT NULL AND einheit IS NOT NULL GROUP BY herkunftCode",
+    )
+    fun letzteMengeJeStrichcode(): Flow<List<LetzteMenge>>
+
     /** Gibt es schon einen Eintrag aus diesem Plan-Eintrag? */
     @Query("SELECT EXISTS(SELECT 1 FROM tagebuch_eintrag WHERE planEintragId = :planEintragId)")
     suspend fun gibtEsFuerPlan(planEintragId: String): Boolean
@@ -368,3 +384,6 @@ interface SucheOhneTrefferDao {
 
 /** Anzahl der Tagebucheinträge einer Zutat. */
 data class ZutatAnzahl(val zutatId: String, val anzahl: Int)
+
+/** Menge und Einheit des jüngsten Eintrags zu [schluessel] (Zutat-ID bzw. Strichcode), angelegt um [angelegt]. */
+data class LetzteMenge(val schluessel: String, val menge: BigDecimal, val einheit: MeasureUnit, val angelegt: Long)

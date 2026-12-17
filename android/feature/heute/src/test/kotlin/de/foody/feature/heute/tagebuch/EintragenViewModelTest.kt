@@ -26,10 +26,12 @@ import de.foody.feature.heute.testDatenbank
 import de.foody.feature.heute.testErkennung
 import de.foody.feature.heute.testGedaechtnis
 import de.foody.feature.heute.testScan
+import de.foody.feature.heute.wiederholenBis
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -300,7 +302,10 @@ class EintragenViewModelTest {
         assertEquals("Zutat · ohne Nährwerte", z.lebensmittel[2].info)
     }
 
-    /** Regel 44: Bei gleichem Rang kommt zuerst, was öfter gegessen wurde. */
+    /**
+     * Regel 38, 44: Was oft gegessen wurde, steht beim Tippen oben unter „Zuletzt & oft“ (mit der Menge von zuletzt) und
+     * nicht noch einmal unter „Lebensmittel“.
+     */
     @Test
     fun oftGegessenesZuerst() = runTest {
         zutat("z-1", "Milch 1,5 %")
@@ -308,8 +313,9 @@ class EintragenViewModelTest {
         val tagebuch = TagebuchRepository(db) { 1L }
         repeat(2) { tagebuch.ausZutat(heute, Mahlzeit.FRUEHSTUECK, "z-3", BigDecimal("200"), MeasureUnit.MILLILITER) }
         vm.suche("Milch")
-        val z = withTimeout(5_000) { vm.zustand.first { it.zutaten.size == 2 } }
-        assertEquals(listOf("Milch 3,5 %", "Milch 1,5 %"), z.zutaten.map { it.name })
+        val z = withTimeout(5_000) { vm.zustand.first { it.zuletzt.isNotEmpty() && it.zutaten.isNotEmpty() } }
+        assertEquals(listOf("Milch 3,5 %"), z.zuletzt.map { it.name })
+        assertEquals(listOf("Milch 1,5 %"), z.zutaten.map { it.name })
     }
 
     /** Regel 44: Tippfehler finden noch, mehrere Wörter ohne gemeinsamen Treffer zeigen die Treffer eines Worts. */
@@ -434,6 +440,39 @@ class EintragenViewModelTest {
         assertTrue(antworten.isEmpty())
     }
 
+    /** Regel 47: Ohne Vorgeschichte 100 g bzw. 1 Stück, danach die Menge vom letzten Mal; Eintragen geht gleich. */
+    @Test
+    fun mengeVorbelegt() = runTest {
+        // Wie die offene Seite: Die Mengen vom letzten Mal leben mit dem Zustand
+        backgroundScope.launch { vm.zustand.collect {} }
+        zutat("z-r", "Reis", kj = "1500")
+        vm.zutatWaehlen("z-r")
+        val e = vm.zustand.first().eingaben
+        assertEquals("100" to MeasureUnit.GRAM, e.menge to e.einheit)
+        assertTrue(vm.speichernMoeglich.first { it })
+        vm.menge("80")
+        assertNotNull(vm.speichern())
+        vm.oeffnen(LocalDate.of(2026, 1, 2), Mahlzeit.ABENDESSEN, auftrag = "zweiter")
+        wiederholenBis("80", { vm.zustand.value.eingaben.menge }) { vm.zutatWaehlen("z-r") }
+        assertEquals(MeasureUnit.GRAM, vm.zustand.value.eingaben.einheit)
+    }
+
+    /** Regel 38: „Zuletzt & oft“ filtert beim Tippen mit; was dort steht, fehlt unter „Lebensmittel“. */
+    @Test
+    fun zuletztFiltertBeimTippen() = runTest {
+        zutat("z-s", "Skyr", kj = "260")
+        zutat("z-q", "Quark", kj = "300")
+        vm.zutatWaehlen("z-s")
+        assertNotNull(vm.speichern())
+        vm.oeffnen(LocalDate.of(2026, 1, 2), Mahlzeit.ABENDESSEN, auftrag = "zweiter")
+        vm.suche("Sky")
+        val z = vm.zustand.first { it.zuletzt.isNotEmpty() }
+        assertEquals(listOf("Skyr"), z.zuletzt.map { it.name })
+        assertEquals(emptyList(), z.lebensmittel.filter { it.zutatId == "z-s" })
+        vm.suche("Quark")
+        assertEquals(emptyList(), vm.zustand.first { it.eingaben.suche == "Quark" }.zuletzt)
+    }
+
     private suspend fun luecken() = db.sucheOhneTrefferDao().alle().first().associate { it.begriff to it.anzahl }
 
     /** Regel 45: Frei eingetragen nach einer Suche zählt sie als erfolglos; ein Treffer daraus nicht. */
@@ -520,11 +559,12 @@ class EintragenViewModelTest {
         assertEquals(0, BigDecimal("350").compareTo(db.zutatDao().nachId(id)?.pieceWeightG))
     }
 
-    /** Kennt die Zutat ihr Stückgewicht, startet sie mit „1 Stück“; ohne in g bzw. ml mit leerer Menge (Regel 37). */
+    /** Kennt die Zutat ihr Stückgewicht, startet sie mit „1 Stück“; ohne in g bzw. ml mit 100 (Regel 37, 47). */
     @Test
     fun zutatMitStueckgewichtStartetMitEinemStueck() = runTest {
         db.zutatDao().upsert(doener.copy(pieceWeightG = BigDecimal("300")))
         db.zutatDao().upsert(doener.copy(id = "z-ohne", canonicalName = "Döner ohne"))
+        // Ohne Stückgewicht: 100 g (Regel 47)
         // Gewählt wird aus der Liste: Sie zeigt den Katalog, wie er jetzt ist
         vm.suche("Döner")
         kotlinx.coroutines.withTimeout(5_000) { vm.zustand.first { it.zutaten.size == 2 } }
@@ -537,7 +577,7 @@ class EintragenViewModelTest {
         vm.zurueck()
         vm.zutatWaehlen("z-ohne")
         z = vm.zustand.first()
-        assertEquals(listOf(MeasureUnit.GRAM, ""), listOf(z.eingaben.einheit, z.eingaben.menge))
+        assertEquals(listOf(MeasureUnit.GRAM, STANDARD_MENGE), listOf(z.eingaben.einheit, z.eingaben.menge))
     }
 
     /** Das geschätzte Gewicht lässt sich ändern; die Zutat übernimmt den geänderten Wert. */

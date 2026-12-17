@@ -7,6 +7,7 @@ import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.data.zutaten.EIGENE_ANGABE
 import de.foody.core.data.zutaten.ZutatenRepository
+import de.foody.core.data.zutaten.zahlText
 import de.foody.core.erkennung.ErkennungStatus
 import de.foody.core.erkennung.MahlzeitErkenner
 import de.foody.core.testing.ViewModelHalter
@@ -21,6 +22,7 @@ import de.foody.feature.heute.testDatenbank
 import de.foody.feature.heute.testErkennung
 import de.foody.feature.heute.testGedaechtnis
 import de.foody.feature.heute.testScan
+import de.foody.feature.heute.wiederholenBis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -123,7 +125,10 @@ class EintragenProduktTest {
         assertEquals(0, BigDecimal("9").compareTo(eintrag.zucker))
     }
 
-    /** Das nächste Mal: Die Suche findet den Riegel, er startet mit „1 Stück“ = 180 kcal. */
+    /**
+     * Das nächste Mal: Die Suche zeigt den Riegel oben unter „Zuletzt & oft“ (Regel 38); gewählt startet er mit der Menge
+     * vom letzten Mal (Regel 47), hier 180 kcal.
+     */
     @Test
     fun beimNaechstenMalEinStueck() = runTest {
         val vm = vm()
@@ -136,12 +141,14 @@ class EintragenProduktTest {
 
         vm.oeffnen(heute, Mahlzeit.SNACK)
         vm.suche("my-mü")
-        val z = kotlinx.coroutines.withTimeout(5_000) { vm.zustand.first { it.zutaten.isNotEmpty() } }
-        val riegel = z.zutaten.single()
-        assertEquals("MY-Müsli Riegel", riegel.name)
-        vm.zutatWaehlen(riegel.id)
+        val z = kotlinx.coroutines.withTimeout(5_000) { vm.zustand.first { it.zuletzt.isNotEmpty() } }
+        val eintrag = z.zuletzt.single()
+        assertEquals("MY-Müsli Riegel", eintrag.name)
+        val riegel = assertNotNull(eintrag.zutatId)
+        val vorher = listOf(eintrag.einheit, eintrag.menge?.let(::zahlText))
+        wiederholenBis(vorher, { vm.zustand.value.eingaben.let { listOf(it.einheit, it.menge) } }) { vm.zutatWaehlen(riegel) }
         val gewaehlt = vm.zustand.first()
-        assertEquals(listOf(MeasureUnit.PIECE, "1", "40"), listOf(gewaehlt.eingaben.einheit, gewaehlt.eingaben.menge, gewaehlt.eingaben.stueckG))
+        assertEquals("40", gewaehlt.eingaben.stueckG)
         assertEquals(180, gewaehlt.kcalDazu)
     }
 

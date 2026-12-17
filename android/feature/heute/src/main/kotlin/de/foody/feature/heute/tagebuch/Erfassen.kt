@@ -26,9 +26,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
@@ -54,8 +58,8 @@ const val ERFASSEN_SCANNEN = "erfassen-scannen"
 /**
  * Schritt Erfassen: vier große Knöpfe mit Symbol, oben „Foto“ und „Scannen“ (sie starten sofort, ohne Menü; ohne
  * Erkennungsmodell steht „Frei eintragen“ an der Stelle von „Foto“), darunter „Aus der Galerie“ und „Nährwerttabelle“, ein Hinweis,
- * die Suche über Rezepte, Zutaten und den BLS, das noch offene Geplante des Tags und ohne Suchtext „Zuletzt“ (die
- * jüngsten Einträge, Regel 38). Antippen führt zu Bestätigen.
+ * die Suche (mit Fokus) über Rezepte, Zutaten, BLS und Open Food Facts, das noch offene Geplante des Tags und
+ * „Zuletzt & oft“ (Regel 38, filtert beim Tippen mit). Antippen führt zu Bestätigen.
  * Ein ruhender Stil (Sage Immersiv) zeigt dieselben Wege als Inventarfelder und die Treffer als Liste im Stil ([ErfassenStil]).
  *
  * Bis die Einstellung gelesen ist, ob es ein Modell gibt, steht neben „Scannen“ ein leerer Platz gleicher Größe; die
@@ -114,7 +118,15 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
     val hinweis = scan.meldung ?: ScanTexte.NICHT_VERFUEGBAR.takeIf { !verfuegbar } ?: foto.meldung
     hinweis?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
 
-    Suche(z.eingaben.suche, vm::suche)
+    // V6: Die Suche hat gleich den Fokus (Tastatur offen), einmal je Öffnen, außer Kamera oder Scanner starten sofort
+    val sucheFokus = remember { FocusRequester() }
+    Suche(z.eingaben.suche, vm::suche, sucheFokus)
+    LaunchedEffect(Unit) {
+        if (z.eingaben.sofort == null && vm.sucheFokusNehmen()) {
+            withFrameNanos { }
+            runCatching { sucheFokus.requestFocus() }
+        }
+    }
     val abschnitt: @Composable (String) -> Unit = if (stil != null) { t -> stil.Abschnitt(t) } else { t -> Abschnitt(t) }
     val treffer: @Composable (String, String?, () -> Unit) -> Unit =
         if (stil != null) { t, i, w -> stil.Treffer(t, i, w) } else { t, i, w -> WahlZeile(t, gewaehlt = false, w, info = i, knopf = true) }
@@ -127,7 +139,7 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
         }
     }
     if (z.zuletzt.isNotEmpty()) {
-        abschnitt("Zuletzt")
+        abschnitt("Zuletzt & oft")
         z.zuletzt.forEach { e -> treffer(e.name, zuletztInfo(e)) { vm.zuletztWaehlen(e.id) } }
     }
     if (z.rezepte.isNotEmpty()) {

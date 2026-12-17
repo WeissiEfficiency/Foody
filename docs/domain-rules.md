@@ -128,12 +128,16 @@
     Zucker; „1 Stück = … g“ ist optional. Der Name bleibt, wie getippt; heißt schon eine Zutat so (ohne Groß/klein),
     wird sie aktualisiert. Angelegt, trägt „Eintragen“ die Zutat in der Menge ein, sonst entsteht ein freier Eintrag.
     Kennt eine Zutat ihr Stückgewicht (und lässt sich in Stück rechnen), startet sie beim Eintragen mit „1 Stück“,
-    ebenso ein BLS-Treffer mit Stückgewicht.
-38. „Zuletzt“ beim Eintragen (`zuletzt`): ohne Suchtext die höchstens 6 jüngsten Einträge nach dem Anlegen
-    (`createdAt`), je Rezept, Zutat bzw. freiem Namen (ohne Groß/klein) nur der jüngste. Ausgelassen wird, was sich so
-    nicht wieder eintragen lässt: Rezept gelöscht oder archiviert, Zutat nicht mehr im Katalog, keine Portionen bzw.
-    Menge und Einheit, frei ohne Namen oder kcal. Antippen öffnet Bestätigen mit den Portionen bzw. Menge und Einheit
-    vom letzten Mal, frei mit Name, kcal und Makros aufs Zehntel; Tag und Mahlzeit sind die der Seite.
+    ebenso ein BLS-Treffer mit Stückgewicht, wenn es kein letztes Mal gibt (Regel 47).
+38. „Zuletzt & oft“ beim Eintragen (V6; `zuletztKandidaten`, `zuletztUndOft`): je Rezept, Zutat bzw. freiem Namen
+    (ohne Groß/klein) der jüngste Eintrag nach dem Anlegen (`createdAt`, aus den 300 jüngsten). Ohne Suchtext höchstens
+    8: die 4 jüngsten, dann was in den letzten 30 Tagen mindestens zweimal kam (häufigste zuerst), dann weitere
+    jüngste. Beim Tippen bleibt der Abschnitt oben und zeigt nur, was zum Suchtext passt (Rang wie Regel 44, ohne
+    Tippfehler-Ähnliche), nach Rang, dann wie oft, dann wie jung; was dort steht, fehlt unter „Rezepte“ und
+    „Lebensmittel“. Ausgelassen wird, was sich so nicht wieder eintragen lässt: Rezept gelöscht oder archiviert, Zutat
+    nicht mehr im Katalog, keine Portionen bzw. Menge und Einheit, frei ohne Namen oder kcal. Antippen öffnet
+    Bestätigen mit den Portionen bzw. Menge und Einheit vom letzten Mal, frei mit Name, kcal und Makros aufs Zehntel;
+    Tag und Mahlzeit sind die der Seite.
 39. Freie Einträge mit Menge: Aus einer Packung behält der Eintrag Menge und Einheit (g bzw. ml nach der Basis), aus
     den freien Feldern die Menge in g, wenn sie über 0 ist; sonst bleibt die Menge leer. Die Werte sind die für diese
     Menge. Beim Ändern rechnet eine neue Menge die Felder im Verhältnis um (kcal ganz, Makros und Zucker aufs Zehntel,
@@ -204,6 +208,13 @@
     wird ein Produkt, wenn es per Strichcode gefunden oder aus der Suche gewählt wird; geschrieben wird nur bei
     geänderten Werten. Gemerkte stehen auch ohne Netz in der Suche. Gewählt geht es wie ein Strichcode-Treffer zum
     Bestätigen (Herkunft Open Food Facts mit Strichcode).
+47. Menge vorbelegt (V6): Eine gewählte Zutat (aus Suche, BLS oder „im Katalog“ nach dem Scan) startet mit Menge und
+    Einheit ihres zuletzt angelegten Eintrags, wenn die Einheit noch rechenbar ist (Stück nur mit Gewicht je Stück);
+    sonst mit 1 Stück (Stückgewicht bekannt) bzw. 100 g oder 100 ml nach ihrer Basis. Eine Packung startet mit der
+    Menge des zuletzt angelegten Eintrags mit demselben Strichcode in derselben Einheit, sonst mit 100; eine schon
+    getippte Menge bleibt (auch wenn nach dem Lesen des Strichcodes erst Open Food Facts die Basis liefert).
+    Eintragen geht damit ohne weitere Eingabe; die Suche hat beim Öffnen den Fokus (einmal, nicht wieder nach Drehen
+    oder „Zurück“).
 
 ## Tests je Regel
 
@@ -248,12 +259,13 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 35 | `EintragsUhrzeitTest`, `UhrzeitTexteTest`, `HeuteScreenTest.uhrzeitAmEintrag`, `TagebuchTagScreenTest.uhrzeitMilchglas`, `TagebuchTagScreenTest.uhrzeitSage`, `TagebuchTagScreenTest.uhrzeitEdo`, `TagebuchTagScreenTest.uhrzeitKreuzer` |
 | 36 | `TagebuchTest.zuckerAusRezeptJePortion`, `TagebuchTest.zuckerTeilweiseBekannt`, `TagebuchTest.zuckerSkaliertMit`, `TagebuchTest.freiMitUndOhneZucker`, `TagebuchTest.zuckerSummeMitLuecken`, `TagebuchTest.zuckerRichtwertZehnProzentVomKcalZiel`, `TagebuchRepositoryTest.zuckerWirdFestgehaltenUndSkaliert`, `TagebuchRepositoryTest.zuckerUnbekanntBleibtUnbekannt`, `TagebuchRepositoryTest.freiMitUndOhneZucker`, `SicherungTest.formatDreiWirdGelesen`, `ZuckerNachtragenTest`, `ZuckerTest`, `HeuteZuckerTest`, `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`, `TagebuchZuckerTest` |
 | 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren`, `EintragenProduktTest`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `ProduktKnopfStileTest` |
-| 38 | `ZuletztTest`, `TagebuchRepositoryTest.juengsteNachAnlegen`, `EintragenZuletztTest` |
+| 38 | `ZuletztTest`, `TagebuchRepositoryTest.juengsteNachAnlegen`, `EintragenZuletztTest`, `EintragenViewModelTest.zuletztFiltertBeimTippen`, `EintragenViewModelTest.oftGegessenesZuerst` |
 | 39 | `TagebuchRepositoryTest.packungBehaeltMengeUndEinheit`, `TagebuchRepositoryTest.freiMitMengeInGramm`, `TagebuchRepositoryTest.aendernFreiMitMenge`, `FreiWerteTextTest`, `EintragenZuletztTest.freiMitMenge`, `TagebuchTagScreenTest.freiMitMengeAendern` |
 | 40 | `PlausibilitaetTest`, `EintragenPruefenTest`, `EintragenSeiteTest.packungZeigtWerteHinweisUndWasFehlt` |
 | 41 | `NaehrstoffeTest`, `BlsNachschlagTest.liestDieNeuenNaehrstoffeAusDemEchtenAuszug`, `BlsNachschlagTest.dieKopfzeileBestimmtDieSpalten`, `BlsNachschlagTest.ohneKopfzeileGiltDieReihenfolgeDesAuszugs` |
 | 42 | `HerkunftTest`, `DaoTest.speichernLeitetHerkunftUndArtAb`, `MigrationTest.elfAufZwoelf`, `PackungswerteTest.mitPackungswertenAusAndererHerkunftVerwirftUebrigeWerte`, `PackungswerteTest.alleMakrosLeerenLeertAuchUebrigeWerte`, `PackungswerteTest.makrosAendernBehaeltUebrigeWerte` |
 | 43 | `TagebuchTest.eintragHaeltAlleNaehrwerteUndLuecken`, `TagebuchTest.skaliertAuchDieUebrigenWerte`, `TagebuchTest.freiOhneGetippteWerteBehaeltDieUebrigenWerte`, `TagebuchTest.freiMitGetipptenWertenVerwirftDieUebrigenWerte`, `TagebuchTest.makroSummeMitLuecken`, `TagebuchRepositoryTest.ausZutatHaeltAlleWerteUndDieHerkunft`, `TagebuchRepositoryTest.aendernSkaliertAuchDieUebrigenWerte`, `TagebuchRepositoryTest.stueckMitNeuemGewichtIstGeschaetzt`, `TagebuchRepositoryTest.herkunftJeWeg`, `TagebuchRepositoryTest.freiAendernBehaeltUebrigeWerteBisJemandTippt`, `TagebuchRepositoryTest.rezeptMitTeilweiseBekanntenWertenMerktLuecken`, `NaehrwerteNachtragenTest`, `HerkunftZeileTest`, `NaehrwertbalkenTest.makrosAlsUntergrenze`, `TagebuchTagScreenTest.packungAendernBehaeltUebrigeWerteBisZumTippen` |
-| 44 | `SuchrangTest`, `BlsSucheTest.ganzesWortSchlaegtAngefangenenRegionalnamen`, `BlsSucheTest.tippfehlerFindetNochWasDaIst`, `EintragenViewModelTest.sucheOrdnetKatalogUndBlsGemeinsam`, `EintragenViewModelTest.oftGegessenesZuerst`, `EintragenViewModelTest.tippfehlerUndErsatzwort` |
+| 44 | `SuchrangTest`, `BlsSucheTest.ganzesWortSchlaegtAngefangenenRegionalnamen`, `BlsSucheTest.tippfehlerFindetNochWasDaIst`, `EintragenViewModelTest.sucheOrdnetKatalogUndBlsGemeinsam`, `EintragenViewModelTest.tippfehlerUndErsatzwort`, `LebensmittelsucheTest.oefterEingetragenesZuerst` |
 | 45 | `SuchrangTest.begriffEinerErfolglosenSuche`, `SuchLueckenTest`, `EintragenViewModelTest.erfolgloseSucheBeimFreienEintrag`, `EintragenViewModelTest.erfolgloseSucheBeimSchliessen`, `EintragenViewModelTest.gewaehlterTrefferZaehltNicht`, `SicherungLoeschenTest.erfolgloseSuchenGeleert`, `EinstellungenScreenTest.erfolgloseSuchenZeigenUndLeeren` |
 | 46 | `MarkensucheTest`, `OpenFoodFactsTest.trefferDerNamenssuche`, `OffProduktSucheTest.namenssuche`, `OffProdukteTest`, `PackungScanTest.openFoodFactsTrefferWirdGemerkt`, `EintragenViewModelTest.gemerktesProduktOhneNetz`, `EintragenViewModelTest.markensucheFindetMerktUndTraegtEin`, `EintragenViewModelTest.markensucheHinweisUndNeuerVersuch`, `LebensmittelsucheTest` |
+| 47 | `TagebuchRepositoryTest.letzteMengen`, `EintragenViewModelTest.mengeVorbelegt`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `EintragenPackungTest.imKatalogWechseltZuZutat`, `EintragenPackungTest.uebernimmtPackung`, `EintragenPackungTest.packungMitMengeVomLetztenMal`, `EintragenPackungTest.angelegtesProduktBeimNaechstenMalInDerSuche`, `EintragenPackungTest.scanInMlMitMengeVomLetztenMal`, `EintragenSeiteTest.imKatalogMengeVorbelegt`, `EintragenSeiteTest.sucheHatDenFokus` |

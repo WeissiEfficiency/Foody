@@ -31,6 +31,14 @@ class LebensmittelsucheTest {
         assertEquals("Cola Zero", p.first().name)
     }
 
+    /** Regel 44: Bei gleichem Rang kommt zuerst, was öfter eingetragen wurde. */
+    @Test fun oefterEingetragenesZuerst() {
+        val z = listOf(ZutatKurz("z-a", "Kornmix A"), ZutatKurz("z-b", "Kornmix B"))
+        fun namen(k: KatalogSicht) = suchtreffer("Kornmix", emptyList(), k, BlsSuchergebnis.LEER).lebensmittel.map { it.name }
+        assertEquals(listOf("Kornmix A", "Kornmix B"), namen(KatalogSicht(z, emptyMap())))
+        assertEquals(listOf("Kornmix B", "Kornmix A"), namen(KatalogSicht(z, emptyMap(), oft = mapOf("z-b" to 2))))
+    }
+
     @Test fun fruehereAntwortZaehltNurWoSiePasst() {
         val off = OffSicht(emptyList(), OffSuchergebnis("Milka", listOf(produkt("1", "Milka Alpenmilch"), produkt("2", "Milka Oreo"))))
         val t = suchtreffer("Milka Alpen", emptyList(), leer, BlsSuchergebnis.LEER, off)
