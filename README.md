@@ -23,8 +23,8 @@ gleich, ab 840 dp mit zwei Spalten.
   „Gegessen?“, Tagesbilanz gegen das Tagesziel, Zucker gegen einen Richtwert (10 % des kcal-Ziels, Regel 36), offener
   Einkauf.
 - **Eintragen** (ADR 0021): erst erfassen – Foto, Strichcode, Suche in Rezepten, Zutaten und dem
-  **Bundeslebensmittelschlüssel** (offline, auch bairische Namen; ADR 0018) oder „Zuletzt“ –, dann Menge und Mahlzeit
-  bestätigen. Nährwerte werden beim Eintragen festgehalten (ADR 0007). Was nach Scan, Foto oder frei eingetragen wird,
+  **Bundeslebensmittelschlüssel** (offline, auch bairische Namen; ADR 0018) oder „Zuletzt & oft“ –, dann Menge (vom
+  letzten Mal vorbelegt) und Mahlzeit bestätigen. Nährwerte werden beim Eintragen festgehalten (ADR 0007). Was nach Scan, Foto oder frei eingetragen wird,
   lässt sich **als Produkt anlegen** (Regel 37).
 - **Fotoerkennung** (ADR 0017): Ein Foto des Tellers schlägt Name, Menge und kcal vor. Das Modell (Qwen3-VL) läuft nur
   auf dem Handy und wird einmal importiert (zwei Dateien); das Foto verlässt das Gerät nie.

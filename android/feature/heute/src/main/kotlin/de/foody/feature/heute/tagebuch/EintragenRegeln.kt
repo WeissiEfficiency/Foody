@@ -77,7 +77,7 @@ internal fun kcalDazu(e: Eingaben, rezepte: List<RezeptKurz>, zutaten: Map<Strin
         EintragenWeg.FREI -> null
     }
 
-private fun BigDecimal?.positiv() = this != null && signum() > 0
+internal fun BigDecimal?.positiv() = this != null && signum() > 0
 
 /** Leeres optionales Feld → `null`; sonst die Zahl (ungültig ist schon in [gueltig] ausgeschlossen). */
 internal fun optional(text: String): BigDecimal? = zahlAus(text)

@@ -7,12 +7,16 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.foody.core.data.bls.BlsNachschlag
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.LetzteMenge
 import de.foody.core.data.db.OffProduktEntity
+import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.suche.SuchLuecken
+import de.foody.core.data.tagebuch.LetzteMengen
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.data.tagebuch.naehrwerte
-import de.foody.core.data.tagebuch.zuletzt
+import de.foody.core.data.tagebuch.zuletztKandidaten
+import de.foody.core.data.tagebuch.zuletztUndOft
 import de.foody.core.data.zutaten.OffProdukte
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatErgebnis
@@ -151,12 +155,21 @@ class EintragenViewModel @Inject constructor(
         )
     }
 
-    /** „Zuletzt“ (Regel 38): nur, was es noch gibt; zusammen mit dem Geplanten, weil `combine` höchstens fünf Flows nimmt. */
+    /** Menge und Einheit vom letzten Mal (Regel 47); lebt mit [zustand] (über [planUndZuletzt]). */
+    private val letzteMengen = tagebuch.letzteMengen().stateIn(viewModelScope, SolangeAppOffen, LetzteMengen())
+
+    /**
+     * Kandidaten für „Zuletzt & oft“ (Regel 38): nur, was es noch gibt; zusammen mit dem Geplanten und den Mengen vom
+     * letzten Mal, weil `combine` höchstens fünf Flows nimmt.
+     */
     private val planUndZuletzt = combine(
         offenerPlan,
-        combine(tagebuch.juengste(), rezepte, katalog) { e, r, k -> zuletzt(e, r.keys, k.mapTo(HashSet()) { it.id }) },
-        ::Pair,
-    )
+        combine(tagebuch.juengste(), rezepte, katalog) { e, r, k ->
+            zuletztKandidaten(e, r.keys, k.mapTo(HashSet()) { it.id }, LocalDate.now(uhr))
+        },
+        eingaben.map { it.suche.trim() }.distinctUntilChanged(),
+        letzteMengen,
+    ) { plan, kandidaten, suche, _ -> plan to ZuletztSicht(suche, zuletztUndOft(kandidaten, suche)) }
 
     /**
      * BLS-Treffer zur Suche samt Ersatzwörtern, nur im Schritt Erfassen; läuft im Speicher, bricht bei neuer Eingabe ab.
@@ -210,13 +223,13 @@ class EintragenViewModel @Inject constructor(
      * nicht erst Erfassen auf.
      */
     val zustand: StateFlow<EintragenZustand> =
-        combine(eingaben, vorschlaege, katalogSicht, planUndZuletzt, suchTreffer) { e, rezepte, k, (plan, letzte), treffer ->
-            val s = e.suche.trim()
-            // Rezepte auch ohne Suchtext, Lebensmittel (gescannte Produkte eingeschlossen) erst mit
+        combine(eingaben, vorschlaege, katalogSicht, planUndZuletzt, suchTreffer) { e, rezepte, k, (plan, zuletzt), treffer ->
+            // „Zuletzt & oft“ filtert beim Tippen mit; was dort steht, steht nicht noch einmal darunter
+            val schonDa = if (zuletzt.suche.isEmpty()) emptySet() else zuletzt.eintraege.mapNotNullTo(HashSet()) { it.zutatId ?: it.rezeptId }
             EintragenZustand(
                 eingaben = e,
-                rezepte = treffer.rezepte,
-                lebensmittel = treffer.lebensmittel,
+                rezepte = treffer.rezepte.filterNot { it.id in schonDa },
+                lebensmittel = treffer.lebensmittel.filterNot { it.zutatId != null && it.zutatId in schonDa },
                 plan = plan,
                 produkt = if (e.weg == EintragenWeg.FREI) produktKnopf(e, k.zutaten) else null,
                 ersatzFuer = treffer.ersatzFuer,
@@ -224,7 +237,7 @@ class EintragenViewModel @Inject constructor(
                 kcalDazu = kcalDazu(e, rezepte, k.nachId, plan),
                 einheiten = einheiten(e.zutatId?.let(k.nachId::get)),
                 stueckGeschaetzt = e.zutatId?.let(k.nachId::get)?.pieceWeightG == null,
-                zuletzt = if (s.isEmpty()) letzte else emptyList(),
+                zuletzt = zuletzt.eintraege,
                 offHinweis = treffer.offHinweis,
             )
         }.stateIn(viewModelScope, SolangeAppOffen, EintragenZustand(eingaben.value, emptyList(), emptyList(), emptyList()))
@@ -237,11 +250,6 @@ class EintragenViewModel @Inject constructor(
         set(wert) {
             gespeichert[AUFTRAG] = wert
         }
-
-    private val fokus = Channel<Unit>(Channel.CONFLATED)
-
-    /** Ein Wert: Das Mengenfeld von „Zutat“ soll den Fokus bekommen (nach „im Katalog“). */
-    val mengeFokus: Flow<Unit> = fokus.receiveAsFlow()
 
     private val schliessenKanal = Channel<Unit>(Channel.CONFLATED)
 
@@ -267,12 +275,21 @@ class EintragenViewModel @Inject constructor(
             geoeffnet = true, datum = datum, mahlzeit = m, mahlzeitStart = m, sofort = sofort.takeIf { it != SofortStart.SCANNEN || scannen },
         )
         gesperrt.value = false
+        sucheFokusOffen = true
         // Widgets: nur einmal je Auftrag (der Abgleich oben), also nicht erneut nach Drehen oder Prozessende. Die Kamera
         // startet die Seite (sie hält die Launcher), auch ohne Modell: Die Kamera braucht keins, Bestätigen zeigt dann das
         // Vorschaubild, leere Felder und die Meldung der Erkennung.
         if (scannen) scanLauf.strichcode()
         if (sofort == SofortStart.FOTO) fotoLauf.kameraAnfragen() else fotoLauf.kameraAnfrageErledigt()
     }
+
+    private var sucheFokusOffen = false
+
+    /**
+     * Soll die Suche den Fokus bekommen (V6)? Einmal je [oeffnen]: nicht wieder nach Drehen oder „Zurück“ aus Bestätigen,
+     * damit eine geschlossene Tastatur zu und die Bildlaufstelle bleibt.
+     */
+    fun sucheFokusNehmen(): Boolean = sucheFokusOffen.also { sucheFokusOffen = false }
 
     fun mahlzeit(m: Mahlzeit) = eingaben.update { it.copy(mahlzeit = m) }
     fun suche(text: String) = eingaben.update { it.copy(suche = text, getippt = text) }
@@ -285,19 +302,31 @@ class EintragenViewModel @Inject constructor(
         it.copy(portionen = zahlText((if (mehr) alt + SCHRITT else alt - SCHRITT).max(SCHRITT)))
     }
 
-    /**
-     * Zutat gewählt: Kennt sie ihr Stückgewicht, mit „1 Stück“ (Regel 37), sonst die Einheit nach ihrer Nährwert-Basis
-     * (je 100 ml → ml, sonst g).
-     */
+    /** Zutat gewählt: mit der Menge vom letzten Mal, sonst 1 Stück bzw. 100 g/ml (Regel 37, 47; [mitZutat]). */
     fun zutatWaehlen(id: String) = eingaben.update { it.bestaetigen().trefferGewaehlt().mitZutat(id).copy(weg = EintragenWeg.ZUTAT) }
 
-    /** Zutat [id] mit Einheit, Menge („1“ in Stück, sonst wie bisher) und Stückgewicht nach dem Katalog. */
+    /**
+     * Die Zutat [id] gewählt (Regel 47): Menge und Einheit vom letzten Mal, sonst 1 Stück (mit Stückgewicht), sonst
+     * 100 g bzw. 100 ml nach ihrer Basis.
+     */
     private fun Eingaben.mitZutat(id: String): Eingaben {
+        val stueckG = stueckVorgabe(id)
+        val vorher = letzteMenge(id, stueckG)
         val stueck = katalog.value.firstOrNull { it.id == id }?.let(::startetInStueck) == true
         return copy(
-            zutatId = id, einheit = if (stueck) MeasureUnit.PIECE else einheitFuer(id), menge = if (stueck) "1" else menge,
-            stueckG = stueckVorgabe(id),
+            zutatId = id, stueckG = stueckG,
+            einheit = vorher?.einheit ?: if (stueck) MeasureUnit.PIECE else einheitFuer(id),
+            menge = vorher?.let { zahlText(it.menge) } ?: if (stueck) "1" else STANDARD_MENGE,
         )
+    }
+
+    /**
+     * Menge vom letzten Mal für die Zutat [id], wenn ihre Einheit noch rechenbar ist (Stück nur mit Gewicht je Stück
+     * [stueckG]); sonst `null`.
+     */
+    private fun letzteMenge(id: String, stueckG: String): LetzteMenge? = letzteMengen.value.zutat[id]?.takeIf { v ->
+        val zutat = katalog.value.firstOrNull { it.id == id }
+        v.menge.signum() > 0 && v.einheit in einheiten(zutat) && (v.einheit != MeasureUnit.PIECE || zahlAus(stueckG).positiv())
     }
 
     /** Gramm je Stück der Zutat [id] als Text: ihr eigenes, sonst nach [name] bzw. ihrem Namen geschätzt, sonst leer. */
@@ -330,9 +359,9 @@ class EintragenViewModel @Inject constructor(
     }
 
     /**
-     * BLS-Treffer gewählt: in den Katalog übernehmen (heißt schon eine Zutat so, diese nehmen), auswählen, mit
-     * Stückgewicht die Einheit „Stück“, bei Flüssigem „ml“, und den Fokus auf die Menge. Läuft im viewModelScope
-     * (übersteht Drehen).
+     * BLS-Treffer gewählt: in den Katalog übernehmen (heißt schon eine Zutat so, diese nehmen) und auswählen, mit der
+     * Menge vom letzten Mal, sonst mit Stückgewicht 1 Stück, bei Flüssigem 100 ml, sonst 100 g (Regel 47). Läuft im
+     * viewModelScope (übersteht Drehen).
      */
     fun blsWaehlen(t: BlsTreffer): Job = viewModelScope.launch {
         val id = when (val r = zutatenRepo.ausBls(t)) {
@@ -347,12 +376,14 @@ class EintragenViewModel @Inject constructor(
                 else -> MeasureUnit.GRAM
             }
             val stueck = t.stueckG ?: StueckSchaetzung.gramm(t.vorschlagName) ?: StueckSchaetzung.gramm(t.lebensmittel.name)
+            val stueckG = stueck?.let(::zahlText).orEmpty()
+            val vorher = letzteMenge(id, stueckG)
             it.bestaetigen().trefferGewaehlt().copy(
-                zutatId = id, suche = t.vorschlagName, einheit = einheit, weg = EintragenWeg.ZUTAT, stueckG = stueck?.let(::zahlText).orEmpty(),
-                menge = if (einheit == MeasureUnit.PIECE) "1" else it.menge,
+                zutatId = id, suche = t.vorschlagName, weg = EintragenWeg.ZUTAT, stueckG = stueckG,
+                einheit = vorher?.einheit ?: einheit,
+                menge = vorher?.let { v -> zahlText(v.menge) } ?: if (einheit == MeasureUnit.PIECE) "1" else STANDARD_MENGE,
             )
         }
-        fokus.trySend(Unit)
     }
 
     fun menge(text: String) = eingaben.update { it.copy(menge = text) }
@@ -474,13 +505,22 @@ class EintragenViewModel @Inject constructor(
         eingaben.update {
             val name = gescannt.ifEmpty { it.pName }
             val packung = if (p.strichcode == null) p.copy(strichcode = it.packung?.strichcode) else p
+            val basis = p.basis ?: NutrientBasis.PER_100_G
+            // Eine vorbelegte Menge rechnet neu (nach dem Lesen kommt die Basis erst mit Open Food Facts), eine getippte bleibt
+            val vorbelegt = it.packung?.let { alt -> packungsMenge(alt.strichcode, packungsEinheit(it.pBasis)) }
+            val menge = if (it.pMenge.isBlank() || it.pMenge == vorbelegt) packungsMenge(packung.strichcode, packungsEinheit(basis)) else it.pMenge
             it.bestaetigen().copy(
-                weg = EintragenWeg.FREI, packung = packung, pName = name, pBasis = p.basis ?: NutrientBasis.PER_100_G,
+                weg = EintragenWeg.FREI, packung = packung, pName = name, pBasis = basis, pMenge = menge,
                 pKcal = p.kcalText, pEiweiss = p.feldText(Nutrient.PROTEIN_G), pKh = p.feldText(Nutrient.CARBS_G),
                 pFett = p.feldText(Nutrient.FAT_G), pZucker = p.feldText(Nutrient.SUGAR_G), produktId = null,
             )
         }
     }
+
+    /** Menge einer Packung (Regel 47): die vom letzten Mal mit diesem Strichcode in derselben Einheit, sonst 100. */
+    private fun packungsMenge(strichcode: String?, einheit: MeasureUnit): String =
+        strichcode?.let(letzteMengen.value.strichcode::get)?.takeIf { it.einheit == einheit && it.menge.signum() > 0 }
+            ?.let { zahlText(it.menge) } ?: STANDARD_MENGE
 
     /** Strichcode gelesen: Bestätigen mit der leeren Packung und dem Code, während Katalog und Open Food Facts noch suchen. */
     private fun scanGelesen(code: String) = packungUebernehmen(leerePackung(code))
@@ -523,14 +563,13 @@ class EintragenViewModel @Inject constructor(
     }
 
     /**
-     * Den Strichcode trägt schon eine Zutat: Bestätigen mit ihr (Einheit nach ihrer Basis), Suche auf ihrem Namen, Fokus
-     * auf die Menge. Die leere Packung vom Lesen ([scanGelesen]) ist damit erledigt.
+     * Den Strichcode trägt schon eine Zutat: Bestätigen mit ihr (Menge wie bei [zutatWaehlen]), Suche auf ihrem Namen.
+     * Die leere Packung vom Lesen ([scanGelesen]) ist damit erledigt.
      */
     fun imKatalog(t: ScanAusgang.ImKatalog) {
         eingaben.update {
             it.bestaetigen().trefferGewaehlt().mitZutat(t.id).copy(weg = EintragenWeg.ZUTAT, suche = t.name, packung = null)
         }
-        fokus.trySend(Unit)
     }
 
     fun pName(text: String) = produktFeld { it.copy(pName = text) }
@@ -635,6 +674,12 @@ class EintragenViewModel @Inject constructor(
 }
 
 private const val EINGABEN = "eintragen"
+
+/** „Zuletzt & oft“ zum Suchtext [suche] (Regel 38). */
+private data class ZuletztSicht(val suche: String, val eintraege: List<TagebuchEintragEntity>)
+
+/** Menge, wenn es kein „letztes Mal“ gibt (g bzw. ml; Regel 47). */
+internal const val STANDARD_MENGE = "100"
 
 /** Markensuche erst ab so vielen Zeichen … */
 internal const val MIN_MARKENSUCHE = 3

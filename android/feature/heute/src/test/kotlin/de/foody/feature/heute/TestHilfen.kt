@@ -37,6 +37,10 @@ import de.foody.domain.MeasureUnit
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.TagebuchArt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.math.BigDecimal
@@ -184,3 +188,17 @@ fun tagebuchEintrag(id: String, name: String, datum: LocalDate, angelegt: LocalD
     id = id, datum = datum, mahlzeit = mahlzeit, art = TagebuchArt.FREI, name = name, energieKj = BigDecimal("2000"),
     createdAt = angelegt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), updatedAt = 1,
 )
+
+/**
+ * Wiederholt [aktion], bis [lesen] [erwartet] liefert (echte Zeit, höchstens 5 s). Room meldet Änderungen je Abfrage
+ * einzeln: So wartet ein Test, bis etwa die Menge vom letzten Mal (Regel 47) im ViewModel angekommen ist.
+ */
+suspend fun <T> wiederholenBis(erwartet: T, lesen: () -> T, aktion: () -> Unit) = withContext(Dispatchers.Default) {
+    withTimeout(5_000) {
+        while (true) {
+            aktion()
+            delay(20)
+            if (lesen() == erwartet) break
+        }
+    }
+}

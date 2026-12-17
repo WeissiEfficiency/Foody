@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -685,14 +686,22 @@ class EintragenSeiteTest {
         compose.onNodeWithText("je 100 ml").assertExists()
     }
 
+    /** Regel 47: Nach „im Katalog“ steht die Menge schon da. */
     @Test
-    fun imKatalogFokusAufMenge() {
+    fun imKatalogMengeVorbelegt() {
         zeigen(vm(scan = testScan(imKatalog = ZutatTreffer("z-reis", "Reis"))))
         scannen()
         compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction() and hasText("Menge")).fetchSemanticsNodes().isNotEmpty() }
-        // Bestätigen mit der Zutat im Titel, der Fokus auf der Menge
         compose.onNodeWithText("Reis").assertExists()
-        compose.onNode(hasSetTextAction() and hasText("Menge")).assertIsFocused()
+        compose.onNode(hasSetTextAction() and hasText("Menge")).assertTextContains(STANDARD_MENGE)
+    }
+
+    /** V6: Erfassen öffnet mit dem Fokus in der Suche (Tastatur gleich offen). */
+    @Test
+    fun sucheHatDenFokus() {
+        zeigen(vm())
+        compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction() and hasText("Rezept oder Zutat suchen")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasSetTextAction() and hasText("Rezept oder Zutat suchen")).assertIsFocused()
     }
 
     private companion object {

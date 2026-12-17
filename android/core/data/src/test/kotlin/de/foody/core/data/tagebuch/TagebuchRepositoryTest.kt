@@ -273,6 +273,25 @@ class TagebuchRepositoryTest {
         assertEquals(listOf(b, a), r.juengste().first().map { it.id })
     }
 
+    /** Regel 47: je Zutat und je Strichcode Menge und Einheit des jüngsten Eintrags. */
+    @Test
+    fun letzteMengen() = runTest {
+        hafer()
+        var t = 0L
+        val r = TagebuchRepository(db) { ++t }
+        r.ausZutat(heute, Mahlzeit.FRUEHSTUECK, "z-hafer", BigDecimal("50"), MeasureUnit.GRAM)
+        r.ausZutat(heute.minusDays(5), Mahlzeit.FRUEHSTUECK, "z-hafer", BigDecimal("80"), MeasureUnit.GRAM)
+        val p = packung(mapOf(Nutrient.ENERGY_KJ to kjAus(400))).copy(strichcode = "4000000000017")
+        r.ausPackung(heute, Mahlzeit.SNACK, "Riegel", BigDecimal("30"), MeasureUnit.GRAM, p)
+        r.ausPackung(heute, Mahlzeit.SNACK, "Riegel", BigDecimal("45"), MeasureUnit.GRAM, p)
+        r.ausPackung(heute, Mahlzeit.SNACK, "Ohne Code", BigDecimal("70"), MeasureUnit.GRAM, p.copy(strichcode = null))
+        val l = r.letzteMengen().first()
+        // Das jüngst angelegte zählt, nicht der jüngste Tag
+        assertEquals("80" to MeasureUnit.GRAM, l.zutat.getValue("z-hafer").let { it.menge.toPlainString() to it.einheit })
+        assertEquals(setOf("4000000000017"), l.strichcode.keys)
+        assertEquals(0, BigDecimal("45").compareTo(l.strichcode.getValue("4000000000017").menge))
+    }
+
     // --- Regel 43: alle Nährwerte, Herkunft und „geschätzt“ (V2) ---
 
     private suspend fun hafer(stueckG: BigDecimal? = null) = db.zutatDao().upsert(
