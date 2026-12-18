@@ -3,6 +3,7 @@ package de.foody.core.data.sicherung
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.core.content.edit
 import androidx.room.Room
 import de.foody.core.data.Einstellungsschluessel
 import de.foody.core.data.db.ArbeitsschrittEntity
@@ -320,6 +321,23 @@ class SicherungTest {
         assertEquals(NaehrwertHerkunft.EIGENE_ANGABE, db.zutatDao().nachId("z1")?.naehrwertHerkunft)
         assertFalse(t1.zuckerVollstaendig)
         assertTrue(db.syncDao().outbox().isEmpty())
+    }
+
+    /**
+     * Eine Format-3-Sicherung auf einem Gerät, auf dem die Nachträge schon gelaufen sind: Sie laufen nach dem Import
+     * noch einmal, die alten Einträge bekommen Zucker und Ballaststoffe aus der Zutat (ADR 0026, Punkt 6).
+     */
+    @Test
+    fun formatDreiTraegtWerteNach() = runTest {
+        context.getSharedPreferences(Einstellungsschluessel.PREFS, Context.MODE_PRIVATE).edit {
+            putBoolean(Einstellungsschluessel.ZUCKER_NACHGETRAGEN, true)
+            putBoolean(Einstellungsschluessel.NAEHRWERTE_NACHGETRAGEN, true)
+        }
+        val json = formatDreiJson.replace("\"fiber\": null, \"sugar\": null", "\"fiber\": \"1.2\", \"sugar\": \"2.6\"")
+        assertIs<ImportErgebnis.Fertig>(lesen(zip("photos/1.jpg" to kleinesJpeg(), "backup.json" to json.toByteArray())))
+        val t1 = assertNotNull(db.tagebuchDao().nachId("t1"))
+        assertEquals(0, BigDecimal("3.9").compareTo(t1.zucker))
+        assertEquals(0, BigDecimal("1.8").compareTo(t1.ballaststoffe))
     }
 
     /** C8: Sicherungen der v1 (mit Vorrat, auch als reines JSON) liest die App nicht mehr; nichts wird geändert. */

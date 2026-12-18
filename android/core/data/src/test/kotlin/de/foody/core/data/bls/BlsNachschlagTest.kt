@@ -77,13 +77,13 @@ class BlsNachschlagTest {
     @Test
     fun suchtImEchtenAuszug() = runTest {
         val bls = BlsNachschlag({ asset.readLines(Charsets.UTF_8).asSequence() }, EmptyCoroutineContext)
-        assertEquals("Breze", bls.suchen("Breze").first().vorschlagName)
-        assertEquals("Leberkäse", bls.suchen("Leberkas").first().vorschlagName)
-        assertEquals("Fleischpflanzerl", bls.suchen("Fleischpflanzerl").first().vorschlagName)
-        assertEquals("Weizenbrötchen", bls.suchen("Semmel").first().vorschlagName)
-        val leberkassemmel = bls.suchen("Leberkassemmel").map { it.vorschlagName }
+        assertEquals("Breze", bls.treffer("Breze").first().vorschlagName)
+        assertEquals("Leberkäse", bls.treffer("Leberkas").first().vorschlagName)
+        assertEquals("Fleischpflanzerl", bls.treffer("Fleischpflanzerl").first().vorschlagName)
+        assertEquals("Weizenbrötchen", bls.treffer("Semmel").first().vorschlagName)
+        val leberkassemmel = bls.treffer("Leberkassemmel").map { it.vorschlagName }
         assertTrue("Leberkäse" in leberkassemmel && "Weizenbrötchen" in leberkassemmel, leberkassemmel.toString())
-        assertTrue(bls.suchen("").isEmpty())
+        assertTrue(bls.treffer("").isEmpty())
     }
 
     @Test
@@ -98,11 +98,13 @@ class BlsNachschlagTest {
     @Test
     fun trefferAlsPackungMitQuelle() = runTest {
         val bls = BlsNachschlag({ sequenceOf("B723000\tLaugengebäck mit Hagelsalz\t1191\t9.132\t50\t1.4\t4.113\t3.746\t2.81") }, EmptyCoroutineContext)
-        val p = bls.suchen("Brezn").single().alsPackung()
+        val p = bls.treffer("Brezn").single().alsPackung()
         assertEquals("Breze", p.name)
         assertEquals(NutrientBasis.PER_100_G, p.basis)
         assertEquals("BLS 4.0 (MRI): Laugengebäck mit Hagelsalz", p.quelle)
         assertNull(p.strichcode)
         assertEquals(285, p.kcal)
     }
+
+    private suspend fun BlsNachschlag.treffer(eingabe: String) = gerankt(eingabe).map { it.wert }
 }

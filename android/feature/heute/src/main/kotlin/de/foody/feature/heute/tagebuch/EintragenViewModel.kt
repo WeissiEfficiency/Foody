@@ -326,14 +326,18 @@ class EintragenViewModel @Inject constructor(
     /**
      * „Gibt es schon“ (V9, Regel 49): statt die Packung bzw. die freie Angabe als Produkt anzulegen, die vorhandene
      * Zutat [id] nehmen. Eine getippte Menge bleibt, wenn sich die Zutat in ihrer Einheit (Packung g bzw. ml, frei g)
-     * rechnen lässt; eine nur vorbelegte Menge der Packung zählt nicht, dann wie [zutatWaehlen] (Regel 47).
+     * rechnen lässt; eine nur vorbelegte Menge der Packung zählt nicht, dann wie [zutatWaehlen] (Regel 47). Der
+     * Strichcode der Packung kommt beim Eintragen an die Zutat ([ZutatenRepository.strichcodeAnhaengen]).
      */
     fun dubletteNehmen(id: String) = eingaben.update { e ->
         val zutat = katalog.value.firstOrNull { it.id == id } ?: return@update e
         val packung = e.packung
         val (menge, einheit) = if (packung != null) e.pMenge to packungsEinheit(e.pBasis) else e.freiMenge to MeasureUnit.GRAM
         val getippt = packung == null || menge.trim() != packungsMenge(packung.strichcode, einheit)
-        val gewaehlt = e.trefferGewaehlt().mitZutat(id).copy(weg = EintragenWeg.ZUTAT, suche = zutat.canonicalName, packung = null)
+        val gewaehlt = e.trefferGewaehlt().mitZutat(id).copy(
+            weg = EintragenWeg.ZUTAT, suche = zutat.canonicalName, packung = null,
+            strichcodeNehmen = packung?.strichcode?.takeIf { it.isNotBlank() }, strichcodeFuer = id,
+        )
         if (getippt && zahlAus(menge).positiv() && einheit in einheiten(zutat)) gewaehlt.copy(menge = menge.trim(), einheit = einheit) else gewaehlt
     }
 
@@ -455,8 +459,9 @@ class EintragenViewModel @Inject constructor(
 
     /**
      * Eintrag unter „Zuletzt“ angetippt (Regel 38): Bestätigen wie beim letzten Mal – Rezept mit seinen Portionen, Zutat
-     * mit Menge und Einheit, Freies mit Name, Werten und der Menge in g (Regel 39). Datum und Mahlzeit bleiben die der Seite; gespeichert erst mit
-     * „Eintragen“.
+     * mit Menge und Einheit, eine Packung ([alsPackung]) wieder als Packung mit ihrer Menge, Freies mit Name, Werten und
+     * der Menge in g (Regel 39; eine KI-Schätzung bleibt geschätzt). Datum und Mahlzeit bleiben die der Seite;
+     * gespeichert erst mit „Eintragen“.
      */
     fun zuletztWaehlen(id: String) {
         val e = zustand.value.zuletzt.firstOrNull { it.id == id } ?: return
@@ -464,11 +469,17 @@ class EintragenViewModel @Inject constructor(
             when (e.art) {
                 TagebuchArt.REZEPT -> it.bestaetigen().copy(rezeptId = e.rezeptId, weg = EintragenWeg.REZEPT, portionen = zahlText(e.portionen))
                 TagebuchArt.ZUTAT -> it.bestaetigen().mitZutat(e.zutatId!!).copy(weg = EintragenWeg.ZUTAT, menge = zahlText(e.menge), einheit = e.einheit!!)
-                TagebuchArt.FREI -> it.erfassenStand().bestaetigen().copy(
+                TagebuchArt.FREI -> alsPackung(e)?.let { p ->
+                    it.erfassenStand().bestaetigen().copy(
+                        weg = EintragenWeg.FREI, packung = p, pName = e.name, pBasis = p.basis!!, pMenge = zahlText(e.menge),
+                        pKcal = p.kcalText, pEiweiss = p.feldText(Nutrient.PROTEIN_G), pKh = p.feldText(Nutrient.CARBS_G),
+                        pFett = p.feldText(Nutrient.FAT_G), pZucker = p.feldText(Nutrient.SUGAR_G),
+                    )
+                } ?: it.erfassenStand().bestaetigen().copy(
                     weg = EintragenWeg.FREI, freiName = e.name, freiKcal = e.naehrwerte().kcal.toString(),
                     freiMenge = if (e.einheit == MeasureUnit.GRAM) zahlText(e.menge) else "",
                     freiEiweiss = zehntelText(e.eiweiss), freiKh = zehntelText(e.kohlenhydrate), freiFett = zehntelText(e.fett),
-                    freiZucker = zehntelText(e.zucker),
+                    freiZucker = zehntelText(e.zucker), freiGeschaetzt = e.geschaetzt,
                 )
             }.trefferGewaehlt()
         }
@@ -673,7 +684,11 @@ class EintragenViewModel @Inject constructor(
     private suspend fun schreiben(e: Eingaben): String? {
         val id = when (e.weg) {
             EintragenWeg.REZEPT -> tagebuch.ausRezept(e.datum, e.mahlzeit, e.rezeptId!!, zahlAus(e.portionen)!!)
-            EintragenWeg.ZUTAT -> tagebuch.ausZutat(e.datum, e.mahlzeit, e.zutatId!!, zahlAus(e.menge)!!, e.einheit, stueckGewicht(e))
+            EintragenWeg.ZUTAT -> {
+                val code = e.strichcodeNehmen?.takeIf { e.strichcodeFuer == e.zutatId }
+                code?.let { zutatenRepo.strichcodeAnhaengen(e.zutatId!!, it) }
+                tagebuch.ausZutat(e.datum, e.mahlzeit, e.zutatId!!, zahlAus(e.menge)!!, e.einheit, stueckGewicht(e))
+            }
             EintragenWeg.PLAN -> tagebuch.ausPlan(e.planEintragId!!)
             EintragenWeg.FREI -> if (e.packung != null) {
                 val menge = zahlAus(e.pMenge)!!
@@ -688,7 +703,7 @@ class EintragenViewModel @Inject constructor(
                 val id = e.produktId?.let { tagebuch.ausZutat(e.datum, e.mahlzeit, it, zahlAus(e.freiMenge)!!, MeasureUnit.GRAM) }
                     ?: tagebuch.frei(
                         e.datum, e.mahlzeit, gespeichert.name, kcal, gespeichert.eiweiss, gespeichert.kohlenhydrate, gespeichert.fett,
-                        optional(e.freiZucker), mengeG = zahlAus(e.freiMenge), geschaetzt = e.foto != null,
+                        optional(e.freiZucker), mengeG = zahlAus(e.freiMenge), geschaetzt = e.foto != null || e.freiGeschaetzt,
                     )
                 id.also { e.foto?.let { f -> gedaechtnis.merken(f.modell, f.ausGedaechtnis, gespeichert) } }
             }

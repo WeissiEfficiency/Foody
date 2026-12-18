@@ -41,6 +41,11 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 | bedenken | Nicht am Code prüfbar und darum nur aus Quellen übernommen: Play-Dienste melden Nutzungsdaten an Google; `allowBackup` gilt ab Android 12 nur fürs Cloud-Backup; das Tablet kann das arm64-Modell laden | `README.md`, `docs/security.md` | Wenn sich Google oder das Tablet ändert | A3 |
 | bedenken | Worktree `dependabot-check-d5f0ef` steht auf dem gemergten Branch `Weissi/v4-a13-abschluss` | `.claude/worktrees/` | Kann weg, wenn ihn keine Session mehr nutzt | Struktur-Check N2 |
 | bedenken | Optional `.claude/settings.json` im Projekt mit erlaubten Gradle-Befehlen | Repo | Wenn Rückfragen bei Gradle-Befehlen stören | Aufräumplan P5 |
+| bedenken | Startdaten ohne Mikros, aus dem BLS übernommene Zutaten nicht nachgezogen (ADR 0026 Punkt 8); der Nachtrag alter Einträge braucht einen neuen Merker, weil `NaehrwerteNachtragen` je Gerät nur einmal läuft | `Startdaten`, `NaehrwerteNachtragen` | Zuerst in Etappe 4 | Review 3 |
+| bedenken | Katalog zeigt Art (Zutat/Produkt) und Herkunft nicht (ADR 0026 Punkte 3 und 7) | `:feature:zutaten` | Mit der nächsten Katalog-Arbeit | Review 3 |
+| bedenken | `EintragenViewModel` baut `SuchLuecken` selbst, statt es zu bekommen | `:feature:heute` | Beim nächsten Umbau von Eintragen | P5 |
+| bedenken | „Zuletzt & oft“ liest die 300 jüngsten Einträge (`JUENGSTE`); bei sehr viel Tagebuch fällt Älteres heraus | `Zuletzt.kt` | Wenn es auffällt | P7 |
+| veraltet | Bilder der ruhenden Stile für Eintragen (`eintragen_sage_erfassen_suche` u. a.) zeigen den Stand vor V4 | `:feature:heute`, `src/testStile/` | Beim Wiederaufnehmen der Stile neu aufnehmen | Stile ruhen |
 
 ## Erledigt
 

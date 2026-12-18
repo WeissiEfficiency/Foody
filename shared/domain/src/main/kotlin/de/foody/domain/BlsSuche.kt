@@ -74,9 +74,6 @@ object BlsSuche {
     /** Ab so vielen Zeichen gilt ein angefangenes Wort schon für regionale Namen. */
     private const val MIN_ANFANG = 3
 
-    /** Bis zu [max] Treffer für [eingabe] in der Reihenfolge von [gerankt]. */
-    fun suchen(alle: List<BlsLebensmittel>, eingabe: String, max: Int = 20): List<BlsTreffer> = gerankt(alle, eingabe, max).map { it.wert }
-
     /** Zerlegte Namen zur zuletzt durchsuchten Liste; die Liste aus dem Auszug bleibt dieselbe. */
     @Volatile private var namen: Pair<List<BlsLebensmittel>, List<Suchrang.Suchname>>? = null
 

@@ -5,11 +5,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.testing.ViewModelHalter
 import de.foody.core.testing.nachProzessende
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
+import de.foody.domain.Nutrient
+import de.foody.domain.NutrientBasis
 import de.foody.domain.TagebuchArt
 import de.foody.feature.heute.bestand
 import de.foody.feature.heute.keinErkenner
@@ -152,5 +156,51 @@ class EintragenZuletztTest {
         val neu = vm(h.nachProzessende())
         neu.oeffnen(heute, Mahlzeit.SNACK, auftrag = "a")
         assertEquals(listOf(EintragenSchritt.BESTAETIGEN, "z-reis", "250"), listOf(neu.e.schritt, neu.e.zutatId, neu.e.menge))
+    }
+
+    /**
+     * Regel 38: Eine Packung unter „Zuletzt“ kommt als Packung zurück – mit Herkunft, Strichcode und allen festgehaltenen
+     * Werten; eine andere Menge rechnet sie mit, ml bleiben ml.
+     */
+    @Test
+    fun packungBleibtPackung() = runTest {
+        val skyr = Packungswerte(
+            "Skyr", NutrientBasis.PER_100_G,
+            mapOf(Nutrient.ENERGY_KJ to BigDecimal("270"), Nutrient.PROTEIN_G to BigDecimal("11"), Nutrient.SALT_G to BigDecimal("0.1"), Nutrient.CALCIUM_MG to BigDecimal("150")),
+            "4001234567890", Packungswerte.QUELLE_OFF,
+        )
+        tagebuch.ausPackung(gestern, Mahlzeit.SNACK, "Skyr", BigDecimal("150"), MeasureUnit.GRAM, skyr)
+        val vm = vm()
+        vm.oeffnen(heute, Mahlzeit.SNACK)
+        vm.zuletztWaehlen(vm.zustand.value.zuletzt.first { it.name == "Skyr" }.id)
+        assertEquals(listOf(EintragenWeg.FREI, "150", "4001234567890"), listOf(vm.e.weg, vm.e.pMenge, vm.e.packung?.strichcode))
+        assertEquals("65", vm.e.pKcal)
+        vm.pMenge("300")
+        val neu = assertNotNull(db.tagebuchDao().nachId(assertNotNull(vm.speichern())))
+        assertEquals(NaehrwertHerkunft.OPEN_FOOD_FACTS, neu.herkunft)
+        assertEquals("4001234567890", neu.herkunftCode)
+        assertEquals(0, BigDecimal("0.3").compareTo(neu.salz))
+        assertEquals(0, BigDecimal("450").compareTo(neu.zusatz.calcium))
+        assertEquals(0, BigDecimal("300").compareTo(neu.menge))
+
+        val saft = skyr.copy(name = "Saft", basis = NutrientBasis.PER_100_ML, strichcode = "4009999999999", quelle = NaehrwertHerkunft.FOTO_TEXT)
+        tagebuch.ausPackung(gestern, Mahlzeit.SNACK, "Saft", BigDecimal("250"), MeasureUnit.MILLILITER, saft)
+        val zweite = vm()
+        zweite.oeffnen(heute, Mahlzeit.SNACK)
+        zweite.zuletztWaehlen(zweite.zustand.value.zuletzt.first { it.name == "Saft" }.id)
+        assertEquals(listOf(NutrientBasis.PER_100_ML, "250"), listOf(zweite.e.pBasis, zweite.e.pMenge))
+        val saftNeu = assertNotNull(db.tagebuchDao().nachId(assertNotNull(zweite.speichern())))
+        assertEquals(listOf(NaehrwertHerkunft.NAEHRWERTTABELLE, MeasureUnit.MILLILITER), listOf(saftNeu.herkunft, saftNeu.einheit))
+    }
+
+    /** Eine KI-Schätzung unter „Zuletzt“ bleibt beim erneuten Eintragen geschätzt. */
+    @Test
+    fun schaetzungBleibtGeschaetzt() = runTest {
+        tagebuch.frei(gestern, Mahlzeit.ABENDESSEN, "Nudeln mit Soße", 650, BigDecimal("20"), BigDecimal("90"), BigDecimal("18"), geschaetzt = true)
+        val vm = vm()
+        vm.oeffnen(heute, Mahlzeit.ABENDESSEN)
+        vm.zuletztWaehlen(vm.zustand.value.zuletzt.first { it.name == "Nudeln mit Soße" }.id)
+        val neu = assertNotNull(db.tagebuchDao().nachId(assertNotNull(vm.speichern())))
+        assertEquals(listOf(true, NaehrwertHerkunft.KI_SCHAETZUNG), listOf(neu.geschaetzt, neu.herkunft))
     }
 }

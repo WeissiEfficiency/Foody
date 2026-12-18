@@ -18,7 +18,9 @@ const val EIGENE_ANGABE = "Eigene Angabe"
  * [EIGENE_ANGABE] (sonst gälte eine bearbeitete Startzutat beim nächsten Startdaten-Update als unverändert).
  *
  * Mit [scan] (Packung im Editor übernommen): kcal wie gescannt → genauer kJ-Wert der Packung ([energieKj]); steht die
- * Quelle des Scans im Entwurf, bleibt sie – auch beim erneuten Scan einer Zutat, die sie schon trägt.
+ * Quelle des Scans im Entwurf, bleibt sie – auch beim erneuten Scan einer Zutat, die sie schon trägt – und übrige
+ * Nährwerte, Herkunfts-Code und Marke folgen der Packung ([mitPackungsherkunft], Regel 42). Wechselt die Basis ohne
+ * übernommene Packung, fallen übrige Nährwerte und Herkunfts-Code weg: Sie galten für die alte Basis.
  */
 internal fun ZutatEntity.mitAenderungen(
     vorher: ZutatEntwurf,
@@ -51,6 +53,12 @@ internal fun ZutatEntity.mitAenderungen(
     val naehrwerteGeaendert = kcalNeu || nachher.basis != vorher.basis ||
         listOf<(ZutatEntwurf) -> String>({ it.eiweiss }, { it.kohlenhydrate }, { it.zucker }, { it.fett }, { it.ballaststoffe }, { it.salz })
             .any { it(vorher) != it(nachher) }
+    val packungUebernommen = scan != null && nachher.quelle.trim() == scan.quelle
+    if (packungUebernommen) {
+        z = z.mitPackungsherkunft(scan, neueBasis = nutrientBasis != null && z.nutrientBasis != nutrientBasis, vorherQuelle = nutrientSource)
+    } else if (nachher.basis != vorher.basis) {
+        z = z.copy(zusatz = ZusatzNaehrwerte(), herkunftCode = null)
+    }
     if (!naehrwerteGeaendert) return z
     val hatWerte = listOf(z.energyKj, z.protein, z.carbs, z.sugar, z.fat, z.fiber, z.salt).any { it != null }
     z = if (hatWerte) {

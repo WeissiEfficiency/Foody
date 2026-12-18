@@ -133,6 +133,18 @@ class ZutatenRepository(private val db: FoodyDatenbank, private val uhr: () -> L
     }
 
     /**
+     * Hängt [code] an die Zutat [id], wenn sie noch keinen Strichcode hat und keine andere ihn trägt (Regel 49, „Nehmen“
+     * bei „Gibt es schon“): Der nächste Scan findet sie dann im Katalog.
+     */
+    suspend fun strichcodeAnhaengen(id: String, code: String) {
+        if (code.isBlank()) return
+        db.withTransaction {
+            val z = dao.nachId(id) ?: return@withTransaction
+            if (z.barcode.isNullOrBlank() && dao.mitStrichcode(code) == null) dao.upsert(z.copy(barcode = code, updatedAt = uhr()))
+        }
+    }
+
+    /**
      * Nur unbenutzte Zutaten; Einkaufsartikel und Tagebucheinträge behalten Name und Werte. Einkaufsartikel verlieren den
      * Verweis (gehen als Änderung hinaus), sonst lehnte der Server sie dauerhaft ab.
      */

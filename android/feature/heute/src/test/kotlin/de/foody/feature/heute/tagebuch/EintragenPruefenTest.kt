@@ -47,6 +47,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -227,6 +228,18 @@ class EintragenPruefenTest {
         assertEquals(MeasureUnit.GRAM, e.einheit)
         assertNull(e.packung)
         assertNull(vm.zustand.value.dublette)
+    }
+
+    /** „Nehmen“ hängt den Strichcode der Packung an die Zutat: Der nächste Scan findet sie im Katalog. */
+    @Test
+    fun dubletteNehmenHaengtStrichcodeAn() = runTest {
+        imKatalog("skyr", "Skyr natur")
+        vm.packungUebernehmen(Packungswerte("Skyr Natur", NutrientBasis.PER_100_G, emptyMap(), "4001234567899", Packungswerte.QUELLE_OFF))
+        vm.pMenge("150")
+        wiederholenBis("skyr", { vm.zustand.value.dublette?.id }) {}
+        vm.dubletteNehmen("skyr")
+        assertNotNull(vm.speichern())
+        assertEquals("4001234567899", db.zutatDao().nachId("skyr")?.barcode)
     }
 
     @Test

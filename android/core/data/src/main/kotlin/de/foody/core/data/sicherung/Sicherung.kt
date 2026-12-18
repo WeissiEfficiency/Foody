@@ -4,9 +4,11 @@ import android.content.Context
 import android.database.SQLException
 import android.net.Uri
 import android.util.Log
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.room.withTransaction
 import de.foody.api.protocol.ZahlGrenzen
+import de.foody.core.data.Einstellungsschluessel
 import de.foody.core.data.db.ArbeitsschrittEntity
 import de.foody.core.data.db.EinkaufsartikelEntity
 import de.foody.core.data.db.EinkaufsartikelQuelleEntity
@@ -33,6 +35,8 @@ import de.foody.core.data.sicherung.SicherungDaten.Companion.MAX_GESAMT_BYTES
 import de.foody.core.data.sicherung.SicherungDaten.Companion.MAX_JSON_BYTES
 import de.foody.core.data.startdaten.StartdatenLader
 import de.foody.core.data.sync.SyncSpeicher
+import de.foody.core.data.tagebuch.NaehrwerteNachtragen
+import de.foody.core.data.tagebuch.ZuckerNachtragen
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
 import de.foody.domain.NaehrwertHerkunft
@@ -80,7 +84,8 @@ sealed interface LoeschErgebnis {
 
 /**
  * Sicherung aller Daten als ZIP – wie in der v1 mit `backup.json` und den Rezeptfotos unter `photos/<n>.jpg`
- * (Aufbau in [SicherungDaten]). Geschrieben und gelesen wird nur Format 3; Sicherungen der v1 (mit Vorrat, auch die
+ * (Aufbau in [SicherungDaten]). Geschrieben wird Format 4, gelesen auch Format 3 (danach laufen die Nachträge alter
+ * Tagebuchwerte erneut, [nachtragenNachImport]); Sicherungen der v1 (mit Vorrat, auch die
  * älteren reinen JSON-Dateien) lehnt der Import mit [V1_SICHERUNG] ab (C8).
  *
  * Der Import **ersetzt** alle Daten (wie v1) und ist nur bei getrenntem Sync erlaubt. Er ist atomar: Fotos werden
@@ -257,6 +262,13 @@ class Sicherung(
     private suspend fun nachbereiten(daten: SicherungDaten, e: Eintraege, abgelegt: Map<String, String>): ImportErgebnis.Fertig {
         val importiert = abgelegt.values.toSet().intersect(e.rezepte.mapNotNull { it.imageUri }.toSet())
         try {
+            nachtragenNachImport()
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (ex: Exception) {
+            Log.w(TAG, "Nachtragen nach dem Import fehlgeschlagen", ex)
+        }
+        try {
             val benutzt = db.rezeptDao().alle().mapNotNull { it.imageUri }
             for (link in ablage.unbenutzteEntfernen(benutzt)) db.syncDao().loeschenFotoLokal(link)
             // Nur Fotos über den Grenzen werden neu kodiert; alle anderen bleiben byte-gleich.
@@ -271,6 +283,21 @@ class Sicherung(
             zutaten = daten.ingredients.size,
             fotos = importiert.size,
         )
+    }
+
+    /**
+     * Eine ältere Sicherung (Format 3) bringt Tagebucheinträge ohne Zucker bzw. ohne Ballaststoffe, Salz und übrige
+     * Nährwerte mit: Die beiden Nachträge, die je Gerät nur einmal laufen, vergessen ihr Merkzeichen und laufen gleich
+     * noch einmal (ADR 0026, Punkt 6). Einträge mit Werten fassen sie nicht an.
+     */
+    private suspend fun nachtragenNachImport() {
+        val prefs = context.getSharedPreferences(Einstellungsschluessel.PREFS, Context.MODE_PRIVATE)
+        prefs.edit {
+            remove(Einstellungsschluessel.ZUCKER_NACHGETRAGEN)
+            remove(Einstellungsschluessel.NAEHRWERTE_NACHGETRAGEN)
+        }
+        ZuckerNachtragen(db, prefs, System::currentTimeMillis).nachtragen()
+        NaehrwerteNachtragen(db, prefs, System::currentTimeMillis).nachtragen()
     }
 
     private fun verwerfen(abgelegt: Map<String, String>) {
