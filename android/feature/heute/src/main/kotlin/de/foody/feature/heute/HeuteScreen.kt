@@ -29,8 +29,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.foody.core.data.heute.GeplanteMahlzeit
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.Abschnittskopf
-import de.foody.core.designsystem.komponenten.FoodyKnopf
-import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.token.FoodyAbstaende
@@ -51,7 +49,7 @@ data class HeuteAktionen(
     val onAlleEintraege: () -> Unit,
     val onEinstellungen: () -> Unit,
     val onEintragen: (Mahlzeit?) -> Unit,
-    /** „Scannen“ und „Foto“ in den Szenen: Eintragen gleich mit Scanner bzw. Kamera. */
+    /** „Scannen“, „Foto“ und „Nährwerttabelle“: Eintragen gleich mit Scanner bzw. Kamera. */
     val onSofort: (SofortStart) -> Unit,
     val onGegessen: (planEintragId: String) -> Unit,
     val onNichtGegessen: (GeplanteMahlzeit) -> Unit,
@@ -144,7 +142,7 @@ private fun HeuteBreit(zustand: HeuteZustand?, aktionen: HeuteAktionen, tag: Heu
                 Abschnittskopf("Tagebuch")
                 HeuteTagListe(tag, zustand?.tagebuch, aktionen)
                 if (zustand == null) return@Column
-                FoodyKnopf("+ Eintragen", { aktionen.onEintragen(null) }, art = KnopfArt.TEXT)
+                EintragenKnoepfe(zustand.fotoMoeglich, aktionen)
                 zustand.einkauf?.let { EinkaufBereich(it, aktionen.onEinkauf) }
             }
         },
@@ -164,7 +162,7 @@ private fun HeuteInhalt(zustand: HeuteZustand?, aktionen: HeuteAktionen) {
         if (zustand.datenbankLeer) DatenbankLeerHinweis(aktionen.onEinstellungen)
         zustand.naechste?.let { NaechsteMahlzeitKarte(it, aktionen) }
         zustand.inspiration?.let { InspirationKarte(it, aktionen.onRezept) }
-        TagebuchBereich(zustand.tagebuch, aktionen)
+        TagebuchBereich(zustand.tagebuch, zustand.fotoMoeglich, aktionen)
         zustand.einkauf?.let { EinkaufBereich(it, aktionen.onEinkauf) }
     }
 }

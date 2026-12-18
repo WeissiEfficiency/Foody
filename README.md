@@ -21,7 +21,8 @@ gleich, ab 840 dp mit zwei Spalten.
 
 - **Heute:** nächste Mahlzeit aus dem Plan mit kcal je Portion, ohne Plan ein Rezeptvorschlag, Tagebuch des Tages mit Vorschlägen
   „Gegessen?“, Tagesbilanz gegen das Tagesziel, Zucker gegen einen Richtwert (10 % des kcal-Ziels, Regel 36), offener
-  Einkauf.
+  Einkauf. Darunter „Eintragen · Scannen · Foto“ (ohne Fotoerkennung „Nährwerte“ für das Foto der Nährwerttabelle): mit Scanner oder Kamera gleich
+  los.
 - **Eintragen** (ADR 0021): erst erfassen – Foto, Strichcode, Suche in Rezepten, Zutaten und dem
   **Bundeslebensmittelschlüssel** (offline, auch bairische Namen; ADR 0018) oder „Zuletzt & oft“ –, dann Menge (vom
   letzten Mal vorbelegt) und Mahlzeit bestätigen. Nährwerte werden beim Eintragen festgehalten (ADR 0007). Was nach Scan, Foto oder frei eingetragen wird,

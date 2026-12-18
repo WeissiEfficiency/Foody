@@ -214,7 +214,13 @@
     Menge des zuletzt angelegten Eintrags mit demselben Strichcode in derselben Einheit, sonst mit 100; eine schon
     getippte Menge bleibt (auch wenn nach dem Lesen des Strichcodes erst Open Food Facts die Basis liefert).
     Eintragen geht damit ohne weitere Eingabe; die Suche hat beim Öffnen den Fokus (einmal, nicht wieder nach Drehen
-    oder „Zurück“).
+    oder „Zurück“, nicht beim Sofort-Start mit Kamera oder Scanner).
+48. Name einer Packung vorgeschlagen (V8, `namensVorschlag`): Hat eine Packung keinen Namen (Foto der
+    Nährwerttabelle; schon beim Lesen eines Strichcodes, solange Open Food Facts sucht) und steht noch keiner im Feld,
+    schlägt Bestätigen den zuletzt gesuchten, noch nicht gewählten Text vor (bereinigt), sonst „Packung vom T.M.“ nach
+    dem Tag des Eintrags, wenn nötig mit „(2)“, „(3)“ … Nie den Namen einer Zutat: „Als Produkt anlegen“ überschriebe
+    sie sonst ohne bewusstes Tippen. Ein Name aus Open Food Facts ersetzt Vorschlag und Getipptes; bei einer Packung
+    ohne Namen bleibt ein getippter. Mit der vorbelegten Menge (Regel 47) ist sie ohne weitere Eingabe eintragbar.
 
 ## Tests je Regel
 
@@ -268,4 +274,5 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 44 | `SuchrangTest`, `BlsSucheTest.ganzesWortSchlaegtAngefangenenRegionalnamen`, `BlsSucheTest.tippfehlerFindetNochWasDaIst`, `EintragenViewModelTest.sucheOrdnetKatalogUndBlsGemeinsam`, `EintragenViewModelTest.tippfehlerUndErsatzwort`, `LebensmittelsucheTest.oefterEingetragenesZuerst` |
 | 45 | `SuchrangTest.begriffEinerErfolglosenSuche`, `SuchLueckenTest`, `EintragenViewModelTest.erfolgloseSucheBeimFreienEintrag`, `EintragenViewModelTest.erfolgloseSucheBeimSchliessen`, `EintragenViewModelTest.gewaehlterTrefferZaehltNicht`, `SicherungLoeschenTest.erfolgloseSuchenGeleert`, `EinstellungenScreenTest.erfolgloseSuchenZeigenUndLeeren` |
 | 46 | `MarkensucheTest`, `OpenFoodFactsTest.trefferDerNamenssuche`, `OffProduktSucheTest.namenssuche`, `OffProdukteTest`, `PackungScanTest.openFoodFactsTrefferWirdGemerkt`, `EintragenViewModelTest.gemerktesProduktOhneNetz`, `EintragenViewModelTest.markensucheFindetMerktUndTraegtEin`, `EintragenViewModelTest.markensucheHinweisUndNeuerVersuch`, `LebensmittelsucheTest` |
-| 47 | `TagebuchRepositoryTest.letzteMengen`, `EintragenViewModelTest.mengeVorbelegt`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `EintragenPackungTest.imKatalogWechseltZuZutat`, `EintragenPackungTest.uebernimmtPackung`, `EintragenPackungTest.packungMitMengeVomLetztenMal`, `EintragenPackungTest.angelegtesProduktBeimNaechstenMalInDerSuche`, `EintragenPackungTest.scanInMlMitMengeVomLetztenMal`, `EintragenSeiteTest.imKatalogMengeVorbelegt`, `EintragenSeiteTest.sucheHatDenFokus` |
+| 47 | `TagebuchRepositoryTest.letzteMengen`, `EintragenViewModelTest.mengeVorbelegt`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `EintragenPackungTest.imKatalogWechseltZuZutat`, `EintragenPackungTest.uebernimmtPackung`, `EintragenPackungTest.packungMitMengeVomLetztenMal`, `EintragenPackungTest.angelegtesProduktBeimNaechstenMalInDerSuche`, `EintragenPackungTest.scanInMlMitMengeVomLetztenMal`, `EintragenSeiteTest.imKatalogMengeVorbelegt`, `EintragenSeiteTest.sucheHatDenFokus`, `EintragenSchritteTest.tabelleSofort` |
+| 48 | `NamensVorschlagTest`, `EintragenSeiteTest.sofortTabelleFuelltPackung`, `EintragenPackungTest.ohneNameUndBasis`, `EintragenPackungTest.nameAusDerSuche`, `EintragenSeiteTest.scanOhneWerteZeigtTabellenKnoepfe` |

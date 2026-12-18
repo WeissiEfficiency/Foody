@@ -111,6 +111,12 @@ class EintragenViewModel @Inject constructor(
      */
     val scanLauf = ScanLauf(scan, viewModelScope, gespeichert, ::packungUebernehmen, ::imKatalog, ::scanGelesen, ::ohneTreffer)
 
+    init {
+        // Ebenso beim Sofort-Start „Nährwerttabelle“, wenn die Kamera nicht offen war (der Prozess starb vor dem Start
+        // oder während der Auswertung): Erfassen statt einer leeren Seite oder einer zweiten Kamera
+        if (eingaben.value.sofort == SofortStart.TABELLE && scanLauf.zustand.fotoPfad == null) eingaben.update { it.copy(sofort = null) }
+    }
+
     /** Der Foto-Knopf; die Erkennung läuft im viewModelScope und übersteht Drehen und Prozessende. */
     val fotoLauf = ErkennungLauf(erkenner, viewModelScope, gespeichert, ::fotoUebernehmen)
 
@@ -271,11 +277,15 @@ class EintragenViewModel @Inject constructor(
         fotoDateiLoeschen()
         val m = mahlzeit ?: mahlzeitNachUhrzeit(uhrzeit)
         val scannen = sofort == SofortStart.SCANNEN && scanLauf.verfuegbar
+        // Scanner und Tabelle brauchen die Play-Dienste; ohne bleibt es beim Erfassen
+        val moeglich = sofort == SofortStart.FOTO || scanLauf.verfuegbar
         eingaben.value = Eingaben(
-            geoeffnet = true, datum = datum, mahlzeit = m, mahlzeitStart = m, sofort = sofort.takeIf { it != SofortStart.SCANNEN || scannen },
+            geoeffnet = true, datum = datum, mahlzeit = m, mahlzeitStart = m, sofort = sofort.takeIf { moeglich },
         )
         gesperrt.value = false
-        sucheFokusOffen = true
+        // Beim Sofort-Start keine Tastatur, wenn Erfassen danach (etwa nach einem Fehler der Kamera) erscheint
+        sucheFokusOffen = eingaben.value.sofort == null
+        tabelleSofortOffen = eingaben.value.sofort == SofortStart.TABELLE
         // Widgets: nur einmal je Auftrag (der Abgleich oben), also nicht erneut nach Drehen oder Prozessende. Die Kamera
         // startet die Seite (sie hält die Launcher), auch ohne Modell: Die Kamera braucht keins, Bestätigen zeigt dann das
         // Vorschaubild, leere Felder und die Meldung der Erkennung.
@@ -284,6 +294,13 @@ class EintragenViewModel @Inject constructor(
     }
 
     private var sucheFokusOffen = false
+    private var tabelleSofortOffen = false
+
+    /**
+     * Soll die Kamera für die Nährwerttabelle jetzt aufgehen (Sofort-Start, V6)? Einmal je [oeffnen]: nicht wieder nach
+     * Drehen; nach einem Prozessende gilt `init`.
+     */
+    fun tabelleSofortNehmen(): Boolean = tabelleSofortOffen.also { tabelleSofortOffen = false }
 
     /**
      * Soll die Suche den Fokus bekommen (V6)? Einmal je [oeffnen]: nicht wieder nach Drehen oder „Zurück“ aus Bestätigen,
@@ -454,6 +471,9 @@ class EintragenViewModel @Inject constructor(
         fotoLauf.erkennen(bildUri)
     }
 
+    /** Sofort-Start ohne Kamera-App: Erfassen zeigt die Meldung, statt leer zu bleiben. */
+    fun sofortVorbei() = eingaben.update { it.copy(sofort = null) }
+
     /** Kamera oder Scanner ohne Ergebnis zurück: Beim Sofort-Start geht die Seite zu ([schliessen]), sonst bleibt alles. */
     fun aufnahmeAbgebrochen() {
         if (eingaben.value.sofort == null) return
@@ -496,14 +516,17 @@ class EintragenViewModel @Inject constructor(
 
     /**
      * Scan-Ergebnis: Bestätigen auf [EintragenWeg.FREI] mit der Packung. Name bereinigt (höchstens 200 Zeichen) – ohne
-     * Namen in [p] (Foto der Nährwerttabelle) bleibt der getippte, ohne Strichcode der bisherige –, Werte ungerundet,
-     * Knopf „Als Produkt anlegen“ nach dem Namen. Eine schon getippte Menge bleibt (Bestätigen ist offen, während Open
-     * Food Facts sucht und bevor das Tabellenfoto kommt).
+     * Namen in [p] (Foto der Nährwerttabelle) bleibt der bisherige, sonst als Vorschlag (V8, Regel 48) der zuletzt
+     * gesuchte Text, sonst „Packung vom T.M.“ –, Werte ungerundet, Knopf „Als Produkt anlegen“ nach dem Namen. Die Menge
+     * ist vorbelegt (Regel 47); eine schon getippte bleibt (Bestätigen ist offen, während Open Food Facts sucht und bevor
+     * das Tabellenfoto kommt).
      */
     fun packungUebernehmen(p: Packungswerte) {
         val gescannt = nameBereinigt(p.name.orEmpty()).take(MAX_NAME)
         eingaben.update {
-            val name = gescannt.ifEmpty { it.pName }
+            val name = gescannt.ifEmpty { it.pName }.ifEmpty {
+                namensVorschlag(it.getippt, it.datum, MAX_NAME) { n -> katalog.value.any { z -> z.canonicalName.equals(n, ignoreCase = true) } }
+            }
             val packung = if (p.strichcode == null) p.copy(strichcode = it.packung?.strichcode) else p
             val basis = p.basis ?: NutrientBasis.PER_100_G
             // Eine vorbelegte Menge rechnet neu (nach dem Lesen kommt die Basis erst mit Open Food Facts), eine getippte bleibt

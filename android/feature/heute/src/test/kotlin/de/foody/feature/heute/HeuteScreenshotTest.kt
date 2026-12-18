@@ -37,9 +37,17 @@ class HeuteScreenshotTest {
     @Config(qualifiers = "w411dp-h1600dp")
     fun handy() = alle("handy")
 
+    // Das Tablet hat kein Modell für die Fotoerkennung: „Nährwerte“ (Nährwerttabelle) statt „Foto“
     @Test
     @Config(qualifiers = "w1280dp-h1200dp")
-    fun tablet() = alle("tablet", beispielHeuteTag())
+    fun tablet() = alle("tablet", beispielHeuteTag(), beispielZustand().copy(fotoMoeglich = false))
+
+    /** Handy ohne Modell für die Fotoerkennung: „Nährwerte“ (Nährwerttabelle) statt „Foto“, die drei Knöpfe gleich hoch. */
+    @Test
+    @Config(qualifiers = "w411dp-h1600dp")
+    fun handyOhneModell() = bild("heute_hell_handy_ohne_modell", false) {
+        HeuteScreen(beispielZustand().copy(fotoMoeglich = false), KEINE_AKTIONEN)
+    }
 
     /** „Heute“ in jedem gebauten Stil (Immersiv) auf einem schmalen Handy: Titel, Datum und Zahnrad passen in den Kopf. */
     @Test
@@ -56,10 +64,10 @@ class HeuteScreenshotTest {
 
     private val vergleich = FoodyBildvergleich
 
-    private fun alle(geraet: String, tag: HeuteTag? = null) {
+    private fun alle(geraet: String, tag: HeuteTag? = null, zustand: HeuteZustand = beispielZustand()) {
         for (dunkel in listOf(false, true)) {
             val modus = if (dunkel) "dunkel" else "hell"
-            bild("heute_${modus}_$geraet", dunkel) { HeuteScreen(beispielZustand(), KEINE_AKTIONEN, tag = tag) }
+            bild("heute_${modus}_$geraet", dunkel) { HeuteScreen(zustand, KEINE_AKTIONEN, tag = tag) }
             bild("tagebuch_${modus}_$geraet", dunkel) {
                 TagebuchTagInhalt(BEISPIEL_TAG, beispielTagZustand(), {}, {}, {}, {}, {})
             }

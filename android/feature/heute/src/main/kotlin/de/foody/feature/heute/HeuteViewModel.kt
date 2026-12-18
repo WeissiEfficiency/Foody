@@ -48,7 +48,10 @@ data class HeuteZustand(
     val einkauf: OffenerEinkauf?,
     val sync: SyncAnzeige?,
     val datenbankLeer: Boolean,
-    /** „Foto“ in den Szenen: Fotoerkennung an und Modell auf diesem Gerät (auf dem Tablet ohne Modell nie). */
+    /**
+     * „Foto“ unter dem Tagebuch (sonst „Nährwerttabelle“): Fotoerkennung an und Modell auf diesem Gerät (auf dem Tablet
+     * ohne Modell nie).
+     */
     val fotoMoeglich: Boolean = false,
 )
 

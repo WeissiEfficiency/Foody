@@ -129,7 +129,8 @@ class EintragenPackungTest {
     @Test
     fun ohneNameUndBasis() {
         vm.packungUebernehmen(haferflocken(name = null, basis = null))
-        assertEquals("", e.pName)
+        // V8 (Regel 48): Ohne Suchtext heißt sie nach dem Tag
+        assertEquals("Packung vom 24.10.", e.pName)
         // Foto ohne Basis: Vorgabe g
         assertEquals(NutrientBasis.PER_100_G, e.pBasis)
         vm.pBasis(NutrientBasis.PER_100_ML)
@@ -373,6 +374,19 @@ class EintragenPackungTest {
             scanVm.oeffnen(heute, Mahlzeit.SNACK, auftrag = "scan-${n++}")
             scanVm.scanLauf.strichcode()
         }
+    }
+
+    /** V8 (Regel 48): Ohne Namen in der Packung schlägt der zuletzt gesuchte Text den Namen vor; einen getippten behält sie. */
+    @Test
+    fun nameAusDerSuche() {
+        vm.suche("  Bergkäse   würzig ")
+        vm.packungUebernehmen(haferflocken(name = null))
+        assertEquals("Bergkäse würzig", e.pName)
+        assertEquals(STANDARD_MENGE, e.pMenge)
+        assertTrue(vm.speichernMoeglich.value, "ohne weitere Eingabe eintragbar")
+        vm.pName("Emmentaler")
+        vm.packungUebernehmen(haferflocken(name = null))
+        assertEquals("Emmentaler", e.pName)
     }
 
     /** Regel 47: Eine Packung mit bekanntem Strichcode startet mit der Menge vom letzten Mal. */

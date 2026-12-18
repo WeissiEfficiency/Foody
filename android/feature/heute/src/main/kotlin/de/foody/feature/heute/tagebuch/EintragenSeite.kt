@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,12 +35,13 @@ import kotlinx.coroutines.launch
 
 /** Test-Tag des Speichern-Knopfs (die Überschrift heißt auch „Eintragen“). */
 const val EINTRAGEN_SPEICHERN = "eintragen-speichern"
+const val EINTRAGEN_LAEUFT = "eintragen-laeuft"
 
 /**
  * Eintragen als eigene Seite, in allen Stilen gleich aufgebaut: erst [Erfassen] (Foto, Scannen, Suche, Geplantes), dann
  * [Bestaetigen] mit dem Knopf „Eintragen“ fest unten. Zurück führt von Bestätigen nach Erfassen und von dort hinaus
  * ([onFertig]), ebenso erfolgreiches Speichern. Mit [EintragenStart.sofort] öffnet sie gleich Kamera bzw. Scanner und
- * bleibt bis zum Ergebnis leer; ein Abbruch schließt sie. [auftrag] unterscheidet ein neues Öffnen vom Neuaufbau.
+ * bleibt bis zum Ergebnis leer (beim Foto der Nährwerttabelle mit Fortschritt); ein Abbruch schließt sie. [auftrag] unterscheidet ein neues Öffnen vom Neuaufbau.
  */
 @Composable
 fun EintragenRoute(start: EintragenStart, auftrag: String, onFertig: () -> Unit, vm: EintragenViewModel = hiltViewModel()) {
@@ -64,7 +66,12 @@ fun EintragenRoute(start: EintragenStart, auftrag: String, onFertig: () -> Unit,
     // Vor dem ersten Zustand (Startwert, noch nicht geöffnet) gilt der Start, damit Erfassen auch dann nicht aufblitzt
     val sofort = if (e.geoeffnet) e.sofort else start.sofort
     if (schliesst || (sofort != null && e.schritt == EintragenSchritt.ERFASSEN)) {
-        Box(Modifier.fillMaxSize())
+        // Während das Foto der Nährwerttabelle ausgewertet wird, ein Fortschritt
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (!schliesst && sofort == SofortStart.TABELLE && vm.scanLauf.zustand.laeuft) {
+                CircularProgressIndicator(Modifier.testTag(EINTRAGEN_LAEUFT))
+            }
+        }
         return
     }
 
