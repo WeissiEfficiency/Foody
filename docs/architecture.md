@@ -197,7 +197,8 @@ Heute, Tagebuch und Eintragen.
 
 - **Heute** (`HeuteViewModel`, minütlicher `Zeitgeber`): nächste Mahlzeit nach Zeitfenstern, Inspiration per
   `DailyPicks` nur ohne Plan, Tagebuch des Tages mit Vorschlägen „Gegessen?“ („Nein“ blendet den Vorschlag für den Tag
-  aus), Bilanz mit `Naehrwertbalken` und `Zuckerzeile` (Regel 36), offener Einkauf. Ab 840 dp zwei Spalten
+  aus), Bilanz mit `Naehrwertbalken` und `Zuckerzeile` (Regel 36), unter dem Tagebuch `EintragenKnoepfe` (V6:
+  „Eintragen“, „Scannen“, „Foto“ bzw. ohne Fotoerkennung „Nährwerte“ für die Nährwerttabelle), offener Einkauf. Ab 840 dp zwei Spalten
   (`HeuteZweiSpalten`): links Heute, rechts der Tag wie in „Alle Einträge“.
 - **Tagebuch** (`tagebuch/`): „Alle Einträge“ (`TagebuchTagRoute`, Blättern, Datumsauswahl, Ändern, Löschen mit
   „Rückgängig“; `TagSteuerung` gemeinsam mit Tablet-Heute), Uhrzeiten (Regel 35), unter jedem Eintrag Herkunft und
@@ -213,8 +214,10 @@ Heute, Tagebuch und Eintragen.
   - Bestätigen: je nach Quelle Portionen, Menge mit Einheit, Packung (`PackungEingabe`), Foto oder freie Felder mit
     Hinweis bei unplausiblen Werten (Regel 40); darunter die Mahlzeit als Pillen (`MahlzeitZeile`), auf den freien
     Wegen „Als Produkt anlegen“ (Regel 37, legt eine Zutat an), fest unten „Eintragen“.
-  - Sofort-Start (`SofortStart.FOTO`, `SCANNEN`) aus Widgets: Kamera bzw. Scanner gleich beim Öffnen; die Launcher
-    hängen an der Seite (`rememberAufnahme`), Eingaben und Kamera-Anfrage liegen im `SavedStateHandle`.
+  - Sofort-Start (`SofortStart.FOTO`, `SCANNEN`, `TABELLE`) aus Heute und Widgets: Kamera, Scanner bzw. Kamera für
+    die Nährwerttabelle gleich beim Öffnen (Scanner und Tabelle nur mit Play-Diensten); während das Tabellenfoto
+    ausgewertet wird, ein Fortschritt. Die Launcher hängen an der Seite (`rememberAufnahme`), Eingaben und
+    Kamera-Anfrage liegen im `SavedStateHandle`. Eine Packung ohne Namen bekommt einen Vorschlag (Regel 48).
 - Tests: ViewModel-, Bildschirm- und Navigationstests, Referenzbilder unter `src/test/screenshots/`.
 
 ## Übrige Features

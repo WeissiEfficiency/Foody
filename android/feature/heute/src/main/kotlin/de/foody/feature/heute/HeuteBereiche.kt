@@ -3,9 +3,12 @@ package de.foody.feature.heute
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +54,7 @@ import de.foody.core.designsystem.komponenten.ueberschrift
 import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.GlasStufe
+import de.foody.feature.heute.tagebuch.SofortStart
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -111,15 +116,44 @@ internal fun meta(portionen: Int?, kcal: Int?, minuten: Int?): String = listOfNo
 
 /** Tagebuch-Karte wie im Entwurf: Titel und „Alle Einträge“ in der Karte, Bilanz, Einträge je Mahlzeit, geplante Mahlzeiten hervorgehoben. */
 @Composable
-internal fun TagebuchBereich(t: TagebuchHeute, aktionen: HeuteAktionen) {
+internal fun TagebuchBereich(t: TagebuchHeute, foto: Boolean, aktionen: HeuteAktionen) {
     GlasFlaeche(GlasStufe.DICHT, Modifier.fillMaxWidth()) {
         Column(Modifier.padding(FoodyAbstaende.s4), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
             TagebuchBilanz(t, "Tagebuch", aktionen)
             t.mahlzeiten.forEach { MahlzeitZeilen(it, aktionen) }
-            FoodyKnopf("+ Eintragen", { aktionen.onEintragen(null) }, art = KnopfArt.TEXT)
+            EintragenKnoepfe(foto, aktionen)
         }
     }
 }
+
+/**
+ * Eintragen in höchstens drei Tipps (V6): „Eintragen“ (Erfassen mit Suche), „Scannen“ (gleich der Strichcode-Scanner)
+ * und „Foto“ (gleich die Kamera der Fotoerkennung); ohne Fotoerkennung ([foto] `false`, etwa auf dem Tablet ohne Modell)
+ * an dessen Stelle „Nährwerte“ (gleich die Kamera für die Nährwerttabelle). Drei gleich breite, gleich hohe Knöpfe.
+ */
+@Composable
+internal fun EintragenKnoepfe(foto: Boolean, aktionen: HeuteAktionen, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+        val knopf = Modifier.weight(1f).fillMaxHeight()
+        FoodyKnopf("Eintragen", { aktionen.onEintragen(null) }, knopf.testTag(HEUTE_EINTRAGEN), art = KnopfArt.UMRISS, kompakt = true)
+        FoodyKnopf("Scannen", { aktionen.onSofort(SofortStart.SCANNEN) }, knopf.testTag(HEUTE_SCANNEN), art = KnopfArt.UMRISS, kompakt = true)
+        if (foto) {
+            FoodyKnopf("Foto", { aktionen.onSofort(SofortStart.FOTO) }, knopf.testTag(HEUTE_FOTO), art = KnopfArt.UMRISS, kompakt = true)
+        } else {
+            // „Nährwerttabelle“ bräche auf dem Handy mitten im Wort um; TalkBack liest, was der Knopf tut
+            FoodyKnopf(
+                "Nährwerte", { aktionen.onSofort(SofortStart.TABELLE) },
+                knopf.testTag(HEUTE_TABELLE).semantics { contentDescription = "Nährwerttabelle fotografieren" }, art = KnopfArt.UMRISS, kompakt = true,
+            )
+        }
+    }
+}
+
+/** Test-Tags der drei Knöpfe zum Eintragen auf Heute. */
+const val HEUTE_EINTRAGEN = "heute-eintragen"
+const val HEUTE_SCANNEN = "heute-scannen"
+const val HEUTE_FOTO = "heute-foto"
+const val HEUTE_TABELLE = "heute-tabelle"
 
 /**
  * Bilanz des Tages für Heute auf dem Tablet (links): eigene Karte mit „Bilanz“ und „Alle Einträge“; die Mahlzeiten

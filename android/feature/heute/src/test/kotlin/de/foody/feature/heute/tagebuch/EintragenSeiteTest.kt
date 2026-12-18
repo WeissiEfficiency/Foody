@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -432,6 +433,49 @@ class EintragenSeiteTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction() and hasText("380")).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** V6: Heute „Nährwerttabelle“ – gleich die Kamera; abgebrochen geht die Seite zu. */
+    @Test
+    fun sofortTabelleAbbruchSchliesst() {
+        ergebnisse.foto = false
+        zeigen(vm(), SofortStart.TABELLE)
+        compose.waitUntil(5_000) { fertig > 0 }
+        compose.waitForIdle()
+        compose.runOnIdle { assertEquals(1, fertig) }
+        assertIs<ActivityResultContracts.TakePicture>(ergebnisse.gestartet.single())
+        assertEquals(0, anzahl("Scannen"))
+    }
+
+    /** V6/V8: Tabellenfoto vom Sofort-Start – Fortschritt, dann Bestätigen mit Werten, Namensvorschlag und Menge. */
+    @Test
+    fun sofortTabelleFuelltPackung() {
+        ergebnisse.halten = true
+        val scan = testScan(tabelle = { ScanStatus.Erkannt(ScanErgebnis(NutrientBasis.PER_100_G, mapOf(Nutrient.ENERGY_KJ to BigDecimal(1590)))) })
+        zeigen(vm(scan = scan), SofortStart.TABELLE)
+        compose.waitUntil(5_000) { ergebnisse.gestartet.isNotEmpty() }
+        assertEquals(0, anzahl("Scannen"), "Erfassen blitzt nicht auf")
+        compose.runOnIdle { ergebnisse.liefern() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction() and hasText("380")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasSetTextAction() and hasText("Name")).assert(hasText("Packung vom", substring = true))
+        compose.onNode(hasSetTextAction() and hasText("Menge", substring = true)).assert(hasText(STANDARD_MENGE, substring = true))
+        compose.onNodeWithTag(EINTRAGEN_SPEICHERN).assertIsEnabled()
+        assertIs<ActivityResultContracts.TakePicture>(ergebnisse.gestartet.single())
+    }
+
+    /** Während das Tabellenfoto vom Sofort-Start ausgewertet wird, ein Fortschritt; nach Neuaufbau keine zweite Kamera. */
+    @Test
+    fun sofortTabelleFortschrittUndNeuaufbau() {
+        val vm = vm(scan = testScan(tabelle = { awaitCancellation() }))
+        val wiederherstellen = StateRestorationTester(compose)
+        wiederherstellen.setContent { Seite(vm, SofortStart.TABELLE) }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(EINTRAGEN_LAEUFT).fetchSemanticsNodes().isNotEmpty() }
+        wiederherstellen.emulateSavedInstanceStateRestore()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(EINTRAGEN_LAEUFT).fetchSemanticsNodes().isNotEmpty() }
+        compose.runOnIdle {
+            assertIs<ActivityResultContracts.TakePicture>(ergebnisse.gestartet.single())
+            assertEquals(0, fertig)
+        }
+    }
+
     @Test
     fun speichernKehrtZurueck() {
         zeigen(vm())
@@ -552,8 +596,8 @@ class EintragenSeiteTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(ERFASSEN_SCANNEN).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(ERFASSEN_SCANNEN).performClick()
         compose.warteAufText(ScanTexte.NICHT_GEFUNDEN)
-        compose.onNode(hasSetTextAction() and hasText("Name"))
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+        // V8: Der Name ist schon vorgeschlagen
+        compose.onNode(hasSetTextAction() and hasText("Name")).assert(hasText("Packung vom", substring = true))
         compose.onNodeWithText(ScanTexte.FOTO).assertExists()
         compose.onNodeWithText(ScanTexte.GALERIE).assertExists()
         // Eine leere Packung ist noch nichts zum Prüfen

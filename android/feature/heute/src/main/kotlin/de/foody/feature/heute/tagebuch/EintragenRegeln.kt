@@ -29,6 +29,7 @@ import de.foody.domain.Tagebuch
 import de.foody.domain.TagebuchArt
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.LocalDate
 
 internal data class KatalogSicht(val zutaten: List<ZutatKurz>, val nachId: Map<String, ZutatEntity>, val oft: Map<String, Int> = emptyMap()) {
     /** Die Namen einmal zerlegt, für jede Suche wieder (Regel 44). */
@@ -265,4 +266,18 @@ internal fun anlegenMeldung(r: ZutatErgebnis): String? = when (r) {
     is ZutatErgebnis.Ungueltig -> r.fehler.values.firstOrNull()?.let { "Nicht angelegt: $it" } ?: "Nicht angelegt"
     is ZutatErgebnis.NameVergeben -> "Nicht angelegt: „${r.name}“ gibt es schon"
     else -> "Nicht angelegt"
+}
+
+/** „Packung vom 16.12.“ nach dem Tag des Eintrags (V8, Regel 48). */
+internal fun packungVom(datum: LocalDate): String = "Packung vom ${datum.dayOfMonth}.${datum.monthValue}."
+
+/**
+ * Namensvorschlag einer Packung ohne Namen (V8, Regel 48): der zuletzt gesuchte Text [getippt] (bereinigt, höchstens
+ * [max] Zeichen), sonst [packungVom], bei Bedarf mit „(2)“, „(3)“ … Nie ein Name, den schon eine Zutat trägt
+ * ([vergeben]): „Als Produkt anlegen“ überschriebe sie sonst ohne bewusstes Tippen.
+ */
+internal fun namensVorschlag(getippt: String, datum: LocalDate, max: Int, vergeben: (String) -> Boolean): String {
+    nameBereinigt(getippt).take(max).takeIf { it.isNotEmpty() && !vergeben(it) }?.let { return it }
+    val basis = packungVom(datum)
+    return (sequenceOf(basis) + generateSequence(2) { it + 1 }.map { "$basis ($it)" }).first { !vergeben(it) }
 }

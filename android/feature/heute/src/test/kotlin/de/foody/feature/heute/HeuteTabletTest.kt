@@ -118,7 +118,7 @@ class HeuteTabletTest {
         zeigen()
         compose.onNodeWithText("9 offen").performScrollTo().performClick()
         assertEquals(listOf("l1"), einkauf)
-        compose.onNodeWithText("+ Eintragen").performScrollTo().performClick()
+        compose.onNodeWithTag(HEUTE_EINTRAGEN).performScrollTo().performClick()
         assertEquals(listOf<Mahlzeit?>(null), eintragen)
         compose.onNodeWithText("Alle Einträge").performScrollTo().performClick()
         assertEquals(1, alleEintraege)
@@ -138,7 +138,8 @@ class HeuteTabletTest {
         }
         val tagLeer = beispielTagZustand().let { t -> t.copy(abschnitte = t.abschnitte.map { TagAbschnitt(it.mahlzeit, emptyList()) }) }
         zeigen(zustand = leer, tag = tag(tagLeer))
-        compose.onAllNodes(hasText("Eintragen") and rechts).assertCountEquals(4)
+        // Vier leere Mahlzeiten und der Knopf darunter
+        compose.onAllNodes(hasText("Eintragen") and rechts).assertCountEquals(5)
         compose.onAllNodesWithText("Gegessen?").assertCountEquals(0)
     }
 

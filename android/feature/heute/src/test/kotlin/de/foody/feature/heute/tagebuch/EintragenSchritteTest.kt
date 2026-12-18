@@ -459,6 +459,44 @@ class EintragenSchritteTest {
         withTimeout(1_000) { vm.schliessen.first() }
     }
 
+    /** V6: Heute „Nährwerttabelle“ öffnet ohne Erfassen und ohne Tastatur; ohne Play-Dienste bleibt es beim Erfassen. */
+    @Test
+    fun tabelleSofort() = runTest {
+        val vm = vm()
+        vm.oeffnen(tag, null, auftrag = "a1", sofort = SofortStart.TABELLE)
+        assertEquals(SofortStart.TABELLE, vm.e().sofort)
+        assertFalse(vm.sucheFokusNehmen())
+        assertTrue(vm.tabelleSofortNehmen())
+        assertFalse(vm.tabelleSofortNehmen(), "die Kamera nur einmal je Öffnen")
+        val ohnePlay = vm(scan = testScan(play = { false }))
+        ohnePlay.oeffnen(tag, null, auftrag = "a2", sofort = SofortStart.TABELLE)
+        assertEquals(null, ohnePlay.e().sofort)
+        assertTrue(ohnePlay.sucheFokusNehmen())
+        assertFalse(ohnePlay.sucheFokusNehmen(), "nur einmal je Öffnen")
+    }
+
+    /**
+     * Sofort-Start „Nährwerttabelle“ und Prozessende, ohne dass die Kamera offen war (vor dem Start oder während der
+     * Auswertung): Erfassen statt einer leeren Seite oder einer zweiten Kamera.
+     */
+    @Test
+    fun tabelleSofortNachProzessendeErfassen() = runTest {
+        val h = SavedStateHandle()
+        vm(h).oeffnen(tag, null, auftrag = "a1", sofort = SofortStart.TABELLE)
+        val nach = vm(h.nachProzessende())
+        assertEquals(null, nach.e().sofort)
+        assertFalse(nach.tabelleSofortNehmen())
+    }
+
+    /** Abgebrochene Kamera beim Sofort-Start „Nährwerttabelle“ schließt die Seite. */
+    @Test
+    fun tabelleAbbruchBeimSofortstartSchliesst() = runTest {
+        val vm = vm()
+        vm.oeffnen(tag, null, auftrag = "a1", sofort = SofortStart.TABELLE)
+        vm.aufnahmeAbgebrochen()
+        withTimeout(1_000) { vm.schliessen.first() }
+    }
+
     /** Ein normales Öffnen verwirft eine liegengebliebene Kamera-Anfrage. */
     @Test
     fun normalesOeffnenVerwirftKameraAnfrage() = runTest {

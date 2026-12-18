@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -84,8 +85,8 @@ class HeuteScreenTest {
         ),
     )
 
-    private fun zeigen() {
-        val vm = viewModel()
+    private fun zeigen(erkennung: ErkennungEinstellung = testErkennung()) {
+        val vm = viewModel(erkennung)
         compose.setContent {
             FoodyTheme {
                 val inhalt = @androidx.compose.runtime.Composable {
@@ -114,6 +115,29 @@ class HeuteScreenTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.TraversalIndex, 1f))
             .assert(hasContentDescription("um 12:40"))
         compose.onNodeWithText("20:00").assertDoesNotExist()
+    }
+
+    /** V6: drei Knöpfe – Erfassen, gleich der Scanner, gleich die Kamera der Fotoerkennung. */
+    @Test
+    fun eintragenScannenFoto() {
+        zeigen(testErkennung(modell = true))
+        compose.warteAufText("Foto")
+        compose.onNodeWithTag(HEUTE_EINTRAGEN).performScrollTo().performClick()
+        compose.onNodeWithTag(HEUTE_SCANNEN).performScrollTo().performClick()
+        compose.onNodeWithTag(HEUTE_FOTO).performScrollTo().performClick()
+        assertEquals(listOf(null, SofortStart.SCANNEN, SofortStart.FOTO), eintragen.map { it.sofort })
+        compose.onNodeWithTag(HEUTE_TABELLE).assertDoesNotExist()
+    }
+
+    /** V6: Ohne Fotoerkennung (Tablet ohne Modell) steht „Nährwerte“ (Nährwerttabelle) an der Stelle von „Foto“. */
+    @Test
+    fun ohneModellNaehrwerttabelle() {
+        zeigen()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Nährwerttabelle fotografieren")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Foto").assertDoesNotExist()
+        compose.onNodeWithTag(HEUTE_FOTO).assertDoesNotExist()
+        compose.onNodeWithTag(HEUTE_TABELLE).performScrollTo().performClick()
+        assertEquals(listOf(SofortStart.TABELLE), eintragen.map { it.sofort })
     }
 
     @Test

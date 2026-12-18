@@ -88,7 +88,11 @@ internal fun rememberAufnahme(vm: EintragenViewModel): Aufnahme {
         val datei = scanLauf.zustand.kameraZurueck()?.let(::File)
         when {
             datei == null -> Unit
-            !ok -> datei.delete()
+            !ok -> {
+                datei.delete()
+                // Beim Sofort-Start (Heute „Nährwerttabelle“) geht die Seite zu
+                vm.aufnahmeAbgebrochen()
+            }
             else -> scanLauf.foto(Uri.fromFile(datei).toString()) { datei.delete() }
         }
     }
@@ -131,6 +135,7 @@ internal fun rememberAufnahme(vm: EintragenViewModel): Aufnahme {
                     // Keine Kamera-App: nichts zu löschen, nur melden
                     scanLauf.zustand.kameraZurueck()
                     scanLauf.zustand.auswerten(ScanAusgang.Fehler)
+                    vm.sofortVorbei()
                 }
             },
             tabelleGalerie = { galerieOeffnen(tabelleGalerie) },
@@ -143,6 +148,10 @@ internal fun rememberAufnahme(vm: EintragenViewModel): Aufnahme {
             fotoLauf.kameraAnfrageErledigt()
             aufnahme.foto()
         }
+    }
+    // Sofort-Start mit der Nährwerttabelle (V6): ebenso erst nach dem Aufräumen, einmal je Öffnen
+    LaunchedEffect(aufgeraeumt) {
+        if (aufgeraeumt && vm.tabelleSofortNehmen()) aufnahme.tabelle()
     }
     return aufnahme
 }
