@@ -5,6 +5,7 @@ import androidx.room.Room
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.SyncZustandEntity
 import de.foody.core.data.db.ZutatEntity
+import de.foody.domain.NaehrwertHerkunft
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -90,6 +91,58 @@ class StartdatenLaderTest {
         neuInZehn.forEach { assertNotNull(db.zutatDao().nachId(it), it) }
         assertEquals(BigDecimal("3"), db.zutatDao().nachId("seed-nori")?.pieceWeightG, "Stück = Blatt")
         assertEquals(Startdaten.VERSION, prefs.getInt("seedVersion", 0))
+    }
+
+    /** V14: Stand v10 mit Ei mit Schale, Banane und Haferflocken als Näherung und alten BLS-Quellnamen. */
+    @Test
+    fun vonVersionZehnKommenDieDatenkorrekturen() = runTest {
+        val alt = mapOf(
+            "seed-ei" to { z: ZutatEntity -> z.copy(pieceWeightG = BigDecimal("60")) },
+            "seed-banane" to { z: ZutatEntity -> z.copy(energyKj = BigDecimal("384"), carbs = BigDecimal("20"), nutrientSource = Startdaten.QUELLE) },
+            "seed-haferflocken" to { z: ZutatEntity -> z.copy(energyKj = BigDecimal("1566"), nutrientSource = Startdaten.QUELLE) },
+            "seed-wasabi" to { z: ZutatEntity -> z.copy(nutrientSource = "BLS 4.0 (MRI): Wasabi-Paste") },
+        )
+        Startdaten.zutaten(1).forEach { z -> db.zutatDao().upsert(alt[z.id]?.invoke(z) ?: z) }
+        prefs.edit().putInt("seedVersion", 10).commit()
+        lader.ladenWennNoetig()
+        assertEquals(BigDecimal("52"), db.zutatDao().nachId("seed-ei")?.pieceWeightG, "Ei ohne Schale")
+        val banane = assertNotNull(db.zutatDao().nachId("seed-banane"))
+        assertEquals(BigDecimal("335"), banane.energyKj)
+        assertEquals("BLS 4.0 (MRI): Banane roh", banane.nutrientSource)
+        assertEquals(NaehrwertHerkunft.BLS, banane.naehrwertHerkunft)
+        assertEquals(BigDecimal("1465"), db.zutatDao().nachId("seed-haferflocken")?.energyKj)
+        assertEquals("BLS 4.0 (MRI): Wasabi-Paste Konserve", db.zutatDao().nachId("seed-wasabi")?.nutrientSource)
+    }
+
+    /** Ein selbst gesetztes Stückgewicht bleibt; das frühere wird auch bei eigenen Nährwerten korrigiert. */
+    @Test
+    fun stueckgewichtDesEisNurWennUnveraendert() = runTest {
+        val ei = Startdaten.zutaten(1).first { it.id == "seed-ei" }
+        db.zutatDao().upsert(ei.copy(pieceWeightG = BigDecimal("55")))
+        prefs.edit().putInt("seedVersion", 10).commit()
+        lader.ladenWennNoetig()
+        assertEquals(BigDecimal("55"), db.zutatDao().nachId("seed-ei")?.pieceWeightG)
+
+        db.zutatDao().upsert(ei.copy(pieceWeightG = BigDecimal("60"), energyKj = BigDecimal("600"), nutrientSource = "eigene"))
+        prefs.edit().putInt("seedVersion", 10).commit()
+        lader.ladenWennNoetig()
+        val eigen = assertNotNull(db.zutatDao().nachId("seed-ei"))
+        assertEquals(BigDecimal("52"), eigen.pieceWeightG)
+        assertEquals(BigDecimal("600"), eigen.energyKj, "eigene Nährwerte bleiben")
+    }
+
+    /** V14: Jede Quelle „BLS 4.0 (MRI): …“ der Startdaten steht so im BLS-Auszug, mit denselben Werten. */
+    @Test
+    fun blsQuellenStehenImBls() {
+        val bls = java.io.File("src/main/assets/${de.foody.core.data.bls.BlsNachschlag.ASSET}").readLines()
+            .filterNot { it.startsWith("#") }.drop(1).map { it.split('\t') }.associateBy { it[1] }
+        val mitQuelle = Startdaten.zutaten(1).filter { it.nutrientSource?.startsWith("BLS 4.0 (MRI): ") == true }
+        assertTrue(mitQuelle.size >= 40, "${mitQuelle.size}")
+        for (z in mitQuelle) {
+            val name = z.nutrientSource!!.removePrefix("BLS 4.0 (MRI): ")
+            val zeile = assertNotNull(bls[name], "$name (${z.id}) fehlt im BLS")
+            assertEquals(0, BigDecimal(zeile[2]).compareTo(z.energyKj), "kJ von ${z.id}")
+        }
     }
 
     @Test

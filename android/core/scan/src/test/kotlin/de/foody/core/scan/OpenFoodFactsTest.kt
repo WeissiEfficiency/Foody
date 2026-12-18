@@ -46,6 +46,23 @@ class OpenFoodFactsTest {
         assertEquals("Saft", p.name)
     }
 
+    /**
+     * V9: Alkohol (Open Food Facts in % vol, × 0,789 in g), gesättigte Fettsäuren und Natrium (in g, gespeichert in mg)
+     * kommen mit – sonst fiele jedes Bier bei der Werteprüfung auf.
+     */
+    @Test fun alkoholGesaettigteUndNatrium() {
+        val p = OpenFoodFacts.auswerten(
+            json(
+                """{"status":1,"product":{"product_name":"Pils","nutrition_data_per":"100ml","nutriments":{"energy-kj_100g":180,
+                "alcohol_100g":4.9,"saturated-fat_100g":0.1,"sodium_100g":0.004}}}""",
+            ),
+            "123",
+        )!!
+        assertEquals("3.8661", p.wert(Nutrient.ALCOHOL_G))
+        assertEquals("0.1", p.wert(Nutrient.SATURATED_FAT_G))
+        assertEquals("4", p.wert(Nutrient.SODIUM_MG))
+    }
+
     /** V5: Antwort der Namenssuche (search.openfoodfacts.org); Marke ohne Sprachpräfix, ohne Energie kein Treffer. */
     @Test fun trefferDerNamenssuche() {
         val t = OpenFoodFacts.treffer(

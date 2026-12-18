@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import java.math.BigDecimal
 import java.math.RoundingMode
 
 /**
@@ -30,7 +31,14 @@ object OpenFoodFacts {
         Nutrient.FIBER_G to "fiber_100g",
         Nutrient.PROTEIN_G to "proteins_100g",
         Nutrient.SALT_G to "salt_100g",
+        Nutrient.SATURATED_FAT_G to "saturated-fat_100g",
     )
+
+    /** Alkohol: Open Food Facts nennt % vol; × Dichte von Alkohol (0,789 g/ml) ergibt g je 100 ml. */
+    private val ALKOHOL_G_JE_VOL = BigDecimal("0.789")
+
+    /** Natrium: Open Food Facts in g, Foody in mg. */
+    private val MG_JE_G = BigDecimal(1000)
 
     /** Felder, die beide Anfragen holen. */
     const val FELDER = "code,product_name,product_name_de,brands,quantity,nutrition_data_per,nutriments"
@@ -63,6 +71,8 @@ object OpenFoodFacts {
         val roh = buildMap {
             kj?.let { put(Nutrient.ENERGY_KJ, it) }
             felder.forEach { (nutrient, key) -> zahl(key)?.let { put(nutrient, it) } }
+            zahl("alcohol_100g")?.let { put(Nutrient.ALCOHOL_G, it.multiply(ALKOHOL_G_JE_VOL)) }
+            zahl("sodium_100g")?.let { put(Nutrient.SODIUM_MG, it.multiply(MG_JE_G)) }
         }
         val werte = NaehrwertScan.plausibel(roh)
         if (Nutrient.ENERGY_KJ !in werte) return null

@@ -12,10 +12,12 @@ import de.foody.core.data.zutaten.ZutatKurz
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.data.zutaten.mitPackung
 import de.foody.core.data.zutaten.pruefen
+import de.foody.core.data.zutaten.werteHinweise
 import de.foody.core.scan.OnlineSucheErlaubt
 import de.foody.core.scan.PackungScan
 import de.foody.core.scan.ScanAusgang
 import de.foody.core.scan.ScanLauf
+import de.foody.domain.Nutrient
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
 import javax.inject.Inject
 
 /**
@@ -47,6 +50,8 @@ data class EditorZustand(
     val markiert: Set<ZutatFeld> = emptySet(),
     val scanQuelle: String? = null,
     val imKatalogSelbst: String? = null,
+    /** Werte, die nicht zusammenpassen (Regel 40, [werteHinweise]); stehen unter den Nährwerten, Speichern fragt nach. */
+    val hinweise: List<String> = emptyList(),
 ) {
     val geaendert: Boolean get() = entwurf != vorher
 }
@@ -64,6 +69,9 @@ sealed interface EditorEreignis {
     data class StrichcodeGehoert(val id: String, val name: String) : EditorEreignis
 
     data class Meldung(val text: String) : EditorEreignis
+
+    /** Die geänderten Werte fallen auf (Regel 40, V9): erst nach Rückfrage speichern; [hinweise] je Auffälligkeit. */
+    data class WerteAuffaellig(val hinweise: List<String>) : EditorEreignis
 }
 
 /**
@@ -101,6 +109,9 @@ class ZutatEditorViewModel @Inject constructor(
             gespeichert[PACKUNG] = wert
         }
 
+    /** Gesättigte Fettsäuren, Alkohol und Natrium der Zutat beim Öffnen: Die Werteprüfung rechnet damit. */
+    private var gespeicherteZusatz = emptyMap<Nutrient, BigDecimal>()
+
     /** Ein Scan-Ergebnis, das vor dem Laden der Zutat kam (nach einem Prozessende); wird danach übernommen. */
     private var wartend: Packungswerte? = null
 
@@ -119,6 +130,7 @@ class ZutatEditorViewModel @Inject constructor(
                     z == null -> if (stand.value.laeuft) weg = true else verschwunden()
                     !stand.value.geladen -> {
                         val e = ZutatEntwurf.aus(z)
+                        gespeicherteZusatz = z.zusatz.werte().mapNotNull { (n, w) -> w?.let { n to it } }.toMap()
                         // Nach einem Prozessende: Eingaben, Markierungen und Packung aus dem SavedStateHandle
                         val gerettet = gespeichert.get<String>(ENTWURF_FUER) == id
                         gespeichert[ENTWURF_FUER] = id
@@ -132,6 +144,7 @@ class ZutatEditorViewModel @Inject constructor(
                                 synonyme = repo.synonyme(z.canonicalName),
                             )
                         }
+                        fehlerZeigen()
                         wartend?.let { w ->
                             wartend = null
                             packungUebernehmen(w)
@@ -213,10 +226,21 @@ class ZutatEditorViewModel @Inject constructor(
         fehlerZeigen()
     }
 
-    fun speichern() {
+    /**
+     * Speichert die Abweichungen vom Stand beim Öffnen. Fallen geänderte Nährwerte auf ([werteHinweise]), kommt erst
+     * [EditorEreignis.WerteAuffaellig]; [trotzdem] speichert dann nach der Rückfrage.
+     */
+    fun speichern(trotzdem: Boolean = false) {
         sichtbar = ZutatFeld.entries.toSet()
         fehlerZeigen()
-        if (stand.value.fehler.isNotEmpty()) return
+        val s = stand.value
+        if (s.fehler.isNotEmpty()) return
+        if (!trotzdem && !fertig && !s.laeuft && s.vorher != null && s.entwurf != null) {
+            if (s.hinweise.isNotEmpty()) {
+                kanal.trySend(EditorEreignis.WerteAuffaellig(s.hinweise))
+                return
+            }
+        }
         starten { id, vorher, entwurf ->
             when (val e = repo.speichern(id, vorher, entwurf, packung)) {
                 is ZutatErgebnis.Gespeichert -> schliessen(null)
@@ -257,7 +281,8 @@ class ZutatEditorViewModel @Inject constructor(
     private fun fehlerZeigen() {
         val s = stand.value
         val geprueft = if (s.vorher != null && s.entwurf != null) pruefen(s.vorher, s.entwurf).filterKeys { it in sichtbar } else emptyMap()
-        stand.update { it.copy(fehler = geprueft + zusatz) }
+        val hinweise = if (s.vorher != null && s.entwurf != null) werteHinweise(s.vorher, s.entwurf, packung, gespeicherteZusatz) else emptyList()
+        stand.update { it.copy(fehler = geprueft + zusatz, hinweise = hinweise) }
     }
 
     private fun strichcodeVergeben(name: String) {

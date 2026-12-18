@@ -157,6 +157,8 @@ data class EintragenZustand(
     val zuletzt: List<TagebuchEintragEntity> = emptyList(),
     /** Die Markensuche zum Suchtext kam nicht durch (offline, zu viele Suchen); sonst `null`. */
     val offHinweis: String? = null,
+    /** „Gibt es schon“ vor „Als Produkt anlegen“ (V9, [dublette]); `null` ohne Treffer oder nach dem Anlegen. */
+    val dublette: ZutatKurz? = null,
 ) {
     val mahlzeit: Mahlzeit get() = eingaben.mahlzeit
 

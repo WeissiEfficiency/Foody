@@ -13,7 +13,8 @@ import javax.inject.Inject
 
 /**
  * Legt fehlende Startzutaten an, aktualisiert unveränderte Starteinträge und ergänzt gleichnamige eigene Zutaten ohne
- * Nährwerte – je [Startdaten.VERSION] einmal, wie die v1 (`seedVersion` in den Prefs `foody`).
+ * Nährwerte – je [Startdaten.VERSION] einmal, wie die v1 (`seedVersion` in den Prefs `foody`). Unverändert heißt: noch
+ * mit einer Startquelle ([Startdaten.startquellen]); ein früheres Stückgewicht wird auch sonst korrigiert.
  * Die v1 glich vorher noch alte Schreibweisen ab; das braucht die V3 nicht: Umsteiger haben Version 8 schon.
  */
 class StartdatenLader @Inject constructor(
@@ -38,7 +39,7 @@ class StartdatenLader @Inject constructor(
                     // Starteintrag mit Startwerten (gleicher Name, Startquelle): Korrekturen der Nährwerte übernehmen;
                     // Kategorie, Dichte, Stückgewicht, Strichcode, Art und Marke können im Katalog bearbeitet sein und bleiben
                     vorhanden.id == start.id && vorhanden.canonicalName.equals(start.canonicalName, ignoreCase = true) &&
-                        vorhanden.nutrientSource in setOf(Startdaten.QUELLE, start.nutrientSource) ->
+                        vorhanden.nutrientSource in Startdaten.startquellen(start.id) + start.nutrientSource ->
                         start.copy(
                             createdAt = vorhanden.createdAt, version = vorhanden.version,
                             category = vorhanden.category ?: start.category,
@@ -49,6 +50,9 @@ class StartdatenLader @Inject constructor(
                             marke = vorhanden.marke,
                         )
                     else -> vorhanden.ergaenztUm(start)
+                }.let { z ->
+                    // Ein unverändertes früheres Stückgewicht (Ei mit Schale) wird korrigiert, auch bei eigenen Nährwerten
+                    if (z.id == start.id && Startdaten.fruehesStueckgewicht(start.id, z.pieceWeightG)) z.copy(pieceWeightG = start.pieceWeightG) else z
                 }
                 if (neu != vorhanden) {
                     dao.upsert(neu)

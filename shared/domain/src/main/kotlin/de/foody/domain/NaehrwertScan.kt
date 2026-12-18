@@ -43,6 +43,9 @@ object NaehrwertScan {
     private val MAX_KJ = BigDecimal(4000)
     private val MAX_GRAMM = BigDecimal(100)
 
+    /** 100 g in mg (Natrium). */
+    private val MAX_MG = BigDecimal(100_000)
+
     /** Zahl mit Einheit, z. B. „1.234 kJ“, „3,5 g“, „<0,5 g“, „12mg“. */
     private val zahlMitEinheit = Regex("""(<\s*)?(\d+(?:[.  ]\d{3})*(?:[.,]\d+)?)\s*(kj|kcal|mg|g)\b""", RegexOption.IGNORE_CASE)
 
@@ -76,10 +79,14 @@ object NaehrwertScan {
         return ScanErgebnis(basis, plausibel(werte))
     }
 
-    /** Verwirft Unsinniges: Energie über 4000 kJ, Gramm über 100, Zucker über Kohlenhydraten. */
+    /** Verwirft Unsinniges: Energie über 4000 kJ, mehr als 100 g (Natrium: 100.000 mg), Zucker über Kohlenhydraten. */
     fun plausibel(werte: Map<Nutrient, BigDecimal>): Map<Nutrient, BigDecimal> {
         val ok = werte.filter { (n, v) ->
-            v.signum() >= 0 && if (n == Nutrient.ENERGY_KJ) v <= MAX_KJ else v <= MAX_GRAMM
+            v.signum() >= 0 && v <= when (n.einheit) {
+                NaehrstoffEinheit.KJ -> MAX_KJ
+                NaehrstoffEinheit.MG -> MAX_MG
+                else -> MAX_GRAMM
+            }
         }.toMutableMap()
         val zucker = ok[Nutrient.SUGAR_G]
         val kh = ok[Nutrient.CARBS_G]

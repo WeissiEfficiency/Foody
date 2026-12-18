@@ -79,7 +79,7 @@ private fun Feld(
 /**
  * Alle Abschnitte des Editors; jede Eingabe geht als neuer Entwurf an [onAendern]. Im Abschnitt „Nährwerte“ oben
  * [scanKnopf]; nach einem Scan „Werte aus [scanQuelle] – bitte prüfen“ und die [markiert]en Felder; [onOnlineAbrufen]
- * zeigt den Knopf „Online abrufen“.
+ * zeigt den Knopf „Online abrufen“; unter den Nährwerten die [hinweise] der Werteprüfung (Regel 40).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -94,6 +94,7 @@ internal fun EditorFelder(
     scanQuelle: String? = null,
     onOnlineAbrufen: (() -> Unit)? = null,
     scanKnopf: @Composable () -> Unit = {},
+    hinweise: List<String> = emptyList(),
 ) {
     @Composable
     fun zahl(beschriftung: String, feld: ZutatFeld, wert: String, neu: (String) -> ZutatEntwurf, tastatur: KeyboardType = KeyboardType.Decimal) =
@@ -129,6 +130,8 @@ internal fun EditorFelder(
         zahl("Fett", ZutatFeld.FETT, e.fett, { e.copy(fett = it) })
         zahl("Ballaststoffe", ZutatFeld.BALLASTSTOFFE, e.ballaststoffe, { e.copy(ballaststoffe = it) })
         zahl("Salz", ZutatFeld.SALZ, e.salz, { e.copy(salz = it) })
+        // Werte, die nicht zusammenpassen (Regel 40); „Speichern“ fragt dann nach
+        hinweise.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
         Feld("Quelle", e.quelle, null, { onAendern(e.copy(quelle = it)) }, {}, KeyboardType.Text)
     }
     Bereich("Umrechnung") {

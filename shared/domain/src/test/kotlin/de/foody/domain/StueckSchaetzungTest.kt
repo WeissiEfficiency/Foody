@@ -26,8 +26,8 @@ class StueckSchaetzungTest {
 
     @Test
     fun mehrzahlUndZusammengesetzteNamen() {
-        assertEquals("60", g("Eier"))
-        assertEquals("60", g("Hühnerei, Vollei, gekocht"))
+        assertEquals("52", g("Eier"), "ohne Schale (V14)")
+        assertEquals("52", g("Hühnerei, Vollei, gekocht"))
         assertEquals("80", g("Zwiebeln"))
         assertEquals("120", g("Bio-Zitrone"))
         assertEquals("150", g("Paprika, rot, roh"))

@@ -245,6 +245,7 @@ class EintragenViewModel @Inject constructor(
                 stueckGeschaetzt = e.zutatId?.let(k.nachId::get)?.pieceWeightG == null,
                 zuletzt = zuletzt.eintraege,
                 offHinweis = treffer.offHinweis,
+                dublette = if (e.weg == EintragenWeg.FREI && e.produktId == null) dublette(e, k) else null,
             )
         }.stateIn(viewModelScope, SolangeAppOffen, EintragenZustand(eingaben.value, emptyList(), emptyList(), emptyList()))
 
@@ -321,6 +322,20 @@ class EintragenViewModel @Inject constructor(
 
     /** Zutat gewählt: mit der Menge vom letzten Mal, sonst 1 Stück bzw. 100 g/ml (Regel 37, 47; [mitZutat]). */
     fun zutatWaehlen(id: String) = eingaben.update { it.bestaetigen().trefferGewaehlt().mitZutat(id).copy(weg = EintragenWeg.ZUTAT) }
+
+    /**
+     * „Gibt es schon“ (V9, Regel 49): statt die Packung bzw. die freie Angabe als Produkt anzulegen, die vorhandene
+     * Zutat [id] nehmen. Eine getippte Menge bleibt, wenn sich die Zutat in ihrer Einheit (Packung g bzw. ml, frei g)
+     * rechnen lässt; eine nur vorbelegte Menge der Packung zählt nicht, dann wie [zutatWaehlen] (Regel 47).
+     */
+    fun dubletteNehmen(id: String) = eingaben.update { e ->
+        val zutat = katalog.value.firstOrNull { it.id == id } ?: return@update e
+        val packung = e.packung
+        val (menge, einheit) = if (packung != null) e.pMenge to packungsEinheit(e.pBasis) else e.freiMenge to MeasureUnit.GRAM
+        val getippt = packung == null || menge.trim() != packungsMenge(packung.strichcode, einheit)
+        val gewaehlt = e.trefferGewaehlt().mitZutat(id).copy(weg = EintragenWeg.ZUTAT, suche = zutat.canonicalName, packung = null)
+        if (getippt && zahlAus(menge).positiv() && einheit in einheiten(zutat)) gewaehlt.copy(menge = menge.trim(), einheit = einheit) else gewaehlt
+    }
 
     /**
      * Die Zutat [id] gewählt (Regel 47): Menge und Einheit vom letzten Mal, sonst 1 Stück (mit Stückgewicht), sonst

@@ -1,6 +1,8 @@
 package de.foody.feature.zutaten
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.foody.core.data.db.ZusatzNaehrwerte
+import de.foody.core.data.zutaten.ZUCKER_UEBER_KH
 import de.foody.core.data.zutaten.ZutatEntwurf
 import de.foody.core.data.zutaten.ZutatFeld
 import de.foody.domain.NutrientBasis
@@ -112,6 +114,74 @@ class ZutatEditorViewModelTest {
         warte { ereignisse.isNotEmpty() }
         assertEquals(listOf<EditorEreignis>(EditorEreignis.Fertig), ereignisse.toList())
         assertEquals(BigDecimal("1.1"), runBlocking { u.db.zutatDao().nachId("seed-reis") }?.densityGPerMl)
+    }
+
+    /** V9: Geänderte Nährwerte, die nicht zusammenpassen, fragen erst nach; „trotzdem“ speichert. */
+    @Test
+    fun auffaelligeWerteFragenNach() {
+        reis()
+        val vm = editor("seed-reis")
+        // 7/78/0,6 g passen zu 359 kcal, aber 80 g Zucker nicht zu 78 g Kohlenhydraten
+        vm.aendern(vm.entwurf().copy(eiweiss = "7", kohlenhydrate = "78", fett = "0,6", zucker = "80"))
+        vm.speichern()
+        warte { ereignisse.isNotEmpty() }
+        assertEquals(EditorEreignis.WerteAuffaellig(listOf(ZUCKER_UEBER_KH)), ereignisse.single())
+        assertNull(runBlocking { u.db.zutatDao().nachId("seed-reis") }?.carbs, "noch nicht gespeichert")
+        ereignisse.clear()
+        vm.speichern(trotzdem = true)
+        warte { ereignisse.isNotEmpty() }
+        assertEquals(listOf<EditorEreignis>(EditorEreignis.Fertig), ereignisse.toList())
+        assertEquals(BigDecimal("78"), runBlocking { u.db.zutatDao().nachId("seed-reis") }?.carbs)
+    }
+
+    /** Hinweise stehen schon beim Tippen im Zustand (unter den Nährwerten); passen die Werte wieder, sind sie weg. */
+    @Test
+    fun hinweiseBeimTippen() {
+        reis()
+        val vm = editor("seed-reis")
+        vm.aendern(vm.entwurf().copy(kohlenhydrate = "10", zucker = "12"))
+        assertEquals(listOf(ZUCKER_UEBER_KH), vm.zustand.value.hinweise)
+        vm.aendern(vm.entwurf().copy(zucker = "9"))
+        assertEquals(emptyList(), vm.zustand.value.hinweise)
+    }
+
+    /**
+     * Gemeldet wird nur, was aus geänderten Werten folgt, und gespeicherter Alkohol zählt mit: Rotwein aus dem BLS mit
+     * neuer kcal-Angabe passt, eine geänderte Salzangabe weckt den alten kcal-Unterschied nicht.
+     */
+    @Test
+    fun gespeicherteWerteUndNurGeaendertes() {
+        u.zutat("wein", "Rotwein") {
+            it.copy(
+                nutrientBasis = NutrientBasis.PER_100_ML, energyKj = BigDecimal("340"), protein = BigDecimal("0.1"),
+                carbs = BigDecimal("0.3"), fat = BigDecimal("0"), zusatz = ZusatzNaehrwerte(alkohol = BigDecimal("10.5")),
+            )
+        }
+        val vm = editor("wein")
+        vm.aendern(vm.entwurf().copy(kcal = "76"))
+        assertEquals(emptyList(), vm.zustand.value.hinweise, "1,6 + 73,5 kcal aus Alkohol")
+        u.zutat("saft", "Johannisbeersaft") {
+            it.copy(nutrientBasis = NutrientBasis.PER_100_ML, energyKj = BigDecimal("235"), protein = BigDecimal("0.5"), carbs = BigDecimal("10"), fat = BigDecimal("0"))
+        }
+        val saft = editor("saft")
+        saft.aendern(saft.entwurf().copy(salz = "0,01"))
+        assertEquals(emptyList(), saft.zustand.value.hinweise, "56 gegen 42 kcal, aber unverändert")
+    }
+
+    /** Unveränderte Werte (Startdaten, BLS) fragen beim Umbenennen nicht nach, auch wenn sie auffallen. */
+    @Test
+    fun unveraenderteWerteFragenNicht() {
+        u.zutat("wein", "Rotwein") {
+            it.copy(
+                nutrientBasis = NutrientBasis.PER_100_ML, energyKj = BigDecimal("340"), protein = BigDecimal("0.1"),
+                carbs = BigDecimal("0.3"), fat = BigDecimal("0"),
+            )
+        }
+        val vm = editor("wein")
+        vm.aendern(vm.entwurf().copy(name = "Rotwein trocken"))
+        vm.speichern()
+        warte { ereignisse.isNotEmpty() }
+        assertEquals(listOf<EditorEreignis>(EditorEreignis.Fertig), ereignisse.toList())
     }
 
     @Test

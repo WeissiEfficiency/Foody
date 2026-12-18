@@ -95,7 +95,10 @@ fun EintragenRoute(start: EintragenStart, auftrag: String, onFertig: () -> Unit,
             if (e.schritt == EintragenSchritt.BESTAETIGEN) {
                 FoodyKnopf(
                     "Eintragen",
-                    { bereich.launch { if (vm.speichern() != null) fertig() } },
+                    // Eben als Produkt angelegt: Die Werte sind schon bestätigt
+                    wertePruefung(e, "Werte trotzdem eintragen?", "Eintragen", fragen = e.produktId == null) {
+                        bereich.launch { if (vm.speichern() != null) fertig() }
+                    },
                     Modifier.fillMaxWidth().padding(horizontal = FoodyAbstaende.s4).padding(bottom = FoodyAbstaende.s3).testTag(EINTRAGEN_SPEICHERN),
                     aktiv = moeglich,
                 )

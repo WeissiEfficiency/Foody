@@ -143,12 +143,25 @@
     Menge. Beim Ändern rechnet eine neue Menge die Felder im Verhältnis um (kcal ganz, Makros und Zucker aufs Zehntel,
     kaufmännisch, vom zuletzt getippten Stand aus); gespeichert werden Menge und Werte, wie sie dastehen. Ohne neue Menge
     bleibt die alte.
-40. Werte prüfen beim Eintragen (`Plausibilitaet`): Auf dem freien Weg (Packung, Foto, frei) steht unter den Werten ein
-    Hinweis, wenn die kcal nicht zu Eiweiß, Kohlenhydraten und Fett passen – kcal aus den Makros mit 4/4/9 kcal je g,
-    mehr als 30 kcal und mehr als 35 % des größeren Werts daneben; ohne alle drei Makros kein Hinweis. Bei einer Packung
-    kommt vorher: Eiweiß, Kohlenhydrate und Fett zusammen über 100 g je 100. Der Hinweis hält nichts auf. Ist „Als
-    Produkt anlegen“ grau, während „Eintragen“ geht, nennt die Zeile darunter die leeren Pflichtfelder (Regel 37);
-    legt der Knopf nichts an, steht der Grund darunter.
+40. Werte prüfen (V9, `Plausibilitaet`): Auf allen Wegen mit neuen Werten – frei, Packung (Strichcode, Open Food
+    Facts, Markensuche, Foto der Nährwerttabelle), Foto-Schätzung und im Zutateneditor – prüft Foody: (1) Eiweiß,
+    Kohlenhydrate, Fett, Ballaststoffe, Salz und Alkohol wiegen zusammen höchstens die Menge plus 2 % (je 100 g also
+    102 g, Rundung bis zu vier Angaben „< 0,5 g“; frei die getippte Menge; ohne Menge und je 100 ml kein Vergleich);
+    Zucker und gesättigte Fettsäuren sind Teil davon und zählen nicht. (2) kcal ≈ Eiweiß × 4 + Kohlenhydrate × 4 +
+    Fett × 9 + Ballaststoffe × 2 + Alkohol × 7 (die beiden letzten, wenn bekannt), auf ganze kcal gerundet wie das
+    Feld; höchstens 15 % des größeren Werts daneben, 1 kcal passt immer (Zero-Getränke); ohne Eiweiß, Kohlenhydrate
+    und Fett kein Vergleich. (3) Zucker ≤ Kohlenhydrate, gesättigte Fettsäuren ≤ Fett + 0,05 g. (4) Salz = Natrium ×
+    2,5, höchstens 15 % und 0,05 g daneben (halbe Rundungsstufe einer Angabe auf 0,1 g). Geprüft wird nur, wozu Werte
+    da sind; bei einer Packung zählen auch Werte, die sie über die Felder hinaus mitbringt (Open Food Facts liefert
+    dafür auch Alkohol – % vol × 0,789 g –, gesättigte Fettsäuren und Natrium). Je Auffälligkeit steht eine Zeile unter
+    den Werten; „Eintragen“ und „Als Produkt anlegen“ (bzw. „Produkt aktualisieren“) fragen dann erst „Werte trotzdem
+    …?“ und speichern nach Bestätigung (die Frage übersteht ein Prozessende, passen die Werte inzwischen, schließt sie);
+    nach dem Anlegen fragt „Eintragen“ nicht noch einmal. Der Editor zeigt die Zeilen unter den Nährwerten und fragt
+    beim Speichern – beides nur für Auffälligkeiten aus geänderten Werten; gesättigte Fettsäuren, Alkohol und Natrium
+    nimmt er aus einer übernommenen Packung, sonst aus der gespeicherten Zutat. Katalog, BLS, Rezepte und Plan prüft
+    niemand nach; „Ändern“ im Tagebuch und Zusammenführen im Editor auch nicht. Ist „Als Produkt
+    anlegen“ grau, während „Eintragen“ geht, nennt die Zeile darunter die leeren Pflichtfelder (Regel 37); legt der
+    Knopf nichts an, steht der Grund darunter.
 41. Nährstoffe (`Nutrient`, ADR 0026): 28 Werte je 100 g bzw. 100 ml, jeder in fester Einheit – Energie in kJ;
     Eiweiß, Kohlenhydrate, Fett, Ballaststoffe, Zucker, Salz, gesättigte Fettsäuren und Alkohol in g; Natrium,
     Vitamin E, B1, B2, Niacin, B6, C, Kalium, Calcium, Magnesium, Phosphor, Eisen und Zink in mg; Vitamin A, D, K,
@@ -221,6 +234,20 @@
     dem Tag des Eintrags, wenn nötig mit „(2)“, „(3)“ … Nie den Namen einer Zutat: „Als Produkt anlegen“ überschriebe
     sie sonst ohne bewusstes Tippen. Ein Name aus Open Food Facts ersetzt Vorschlag und Getipptes; bei einer Packung
     ohne Namen bleibt ein getippter. Mit der vorbelegten Menge (Regel 47) ist sie ohne weitere Eingabe eintragbar.
+49. Keine Dubletten (V9, `Dubletten`): Vor „Als Produkt anlegen“ steht „Gibt es schon: …“ mit „Nehmen“, wenn eine
+    Zutat den Strichcode der Packung trägt oder einen sehr ähnlichen Namen hat – dieselben Wörter in anderer
+    Reihenfolge, der eine Name beginnt mit allen, mindestens zwei Wörtern des anderen („Skyr Natur“ – „Skyr natur
+    0,2 %“; „Reis“ ist nicht „Reis mit Hähnchen“) oder ein Tippfehler (ab fünf Zeichen einer, ab zehn zwei; Zahlen
+    müssen stimmen); verglichen wie in der Suche (ohne Groß/klein, ä = a). Der Strichcode geht vor, sonst der nächste
+    Name. Ein Name aus dem Datum („Packung vom 16.12.“) zählt nicht. „Nehmen“ wechselt zur Zutat und behält eine
+    getippte Menge, wenn sie sich in deren Einheit rechnet; sonst, auch bei der nur vorbelegten Menge einer Packung,
+    Regel 47.
+    Nur ein Angebot (Invariante 7): Anlegen geht trotzdem.
+50. Startdaten (V14, `Startdaten` Version 11): Ein Ei wiegt ohne Schale 52 g (Größe M; auch die Schätzung nach dem
+    Namen, Regel 34); Banane und Haferflocken haben die Werte des BLS 4.0; jede Quelle „BLS 4.0 (MRI): …“ nennt den
+    Namen genau so, wie er im BLS steht, mit denselben Werten. Bestehende Installationen bekommen neue Werte, wenn die
+    Zutat noch die Startquelle trägt (auch die frühere Schreibweise der Quelle), und das neue Stückgewicht, wenn noch das
+    frühere drinsteht.
 
 ## Tests je Regel
 
@@ -267,7 +294,7 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren`, `EintragenProduktTest`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `ProduktKnopfStileTest` |
 | 38 | `ZuletztTest`, `TagebuchRepositoryTest.juengsteNachAnlegen`, `EintragenZuletztTest`, `EintragenViewModelTest.zuletztFiltertBeimTippen`, `EintragenViewModelTest.oftGegessenesZuerst` |
 | 39 | `TagebuchRepositoryTest.packungBehaeltMengeUndEinheit`, `TagebuchRepositoryTest.freiMitMengeInGramm`, `TagebuchRepositoryTest.aendernFreiMitMenge`, `FreiWerteTextTest`, `EintragenZuletztTest.freiMitMenge`, `TagebuchTagScreenTest.freiMitMengeAendern` |
-| 40 | `PlausibilitaetTest`, `EintragenPruefenTest`, `EintragenSeiteTest.packungZeigtWerteHinweisUndWasFehlt` |
+| 40 | `PlausibilitaetTest`, `EintragenPruefenTest`, `EintragenSeiteTest.packungZeigtWerteHinweisUndWasFehlt`, `EintragenSeiteTest.auffaelligeWerteFragenVorDemEintragen`, `EintragenSeiteTest.auffaelligeWerteFragenVorDemAnlegen`, `ZutatEditorViewModelTest.auffaelligeWerteFragenNach`, `ZutatEditorViewModelTest.unveraenderteWerteFragenNicht`, `ZutatEditorViewModelTest.hinweiseBeimTippen`, `ZutatEditorViewModelTest.gespeicherteWerteUndNurGeaendertes`, `EintragenSeiteTest.rueckfrageUeberstehtProzessende`, `EintragenPruefenTest.je100mlOhneGewicht`, `OpenFoodFactsTest.alkoholGesaettigteUndNatrium`, `NaehrwertScanTest.natriumInMilligramm` |
 | 41 | `NaehrstoffeTest`, `BlsNachschlagTest.liestDieNeuenNaehrstoffeAusDemEchtenAuszug`, `BlsNachschlagTest.dieKopfzeileBestimmtDieSpalten`, `BlsNachschlagTest.ohneKopfzeileGiltDieReihenfolgeDesAuszugs` |
 | 42 | `HerkunftTest`, `DaoTest.speichernLeitetHerkunftUndArtAb`, `MigrationTest.elfAufZwoelf`, `PackungswerteTest.mitPackungswertenAusAndererHerkunftVerwirftUebrigeWerte`, `PackungswerteTest.alleMakrosLeerenLeertAuchUebrigeWerte`, `PackungswerteTest.makrosAendernBehaeltUebrigeWerte` |
 | 43 | `TagebuchTest.eintragHaeltAlleNaehrwerteUndLuecken`, `TagebuchTest.skaliertAuchDieUebrigenWerte`, `TagebuchTest.freiOhneGetippteWerteBehaeltDieUebrigenWerte`, `TagebuchTest.freiMitGetipptenWertenVerwirftDieUebrigenWerte`, `TagebuchTest.makroSummeMitLuecken`, `TagebuchRepositoryTest.ausZutatHaeltAlleWerteUndDieHerkunft`, `TagebuchRepositoryTest.aendernSkaliertAuchDieUebrigenWerte`, `TagebuchRepositoryTest.stueckMitNeuemGewichtIstGeschaetzt`, `TagebuchRepositoryTest.herkunftJeWeg`, `TagebuchRepositoryTest.freiAendernBehaeltUebrigeWerteBisJemandTippt`, `TagebuchRepositoryTest.rezeptMitTeilweiseBekanntenWertenMerktLuecken`, `NaehrwerteNachtragenTest`, `HerkunftZeileTest`, `NaehrwertbalkenTest.makrosAlsUntergrenze`, `TagebuchTagScreenTest.packungAendernBehaeltUebrigeWerteBisZumTippen` |
@@ -276,3 +303,5 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 46 | `MarkensucheTest`, `OpenFoodFactsTest.trefferDerNamenssuche`, `OffProduktSucheTest.namenssuche`, `OffProdukteTest`, `PackungScanTest.openFoodFactsTrefferWirdGemerkt`, `EintragenViewModelTest.gemerktesProduktOhneNetz`, `EintragenViewModelTest.markensucheFindetMerktUndTraegtEin`, `EintragenViewModelTest.markensucheHinweisUndNeuerVersuch`, `LebensmittelsucheTest` |
 | 47 | `TagebuchRepositoryTest.letzteMengen`, `EintragenViewModelTest.mengeVorbelegt`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `EintragenPackungTest.imKatalogWechseltZuZutat`, `EintragenPackungTest.uebernimmtPackung`, `EintragenPackungTest.packungMitMengeVomLetztenMal`, `EintragenPackungTest.angelegtesProduktBeimNaechstenMalInDerSuche`, `EintragenPackungTest.scanInMlMitMengeVomLetztenMal`, `EintragenSeiteTest.imKatalogMengeVorbelegt`, `EintragenSeiteTest.sucheHatDenFokus`, `EintragenSchritteTest.tabelleSofort` |
 | 48 | `NamensVorschlagTest`, `EintragenSeiteTest.sofortTabelleFuelltPackung`, `EintragenPackungTest.ohneNameUndBasis`, `EintragenPackungTest.nameAusDerSuche`, `EintragenSeiteTest.scanOhneWerteZeigtTabellenKnoepfe` |
+| 49 | `DublettenTest`, `EintragenPruefenTest.gibtEsSchon`, `EintragenPruefenTest.dubletteNehmenBehaeltDieMenge`, `EintragenPruefenTest.dubletteNehmenOhneGetippteMenge`, `EintragenSeiteTest.gibtEsSchonMitNehmen` |
+| 50 | `StartdatenLaderTest.vonVersionZehnKommenDieDatenkorrekturen`, `StartdatenLaderTest.stueckgewichtDesEisNurWennUnveraendert`, `StartdatenLaderTest.blsQuellenStehenImBls`, `StueckSchaetzungTest.mehrzahlUndZusammengesetzteNamen` |
