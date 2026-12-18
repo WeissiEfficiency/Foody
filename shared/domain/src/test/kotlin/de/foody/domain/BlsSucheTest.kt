@@ -26,7 +26,7 @@ class BlsSucheTest {
         l("E606032", "Semmelknödel gekocht"),
     )
 
-    private fun codes(eingabe: String) = BlsSuche.suchen(alle, eingabe).map { it.lebensmittel.code }
+    private fun codes(eingabe: String) = suchen(alle, eingabe).map { it.lebensmittel.code }
 
     @Test fun regionalerNameFindetDenBevorzugtenEintragZuerst() {
         assertEquals("B723000", codes("Breze").first())
@@ -48,8 +48,8 @@ class BlsSucheTest {
     @Test fun ganzesWortSchlaegtAngefangenenRegionalnamen() {
         // „Butter“ ist ein ganzes Wort: Die Butterbreze (beginnt nur damit) steht hinter „Butter gesalzen“
         val mitButter = alle + l("Q100100", "Butter gesalzen")
-        assertEquals("Q100100", BlsSuche.suchen(mitButter, "Butter").first().lebensmittel.code)
-        assertEquals("X061410", BlsSuche.suchen(mitButter, "Butterbrezn").first().lebensmittel.code)
+        assertEquals("Q100100", suchen(mitButter, "Butter").first().lebensmittel.code)
+        assertEquals("X061410", suchen(mitButter, "Butterbrezn").first().lebensmittel.code)
     }
 
     @Test fun tippfehlerFindetNochWasDaIst() {
@@ -63,11 +63,11 @@ class BlsSucheTest {
     }
 
     @Test fun bevorzugterTrefferBringtNameUndStueckgewichtMit() {
-        val breze = BlsSuche.suchen(alle, "brezn").first()
+        val breze = suchen(alle, "brezn").first()
         assertEquals("Breze", breze.vorschlagName)
         assertEquals(BigDecimal("80"), breze.stueckG)
         // Ohne regionalen Namen: BLS-Name, kein Stückgewicht
-        val mohn = BlsSuche.suchen(alle, "Mohn").single()
+        val mohn = suchen(alle, "Mohn").single()
         assertEquals("Weizenbrötchen mit Mohn", mohn.vorschlagName)
         assertNull(mohn.stueckG)
     }
@@ -99,6 +99,8 @@ class BlsSucheTest {
     }
 
     @Test fun hoechstensMaxTreffer() {
-        assertEquals(1, BlsSuche.suchen(alle, "Brötchen", max = 1).size)
+        assertEquals(1, suchen(alle, "Brötchen", max = 1).size)
     }
+
+    private fun suchen(alle: List<BlsLebensmittel>, eingabe: String, max: Int = 20) = BlsSuche.gerankt(alle, eingabe, max).map { it.wert }
 }

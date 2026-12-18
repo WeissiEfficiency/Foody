@@ -87,6 +87,11 @@ data class Eingaben(
     val produktId: String? = null,
     /** Vorschlag der Fotoerkennung; markiert die freien Felder, solange sie dem angezeigten Wert gleichen. */
     val foto: FotoStand? = null,
+    /** Freie Angabe aus einer KI-Schätzung unter „Zuletzt“ (Regel 38): Sie bleibt beim erneuten Eintragen geschätzt. */
+    val freiGeschaetzt: Boolean = false,
+    /** Strichcode der Packung, für die „Nehmen“ die Zutat [strichcodeFuer] gewählt hat (Regel 49); kommt beim Eintragen an sie. */
+    val strichcodeNehmen: String? = null,
+    val strichcodeFuer: String? = null,
     /** Uri des Fotos fürs Vorschaubild in Bestätigen. */
     val fotoBild: String? = null,
     /** Datei des Kamerafotos; gelöscht bei „Zurück“ und wenn die Seite endet. */

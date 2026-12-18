@@ -11,7 +11,8 @@ import java.math.BigDecimal
 /**
  * Nährwerte einer gescannten Packung (Strichcode oder Foto), je 100 g bzw. ml. [basis] `null`: Das Foto hat keine
  * Basis erkannt. [quelle] etwa „Open Food Facts“ oder „Packung (Foto)“; [marke] und [packungsgroesse] nennt Open Food
- * Facts. Serializable, damit ein Formular sie im SavedStateHandle über ein Prozessende retten kann.
+ * Facts; [code] ist der Code der Herkunft ohne Strichcode (BLS-Code). Serializable, damit ein Formular sie im
+ * SavedStateHandle über ein Prozessende retten kann.
  */
 data class Packungswerte(
     val name: String?,
@@ -21,7 +22,11 @@ data class Packungswerte(
     val quelle: String,
     val marke: String? = null,
     val packungsgroesse: String? = null,
+    val code: String? = null,
 ) : java.io.Serializable {
+    /** Code der Herkunft für Zutat und Tagebuch (ADR 0026): der [code], sonst der Strichcode; `null` ohne beide. */
+    val herkunftsCode: String? get() = code?.takeIf { it.isNotBlank() } ?: strichcode?.takeIf { it.isNotBlank() }
+
     /** Angezeigte kcal aus dem kJ-Wert; `null` ohne Energie. */
     val kcal: Int? get() = werte[Nutrient.ENERGY_KJ]?.let(NutritionResult::kcal)
 
@@ -91,15 +96,13 @@ internal fun energieKj(kcalText: String, scan: Packungswerte?): BigDecimal? =
 /**
  * Überträgt die Packung als Block: die Basis (falls bekannt, sonst die bisherige, mindestens je 100 g), alle Werte der
  * Packung und ihre Quelle. Nährwerte, die die Packung nicht hat, bleiben – außer die Basis wechselt ([basisWechselt]):
- * Dann fallen sie weg. Die übrigen Nährwerte ([ZusatzNaehrwerte]) und der Herkunfts-Code bleiben nur bei derselben
- * Herkunft (Regel 42), sonst gehörten sie zu einem anderen Lebensmittel. Den Strichcode setzt der Aufrufer.
+ * Dann fallen sie weg. Übrige Nährwerte, Herkunfts-Code und Marke wie [mitPackungsherkunft]. Den Strichcode setzt der
+ * Aufrufer.
  */
 internal fun ZutatEntity.mitPackungswerten(p: Packungswerte): ZutatEntity {
     if (p.werte.isEmpty()) return this
     val neueBasis = basisWechselt(nutrientBasis, p)
     fun w(n: Nutrient, alt: BigDecimal?) = p.werte[n] ?: alt.takeUnless { neueBasis }
-    val gleicheHerkunft = NaehrwertHerkunft.ausQuelle(nutrientSource) == NaehrwertHerkunft.ausQuelle(p.quelle)
-    val alteZusatz = zusatz.takeIf { gleicheHerkunft } ?: ZusatzNaehrwerte()
     return copy(
         nutrientBasis = p.basis ?: nutrientBasis ?: NutrientBasis.PER_100_G,
         energyKj = w(Nutrient.ENERGY_KJ, energyKj),
@@ -109,8 +112,22 @@ internal fun ZutatEntity.mitPackungswerten(p: Packungswerte): ZutatEntity {
         fat = w(Nutrient.FAT_G, fat),
         fiber = w(Nutrient.FIBER_G, fiber),
         salt = w(Nutrient.SALT_G, salt),
-        zusatz = ZusatzNaehrwerte.aus(ZusatzNaehrwerte.NAEHRSTOFFE.associateWith { w(it, alteZusatz.werte()[it]) }),
-        herkunftCode = herkunftCode.takeIf { gleicheHerkunft && !neueBasis },
+    ).mitPackungsherkunft(p, neueBasis, vorherQuelle = nutrientSource)
+}
+
+/**
+ * Übrige Nährwerte ([ZusatzNaehrwerte]), Herkunfts-Code, Marke und Quelle nach Übernahme von [p] (Regel 42): Die Werte
+ * der Packung gelten; was sie nicht hat, bleibt nur bei derselben Herkunft wie [vorherQuelle] und ohne [neueBasis] –
+ * sonst gehörte es zu einem anderen Lebensmittel. Code und Marke kommen von der Packung, sonst bleiben sie unter
+ * derselben Bedingung.
+ */
+internal fun ZutatEntity.mitPackungsherkunft(p: Packungswerte, neueBasis: Boolean, vorherQuelle: String?): ZutatEntity {
+    val bleibt = !neueBasis && NaehrwertHerkunft.ausQuelle(vorherQuelle) == NaehrwertHerkunft.ausQuelle(p.quelle)
+    val alteZusatz = zusatz.takeIf { bleibt } ?: ZusatzNaehrwerte()
+    return copy(
+        zusatz = ZusatzNaehrwerte.aus(ZusatzNaehrwerte.NAEHRSTOFFE.associateWith { p.werte[it] ?: alteZusatz.werte()[it] }),
+        herkunftCode = p.herkunftsCode ?: herkunftCode.takeIf { bleibt },
+        marke = p.marke?.takeIf { it.isNotBlank() } ?: marke.takeIf { bleibt },
         nutrientSource = p.quelle,
     )
 }

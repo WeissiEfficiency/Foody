@@ -101,3 +101,10 @@ Aminosäuren.
 - Die Werte der Startdaten ändern sich in Richtung BLS; die zehn Testlebensmittel werden nach V14 neu gemessen.
 - Die Markensuche schickt den Suchtext an Open Food Facts (wie bisher der Strichcode, derselbe Schalter); README und
   `security.md` sagen das.
+
+**Noch offen (Stand 18.12.2026, Abnahme Schritt 3):**
+- Punkt 8 ist nur für die Makros umgesetzt: Die Startdaten haben BLS-Codes und -Makros, aber keine Mikros; aus dem BLS
+  übernommene Zutaten werden nicht nachgezogen. Kommt zuerst in Etappe 4. Weil `NaehrwerteNachtragen` je Gerät nur
+  einmal läuft, braucht der Nachtrag alter Einträge dann einen neuen Merker.
+- Punkte 3 und 7: Der Katalog zeigt Art (Zutat/Produkt) und Herkunft noch nicht; in Eintragen steht die Herkunft in
+  der Zeile.

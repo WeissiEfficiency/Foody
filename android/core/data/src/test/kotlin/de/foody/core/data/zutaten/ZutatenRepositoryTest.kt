@@ -11,6 +11,7 @@ import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.SyncZustandEntity
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.IngredientCatalog
 import de.foody.domain.MeasureUnit
@@ -370,6 +371,45 @@ class ZutatenRepositoryTest {
         assertEquals(ZutatErgebnis.Gespeichert("z"), repo.speichern("z", vorher, nachher, scan = p))
         assertEquals(BigDecimal("1500"), gespeichert("z").energyKj)
         assertEquals("Open Food Facts", gespeichert("z").nutrientSource)
+    }
+
+    /**
+     * Regel 42 im Editor: Eine gescannte Packung anderer Herkunft ersetzt die übrigen Nährwerte – ihre gesättigten
+     * Fettsäuren und ihr Natrium kommen dazu, die BLS-Mikros des alten Lebensmittels fallen weg; Code und Marke folgen.
+     */
+    @Test
+    fun scanImEditorErsetztUebrigeWerte() = runTest {
+        val vorher = ZutatEntwurf.aus(
+            zutat("z", "Joghurt") {
+                it.copy(
+                    nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("270"), nutrientSource = "BLS 4.0 (MRI): Joghurt",
+                    herkunftCode = "M141000", zusatz = ZusatzNaehrwerte(calcium = BigDecimal("120"), gesaettigteFettsaeuren = BigDecimal("2.1")),
+                )
+            },
+        )
+        val p = packung(
+            mapOf(Nutrient.ENERGY_KJ to BigDecimal("250"), Nutrient.SATURATED_FAT_G to BigDecimal("1.9"), Nutrient.SODIUM_MG to BigDecimal("40")),
+            strichcode = "4001234567890",
+        ).copy(marke = "Weihenstephan")
+        val (nachher, _) = vorher.mitPackung(p)
+        repo.speichern("z", vorher, nachher, scan = p)
+        val z = gespeichert("z")
+        assertEquals(ZusatzNaehrwerte(gesaettigteFettsaeuren = BigDecimal("1.9"), natrium = BigDecimal("40")), z.zusatz)
+        assertEquals("4001234567890", z.herkunftCode)
+        assertEquals("Weihenstephan", z.marke)
+    }
+
+    /** Basis im Editor gewechselt (je 100 g → je 100 ml): Übrige Nährwerte und Code galten für die alte Basis. */
+    @Test
+    fun basiswechselImEditorLeertUebrigeWerte() = runTest {
+        val vorher = ZutatEntwurf.aus(
+            zutat("z", "Joghurt") {
+                it.copy(nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("270"), herkunftCode = "M141000", zusatz = ZusatzNaehrwerte(calcium = BigDecimal("120")))
+            },
+        )
+        repo.speichern("z", vorher, vorher.copy(basis = NutrientBasis.PER_100_ML))
+        assertEquals(ZusatzNaehrwerte(), gespeichert("z").zusatz)
+        assertNull(gespeichert("z").herkunftCode)
     }
 
     @Test

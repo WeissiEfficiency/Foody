@@ -198,6 +198,37 @@ internal fun formularWerte(e: Eingaben): Packungswerte {
 }
 
 /**
+ * Ein freier Eintrag aus einer Packung (Open Food Facts, Foto der Nährwerttabelle, von Hand mit Strichcode) unter
+ * „Zuletzt“ als Packung je 100 g bzw. ml zurückgerechnet (Regel 38): So trägt ihn Eintragen wieder mit Herkunft,
+ * Strichcode und allen festgehaltenen Werten ein, und eine andere Menge rechnet sie mit. `null` für andere Einträge
+ * und ohne Menge in g oder ml.
+ */
+internal fun alsPackung(e: TagebuchEintragEntity): Packungswerte? {
+    val quelle = when (e.herkunft) {
+        NaehrwertHerkunft.OPEN_FOOD_FACTS -> Packungswerte.QUELLE_OFF
+        NaehrwertHerkunft.NAEHRWERTTABELLE -> NaehrwertHerkunft.FOTO_TEXT
+        else -> PackungScan.QUELLE_HAND.takeIf { e.herkunftCode != null && e.herkunft == NaehrwertHerkunft.EIGENE_ANGABE }
+    }
+    val basis = when (e.einheit) {
+        MeasureUnit.GRAM -> NutrientBasis.PER_100_G
+        MeasureUnit.MILLILITER -> NutrientBasis.PER_100_ML
+        else -> null
+    }
+    val menge = e.menge
+    if (e.art != TagebuchArt.FREI || quelle == null || basis == null || menge == null || menge.signum() <= 0) return null
+    val w = Tagebuch.skaliert(TagebuchArt.ZUTAT, e.naehrwerte(), menge, BigDecimal(100))
+    val werte = buildMap {
+        w.energieKj?.let { put(Nutrient.ENERGY_KJ, it) }
+        w.eiweiss?.let { put(Nutrient.PROTEIN_G, it) }
+        w.kohlenhydrate?.let { put(Nutrient.CARBS_G, it) }
+        w.fett?.let { put(Nutrient.FAT_G, it) }
+        w.zucker?.let { put(Nutrient.SUGAR_G, it) }
+        putAll(w.weitere)
+    }
+    return Packungswerte(e.name, basis, werte, e.herkunftCode, quelle)
+}
+
+/**
  * Nebenzeile eines Eintrags unter „Zuletzt“: Menge vom letzten Mal und ihre kcal, etwa „2 Portionen · 640 kcal“,
  * „250 g · 180 kcal“; frei mit Menge ebenso (Regel 39), sonst nur „420 kcal“.
  */

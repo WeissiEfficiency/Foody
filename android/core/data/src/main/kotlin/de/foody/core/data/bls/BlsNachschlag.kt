@@ -39,10 +39,6 @@ class BlsNachschlag(
     private val sperre = Mutex()
     private var geladen: List<BlsLebensmittel>? = null
 
-    /** Treffer für [eingabe] ([BlsSuche.suchen]); leer bei weniger als zwei Zeichen. */
-    suspend fun suchen(eingabe: String, max: Int = MAX): List<BlsTreffer> =
-        if (eingabe.isBlank()) emptyList() else withContext(rechnen) { BlsSuche.suchen(alle(), eingabe, max) }
-
     /**
      * Treffer mit Rang ([BlsSuche.gerankt]), um sie mit dem Katalog gemeinsam zu ordnen (Regel 44). Bricht ab, sobald
      * der Aufrufer abbricht (neue Eingabe), statt erst zu Ende zu rechnen.
@@ -84,7 +80,10 @@ fun BlsLebensmittel.quelle(): String = "$BLS_QUELLE$name"
 
 /** Werte des Treffers als Packung (je 100 g), damit der Katalog sie wie einen Scan übernimmt. */
 fun BlsTreffer.alsPackung(): Packungswerte =
-    Packungswerte(name = vorschlagName, basis = NutrientBasis.PER_100_G, werte = lebensmittel.werte, strichcode = null, quelle = lebensmittel.quelle())
+    Packungswerte(
+        name = vorschlagName, basis = NutrientBasis.PER_100_G, werte = lebensmittel.werte, strichcode = null, quelle = lebensmittel.quelle(),
+        code = lebensmittel.code,
+    )
 
 /**
  * Spalten nach Code und Name, wenn der Auszug keine Kopfzeile hat (Tests): die sieben alten in ihrer Reihenfolge,

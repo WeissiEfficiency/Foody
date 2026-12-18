@@ -12,7 +12,7 @@ class ZusatzNaehrwerteTest {
         assertEquals(Nutrient.entries.drop(7), ZusatzNaehrwerte.NAEHRSTOFFE)
         // Room benennt die Spalten nach den Eigenschaften: Sie müssen die Schlüssel sein (Migration, Sync, Sicherung).
         val eigenschaften = ZusatzNaehrwerte::class.java.declaredFields.filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) }
-        assertEquals(ZusatzNaehrwerte.SPALTEN.toSet(), eigenschaften.map { it.name }.toSet())
+        assertEquals(ZusatzNaehrwerte.NAEHRSTOFFE.map { it.schluessel }.toSet(), eigenschaften.map { it.name }.toSet())
     }
 
     @Test
@@ -27,6 +27,6 @@ class ZusatzNaehrwerteTest {
     fun migrationElfAufZwoelfKenntGenauDieSpaltenVonVersionZwoelf() {
         // Eingefroren: spätere Nährstoffe kommen dazu, keiner der 21 fällt weg oder wird umbenannt
         assertEquals(21, SPALTEN_V12.size)
-        assertTrue(ZusatzNaehrwerte.SPALTEN.containsAll(SPALTEN_V12))
+        assertTrue(ZusatzNaehrwerte.NAEHRSTOFFE.map { it.schluessel }.containsAll(SPALTEN_V12))
     }
 }

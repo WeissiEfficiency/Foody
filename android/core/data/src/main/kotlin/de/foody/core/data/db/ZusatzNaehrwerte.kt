@@ -84,9 +84,6 @@ data class ZusatzNaehrwerte(
             zink = werte[Nutrient.ZINC_MG],
             jod = werte[Nutrient.IODINE_UG],
         )
-
-        /** Spaltennamen für die Migration (Text, wie [Converters] Zahlen speichert). */
-        val SPALTEN: List<String> = NAEHRSTOFFE.map { it.schluessel }
     }
 }
 

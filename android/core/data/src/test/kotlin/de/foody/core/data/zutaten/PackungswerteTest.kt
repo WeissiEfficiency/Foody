@@ -142,6 +142,22 @@ class PackungswerteTest {
         assertEquals("4000540000108", wieder.herkunftCode)
     }
 
+    /** ADR 0026: Code der Herkunft (Strichcode bzw. BLS-Code) und Marke kommen mit der Packung in die Zutat. */
+    @Test
+    fun codeUndMarkeKommenVonDerPackung() {
+        val z = ZutatEntity(id = "z", canonicalName = "Skyr", createdAt = 1, updatedAt = 1)
+        val off = z.mitPackungswerten(
+            packung(mapOf(Nutrient.ENERGY_KJ to BigDecimal("270")), strichcode = "4001234567890").copy(marke = "Arla"),
+        )
+        assertEquals("4001234567890", off.herkunftCode)
+        assertEquals("Arla", off.marke)
+        val bls = z.mitPackungswerten(
+            Packungswerte("Skyr", NutrientBasis.PER_100_G, mapOf(Nutrient.ENERGY_KJ to BigDecimal("265")), null, "BLS 4.0 (MRI): Skyr", code = "M141100"),
+        )
+        assertEquals("M141100", bls.herkunftCode)
+        assertNull(bls.marke)
+    }
+
     @Test
     fun alleMakrosLeerenLeertAuchUebrigeWerte() {
         val z = ZutatEntity(
