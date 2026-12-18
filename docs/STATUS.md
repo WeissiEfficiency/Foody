@@ -1,6 +1,6 @@
 # Status Foody V4
 
-Stand: 16.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Planung` (bewusst außerhalb des Repos).
+Stand: 18.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Planung` (bewusst außerhalb des Repos).
 
 ## Erledigt
 
@@ -37,22 +37,45 @@ Stand: 16.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
     geprüft (#447).
   - A6 + A11: `CLAUDE.md` für V4 (80 Zeilen); Repo-Struktur-Check ohne Rot (`docs/STRUKTUR-CHECK.md`, #448).
 
+- **Etappe 3 – Lebensmittel finden und erkennen** (16.–18.12.2026) – damit ist Schritt 3 abgeschlossen:
+  - V1: Datenmodell mit 28 Nährstoffen (gesättigte Fettsäuren, Natrium, Alkohol, 18 Vitamine und Mineralstoffe) und
+    Herkunft, ADR 0026 (#449); BLS-Auszug mit Mikros (#450); Datenbank 12 mit eigener Tabelle für Open Food Facts,
+    Sicherung Format 4 (#451); Sync-Protokoll 4 (#452, **Server-Rebuild**).
+  - V2 + V3: Tagebuch speichert alle Nährwerte, Herkunft und „geschätzt“; Summen mit „mind.“ (#453).
+  - V4 + V10: Suche nach Rang über Katalog und BLS, erfolglose Suchen werden lokal gezählt (#454).
+  - V5: Markensuche bei Open Food Facts, abschaltbar, gefundene Produkte gemerkt (#455).
+  - V6 + V8: „Zuletzt & oft“ filtert beim Tippen, Menge vorbelegt, Suche mit Fokus (#456); Heute mit Eintragen ·
+    Scannen · Foto, Name für Packungen vorgeschlagen (#457).
+  - V9 + V14: Werteprüfung mit Rückfrage auf allen Wegen, „Gibt es schon“, Startdaten v11 mit Ei 52 g, Banane und
+    Haferflocken nach BLS (#458).
+  - Review 3: Scan im Zutat-Editor übernimmt die übrigen Werte der Packung, Code und Marke kommen von der Packung,
+    „Zuletzt“ bringt Packungen als Packung zurück, „Nehmen“ hängt den Strichcode an, eine Sicherung im Format 3 trägt
+    nach dem Wiederherstellen nach; tote Suchwege gelöscht (#459).
+  - Abnahme (18.12., `main` 362d67e7): Rechen-Tests grün, alle 10 Testlebensmittel und der Beispieltag stimmen
+    (2.011 kcal), Suche **96 %** unter den ersten drei (Grundlebensmittel 30/30 offline, Marken 18/20 online).
+    Barcode, Markenname, Nährwerttabelle und eigener Eintrag sind über Tests abgedeckt, die Werteprüfung greift dort.
+    Bericht: `C:\Dev\Foody-Pruefung\ergebnisse\abnahme-schritt3-2026-12-18.md`.
+
 ## Offen
 
-- **Etappe 3 – Lebensmittel finden und erkennen** (Schritt 3): V1–V10 und V14 aus dem Prüfbericht, rote Punkte zuerst.
-- **Kann-Aufgaben aus Schritt 2** (A12, A14–A23) nur auf Wunsch; A12 (Test-Hilfen zusammenführen) ist der einzige
-  orange Punkt im Struktur-Check.
-- **12 Sicherheitswarnungen von GitHub (Dependabot)** sind offen, darunter eine kritische. Alle stecken nur in Werkzeugen
-  zum Bauen und Prüfen, nicht in der App oder im Server; behoben werden sie mit A20–A23 (Kann).
-- **Nicht geprüft:**
-  - Release-Build
-  - Docker-Image
-  - Genauigkeit der Teller-Fotoerkennung
-  - Verhalten am echten Gerät
-  - Android 17
+- **Etappe 4 – Schritt 4 · Ideen:** V7 (Mahlzeit-Vorlagen, „wie gestern“), V11 (Ernährung nach Health Connect, mit
+  Mikros), V12 (Wochenüberblick mit Mikros), V15 (Fehlertexte und markierte Felder für den Bildschirmleser); danach V16
+  (Abnahme V4) und der Rollout.
+- **Mikros der Startdaten fehlen** (ADR 0026 Punkt 8, Entscheidung 18.12.: zuerst in Etappe 4): Die 379
+  Katalog-Einträge einer frischen Installation haben nur die 7 Grundfelder; im BLS sind die 18 Mikros zu 98 % da (alle
+  zugleich 79 %). Aus dem BLS übernommene Zutaten werden noch nicht nachgezogen. Der Nachtrag alter Einträge braucht
+  einen neuen Merker, weil `NaehrwerteNachtragen` je Gerät nur einmal läuft.
+- **Katalog zeigt Art und Herkunft noch nicht** (ADR 0026 Punkte 3 und 7); in Eintragen steht die Herkunft in der
+  Zeile.
+- **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Eine
+  Vorschau-APK für das Handy steht aus (Installation macht der Nutzer).
+- **Kann-Aufgaben** (V18–V28, A12, A14–A23) nur auf Wunsch; A12 ist der einzige orange Punkt im Struktur-Check.
+- **12 Sicherheitswarnungen von GitHub (Dependabot)** stecken nur in Werkzeugen zum Bauen und Prüfen; behoben mit
+  A20–A23 (Kann).
+- **Nicht geprüft:** Release-Build, Docker-Image, Genauigkeit der Teller-Fotoerkennung, Verhalten am echten Gerät,
+  Android 17.
 
 ## Nächste Session startet mit
 
-1. Etappe 3 planen: V1 (Datenmodell mit Mikronährstoffen, eigene ADR) zuerst, weil V2, V5, V9 und V11 darauf
-   aufbauen.
-2. Vorher klären, ob die Kann-Aufgaben A12 und A20–A23 mitlaufen sollen.
+1. Etappe 4 mit dem Prompt aus `C:\Dev\Ernährung und Fitness Planung\prompt-etappe-4.md` beginnen.
+2. Zuerst die Mikros der Startdaten (mit neuem Merker für den Nachtrag), dann V7 und die ADR für Health Connect (V11).

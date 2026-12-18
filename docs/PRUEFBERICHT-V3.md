@@ -366,6 +366,10 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 | V15 | Fehlertexte mit ausreichendem Kontrast; markierte Felder nicht nur über Farbe (auch für den Bildschirmleser) | 🟡 |
 | V16 | Abnahme: Prüf-Tests aus `C:\Dev\Foody-Pruefung\` erneut, Suche ≥ 90 %, alle 10 Lebensmittel und der Beispieltag stimmen | – |
 
+**Stand 18.12.2026:** erledigt V1 (#449–#452), V2 und V3 (#453), V4 und V10 (#454), V5 (#455), V6 und V8 (#456,
+#457), V9 und V14 (#458), Korrekturen aus dem Review (#459). Abnahme von Schritt 3 bestanden: Suche 96 % unter den ersten drei, alle 10 Lebensmittel und
+der Beispieltag stimmen. Offen für Schritt 4: zuerst die Mikros der Startdaten (ADR 0026 Punkt 8), dann V7, V11, V12, V15; V13 bleibt vorbereitet; V16 am Ende von V4.
+
 **Kann**
 
 | Nr | Aufgabe |
