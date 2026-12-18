@@ -40,7 +40,7 @@ Arbeit zielt nur auf Milchglas.
 Reines Kotlin ohne Android, nur von der App genutzt, mit JVM-Tests (`:domain:test`).
 
 - Mengen und Rechnen: `Units.kt` (fünf Dimensionen, `UnitConverter`, ADR 0003), `RecipeScaler`, `NutritionCalculator`,
-  `Plausibilitaet` (Regel 40), `Produktwerte`.
+  `Plausibilitaet` (Regel 40), `Dubletten` (Regel 49), `Produktwerte`.
 - Einkauf: `GenerateShoppingListUseCase`, `ShoppingDiff`, `EinkaufsBedarf`, `RezeptAufListe`.
 - Import: `MarkdownRecipeImporter`, `GermanAmounts`, `ZutatZeile` (eine Freitextzeile lesen und zurückschreiben),
   `KuechenmassNachtrag`.
@@ -84,7 +84,7 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   aktivem Sync gesperrt; `allesLoeschen()` leert die Fachtabellen und spielt den Startkatalog neu ein. Prüfungen beim
   Wiederherstellen: `docs/security.md`.
 - **Startdaten und Nachträge** beim App-Start (`FoodyApp`): `StartdatenLader` (Startkatalog `Startdaten`, versioniert;
-  überschreibt bearbeitete Felder nicht), `KuechenmasseNachtragen` (Regeln 30, 31), `BlsDichteNachtragen` (Regel 33),
+  überschreibt bearbeitete Felder nicht, Regel 50), `KuechenmasseNachtragen` (Regeln 30, 31), `BlsDichteNachtragen` (Regel 33),
   `ZuckerNachtragen` und `NaehrwerteNachtragen` (einmal je Gerät, Regel 43). `PortionenNachtrag` ordnet Markdown-Dateien über `sourceUrl` zu (aus dem
   Import-Blatt).
 - **BLS-Auszug** (ADR 0018, 0026): `assets/bls/bls_4_0.tsv` mit den 28 Nährstoffen (Regel 41), erzeugt mit
@@ -212,8 +212,9 @@ Heute, Tagebuch und Eintragen.
     vom letzten Mal (`TagebuchRepository.letzteMengen`, Regel 47).
     Erfolglose Suchen zählt `SuchLuecken` (Regel 45).
   - Bestätigen: je nach Quelle Portionen, Menge mit Einheit, Packung (`PackungEingabe`), Foto oder freie Felder mit
-    Hinweis bei unplausiblen Werten (Regel 40); darunter die Mahlzeit als Pillen (`MahlzeitZeile`), auf den freien
-    Wegen „Als Produkt anlegen“ (Regel 37, legt eine Zutat an), fest unten „Eintragen“.
+    Hinweisen bei unplausiblen Werten (Regel 40, Texte in `:core:data` `WerteHinweise`); darunter die Mahlzeit als
+    Pillen (`MahlzeitZeile`), auf den freien Wegen „Als Produkt anlegen“ (Regel 37, legt eine Zutat an) mit „Gibt es
+    schon“ (Regel 49), fest unten „Eintragen“. Fallen Werte auf, fragen beide Knöpfe erst nach (`wertePruefung`).
   - Sofort-Start (`SofortStart.FOTO`, `SCANNEN`, `TABELLE`) aus Heute und Widgets: Kamera, Scanner bzw. Kamera für
     die Nährwerttabelle gleich beim Öffnen (Scanner und Tabelle nur mit Play-Diensten); während das Tabellenfoto
     ausgewertet wird, ein Fortschritt. Die Launcher hängen an der Seite (`rememberAufnahme`), Eingaben und
@@ -243,7 +244,8 @@ Heute, Tagebuch und Eintragen.
   Hinweise. Wiederherstellen und Löschen sind bei verbundenem
   Sync gesperrt.
 - **`:feature:zutaten`:** Zutatenkatalog (aus den Einstellungen): Liste mit Filtern, Editor mit Scan-Knopf (speichert
-  nur geänderte Felder), Zusammenführen, „Namen vereinheitlichen“.
+  nur geänderte Felder; fallen geänderte Nährwerte auf, erst nach Rückfrage, Regel 40), Zusammenführen, „Namen
+  vereinheitlichen“.
 
 ## Server (`:server-sync`, `:server`)
 

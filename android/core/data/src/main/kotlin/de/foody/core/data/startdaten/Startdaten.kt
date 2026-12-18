@@ -10,13 +10,43 @@ import java.math.BigDecimal
  * auf beiden Seiten gleich sind. Die meisten Zeilen sind gerundete Näherungswerte je 100 g/100 ml (Quelle [QUELLE]); die
  * Zeilen von Version 8 stammen aus amtlichen Datenbanken und nennen ihre Quelle selbst. Version 9 ergänzt Brot und
  * Gebäck, weitere Zutaten der Rezepte sowie Dichten und Stückgewichte bestehender Zeilen; Version 10 die Zutaten der
- * Rezepte, die danach noch fehlten.
+ * Rezepte, die danach noch fehlten. Version 11 (V14): Ei ohne Schale, Banane und Haferflocken nach BLS 4.0, die
+ * BLS-Quellen mit ihrem Namen im BLS 4.0.
  */
 object Startdaten {
     const val QUELLE = NaehrwertHerkunft.STARTDATEN_TEXT
 
     /** Bei Erweiterung erhöhen: neue Zeilen kommen dann auch in bestehende Installationen. */
-    const val VERSION = 10
+    const val VERSION = 11
+
+    /**
+     * Frühere Quellen umbenannter Quellangaben (v11: Namen wie im BLS 4.0, Werte gleich). Trägt eine Startzutat noch
+     * die frühere Quelle, hat niemand ihre Werte geändert: Sie bekommt die neue.
+     */
+    private val FRUEHERE_QUELLEN: Map<String, String> = mapOf(
+        "seed-salz-pfeffer" to "BLS 4.0 (MRI): Speisesalz",
+        "seed-fett" to "BLS 4.0 (MRI): Pflanzenfett/Frittierfett",
+        "seed-wasabi" to "BLS 4.0 (MRI): Wasabi-Paste",
+        "seed-gelatine" to "BLS 4.0 (MRI): Speisegelatine",
+        "seed-kuchenglasur" to "BLS 4.0 (MRI): Schokoladenfettglasur",
+        "seed-croutons" to "BLS 4.0 (MRI): Weißbrotwürfel geröstet (Croutons)",
+        "seed-eierspaetzle" to "BLS 4.0 (MRI): Eier-Frischteigwaren Spätzle, roh",
+        "seed-mangochutney" to "BLS 4.0 (MRI): Frucht-Chutney",
+        "seed-mixed-pickles" to "BLS 4.0 (MRI): Mixed Pickles, abgetropft",
+        "seed-sojabohnen" to "BLS 4.0 (MRI): Sojabohne unreif (Edamame), roh",
+        "seed-mungosprossen" to "BLS 4.0 (MRI): Mungbohnensprossen, roh",
+        "seed-weisse-ruebe" to "BLS 4.0 (MRI): Weiße Rübe/Wasserrübe, roh",
+    )
+
+    /** Frühere Stückgewichte (v11: Ei ohne Schale statt mit). Ein unverändertes bekommt das neue. */
+    private val FRUEHERE_STUECKGEWICHTE: Map<String, BigDecimal> = mapOf("seed-ei" to BigDecimal("60"))
+
+    /** Quellen, unter denen die Startzutat [id] noch ihre Startwerte hat: [QUELLE] und ihre frühere ([FRUEHERE_QUELLEN]). */
+    internal fun startquellen(id: String): Set<String> = setOfNotNull(QUELLE, FRUEHERE_QUELLEN[id])
+
+    /** Ist [gramm] das frühere Stückgewicht der Startzutat [id] ([FRUEHERE_STUECKGEWICHTE])? */
+    internal fun fruehesStueckgewicht(id: String, gramm: BigDecimal?): Boolean =
+        gramm != null && FRUEHERE_STUECKGEWICHTE[id]?.compareTo(gramm) == 0
 
     private data class Zeile(
         val id: String, val name: String, val category: String,
@@ -34,7 +64,8 @@ object Startdaten {
         Zeile("seed-zucker", "Zucker", "Trockenwaren", "1700", "0", "100", "0", "0", "100", "0", density = "0.85"),
         Zeile("seed-milch", "Milch 3,5 %", "Kühlregal", "270", "3.4", "4.8", "3.5", "0", "4.8", "0.1", NutrientBasis.PER_100_ML, density = "1.03"),
         Zeile("seed-butter", "Butter", "Kühlregal", "3050", "0.7", "0.6", "83", "0", "0.6", "0", density = "0.9"),
-        Zeile("seed-ei", "Ei", "Kühlregal", "580", "13", "0.7", "10", "0", "0.7", "0.3", piece = "60"),
+        // v11: Stück = Ei Größe M ohne Schale (≈ 88 % von 59 g); vorher 60 g mit Schale
+        Zeile("seed-ei", "Ei", "Kühlregal", "580", "13", "0.7", "10", "0", "0.7", "0.3", piece = "52"),
         Zeile("seed-zwiebel", "Zwiebel", "Obst & Gemüse", "170", "1.2", "8", "0.1", "1.8", "4", "0", density = "0.6", piece = "80"),
         Zeile("seed-knoblauch", "Knoblauch", "Obst & Gemüse", "600", "6", "28", "0.1", "2", "1", "0", density = "0.6", piece = "4"),
         Zeile("seed-tomate", "Tomate", "Obst & Gemüse", "80", "0.9", "3", "0.2", "1.2", "2.6", "0", density = "1.0", piece = "100"),
@@ -220,36 +251,36 @@ object Startdaten {
         // BLS 4.0 des Max Rubner-Instituts (frei nutzbar, DOI 10.25826/Data20251217-134202-0), ergänzend USDA
         // FoodData Central (gemeinfrei) für Gewürze, asiatische Saucen und Zitrusschale, die der BLS nicht führt.
         // USDA-Kohlenhydrate sind auf „verfügbar“ (ohne Ballaststoffe) umgerechnet, die Energie nach EU-Faktoren.
-        Zeile("seed-salz-pfeffer", "Salz und Pfeffer", "Öle & Gewürze", "0", "0", "0", "0", "0", "0", "95.4", density = "1.2", src = "BLS 4.0 (MRI): Speisesalz"),
-        Zeile("seed-fett", "Fett", "Öle & Gewürze", "3700", "0", "0", "100", "0", "0", "0", density = "0.92", src = "BLS 4.0 (MRI): Pflanzenfett/Frittierfett"),
+        Zeile("seed-salz-pfeffer", "Salz und Pfeffer", "Öle & Gewürze", "0", "0", "0", "0", "0", "0", "95.4", density = "1.2", src = "BLS 4.0 (MRI): Speisesalz/Siedesalz/Tafelsalz"),
+        Zeile("seed-fett", "Fett", "Öle & Gewürze", "3700", "0", "0", "100", "0", "0", "0", density = "0.92", src = "BLS 4.0 (MRI): Pflanzenfett/Frittierfett, pflanzlich"),
         Zeile("seed-kokosoel", "Kokosöl", "Öle & Gewürze", "3700", "0", "0", "100", "0", "0", "0", density = "0.92", src = "BLS 4.0 (MRI): Kokosöl"),
         Zeile("seed-maiskeimoel", "Maiskeimöl", "Öle & Gewürze", "3700", "0", "0", "100", "0", "0", "0", density = "0.92", src = "BLS 4.0 (MRI): Maiskeimöl"),
         Zeile("seed-erdnussoel", "Erdnussöl", "Öle & Gewürze", "3696", "0", "0", "99.9", "0", "0", "0", density = "0.91", src = "BLS 4.0 (MRI): Erdnussöl"),
         Zeile("seed-kraeutersalz", "Kräutersalz", "Öle & Gewürze", "157", "3", "3.3", "0.5", "3.6", "3.3", "81.1", density = "1.1", src = "BLS 4.0 (MRI): Gewürzsalz/Kräutersalz"),
-        Zeile("seed-wasabi", "Wasabipaste", "Öle & Gewürze", "394", "5.4", "10.2", "2.23", "4.1", "7.2", "4.8", density = "1.1", src = "BLS 4.0 (MRI): Wasabi-Paste"),
+        Zeile("seed-wasabi", "Wasabipaste", "Öle & Gewürze", "394", "5.4", "10.2", "2.23", "4.1", "7.2", "4.8", density = "1.1", src = "BLS 4.0 (MRI): Wasabi-Paste Konserve"),
         Zeile("seed-barbecuesauce", "Barbecuesauce", "Öle & Gewürze", "466", "1.15", "9.24", "7.27", "1.4", "9.11", "0.61", density = "1.1", src = "BLS 4.0 (MRI): Barbecuesauce/Grillsauce"),
         Zeile("seed-backmalz", "Backmalz", "Backzutaten", "1515", "4.4", "73.8", "0", null, "50.6", "0.03", density = "0.7", src = "BLS 4.0 (MRI): Gerstenmalzextrakt"),
         Zeile("seed-mohn", "Mohn", "Backzutaten", "2181", "23.8", "2.99", "42.2", "20.5", "2.99", "0.05", density = "0.55", src = "BLS 4.0 (MRI): Mohn"),
-        Zeile("seed-gelatine", "Gelatine", "Backzutaten", "1450", "85.1", "0", "0.1", "0", "0", "0.41", piece = "1.7", src = "BLS 4.0 (MRI): Speisegelatine"),
+        Zeile("seed-gelatine", "Gelatine", "Backzutaten", "1450", "85.1", "0", "0.1", "0", "0", "0.41", piece = "1.7", src = "BLS 4.0 (MRI): Gelatine/Speisegelatine"),
         Zeile("seed-schokostreusel", "Schokostreusel", "Backzutaten", "1992", "4.06", "68", "19.7", "4.73", "66.2", "0.14", src = "BLS 4.0 (MRI): Schokoladenstreusel"),
         Zeile("seed-schokopudding", "Schokoladenpuddingpulver", "Backzutaten", "1437", "5.98", "68.8", "2.9", "7.34", "1.05", "0.95", src = "BLS 4.0 (MRI): Puddingpulver Schokolade, ungezuckert"),
-        Zeile("seed-kuchenglasur", "Kuchenglasur", "Backzutaten", "1782", "4.14", "35.4", "28.9", "5.26", "33.5", "0.02", src = "BLS 4.0 (MRI): Schokoladenfettglasur"),
+        Zeile("seed-kuchenglasur", "Kuchenglasur", "Backzutaten", "1782", "4.14", "35.4", "28.9", "5.26", "33.5", "0.02", src = "BLS 4.0 (MRI): Schokoladenfettglasur für Gebäck/Torten"),
         Zeile("seed-keks", "Keks", "Brot & Backwaren", "2043", "6.48", "64", "22.2", "2.98", "37.8", "0.19", piece = "12", src = "BLS 4.0 (MRI): Cookies mit Schokoladenstückchen"),
-        Zeile("seed-croutons", "Croûtons", "Brot & Backwaren", "2049", "7.44", "40.8", "32.4", "3.21", "3.43", "1.15", src = "BLS 4.0 (MRI): Weißbrotwürfel geröstet (Croutons)"),
+        Zeile("seed-croutons", "Croûtons", "Brot & Backwaren", "2049", "7.44", "40.8", "32.4", "3.21", "3.43", "1.15", src = "BLS 4.0 (MRI): Weißbrotwürfel geröstet in Butter (Croutons)"),
         Zeile("seed-kartoffelpufferteig", "Kartoffelpufferteig", "Kühlregal", "631", "4", "28.5", "1.65", "2.2", "1.28", "0.95", src = "BLS 4.0 (MRI): Kartoffelpuffer tiefgefroren"),
-        Zeile("seed-eierspaetzle", "Eierspätzle", "Kühlregal", "929", "9.3", "35.5", "3.93", "2.62", "0.25", "0.8", src = "BLS 4.0 (MRI): Eier-Frischteigwaren Spätzle, roh"),
+        Zeile("seed-eierspaetzle", "Eierspätzle", "Kühlregal", "929", "9.3", "35.5", "3.93", "2.62", "0.25", "0.8", src = "BLS 4.0 (MRI): Eier-Frischteigwaren Spätzle, selbstgemacht, roh"),
         Zeile("seed-graukaese", "Graukäse", "Kühlregal", "543", "30", "0", "0.47", "0", "0", "2.64", src = "BLS 4.0 (MRI): Sauermilchkäse < 10 % Fett i. Tr."),
         Zeile("seed-raesskaese", "Räßkäse", "Kühlregal", "1640", "28.9", "0", "30.8", "0", "0", "0.75", src = "BLS 4.0 (MRI): Bergkäse mind. 45 % Fett i. Tr."),
-        Zeile("seed-mangochutney", "Mangochutney", "Konserven", "1199", "0.6", "68", "0.33", "1.4", "66.4", "2.96", density = "1.3", src = "BLS 4.0 (MRI): Frucht-Chutney"),
+        Zeile("seed-mangochutney", "Mangochutney", "Konserven", "1199", "0.6", "68", "0.33", "1.4", "66.4", "2.96", density = "1.3", src = "BLS 4.0 (MRI): Frucht-Chutney, Würzsoße"),
         Zeile("seed-entenfond", "Entenfond", "Konserven", "33", "1.48", "0", "0.22", "0", "0", "0.64", density = "1.0", src = "BLS 4.0 (MRI): Fleischfond Konserve"),
         Zeile("seed-bambussprossen", "Bambussprossen", "Konserven", "46", "1.72", "0.56", "0.21", "0", "0.56", "0.49", src = "BLS 4.0 (MRI): Bambussprossen Konserve, abgetropft"),
         Zeile("seed-maiskoelbchen", "Maiskölbchen", "Konserven", "281", "3.28", "9.4", "1.23", "2.8", "3.4", "0.01", piece = "10", src = "BLS 4.0 (MRI): Zuckermais roh"),
         Zeile("seed-sardellenpaste", "Sardellenpaste", "Konserven", "1264", "17.1", "0", "26.3", "0", "0", "13.6", density = "1.1", src = "BLS 4.0 (MRI): Sardellenpaste"),
-        Zeile("seed-mixed-pickles", "Mixed Pickles", "Konserven", "183", "1.17", "7.5", "0.37", "1.5", "6.75", "1.13", src = "BLS 4.0 (MRI): Mixed Pickles, abgetropft"),
+        Zeile("seed-mixed-pickles", "Mixed Pickles", "Konserven", "183", "1.17", "7.5", "0.37", "1.5", "6.75", "1.13", src = "BLS 4.0 (MRI): Mixed Pickles gesäuert, abgetropft"),
         Zeile("seed-palmenherzen", "Palmenherzen", "Konserven", "99", "2.2", "2.74", "0.1", "1.3", "2.62", "0.54", piece = "40", src = "BLS 4.0 (MRI): Palmenherz Konserve, abgetropft"),
-        Zeile("seed-sojabohnen", "Sojabohnen", "Obst & Gemüse", "612", "13", "6.2", "6.8", "4.2", "1.3", "0.04", src = "BLS 4.0 (MRI): Sojabohne unreif (Edamame), roh"),
-        Zeile("seed-mungosprossen", "Mungobohnensprossen", "Obst & Gemüse", "80", "3.2", "0.3", "0.3", "1.24", "0.3", "0.01", src = "BLS 4.0 (MRI): Mungbohnensprossen, roh"),
-        Zeile("seed-weisse-ruebe", "Weiße Rübe", "Obst & Gemüse", "169", "0.99", "6.58", "0.22", "3.49", "5.67", "0.14", piece = "100", src = "BLS 4.0 (MRI): Weiße Rübe/Wasserrübe, roh"),
+        Zeile("seed-sojabohnen", "Sojabohnen", "Obst & Gemüse", "612", "13", "6.2", "6.8", "4.2", "1.3", "0.04", src = "BLS 4.0 (MRI): Sojabohne unreif (Edamame) roh"),
+        Zeile("seed-mungosprossen", "Mungobohnensprossen", "Obst & Gemüse", "80", "3.2", "0.3", "0.3", "1.24", "0.3", "0.01", src = "BLS 4.0 (MRI): Mungbohnensprossen/Mungbohnenkeimlinge, roh"),
+        Zeile("seed-weisse-ruebe", "Weiße Rübe", "Obst & Gemüse", "169", "0.99", "6.58", "0.22", "3.49", "5.67", "0.14", piece = "100", src = "BLS 4.0 (MRI): Weiße Rübe/Wasserrübe/Herbstrübe, roh"),
         Zeile("seed-zuckerschote", "Zuckerschote", "Obst & Gemüse", "159", "3.6", "4.4", "0.2", "2", "3.16", "0.04", piece = "5", src = "BLS 4.0 (MRI): Zuckererbse roh"),
         Zeile("seed-chicoree", "Chicorée", "Obst & Gemüse", "84", "2.39", "1.3", "0.18", "1.3", "0.92", "0.12", piece = "150", src = "BLS 4.0 (MRI): Chicoree roh"),
         Zeile("seed-baerlauch", "Bärlauch", "Obst & Gemüse", "110", "1.9", "2.93", "0.19", "2.18", "2.89", "0.03", piece = "50", src = "BLS 4.0 (MRI): Bärlauch roh"),
@@ -296,7 +327,8 @@ object Startdaten {
         Zeile("seed-blaetterteig", "Blätterteig", "Kühlregal", "1626", "5.5", "35", "25", "1.5", "1", "1.1", piece = "275"), // Stück = Rolle
         Zeile("seed-pizzateig", "Pizzateig", "Kühlregal", "1095", "6.5", "45", "5.5", "2", "2", "1.5", piece = "400"), // Stück = Rolle
         Zeile("seed-flammkuchenteig", "Flammkuchenteig", "Kühlregal", "1174", "7", "47", "6.5", "2", "2", "1.3", piece = "260"), // Stück = Rolle
-        Zeile("seed-haferflocken", "Haferflocken", "Trockenwaren", "1566", "13.5", "58.7", "7", "10", "0.7", "0", density = "0.4"),
+        // v11: Werte nach BLS 4.0 (vorher Näherung, +7 % kcal)
+        Zeile("seed-haferflocken", "Haferflocken", "Trockenwaren", "1465", "13.22", "53.3", "6.65", "10.983", "0.74", "0.005", density = "0.4", src = "BLS 4.0 (MRI): Hafer Flocken"),
         Zeile("seed-linsen", "Linsen", "Trockenwaren", "1288", "23.5", "41", "1.5", "17", "1.5", "0", density = "0.85"), // getrocknet
         Zeile("seed-couscous", "Couscous", "Trockenwaren", "1456", "12.8", "67", "1.6", "5", "0.5", "0", density = "0.7"),
         Zeile("seed-bulgur", "Bulgur", "Trockenwaren", "1428", "12.3", "63", "1.3", "12.5", "0.4", "0", density = "0.75"),
@@ -324,7 +356,8 @@ object Startdaten {
         Zeile("seed-estragon", "Estragon", "Öle & Gewürze", "1458", "22.8", "43.8", "7.2", "7.4", "0", "0.2", density = "0.25"), // getrocknet
         Zeile("seed-salbei", "Salbei", "Obst & Gemüse", "206", "2.5", "4", "1.5", "5", "0", "0", piece = "1"), // Stück = Blatt
         Zeile("seed-minze", "Minze", "Obst & Gemüse", "164", "3.3", "1.6", "0.7", "6.8", "0", "0", piece = "2"), // Stück = Stiel
-        Zeile("seed-banane", "Banane", "Obst & Gemüse", "384", "1.2", "20", "0.2", "2", "17", "0", piece = "120"),
+        // v11: Werte nach BLS 4.0 (vorher Näherung, +15 % kcal)
+        Zeile("seed-banane", "Banane", "Obst & Gemüse", "335", "1.319", "15.89", "0.4", "2", "13.89", "0.001", piece = "120", src = "BLS 4.0 (MRI): Banane roh"),
         Zeile("seed-birne", "Birne", "Obst & Gemüse", "254", "0.4", "12.4", "0.3", "3.1", "10", "0", piece = "170"),
         Zeile("seed-pflaume", "Pflaume", "Obst & Gemüse", "200", "0.6", "10", "0.2", "1.6", "10", "0", piece = "35"),
         Zeile("seed-pfirsich", "Pfirsich", "Obst & Gemüse", "185", "0.8", "9", "0.1", "1.9", "9", "0", piece = "150"),

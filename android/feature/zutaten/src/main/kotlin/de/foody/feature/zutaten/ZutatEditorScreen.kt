@@ -53,6 +53,8 @@ private sealed interface Frage {
     data class StrichcodeGehoert(val id: String, val name: String) : Frage
 
     data class Zusammenfuehren(val nachId: String, val nachName: String) : Frage
+
+    data class WerteAuffaellig(val hinweise: List<String>) : Frage
 }
 
 /**
@@ -77,6 +79,7 @@ fun ZutatEditorRoute(id: String, onFertig: () -> Unit, vm: ZutatEditorViewModel 
                 is EditorEreignis.InVerwendung -> frage = Frage.InVerwendung(e.rezepte)
                 is EditorEreignis.StrichcodeGehoert -> frage = Frage.StrichcodeGehoert(e.id, e.name)
                 is EditorEreignis.Meldung -> scope.launch { snackbar.showSnackbar(e.text) }
+                is EditorEreignis.WerteAuffaellig -> frage = Frage.WerteAuffaellig(e.hinweise)
             }
         }
     }
@@ -95,12 +98,12 @@ fun ZutatEditorRoute(id: String, onFertig: () -> Unit, vm: ZutatEditorViewModel 
                         entwurf, z.fehler, z.synonyme, z.verwendetIn, onAendern = vm::aendern, onFeldFertig = vm::feldFertig,
                         markiert = z.markiert, scanQuelle = z.scanQuelle,
                         onOnlineAbrufen = if (z.imKatalogSelbst != null && !z.laeuft) vm::onlineAbrufen else null,
-                        scanKnopf = { PackungScanKnopf(vm.scanLauf) },
+                        scanKnopf = { PackungScanKnopf(vm.scanLauf) }, hinweise = z.hinweise,
                     )
                 }
             }
             FoodyKnopf(
-                "Speichern", vm::speichern,
+                "Speichern", { vm.speichern() },
                 Modifier.fillMaxWidth()
                     .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2, bottom = RAND_UNTEN),
                 aktiv = z.geladen && !z.laeuft,
@@ -124,6 +127,9 @@ fun ZutatEditorRoute(id: String, onFertig: () -> Unit, vm: ZutatEditorViewModel 
         is Frage.Zusammenfuehren -> ZusammenfuehrenFrage(
             zusammenfuehrenFrage(name, f.nachName, z.rezepte),
             onJa = { frage = null; vm.zusammenfuehren(f.nachId) }, onNein = { frage = null },
+        )
+        is Frage.WerteAuffaellig -> WerteAuffaelligFrage(
+            f.hinweise, onSpeichern = { frage = null; vm.speichern(trotzdem = true) }, onPruefen = { frage = null },
         )
         null -> Unit
     }

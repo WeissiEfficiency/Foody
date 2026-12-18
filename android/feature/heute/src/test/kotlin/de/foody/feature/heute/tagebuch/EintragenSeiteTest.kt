@@ -19,10 +19,12 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -44,11 +46,13 @@ import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import coil3.test.FakeImageLoaderEngine
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.fotos.KameraDatei
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatenRepository
+import de.foody.core.data.zutaten.kcalHinweisText
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.GEBAUTE_STILE
@@ -347,6 +351,91 @@ class EintragenSeiteTest {
         assertEquals(1, anzahl("Zum Anlegen fehlt: Zucker"))
         compose.runOnIdle { vm.pZucker("0,1") }
         compose.waitUntil(5_000) { anzahl("Zum Anlegen fehlt: Zucker") == 0 }
+    }
+
+    /** Proteinshake wie am 2026-12-06, mit allen Pflichtfeldern fürs Produkt; die kcal passen nicht zum Eiweiß. */
+    private fun shakeMitAuffaelligenWerten(vm: EintragenViewModel) {
+        compose.runOnIdle {
+            vm.packungUebernehmen(Packungswerte(null, NutrientBasis.PER_100_G, emptyMap(), null, "Packung (Foto)"))
+            vm.pName("Protein Shake")
+            vm.pMenge("50")
+            vm.pKcal("300")
+            vm.pEiweiss("0,88")
+            vm.pKh("0,2")
+            vm.pFett("0,2")
+            vm.pZucker("0,1")
+        }
+        compose.waitUntil(5_000) { anzahl(kcalHinweisText(6)) == 1 }
+    }
+
+    private fun imDialog(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
+
+    /** V9: Fallen die Werte auf, fragt „Eintragen“ erst nach; „Prüfen“ lässt alles stehen, „Eintragen“ speichert. */
+    @Test
+    fun auffaelligeWerteFragenVorDemEintragen() {
+        val vm = vm()
+        zeigen(vm)
+        shakeMitAuffaelligenWerten(vm)
+        compose.onNodeWithTag(EINTRAGEN_SPEICHERN).performClick()
+        compose.warteAufText("Werte trotzdem eintragen?")
+        imDialog(kcalHinweisText(6)).assertExists()
+        imDialog("Prüfen").performClick()
+        compose.waitUntil(5_000) { anzahl("Werte trotzdem eintragen?") == 0 }
+        assertEquals(0, fertig)
+        compose.onNodeWithTag(EINTRAGEN_SPEICHERN).performClick()
+        compose.warteAufText("Werte trotzdem eintragen?")
+        imDialog("Eintragen").performClick()
+        compose.waitUntil(5_000) { fertig == 1 }
+    }
+
+    /** V9: Auch „Als Produkt anlegen“ fragt bei auffälligen Werten erst nach; „Eintragen“ danach nicht noch einmal. */
+    @Test
+    fun auffaelligeWerteFragenVorDemAnlegen() {
+        val vm = vm()
+        zeigen(vm)
+        shakeMitAuffaelligenWerten(vm)
+        compose.onNodeWithTag(PRODUKT_ANLEGEN).performScrollTo().performClick()
+        compose.warteAufText("Werte trotzdem anlegen?")
+        imDialog("Anlegen").performClick()
+        compose.warteAufText("✓ Angelegt")
+        compose.onNodeWithTag(EINTRAGEN_SPEICHERN).performClick()
+        compose.waitUntil(5_000) { fertig == 1 }
+        assertEquals(0, anzahl("Werte trotzdem eintragen?"))
+    }
+
+    /** Die offene Rückfrage übersteht ein Prozessende (rememberSaveable, Eingaben im SavedStateHandle). */
+    @Test
+    fun rueckfrageUeberstehtProzessende() {
+        val h = SavedStateHandle()
+        var vm = vm(h = h)
+        val wiederherstellen = StateRestorationTester(compose)
+        wiederherstellen.setContent { Seite(vm) }
+        shakeMitAuffaelligenWerten(vm)
+        compose.onNodeWithTag(EINTRAGEN_SPEICHERN).performClick()
+        compose.warteAufText("Werte trotzdem eintragen?")
+        vm = vm(h = h.nachProzessende())
+        wiederherstellen.emulateSavedInstanceStateRestore()
+        compose.warteAufText("Werte trotzdem eintragen?")
+        imDialog("Eintragen").performClick()
+        compose.waitUntil(5_000) { fertig == 1 }
+    }
+
+    /** V9 „Keine Dubletten“: Vor dem Anlegen steht die vorhandene Zutat, „Nehmen“ wechselt zu ihr. */
+    @Test
+    fun gibtEsSchonMitNehmen() {
+        runBlocking {
+            db.zutatDao().upsert(
+                ZutatEntity(id = "shake", canonicalName = "Protein-Shake Vanille", energyKj = BigDecimal("1500"), protein = BigDecimal("80"), createdAt = 1, updatedAt = 1),
+            )
+        }
+        val vm = vm()
+        zeigen(vm)
+        shakeMitAuffaelligenWerten(vm)
+        compose.runOnIdle { vm.pName("Proteinshake Vanile") }
+        compose.warteAufText("Gibt es schon: Protein-Shake Vanille")
+        compose.onNodeWithTag(DUBLETTE_NEHMEN).performScrollTo().performClick()
+        compose.waitUntil(5_000) { vm.zustand.value.eingaben.zutatId == "shake" }
+        assertEquals(0, anzahl("Gibt es schon: Protein-Shake Vanille"))
     }
 
     /**

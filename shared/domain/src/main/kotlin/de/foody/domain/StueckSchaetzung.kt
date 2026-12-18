@@ -28,7 +28,7 @@ object StueckSchaetzung {
         eintrag("50", "schokoriegel")
         eintrag("25", "riegel", "müsliriegel")
         // Eier
-        eintrag("60", "ei", "eier", "hühnerei", "hühnereier", "vollei")
+        eintrag("52", "ei", "eier", "hühnerei", "hühnereier", "vollei") // ohne Schale (V14)
         eintrag("18", "eigelb")
         eintrag("33", "eiweiß", "eiklar")
         // Gemüse

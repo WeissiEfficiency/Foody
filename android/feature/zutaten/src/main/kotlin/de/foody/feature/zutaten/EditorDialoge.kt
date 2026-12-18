@@ -22,6 +22,11 @@ internal fun NameVergebenDialog(name: String, onZusammenfuehren: () -> Unit, onA
 internal fun StrichcodeGehoertDialog(name: String, onZusammenfuehren: () -> Unit, onAbbrechen: () -> Unit) =
     FoodyFrage(null, "Diesen Strichcode hat schon „$name“.", "Zusammenführen …", onZusammenfuehren, onAbbrechen)
 
+/** Die geänderten Werte fallen auf (Regel 40, V9): trotzdem speichern oder zurück zum Prüfen. */
+@Composable
+internal fun WerteAuffaelligFrage(hinweise: List<String>, onSpeichern: () -> Unit, onPruefen: () -> Unit) =
+    FoodyFrage("Werte trotzdem speichern?", hinweise.joinToString("\n"), "Speichern", onSpeichern, onPruefen, nein = "Prüfen")
+
 @Composable
 internal fun ZusammenfuehrenFrage(text: String, onJa: () -> Unit, onNein: () -> Unit) =
     FoodyFrage(null, text, "Zusammenführen", onJa, onNein)

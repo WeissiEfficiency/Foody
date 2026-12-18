@@ -64,10 +64,13 @@ internal fun Bestaetigen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: 
     }
     MahlzeitZeile(e.mahlzeit, onWahl = if (e.weg == EintragenWeg.PLAN) null else vm::mahlzeit)
     z.produkt?.let { knopf ->
-        ProduktAnlegenKnopf(knopf) { vm.produktAnlegen() }
+        val aktualisieren = knopf.text == produktText(vorhanden = "", angelegt = false)
+        val frage = if (aktualisieren) "Werte trotzdem übernehmen?" to "Aktualisieren" else "Werte trotzdem anlegen?" to "Anlegen"
+        ProduktAnlegenKnopf(knopf, wertePruefung(e, frage.first, frage.second) { vm.produktAnlegen() })
         if (!knopf.aktiv && !knopf.angelegt) {
             produktFehlt(e)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
         }
+        if (!knopf.angelegt) z.dublette?.let { d -> DubletteZeile(d) { vm.dubletteNehmen(d.id) } }
     }
     val fehler by vm.anlegenFehler.collectAsStateWithLifecycle()
     fehler?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }

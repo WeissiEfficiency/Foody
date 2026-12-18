@@ -137,8 +137,8 @@ internal fun FreieFelder(e: Eingaben, vm: EintragenViewModel) {
     WerteHinweis(e)
 }
 
-/** Passen die Werte nicht zusammen, ein Hinweis in der Fehlerfarbe unter den Feldern (Regel 40, [werteHinweis]). */
+/** Passen die Werte nicht zusammen, je Auffälligkeit eine Zeile in der Fehlerfarbe unter den Feldern (Regel 40, [werteHinweise]). */
 @Composable
 internal fun WerteHinweis(e: Eingaben) {
-    werteHinweis(e)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+    werteHinweise(e).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
 }

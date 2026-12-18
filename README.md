@@ -26,7 +26,9 @@ gleich, ab 840 dp mit zwei Spalten.
 - **Eintragen** (ADR 0021): erst erfassen – Foto, Strichcode, Suche in Rezepten, Zutaten und dem
   **Bundeslebensmittelschlüssel** (offline, auch bairische Namen; ADR 0018) oder „Zuletzt & oft“ –, dann Menge (vom
   letzten Mal vorbelegt) und Mahlzeit bestätigen. Nährwerte werden beim Eintragen festgehalten (ADR 0007). Was nach Scan, Foto oder frei eingetragen wird,
-  lässt sich **als Produkt anlegen** (Regel 37).
+  lässt sich **als Produkt anlegen** (Regel 37); gibt es schon ein ähnliches, schlägt Foody es vor (Regel 49). Passen
+  die Werte nicht zusammen (kcal zu den Nährstoffen, Zucker zu Kohlenhydraten …), fragt Foody vor dem Speichern nach
+  (Regel 40).
 - **Fotoerkennung** (ADR 0017): Ein Foto des Tellers schlägt Name, Menge und kcal vor. Das Modell (Qwen3-VL) läuft nur
   auf dem Handy und wird einmal importiert (zwei Dateien); das Foto verlässt das Gerät nie.
 - **Packung scannen** (ADR 0008, 0013): Strichcode, dann eigener Katalog, dann Open Food Facts (abschaltbar), sonst

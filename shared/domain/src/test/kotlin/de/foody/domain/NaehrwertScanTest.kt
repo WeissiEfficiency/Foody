@@ -90,6 +90,13 @@ class NaehrwertScanTest {
         assertEquals("40", e.werte.wert(Nutrient.CARBS_G))
     }
 
+    /** Natrium steht in mg: 400 mg sind kein „Gramm über 100“ (Open Food Facts, V9). */
+    @Test fun natriumInMilligramm() {
+        val w = NaehrwertScan.plausibel(mapOf(Nutrient.SODIUM_MG to BigDecimal("400"), Nutrient.SALT_G to BigDecimal("1")))
+        assertEquals(BigDecimal("400"), w[Nutrient.SODIUM_MG])
+        assertFalse(Nutrient.SODIUM_MG in NaehrwertScan.plausibel(mapOf(Nutrient.SODIUM_MG to BigDecimal("100001"))))
+    }
+
     @Test fun leereEingabe() {
         val e = NaehrwertScan.auswerten(emptyList())
         assertTrue(e.werte.isEmpty())

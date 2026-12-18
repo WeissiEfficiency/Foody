@@ -9,12 +9,13 @@ import de.foody.core.data.tagebuch.naehrwerte
 import de.foody.core.data.zutaten.EIGENE_ANGABE
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatErgebnis
+import de.foody.core.data.zutaten.hinweisText
 import de.foody.core.data.zutaten.nameBereinigt
 import de.foody.core.data.zutaten.zahlAus
 import de.foody.core.data.zutaten.zahlText
 import de.foody.core.designsystem.komponenten.anzeigename
-import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.scan.PackungScan
+import de.foody.domain.Dubletten
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
 import de.foody.domain.NaehrwertHerkunft
@@ -22,6 +23,7 @@ import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.Plausibilitaet
 import de.foody.domain.Produktwerte
+import de.foody.domain.Pruefwerte
 import de.foody.domain.Quantity
 import de.foody.domain.QuantityFormatter
 import de.foody.domain.Suchrang
@@ -34,6 +36,9 @@ import java.time.LocalDate
 internal data class KatalogSicht(val zutaten: List<ZutatKurz>, val nachId: Map<String, ZutatEntity>, val oft: Map<String, Int> = emptyMap()) {
     /** Die Namen einmal zerlegt, für jede Suche wieder (Regel 44). */
     val suchnamen: Map<String, Suchrang.Suchname> = zutaten.associate { it.id to Suchrang.Suchname(it.name) }
+
+    /** Die Namen einmal zerlegt für „Gibt es schon“ (Regel 49); erst beim ersten Bedarf. */
+    val dublettenNamen: Map<String, Dubletten.Name> by lazy { zutaten.associate { it.id to Dubletten.Name(it.name) } }
 }
 
 /** Weiter zu Bestätigen; ein Sofort-Start ist damit erledigt. */
@@ -219,28 +224,45 @@ internal fun herkunftZeile(e: TagebuchEintragEntity): String? = listOfNotNull(
 /** Makro eines Eintrags fürs Formular, aufs Zehntel (berechnete Werte haben mehr Stellen). */
 internal fun zehntelText(wert: BigDecimal?): String = zahlText(wert?.setScale(1, RoundingMode.HALF_UP))
 
-/** Hinweis, wenn die kcal nicht zu den Makros passen; [ausMakros]: kcal aus Eiweiß, Kohlenhydraten und Fett. */
-internal fun kcalHinweisText(ausMakros: Int): String =
-    "Passt nicht zu Eiweiß, Kohlenhydraten und Fett (≈ ${ganzzahlDeutsch(ausMakros)} kcal) – bitte prüfen."
-
-internal const val UEBER_HUNDERT = "Eiweiß, Kohlenhydrate und Fett ergeben mehr als 100 g je 100 – bitte prüfen."
+/**
+ * Werte zum Prüfen (Regel 40), nur auf dem freien Weg: bei einer Packung je 100 die Felder und, was die Packung darüber
+ * hinaus mitbringt (Ballaststoffe, Salz, gesättigte Fettsäuren, Alkohol, Natrium); frei die Felder für die Menge in g
+ * (ohne Menge, und je 100 ml, wird das Gewicht nicht verglichen: Sirup wiegt mehr als 100 g je 100 ml). Sonst `null`:
+ * Katalog, BLS, Rezept und Plan prüft niemand nach.
+ */
+internal fun pruefwerte(e: Eingaben): Pruefwerte? {
+    if (e.weg != EintragenWeg.FREI) return null
+    val p = e.packung ?: return Pruefwerte(
+        kcal = zahlAus(e.freiKcal), eiweiss = zahlAus(e.freiEiweiss), kohlenhydrate = zahlAus(e.freiKh), fett = zahlAus(e.freiFett),
+        zucker = zahlAus(e.freiZucker), menge = zahlAus(e.freiMenge)?.takeIf { it.signum() > 0 },
+    )
+    return Pruefwerte(
+        kcal = zahlAus(e.pKcal), eiweiss = zahlAus(e.pEiweiss), kohlenhydrate = zahlAus(e.pKh), fett = zahlAus(e.pFett),
+        zucker = zahlAus(e.pZucker), ballaststoffe = p.werte[Nutrient.FIBER_G], salz = p.werte[Nutrient.SALT_G],
+        gesaettigte = p.werte[Nutrient.SATURATED_FAT_G], alkohol = p.werte[Nutrient.ALCOHOL_G], natriumMg = p.werte[Nutrient.SODIUM_MG],
+        menge = BigDecimal(100).takeIf { e.pBasis == NutrientBasis.PER_100_G },
+    )
+}
 
 /**
- * Werte prüfen in Bestätigen (Regel 40), nur auf dem freien Weg: bei einer Packung die Werte je 100 (zusammen über
- * 100 g, dann kcal gegen Makros), frei die Werte der Menge. `null`, wenn nichts auffällt oder etwas zum Rechnen fehlt.
- * Ein Hinweis, „Eintragen“ bleibt möglich.
+ * Werte prüfen in Bestätigen (Regel 40, V9): je Auffälligkeit eine Zeile, leer, wenn nichts auffällt. Die Zeilen stehen
+ * unter den Werten; „Eintragen“ und „Als Produkt anlegen“ fragen dann erst nach ([WertePruefung]).
  */
-internal fun werteHinweis(e: Eingaben): String? {
-    if (e.weg != EintragenWeg.FREI) return null
-    val packung = e.packung != null
-    val kcal = (if (packung) e.pKcal else e.freiKcal).trim().toIntOrNull() ?: return null
-    val eiweiss = zahlAus(if (packung) e.pEiweiss else e.freiEiweiss)
-    val kh = zahlAus(if (packung) e.pKh else e.freiKh)
-    val fett = zahlAus(if (packung) e.pFett else e.freiFett)
-    if (packung && Plausibilitaet.mehrAlsHundert(eiweiss, kh, fett)) return UEBER_HUNDERT
-    if (!Plausibilitaet.kcalPasstNicht(kcal, eiweiss, kh, fett)) return null
-    val ausMakros = Plausibilitaet.kcalAusMakros(eiweiss, kh, fett) ?: return null
-    return kcalHinweisText(ausMakros.setScale(0, RoundingMode.HALF_UP).toInt())
+internal fun werteHinweise(e: Eingaben): List<String> {
+    val w = pruefwerte(e) ?: return emptyList()
+    return Plausibilitaet.pruefen(w).map { hinweisText(it, jeHundert = e.packung != null) }
+}
+
+/**
+ * „Gibt es schon“ (V9, keine Dubletten): die Zutat, die vor „Als Produkt anlegen“ vorgeschlagen wird – gleicher
+ * Strichcode der Packung oder sehr ähnlicher Name ([Dubletten]). Ein Name aus [packungVom] zählt nicht: Er sagt nichts
+ * über das Produkt. `null`, wenn keine passt.
+ */
+internal fun dublette(e: Eingaben, k: KatalogSicht): ZutatKurz? {
+    val name = nameBereinigt(if (e.packung != null) e.pName else e.freiName).takeUnless(::istPackungVom).orEmpty()
+    val code = e.packung?.strichcode
+    if (name.isEmpty() && code.isNullOrBlank()) return null
+    return Dubletten.finden(name, code, k.zutaten, { k.dublettenNamen.getValue(it.id) }) { k.nachId[it.id]?.barcode }
 }
 
 /**
@@ -270,6 +292,11 @@ internal fun anlegenMeldung(r: ZutatErgebnis): String? = when (r) {
 
 /** „Packung vom 16.12.“ nach dem Tag des Eintrags (V8, Regel 48). */
 internal fun packungVom(datum: LocalDate): String = "Packung vom ${datum.dayOfMonth}.${datum.monthValue}."
+
+private val PACKUNG_VOM = Regex("""Packung vom \d{1,2}\.\d{1,2}\.( \(\d+\))?""")
+
+/** Ein Name, wie ihn [namensVorschlag] aus dem Datum macht: „Packung vom 16.12.“, auch mit „(2)“. */
+internal fun istPackungVom(name: String): Boolean = PACKUNG_VOM.matches(name)
 
 /**
  * Namensvorschlag einer Packung ohne Namen (V8, Regel 48): der zuletzt gesuchte Text [getippt] (bereinigt, höchstens
