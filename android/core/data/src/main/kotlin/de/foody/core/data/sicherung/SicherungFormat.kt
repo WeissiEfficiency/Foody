@@ -1,10 +1,12 @@
 package de.foody.core.data.sicherung
 
+import de.foody.core.data.db.VorlagePosition
 import kotlinx.serialization.Serializable
 
 /**
- * Inhalt von `backup.json` im Format 4 (`"format": 4`, seit Datenbank 12; Format 3 wird weiter gelesen, ihm fehlen
- * nur die Felder von V4). Die Feldnamen stammen aus der v1 (`BackupDto`); Sicherungen der
+ * Inhalt von `backup.json` im Format 5 (`"format": 5`, seit Datenbank 13 mit den Mahlzeit-Vorlagen). Format 4 (seit
+ * Datenbank 12) und 3 werden weiter gelesen: Format 4 fehlen nur die Vorlagen, Format 3 dazu die Felder von V4. Die
+ * Feldnamen stammen aus der v1 (`BackupDto`); Sicherungen der
  * v1 selbst (`formatVersion`, mit Vorrat) liest die App seit dem Ende des Rückwegs nicht mehr (C8, Tag `v1-final`).
  * Zahlen stehen als Strings (verlustfrei), Datumswerte als ISO-8601, Aufzählungen über den Namen.
  *
@@ -25,6 +27,8 @@ internal data class SicherungDaten(
     val tagebuch: List<Tagebuch> = emptyList(),
     /** Seit Format 4: gemerkte Produkte aus Open Food Facts. */
     val offProdukte: List<OffProdukt> = emptyList(),
+    /** Seit Format 5: Mahlzeit-Vorlagen. */
+    val vorlagen: List<Vorlage> = emptyList(),
 ) {
     @Serializable
     data class Zutat(
@@ -103,12 +107,19 @@ internal data class SicherungDaten(
         val createdAt: Long, val updatedAt: Long,
     )
 
+    /** Mahlzeit-Vorlage; die Positionen in derselben Form wie in der Spalte `positionen` ([VorlagePosition]). */
+    @Serializable
+    data class Vorlage(
+        val id: String, val name: String, val mahlzeit: String, val positionen: List<VorlagePosition> = emptyList(),
+        val createdAt: Long, val updatedAt: Long,
+    )
+
     companion object {
         /** Formatnummer, die die App schreibt. */
-        const val FORMAT = 4
+        const val FORMAT = 5
 
         /** Formatnummern, die die App liest. */
-        val LESBAR = setOf(3, FORMAT)
+        val LESBAR = setOf(3, 4, FORMAT)
 
         /** Eintrag mit den Daten in der ZIP. */
         const val DATEN_EINTRAG = "backup.json"

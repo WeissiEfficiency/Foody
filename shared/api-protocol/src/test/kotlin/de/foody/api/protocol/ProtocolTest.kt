@@ -26,7 +26,10 @@ class ProtocolTest {
     @Test
     fun recordTypeOrderIsDependencyOrder() {
         assertEquals(
-            listOf("ingredient", "recipe", "meal_slot", "shopping_list", "shopping_item", "tagebuch_eintrag", "off_produkt"),
+            listOf(
+                "ingredient", "recipe", "meal_slot", "shopping_list", "shopping_item", "tagebuch_eintrag", "off_produkt",
+                "mahlzeit_vorlage",
+            ),
             RecordType.entries.map { it.wire },
         )
     }
@@ -73,6 +76,18 @@ class ProtocolTest {
                 herkunft = "BLS", geschaetzt = true, unvollstaendig = "vitaminD",
             ),
             RecordType.OFF_PRODUKT to OffProduktPayload(name = "Haferflocken", marke = "Kölln", naehrwerte = mapOf("kj" to "1528"), abgerufenAm = 5),
+            RecordType.MAHLZEIT_VORLAGE to MahlzeitVorlagePayload(
+                name = "Mein Frühstück", mahlzeit = "FRUEHSTUECK",
+                positionen = listOf(
+                    MahlzeitVorlagePayload.Position(art = "ZUTAT", name = "Haferflocken", zutatId = id1, menge = "60", einheit = "GRAM"),
+                    MahlzeitVorlagePayload.Position(art = "REZEPT", name = "Porridge", rezeptId = id2, portionen = "0.5"),
+                    MahlzeitVorlagePayload.Position(
+                        art = "FREI", name = "Kaffee", menge = "200", einheit = "MILLILITER", werte = mapOf("kj" to "8", "fett" to "0.1"),
+                        herkunft = "NAEHRWERTTABELLE", herkunftCode = "4001", geschaetzt = true, luecken = "vitaminD", vollstaendig = false,
+                        zuckerVollstaendig = true,
+                    ),
+                ),
+            ),
         )
         assertEquals(RecordType.entries.toSet(), samples.keys)
         for ((type, expected) in samples) {
@@ -84,6 +99,7 @@ class ProtocolTest {
                 is ShoppingItemPayload -> obj(expected)
                 is TagebuchPayload -> obj(expected)
                 is OffProduktPayload -> obj(expected)
+                is MahlzeitVorlagePayload -> obj(expected)
                 else -> error("unerwartet")
             }
             assertEquals(expected, type.decode(encoded), type.name)
@@ -100,10 +116,10 @@ class ProtocolTest {
     }
 
     @Test
-    fun version4() {
-        assertEquals(4, Protocol.VERSION)
-        // Eine App mit Protokoll 3 kennt off_produkt nicht: Sie muss aktualisiert werden, statt am Pull zu scheitern.
-        assertEquals(4, Protocol.MIN_VERSION)
+    fun version5() {
+        assertEquals(5, Protocol.VERSION)
+        // Eine App mit Protokoll 4 kennt mahlzeit_vorlage nicht: Sie muss aktualisiert werden, statt am Pull zu scheitern.
+        assertEquals(5, Protocol.MIN_VERSION)
     }
 
     @Test

@@ -25,7 +25,7 @@ interface SyncDao {
     @Query("DELETE FROM sync_outbox WHERE type = :type AND recordId = :recordId")
     suspend fun loeschenOutbox(type: String, recordId: String)
 
-    /** Merkt jeden Wurzeldatensatz aller sechs Typen als lebend vor; vorhandene Einträge werden ersetzt. */
+    /** Merkt jeden Wurzeldatensatz aller Typen als lebend vor; vorhandene Einträge werden ersetzt. */
     @Query(
         """INSERT OR REPLACE INTO sync_outbox (type, recordId, deleted, queuedAt)
            SELECT 'ingredient', id, 0, :jetzt FROM ingredient
@@ -33,7 +33,9 @@ interface SyncDao {
            UNION ALL SELECT 'meal_slot', id, 0, :jetzt FROM meal_slot
            UNION ALL SELECT 'shopping_list', id, 0, :jetzt FROM shopping_list
            UNION ALL SELECT 'shopping_item', id, 0, :jetzt FROM shopping_item
-           UNION ALL SELECT 'tagebuch_eintrag', id, 0, :jetzt FROM tagebuch_eintrag""",
+           UNION ALL SELECT 'tagebuch_eintrag', id, 0, :jetzt FROM tagebuch_eintrag
+           UNION ALL SELECT 'off_produkt', id, 0, :jetzt FROM off_produkt
+           UNION ALL SELECT 'mahlzeit_vorlage', id, 0, :jetzt FROM mahlzeit_vorlage""",
     )
     suspend fun allesVormerken(jetzt: Long)
 
@@ -87,7 +89,7 @@ interface SyncDao {
     @Query(
         """
         SELECT p.type AS typ, p.recordId AS id, p.code AS code, p.at AS seit,
-            COALESCE(z.canonicalName, r.name, pr.name, l.name, a.name, t.name, o.name) AS name
+            COALESCE(z.canonicalName, r.name, pr.name, l.name, a.name, t.name, o.name, v.name) AS name
         FROM sync_problem p
         LEFT JOIN ingredient z ON p.type = 'ingredient' AND z.id = p.recordId
         LEFT JOIN recipe r ON p.type = 'recipe' AND r.id = p.recordId
@@ -97,6 +99,7 @@ interface SyncDao {
         LEFT JOIN shopping_item a ON p.type = 'shopping_item' AND a.id = p.recordId
         LEFT JOIN tagebuch_eintrag t ON p.type = 'tagebuch_eintrag' AND t.id = p.recordId
         LEFT JOIN off_produkt o ON p.type = 'off_produkt' AND o.id = p.recordId
+        LEFT JOIN mahlzeit_vorlage v ON p.type = 'mahlzeit_vorlage' AND v.id = p.recordId
         ORDER BY p.at DESC, p.type, p.recordId
         """,
     )
@@ -198,4 +201,6 @@ interface SyncDao {
     @Query("SELECT id FROM tagebuch_eintrag") suspend fun tagebuchIds(): List<String>
 
     @Query("SELECT id FROM off_produkt") suspend fun offProduktIds(): List<String>
+
+    @Query("SELECT id FROM mahlzeit_vorlage") suspend fun mahlzeitVorlageIds(): List<String>
 }

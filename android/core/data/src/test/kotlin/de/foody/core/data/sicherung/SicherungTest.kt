@@ -12,11 +12,13 @@ import de.foody.core.data.db.EinkaufsartikelEntity
 import de.foody.core.data.db.EinkaufsartikelQuelleEntity
 import de.foody.core.data.db.EinkaufslisteEntity
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.PlanEintragEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.db.VorlagePosition
 import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.fotos.FotoAblage
@@ -65,7 +67,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Sicherung als ZIP: Format 3 schreiben und lesen, Sicherungen der v1 ablehnen, Fotos, Sperre bei
+ * Sicherung als ZIP: Format 5 schreiben, Formate 3 bis 5 lesen, Sicherungen der v1 ablehnen, Fotos, Sperre bei
  * aktivem Sync und Schutz vor manipulierten oder beschädigten Dateien (nichts halb importiert).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -196,7 +198,7 @@ class SicherungTest {
     // --- Tests ---
 
     @Test
-    fun rundreiseFormatVier() = runTest {
+    fun rundreiseFormatFuenf() = runTest {
         db.zutatDao().upsert(
             ZutatEntity(
                 id = "z1", canonicalName = "Joghurt", category = "Milch", densityGPerMl = BigDecimal("1.03"),
@@ -247,12 +249,27 @@ class SicherungTest {
                 zusatz = ZusatzNaehrwerte(magnesium = BigDecimal("130")), abgerufenAm = 5, createdAt = 5, updatedAt = 6,
             ),
         )
+        db.mahlzeitVorlageDao().upsert(
+            MahlzeitVorlageEntity(
+                id = "v1", name = "Mein Frühstück", mahlzeit = "FRUEHSTUECK",
+                positionen = listOf(
+                    VorlagePosition(art = "ZUTAT", name = "Joghurt", zutatId = "z1", menge = "150.5", einheit = "GRAM"),
+                    VorlagePosition(art = "REZEPT", name = "Rezept r1", rezeptId = "r1", portionen = "0.5"),
+                    VorlagePosition(
+                        art = "FREI", name = "Kaffee", menge = "200", einheit = "MILLILITER", werte = mapOf("kj" to "8.5", "calcium" to "10"),
+                        herkunft = "KI_SCHAETZUNG", herkunftCode = "C1", geschaetzt = true, luecken = "calcium", vollstaendig = false,
+                        zuckerVollstaendig = true,
+                    ),
+                ),
+                createdAt = 7, updatedAt = 8,
+            ),
+        )
         db.openHelper.writableDatabase.execSQL("INSERT INTO suche_ohne_treffer (begriff, anzahl, zuletzt) VALUES ('müsli', 2, 9)")
 
         val bytes = schreiben()
         val text = eintraege(bytes).getValue("backup.json").decodeToString()
-        assertTrue(Regex(""""format"\s*:\s*4""").containsMatchIn(text), text)
-        assertFalse("pantry" in text, "Format 4 enthält keinen Vorrat")
+        assertTrue(Regex(""""format"\s*:\s*5""").containsMatchIn(text), text)
+        assertFalse("pantry" in text, "Format 5 enthält keinen Vorrat")
         assertFalse("müsli" in text, "Erfolglose Suchen bleiben auf dem Gerät")
 
         val ziel = neueDatenbank()
@@ -273,8 +290,69 @@ class SicherungTest {
         assertEquals(6, ziel.einkaufsartikelDao().nachId("a1")?.checkedChangedAt)
         assertEquals(db.einkaufsartikelQuelleDao().alle(), ziel.einkaufsartikelQuelleDao().alle())
         assertEquals(db.tagebuchDao().alle(), ziel.tagebuchDao().alle())
+        assertEquals(db.mahlzeitVorlageDao().alle(), ziel.mahlzeitVorlageDao().alle())
         // Inaktiver Sync: die Trigger merken beim Import nichts vor, später geht nichts Falsches hinaus
         assertTrue(ziel.syncDao().outbox().isEmpty())
+    }
+
+    /** Format 4 (Datenbank 12) kennt keine Vorlagen: Es wird gelesen und ersetzt wie jede Sicherung alles, auch die Vorlagen. */
+    @Test
+    fun formatVierOhneVorlagenWirdGelesen() = runTest {
+        db.mahlzeitVorlageDao().upsert(
+            MahlzeitVorlageEntity(id = "v1", name = "Alt", mahlzeit = "SNACK", positionen = emptyList(), createdAt = 1, updatedAt = 1),
+        )
+        val json = """{"format": 4, "ingredients": [{"id": "z1", "name": "Tomate", "createdAt": 1, "updatedAt": 1, "art": "ZUTAT"}]}"""
+        assertEquals(ImportErgebnis.Fertig(rezepte = 0, zutaten = 1, fotos = 0), lesen(zip("backup.json" to json.toByteArray())))
+        assertEquals(listOf("z1"), db.zutatDao().alle().map { it.id })
+        assertTrue(db.mahlzeitVorlageDao().alle().isEmpty())
+    }
+
+    /**
+     * Vorlagen werden mit dem PayloadValidator geprüft wie im Sync: Eine ungültige lässt den Import scheitern, ohne etwas
+     * zu ändern. Positionen unbekannter Art werden übersprungen, unbekannte Nährstoffe fallen weg, Mahlzeiten als Text
+     * werden zugeordnet.
+     */
+    @Test
+    fun vorlagenAusDerSicherungWerdenGeprueft() = runTest {
+        kleinerBestand()
+        fun datei(vorlage: String) = zip("backup.json" to """{"format": 5, "vorlagen": [$vorlage]}""".toByteArray())
+        fun vorlage(name: String = "Tee", mahlzeit: String = "FRUEHSTUECK", position: String = """{"art": "FREI", "name": "Tee"}""") =
+            """{"id": "v1", "name": "$name", "mahlzeit": "$mahlzeit", "positionen": [$position], "createdAt": 1, "updatedAt": 2}"""
+        val falsche = listOf(
+            vorlage(name = ""),
+            vorlage(name = "  "),
+            vorlage(name = "n".repeat(201)),
+            vorlage(mahlzeit = "Brunch"),
+            vorlage(position = """{"art": "ZUTAT", "name": "Tee", "zutatId": "../z1", "menge": "5", "einheit": "GRAM"}"""),
+            vorlage(position = """{"art": "ZUTAT", "name": "Tee", "zutatId": "z1", "menge": "-5", "einheit": "GRAM"}"""),
+            vorlage(position = """{"art": "ZUTAT", "name": "Tee", "zutatId": "z1", "menge": "1E999999999", "einheit": "GRAM"}"""),
+            vorlage(position = """{"art": "ZUTAT", "name": "Tee", "zutatId": "z1", "menge": "5", "einheit": "EIMER"}"""),
+            vorlage(position = """{"art": "FREI", "name": ""}"""),
+            vorlage(position = """{"art": "FREI", "name": "Tee", "werte": {"kj": "viel"}}"""),
+            vorlage(position = """{"art": "FREI", "name": "Tee", "herkunft": "IRGENDWO"}"""),
+            vorlage(position = List(51) { """{"art": "FREI", "name": "Tee"}""" }.joinToString(",")),
+        )
+        for (falsch in falsche) {
+            assertEquals(ImportErgebnis.Fehler("Ungültige Mahlzeit-Vorlage in der Sicherung"), lesen(datei(falsch)), falsch)
+            assertEquals(listOf("z1"), db.zutatDao().alle().map { it.id })
+        }
+
+        val gut = vorlage(
+            mahlzeit = "Frühstück",
+            position = """{"art": "NEU", "name": "Von einer neueren App", "spaeter": 1},
+                {"art": "FREI", "name": "Tee", "werte": {"kj": "4.0", "omega3": "1"}, "menge": "250.50", "spaeter": 1}""",
+        )
+        assertIs<ImportErgebnis.Fertig>(lesen(datei(gut)))
+        assertEquals(
+            listOf(
+                MahlzeitVorlageEntity(
+                    id = "v1", name = "Tee", mahlzeit = "FRUEHSTUECK",
+                    positionen = listOf(VorlagePosition(art = "FREI", name = "Tee", menge = "250.50", werte = mapOf("kj" to "4.0"))),
+                    createdAt = 1, updatedAt = 2,
+                ),
+            ),
+            db.mahlzeitVorlageDao().alle(),
+        )
     }
 
     @Test

@@ -16,10 +16,11 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 /*
- * Fachtabellen von foody.db, Version 12. Tabellen-, Spalten- und Indexnamen, Typen, NOT NULL, Standardwerte und
+ * Fachtabellen von foody.db, Version 13. Tabellen-, Spalten- und Indexnamen, Typen, NOT NULL, Standardwerte und
  * Fremdschlüssel entsprechen Schema 9 der v1 (SchemaVergleichTest), damit die Datenbank auf dem Handy per
  * Migration 9 → 10 übernommen werden konnte; Version 11 ergänzt den Zucker im Tagebuch, Version 12 die Nährwerte von
- * V4, Herkunft, Produkte, Open Food Facts und erfolglose Suchen (ADR 0026). Die Eigenschaften heißen wie die Spalten.
+ * V4, Herkunft, Produkte, Open Food Facts und erfolglose Suchen (ADR 0026), Version 13 die Mahlzeit-Vorlagen
+ * (ADR 0027). Die Eigenschaften heißen wie die Spalten.
  */
 
 /** Zutat mit Nährwerten (`ingredient`). */
@@ -273,6 +274,23 @@ data class OffProduktEntity(
         sugar = werte[Nutrient.SUGAR_G], salt = werte[Nutrient.SALT_G], zusatz = ZusatzNaehrwerte.aus(werte),
     )
 }
+
+/**
+ * Mahlzeit-Vorlage (`mahlzeit_vorlage`, seit Version 13, ADR 0027), etwa „Mein Frühstück“: gehört zu einer Mahlzeit
+ * und trägt ihre Positionen. Die Positionen sind eine JSON-Spalte statt einer Kindtabelle, damit die Vorlage ein
+ * einziger Sync-Datensatz mit Wurzel-Triggern bleibt; Verweise auf Zutat und Rezept darin sind lose.
+ */
+@Entity(tableName = "mahlzeit_vorlage")
+data class MahlzeitVorlageEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    /** `Mahlzeit`-Enum-Name. */
+    val mahlzeit: String,
+    /** Positionen in ihrer Reihenfolge ([Converters]). */
+    val positionen: List<VorlagePosition>,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
 
 /** Erfolglose Suche beim Eintragen (`suche_ohne_treffer`, seit Version 12, V10): nur auf dem Gerät, ohne Sync. */
 @Entity(tableName = "suche_ohne_treffer")

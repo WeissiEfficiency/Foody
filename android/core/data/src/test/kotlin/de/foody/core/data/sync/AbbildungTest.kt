@@ -11,6 +11,7 @@ import de.foody.core.data.db.EinkaufsartikelEntity
 import de.foody.core.data.db.EinkaufsartikelQuelleEntity
 import de.foody.core.data.db.EinkaufslisteEntity
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.PlanEintragEntity
 import de.foody.core.data.db.RezeptEntity
@@ -18,6 +19,7 @@ import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.SyncRevisionEntity
 import de.foody.core.data.db.SyncZustandEntity
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.db.VorlagePosition
 import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.MeasureUnit
@@ -133,6 +135,20 @@ class AbbildungTest {
         zusatz = ZusatzNaehrwerte(magnesium = BigDecimal("130")), abgerufenAm = 75, createdAt = 75, updatedAt = 75,
     )
 
+    private val vorlage = MahlzeitVorlageEntity(
+        id = "v1", name = "Mein Frühstück", mahlzeit = "FRUEHSTUECK",
+        positionen = listOf(
+            VorlagePosition(art = "ZUTAT", name = "Milch", zutatId = "z1", menge = "200", einheit = "MILLILITER"),
+            VorlagePosition(art = "REZEPT", name = "Brot", rezeptId = "r1", portionen = "0.5"),
+            VorlagePosition(
+                art = "FREI", name = "Kaffee", menge = "150", einheit = "MILLILITER", werte = mapOf("kj" to "8", "calcium" to "4"),
+                herkunft = "KI_SCHAETZUNG", herkunftCode = "C1", geschaetzt = true, luecken = "calcium", vollstaendig = false,
+                zuckerVollstaendig = true,
+            ),
+        ),
+        createdAt = 80, updatedAt = 80,
+    )
+
     private suspend fun befuellen(db: FoodyDatenbank) {
         db.zutatDao().upsert(zutat)
         db.zutatDao().upsert(zutat2)
@@ -145,6 +161,7 @@ class AbbildungTest {
         quellen.forEach { db.einkaufsartikelQuelleDao().upsert(it) }
         db.tagebuchDao().upsert(tagebuch)
         db.offProduktDao().upsert(offProdukt)
+        db.mahlzeitVorlageDao().upsert(vorlage)
     }
 
     /** Wie der Sync-Speicher (Task 7): beim Anwenden ruhen Outbox- und Pflege-Trigger. */
@@ -172,6 +189,7 @@ class AbbildungTest {
         db.einkaufsartikelQuelleDao().alle(),
         db.tagebuchDao().alle(),
         db.offProduktDao().alle(),
+        db.mahlzeitVorlageDao().alle(),
     )
 
     @Test
@@ -180,7 +198,7 @@ class AbbildungTest {
         val ids = listOf(
             RecordType.INGREDIENT to "z1", RecordType.INGREDIENT to "z2", RecordType.RECIPE to "r1",
             RecordType.MEAL_SLOT to "p1", RecordType.SHOPPING_LIST to "l1", RecordType.SHOPPING_ITEM to "a1",
-            RecordType.TAGEBUCH_EINTRAG to "t1", RecordType.OFF_PRODUKT to "4000540000108",
+            RecordType.TAGEBUCH_EINTRAG to "t1", RecordType.OFF_PRODUKT to "4000540000108", RecordType.MAHLZEIT_VORLAGE to "v1",
         )
         assertEquals(RecordType.entries.toSet(), ids.map { it.first }.toSet())
         val records = ids.map { (typ, id) -> record(quelle, typ, id) }
@@ -354,11 +372,14 @@ class AbbildungTest {
         assertEquals(emptyList(), ziel.einkaufsartikelDao().alle())
         assertEquals(emptyList(), ziel.einkaufsartikelQuelleDao().alle())
 
-        for ((typ, id) in listOf(RecordType.SHOPPING_LIST to "l1", RecordType.TAGEBUCH_EINTRAG to "t1", RecordType.INGREDIENT to "z1")) {
-            anwendenWieSync(ziel, SyncRecord(id = id, type = typ, deleted = true, updatedAt = 100))
-        }
+        val weg = listOf(
+            RecordType.SHOPPING_LIST to "l1", RecordType.TAGEBUCH_EINTRAG to "t1", RecordType.INGREDIENT to "z1",
+            RecordType.MAHLZEIT_VORLAGE to "v1",
+        )
+        for ((typ, id) in weg) anwendenWieSync(ziel, SyncRecord(id = id, type = typ, deleted = true, updatedAt = 100))
         assertEquals(emptyList(), ziel.einkaufslisteDao().alle())
         assertEquals(emptyList(), ziel.tagebuchDao().alle())
+        assertEquals(emptyList(), ziel.mahlzeitVorlageDao().alle())
         assertEquals(listOf("z2"), ziel.zutatDao().alle().map { it.id })
         // Löschen eines unbekannten Datensatzes ist kein Fehler.
         anwendenWieSync(ziel, SyncRecord(id = "gibtsnicht", type = RecordType.MEAL_SLOT, deleted = true, updatedAt = 100))

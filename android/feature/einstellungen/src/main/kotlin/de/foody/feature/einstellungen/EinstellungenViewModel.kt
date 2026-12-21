@@ -17,8 +17,10 @@ import de.foody.core.data.TageszielSpeicher
 import de.foody.core.data.sicherung.LoeschErgebnis
 import de.foody.core.data.sicherung.Sicherung
 import de.foody.core.data.suche.SuchLuecken
+import de.foody.core.data.vorlagen.VorlagenRepository
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.designsystem.SolangeAppOffen
+import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.zuckerHinweis
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilAkzent
@@ -28,6 +30,7 @@ import de.foody.core.erkennung.ErkennungEinstellung
 import de.foody.core.erkennung.ModellDateien
 import de.foody.core.erkennung.ModellVerwaltung
 import de.foody.core.scan.ScanEinstellung
+import de.foody.domain.Mahlzeit
 import de.foody.domain.zuckerRichtwert
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +60,9 @@ data class ErfolgloseSuche(val begriff: String, val anzahl: Int, val zuletzt: Lo
 /** Was gerade läuft; solange eine Aktion läuft, werden weitere ignoriert. */
 enum class Aktion { ERSTELLEN, WIEDERHERSTELLEN, LOESCHEN, MODELL_INSTALLIEREN, MODELL_ENTFERNEN }
 
+/** Eine Mahlzeit-Vorlage in den Einstellungen: Name, Mahlzeit und Zahl der Lebensmittel. */
+data class VorlageZeile(val id: String, val name: String, val mahlzeit: String, val anzahl: Int)
+
 /** Zustand der Einstellungsseite; [gesperrt]: Wiederherstellen und Löschen nicht erlaubt (Sync verbunden). */
 data class EinstellungenZustand(
     val darstellung: Darstellung = Darstellung.SYSTEM,
@@ -81,6 +87,8 @@ data class EinstellungenZustand(
     val shamisen: Boolean = false,
     /** Lücken-Liste (V10): erfolglose Suchen beim Eintragen, häufigste zuerst. */
     val erfolgloseSuchen: List<ErfolgloseSuche> = emptyList(),
+    /** Mahlzeit-Vorlagen (Regel 52), nach Mahlzeit und Name. */
+    val vorlagen: List<VorlageZeile> = emptyList(),
 ) {
     val gesperrt: Boolean get() = konto?.verbunden == true
 }
@@ -103,6 +111,7 @@ class EinstellungenViewModel @Inject constructor(
     private val modell: ModellVerwaltung,
     private val erkennung: ErkennungEinstellung,
     private val luecken: SuchLuecken,
+    private val vorlagen: VorlagenRepository,
     private val clock: Clock,
 ) : ViewModel() {
     private val laufend = MutableStateFlow<Aktion?>(null)
@@ -119,6 +128,10 @@ class EinstellungenViewModel @Inject constructor(
             .combine(darstellungen.shamisen()) { z, an -> z.copy(shamisen = an) }
             .combine(luecken.alle()) { z, l ->
                 z.copy(erfolgloseSuchen = l.map { ErfolgloseSuche(it.begriff, it.anzahl, Instant.ofEpochMilli(it.zuletzt).atZone(clock.zone).toLocalDate()) })
+            }
+            .combine(vorlagen.alle()) { z, v ->
+                // Eine unbekannte Mahlzeit (neuere App) gilt als Snack, wie in der Anzeige des Tagebuchs
+                z.copy(vorlagen = v.map { VorlageZeile(it.id, it.name, (Mahlzeit.ausText(it.mahlzeit) ?: Mahlzeit.SNACK).anzeigename(), it.positionen.size) })
             }
             .stateIn(
                 viewModelScope, SolangeAppOffen,
@@ -212,6 +225,16 @@ class EinstellungenViewModel @Inject constructor(
             kontext.contentResolver.openInputStream(uri)?.use { sicherung.lesen(it) }
         }
         ergebnis?.let(::importMeldung) ?: "Die Datei lässt sich nicht öffnen"
+    }
+
+    /** Benennt die Vorlage [id] um (Regel 52); ein leerer Name ändert nichts. */
+    fun vorlageUmbenennen(id: String, name: String) {
+        viewModelScope.launch { vorlagen.umbenennen(id, name) }
+    }
+
+    /** Löscht die Vorlage [id]; die Einträge im Tagebuch bleiben. */
+    fun vorlageLoeschen(id: String) {
+        viewModelScope.launch { vorlagen.loeschen(id)?.let { kanal.send("Vorlage „${it.name}“ gelöscht") } }
     }
 
     /** Leert die Lücken-Liste (Einstellungen › Daten). */

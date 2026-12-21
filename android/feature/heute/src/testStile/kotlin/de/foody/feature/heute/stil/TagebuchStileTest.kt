@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.data.TageszielSpeicher
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.vorlagen.VorlagenRepository
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.kurzname
@@ -86,7 +87,7 @@ class TagebuchStileTest {
 
     private fun zeigen(stil: FoodyStil, variante: StilVariante = StilVariante.IMMERSIV) {
         val kontext = RuntimeEnvironment.getApplication()
-        val vm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(kontext)))
+        val vm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(kontext), VorlagenRepository(db) { 1L }))
         compose.setContent {
             FoodyTheme(stil = stil, variante = variante) {
                 var datum by remember { mutableStateOf(heute) }

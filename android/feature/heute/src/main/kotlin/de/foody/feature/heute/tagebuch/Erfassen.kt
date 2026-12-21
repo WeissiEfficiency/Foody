@@ -138,6 +138,14 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
             treffer(titel, slotName(p.slot).takeIf { sage }) { vm.planWaehlen(p.planEintragId) }
         }
     }
+    val vorlagen by vm.vorlagen.collectAsStateWithLifecycle()
+    if (vorlagen.isNotEmpty()) {
+        abschnitt("Vorlagen")
+        vorlagen.forEach { v -> treffer(v.name, "Vorlage, ein Tipp trägt alles ein") { vm.vorlageEintragen(v) } }
+    }
+    // Hat eine Vorlage nichts eingetragen, bleibt die Seite offen und sagt warum (auch wenn es die Vorlage nicht mehr gibt)
+    val vorlageMeldung by vm.vorlageMeldung.collectAsStateWithLifecycle()
+    vorlageMeldung?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
     if (z.zuletzt.isNotEmpty()) {
         abschnitt("Zuletzt & oft")
         z.zuletzt.forEach { e -> treffer(e.name, zuletztInfo(e)) { vm.zuletztWaehlen(e.id) } }

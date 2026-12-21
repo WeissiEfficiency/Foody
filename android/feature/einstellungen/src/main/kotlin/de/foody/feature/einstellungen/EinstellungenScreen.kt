@@ -136,6 +136,7 @@ fun EinstellungenRoute(
                 FotoErkennungAbschnitt(z, vm::fotoErkennungSetzen, onInstallieren = modellDialog, onEntfernen = { modellEntfernen = true })
                 if (!kontoOben) KontoAbschnitt(z.konto, System.currentTimeMillis(), onServer, vm::jetztAbgleichen, vm::trennen)
                 RezepteAbschnitt(onRezepteImport)
+                VorlagenAbschnitt(z.vorlagen, vm::vorlageUmbenennen, vm::vorlageLoeschen)
                 SicherungAbschnitt(z, onErstellen = dateien.erstellen, onWiederherstellen = dateien.oeffnen)
                 DatenAbschnitt(z, onLoeschen = { loeschen = true }, onSuchenLeeren = vm::erfolgloseSuchenLeeren)
                 HinweiseAbschnitt()

@@ -123,15 +123,15 @@ jobs:
           done
           # Der Docker-Healthcheck fragt mit curl im Container (D5)
           docker exec foody curl -fsS http://127.0.0.1:8080/health
-          # Protokoll 4: Login liefert Token und Konto-ID.
-          curl -fsS -H 'X-Foody-Protocol: 4' -H 'Content-Type: application/json' \
+          # Protokoll 5: Login liefert Token und Konto-ID.
+          curl -fsS -H 'X-Foody-Protocol: 5' -H 'Content-Type: application/json' \
             -d '{"username":"admin","password":"ci-passwort-123","deviceName":"ci"}' \
             localhost:8080/api/v3/auth/login | grep -q '"kontoId"' || { docker logs foody; exit 1; }
           # Konto über foody-admin anlegen und mit dem einmal ausgegebenen Passwort anmelden.
           ausgabe=$(docker exec foody foody-admin konto-anlegen ci2) || { docker logs foody; exit 1; }
           echo "$ausgabe" | grep -q "Passwort:" || { echo "$ausgabe"; exit 1; }
           passwort=$(echo "$ausgabe" | sed -n 's/^.*Passwort: //p')
-          curl -fsS -H 'X-Foody-Protocol: 4' -H 'Content-Type: application/json' \
+          curl -fsS -H 'X-Foody-Protocol: 5' -H 'Content-Type: application/json' \
             -d "{\"username\":\"ci2\",\"password\":\"$passwort\",\"deviceName\":\"ci\"}" \
             localhost:8080/api/v3/auth/login | grep -q '"kontoId"' || { docker logs foody; exit 1; }
           # Den v1-Pfad gibt es seit dem Ende des Rückwegs nicht mehr (C4): 404 wie in ApiV3Test.alterPfadGibtEsNichtMehr.

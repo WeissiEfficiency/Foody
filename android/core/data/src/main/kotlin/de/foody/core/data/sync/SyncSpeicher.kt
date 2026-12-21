@@ -440,6 +440,7 @@ class SyncSpeicher(
             RecordType.SHOPPING_ITEM -> db.einkaufsartikelDao().loeschen(id)
             RecordType.TAGEBUCH_EINTRAG -> db.tagebuchDao().loeschen(id)
             RecordType.OFF_PRODUKT -> db.offProduktDao().loeschen(id)
+            RecordType.MAHLZEIT_VORLAGE -> db.mahlzeitVorlageDao().loeschen(id)
         }
     }
 

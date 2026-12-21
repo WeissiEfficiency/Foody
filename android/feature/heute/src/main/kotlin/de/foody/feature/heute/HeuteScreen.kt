@@ -93,7 +93,7 @@ fun HeuteRoute(
         val snackbar = remember { SnackbarHostState() }
         val steuerung = rememberTagSteuerung(t, snackbar)
         // Bis der neue Tag geladen ist (Mitternacht), nicht den alten rechts zeigen
-        val tag = HeuteTag(tagZustand?.takeIf { it.datum == tagDatum }, steuerung.onAendern, steuerung.onLoeschen, steuerung.onWieAm)
+        val tag = HeuteTag(tagZustand?.takeIf { it.datum == tagDatum }, steuerung.onAendern, steuerung.onLoeschen, steuerung.mahlzeit)
         HeuteScreen(zustand, aktionen, tag = tag)
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = PLATZ_UNTEN))
         steuerung.Dialog(tag.zustand)

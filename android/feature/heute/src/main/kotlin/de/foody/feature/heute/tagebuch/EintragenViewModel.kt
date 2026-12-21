@@ -17,6 +17,7 @@ import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.data.tagebuch.naehrwerte
 import de.foody.core.data.tagebuch.zuletztKandidaten
 import de.foody.core.data.tagebuch.zuletztUndOft
+import de.foody.core.data.vorlagen.VorlagenRepository
 import de.foody.core.data.zutaten.OffProdukte
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatErgebnis
@@ -128,6 +129,55 @@ class EintragenViewModel @Inject constructor(
 
     /** Während des Speicherns und nach Erfolg gesperrt (bis zum nächsten [oeffnen]): ein Doppeltipp legt nichts doppelt an. */
     private val gesperrt = MutableStateFlow(false)
+
+    private val vorlagenRepo = VorlagenRepository(db) { uhr.millis() }
+
+    /** Die Vorlagen der gewählten Mahlzeit (Regel 52), nur ohne Suchtext; ein Tipp trägt sie ein ([vorlageEintragen]). */
+    val vorlagen: StateFlow<List<VorlageKurz>> =
+        combine(vorlagenRepo.alle(), eingaben) { alle, e ->
+            // Eine unbekannte Mahlzeit (neuere App) gilt als Snack, wie bei den Einträgen
+            if (e.suche.isNotBlank()) {
+                emptyList()
+            } else {
+                alle.filter { (Mahlzeit.ausText(it.mahlzeit) ?: Mahlzeit.SNACK) == e.mahlzeit }.map { VorlageKurz(it.id, it.name) }
+            }
+        }.distinctUntilChanged().stateIn(viewModelScope, SolangeAppOffen, emptyList())
+
+    /**
+     * Warum die zuletzt angetippte Vorlage nichts eingetragen hat ([vorlageEingetragenText]); `null` vor dem ersten Tipp,
+     * nach Erfolg und nach [oeffnen].
+     */
+    val vorlageMeldung = MutableStateFlow<String?>(null)
+
+    /**
+     * Trägt die Vorlage [v] an Tag und Mahlzeit der Seite ein (Regel 52); höchstens einmal. Mit Einträgen schließt die
+     * Seite. Ohne Eintrag (alles ausgelassen, Vorlage gelöscht) oder bei einem Fehler bleibt sie offen, zeigt
+     * [vorlageMeldung] und gibt die Sperre wieder frei. Das Schreiben läuft zu Ende, auch wenn die Seite gedreht wird.
+     */
+    fun vorlageEintragen(v: VorlageKurz) {
+        if (!gesperrt.compareAndSet(expect = false, update = true)) return
+        val e = eingaben.value
+        vorlageMeldung.value = null
+        viewModelScope.launch {
+            var zu = false
+            try {
+                val r = withContext(NonCancellable) { vorlagenRepo.eintragen(v.id, e.datum, e.mahlzeit) }
+                if (r != null && r.ids.isNotEmpty()) {
+                    zu = true
+                    schliessenKanal.trySend(Unit)
+                } else {
+                    vorlageMeldung.value = vorlageEingetragenText(v.name, r)
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (f: Exception) {
+                Log.w("Eintragen", "Vorlage nicht eingetragen", f)
+                vorlageMeldung.value = "„${v.name}“: nicht eingetragen"
+            } finally {
+                if (!zu) gesperrt.value = false
+            }
+        }
+    }
 
     /** Lücken-Liste (V10, Regel 45): Suchen, nach denen kein Treffer daraus eingetragen wurde. */
     private val luecken = SuchLuecken(db) { uhr.millis() }
@@ -284,6 +334,7 @@ class EintragenViewModel @Inject constructor(
             geoeffnet = true, datum = datum, mahlzeit = m, mahlzeitStart = m, sofort = sofort.takeIf { moeglich },
         )
         gesperrt.value = false
+        vorlageMeldung.value = null
         // Beim Sofort-Start keine Tastatur, wenn Erfassen danach (etwa nach einem Fehler der Kamera) erscheint
         sucheFokusOffen = eingaben.value.sofort == null
         tabelleSofortOffen = eingaben.value.sofort == SofortStart.TABELLE

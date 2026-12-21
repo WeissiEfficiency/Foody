@@ -271,6 +271,26 @@
     Werte und ihre Herkunft. Übernommen wird nur in eine leere Mahlzeit, ein doppelter Tipp trägt nichts doppelt ein
     (auf einem Gerät; tippen Handy und Tablet beide ohne Netz, steht die Mahlzeit nach dem Sync doppelt). Aus dem Plan
     Übernommenes hängt danach nicht mehr am Plan. „Rückgängig“ lässt stehen, was inzwischen geändert wurde.
+52. Mahlzeit-Vorlagen (V7, ADR 0027, `VorlagenRepository`): Eine Vorlage („Mein Frühstück“) gehört zu einer Mahlzeit
+    und entsteht aus deren Einträgen an einem Tag, in Eintragsreihenfolge und höchstens 50; ohne Einträge oder ohne
+    Namen (bereinigt, höchstens 200 Zeichen) entsteht keine; eine unbekannte Mahlzeit gilt wie in der Anzeige als
+    Snack. Zutaten merken Menge und Einheit, Rezepte die Portionen, beide ohne Werte. Freie Einträge merken ihre Werte
+    (Energie, Makros, Zucker, Ballaststoffe, Salz, übrige), Lücken, ob Energie und Zucker vollständig sind, Menge,
+    Einheit, Herkunft samt Code und „geschätzt“. Ein Zutat- oder Rezept-Eintrag, der sich nicht wieder rechnen ließe
+    (Zutat oder Rezept fehlt, Menge oder Einheit fehlen, die Zutat mit Werten kann die Menge nicht rechnen), wird wie
+    ein freier mit seinen festgehaltenen Werten gemerkt. Ein Plan-Bezug fällt weg. Ein Tipp trägt alle Positionen in
+    einer Transaktion in die gewählte Mahlzeit und den gewählten Tag ein, in ihrer Reihenfolge: Zutaten und Rezepte
+    rechnen wie beim Eintragen mit dem heutigen Katalog (ADR 0007, ohne Portionen eine), freie Einträge gleichen dem
+    Eintrag, aus dem sie entstanden (wie bei „Wie gestern“). Übersprungen und gezählt wird eine Position, deren Zutat
+    oder Rezept es nicht mehr gibt, deren Zutat die Menge nicht mehr rechnen kann (etwa Stück ohne Stückgewicht) oder
+    deren Daten unbrauchbar sind; eine Zutat ganz ohne Werte kommt wie beim Eintragen unvollständig. An der
+    Mahlzeitkarte wird nur in eine leere Mahlzeit eingetragen, ein doppelter Tipp trägt nichts doppelt ein. Die Meldung
+    sagt, was geschah: „„X“ eingetragen“, „· N ausgelassen“, „nichts eingetragen“ mit Grund oder „Die Vorlage gibt es
+    nicht mehr“; „Rückgängig“ (wie bei „Wie gestern“) lässt stehen, was inzwischen geändert wurde. Vorlagen werden
+    synchronisiert und gesichert (beim Import wie im Sync geprüft; Positionen unbekannter Art fallen weg). Angeboten
+    werden sie an der leeren Mahlzeit (neben „Wie gestern“) und beim Eintragen ohne Suchtext (ein Tipp trägt ein und
+    schließt; trägt er nichts ein, bleibt die Seite offen und sagt warum); gespeichert über das Menü ⋮ einer Mahlzeit,
+    umbenannt und (nach Rückfrage) gelöscht in den Einstellungen; Löschen lässt das Tagebuch, wie es ist.
 
 ## Tests je Regel
 
@@ -329,3 +349,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 49 | `DublettenTest`, `EintragenPruefenTest.gibtEsSchon`, `EintragenPruefenTest.dubletteNehmenBehaeltDieMenge`, `EintragenPruefenTest.dubletteNehmenOhneGetippteMenge`, `EintragenPruefenTest.dubletteNehmenHaengtStrichcodeAn`, `EintragenSeiteTest.gibtEsSchonMitNehmen` |
 | 50 | `StartdatenTest`, `StartdatenLaderTest.vonVersionElfKommenAlleBlsWerte`, `StartdatenLaderTest.ausDemBlsUebernommeneZutatenBekommenDieMikros`, `StartdatenLaderTest.nachziehenAendertNurVorhandeneUnveraenderte`, `SicherungTest.startzutatenAusAelteremStandWerdenNachgezogen`, `HerkunftTest.schweizerNaehrwertdatenbankIstStartdaten`, `StartdatenLaderTest.vonVersionZehnKommenDieDatenkorrekturen`, `StartdatenLaderTest.stueckgewichtDesEisNurWennUnveraendert`, `StartdatenLaderTest.blsQuellenStehenImBls`, `StueckSchaetzungTest.mehrzahlUndZusammengesetzteNamen` |
 | 51 | `WieAmTest`, `TagebuchRepositoryTest.wieGesternUebernimmtDieMahlzeitInIhrerReihenfolge`, `TagebuchRepositoryTest.wieGesternNurInEineLeereMahlzeit`, `TagebuchRepositoryTest.wieGesternOhneZutatOderRezeptBleibenDieFestgehaltenenWerte`, `TagebuchRepositoryTest.wieAmQuellenJeMahlzeitHoechstensEineWocheZurueck`, `TagebuchRepositoryTest.wieGesternRueckgaengig`, `TagebuchRepositoryTest.wieGesternNichtUmrechenbarBehaeltDieWerte`, `TagebuchRepositoryTest.wieGesternBehaeltHerkunftFreierEintraegeUndKenntRezepteOhnePortionen`, `TagebuchRepositoryTest.wieGesternInDieLeereMahlzeitAuchWennAndereGefuelltSind`, `TagebuchRepositoryTest.wieGesternRueckgaengigLaesstGeaenderteStehen`, `TagebuchTagScreenTest.wieGesternMitEinemTippUndRueckgaengig` |
+| 52 | `VorlagenRepositoryTest` (u. a. `nurInLeereTraegtNichtsDoppeltEin`, `freiePositionBehaeltAlleAngaben`, `nichtRechenbaresWirdFreiGespeichert`, `kaputteSpalteErgibtLeerePositionen`), `VorlageTextTest`, `TagebuchTagScreenTest.vorlageSpeichernUndEintragen`, `EintragenZuletztTest.vorlageDerMahlzeitMitEinemTipp`, `EintragenZuletztTest.vorlageOhneEintragBleibtOffen`, `EinstellungenScreenTest.vorlagenUmbenennenUndLoeschen`, `MigrationTest.zwoelfAufDreizehn`, `SyncTriggerTest.vorlageAendernUndLoeschenMerktVor`, `AbbildungTest.jederTypRundreise`, `SicherungTest.rundreiseFormatFuenf`, `SicherungTest.vorlagenAusDerSicherungWerdenGeprueft`, `PayloadValidatorTest.mahlzeitVorlageGueltigUndUngueltig`, `SyncTest.mahlzeitVorlageRoundTrip` |

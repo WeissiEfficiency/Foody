@@ -156,6 +156,42 @@ data class OffProduktPayload(
     val abgerufenAm: Long,
 )
 
+/**
+ * Mahlzeit-Vorlage (Protokoll 5, ADR 0027): Name, Mahlzeit (`Mahlzeit`-Enum-Name) und die Positionen in ihrer
+ * Reihenfolge. Verweise auf Zutat und Rezept sind lose (ohne Prüfung auf Existenz), wie im Tagebuch.
+ */
+@Serializable
+data class MahlzeitVorlagePayload(
+    val name: String,
+    val mahlzeit: String,
+    val positionen: List<Position> = emptyList(),
+) {
+    /**
+     * Eine Position: [art] ist der Name von `TagebuchArt`. Zutaten tragen Menge und Einheit, Rezepte Portionen; ihre
+     * Werte rechnet das Eintragen aus dem Katalog. Nur freie Einträge tragen [werte] (nach `Nutrient.schluessel`, auch
+     * Energie und Makros), ihre [herkunft] (`NaehrwertHerkunft`) mit [herkunftCode], [geschaetzt], die [luecken]
+     * (Schlüssel kommagetrennt wie [TagebuchPayload.unvollstaendig]) und ob Energie ([vollstaendig]) und Zucker
+     * ([zuckerVollstaendig]) für alles bekannt sind – wie im Tagebuch-Eintrag.
+     */
+    @Serializable
+    data class Position(
+        val art: String,
+        val name: String,
+        val zutatId: String? = null,
+        val rezeptId: String? = null,
+        val menge: String? = null,
+        val einheit: String? = null,
+        val portionen: String? = null,
+        val werte: Map<String, String>? = null,
+        val herkunft: String? = null,
+        val herkunftCode: String? = null,
+        val geschaetzt: Boolean = false,
+        val luecken: String? = null,
+        val vollstaendig: Boolean = true,
+        val zuckerVollstaendig: Boolean = false,
+    )
+}
+
 /** Dekodiert [payload] in den zum Typ passenden Payload-Typ; wirft [SerializationException] bei Formfehlern. */
 fun RecordType.decode(payload: JsonObject): Any {
     val json = Protocol.json
@@ -167,5 +203,6 @@ fun RecordType.decode(payload: JsonObject): Any {
         RecordType.SHOPPING_ITEM -> json.decodeFromJsonElement(ShoppingItemPayload.serializer(), payload)
         RecordType.TAGEBUCH_EINTRAG -> json.decodeFromJsonElement(TagebuchPayload.serializer(), payload)
         RecordType.OFF_PRODUKT -> json.decodeFromJsonElement(OffProduktPayload.serializer(), payload)
+        RecordType.MAHLZEIT_VORLAGE -> json.decodeFromJsonElement(MahlzeitVorlagePayload.serializer(), payload)
     }
 }

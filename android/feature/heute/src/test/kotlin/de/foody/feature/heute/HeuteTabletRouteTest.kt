@@ -16,6 +16,7 @@ import de.foody.core.data.TageszielSpeicher
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.vorlagen.VorlagenRepository
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.sync.SyncLage
 import de.foody.core.sync.SyncLageQuelle
@@ -73,7 +74,7 @@ class HeuteTabletRouteTest {
                 NichtGegessenSpeicher(kontext), testErkennung(),
             ),
         )
-        val tagVm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(kontext)))
+        val tagVm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(kontext), VorlagenRepository(db) { 1L }))
         val inhalt: @Composable () -> Unit = {
             FoodyTheme {
                 HeuteRoute(

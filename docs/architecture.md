@@ -8,7 +8,7 @@ Sicherheit in `docs/security.md`. Der Verlauf der Phasen liegt im Git-Verlauf (S
 | Gruppe | Module |
 |---|---|
 | App unter `android/` | `:app` (Hülle), `:feature:{heute, rezepte, kochen, woche, einkauf, einstellungen, zutaten}`, `:core:{data, sync, scan, erkennung, designsystem, testing}`, `:katalog`, `:baselineprofile` |
-| Gemeinsam unter `shared/` | `:domain` (reines Kotlin), `:api-protocol` (Protokoll 4) |
+| Gemeinsam unter `shared/` | `:domain` (reines Kotlin), `:api-protocol` (Protokoll 5) |
 | Server unter `server/` | `:server-sync` (Ktor + SQLite), `:server` (nur `main`, Docker-Image) |
 | Build | `build-logic/` (Convention-Plugins) |
 
@@ -55,18 +55,20 @@ Reines Kotlin ohne Android, nur von der App genutzt, mit JVM-Tests (`:domain:tes
 Room als einzige Quelle; Repositories bilden Zeilen auf `:domain`-Modelle ab, Schreiben über mehrere Tabellen in
 Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeigen deren Typen).
 
-- **Datenbank `foody.db`, Version 12** (`FoodyDatenbank`, Schemata 9–12 unter `android/core/data/schemas`).
-  `baueDatenbank` registriert `MIGRATION_9_10` bis `MIGRATION_11_12` und den Callback für neue Datenbanken, nie einen
+- **Datenbank `foody.db`, Version 13** (`FoodyDatenbank`, Schemata 9–13 unter `android/core/data/schemas`).
+  `baueDatenbank` registriert `MIGRATION_9_10` bis `MIGRATION_12_13` und den Callback für neue Datenbanken, nie einen
   destruktiven Fallback. 9 → 10 (Umstieg von der v1): Vorrat entfernt, `sync_state.kontoId` statt `householdId`, alle
   Trigger neu. 10 → 11: `tagebuch_eintrag.zucker` und `zuckerVollstaendig`. 11 → 12 (ADR 0026): die übrigen 21
   Nährstoffe als Spalten (`ZusatzNaehrwerte`, eingebettet) in `ingredient` und `tagebuch_eintrag`; im Katalog Art
   (Zutat/Produkt), Marke, Herkunft und BLS-Code (Regel 42, `ZutatDao.upsert` leitet Herkunft und Art ab); im Tagebuch
   Ballaststoffe, Salz, Herkunft, „geschätzt“ und Lücken; neue Tabellen `off_produkt` (gemerkte Open-Food-Facts-Produkte,
-  Sync-Wurzel) und `suche_ohne_treffer` (nur lokal, weder Sync noch Sicherung). `SyncTrigger` führt die Trigger je
-  Fassung (`anlegenFassung10` für die Migration 9 → 10). Migrationstests laufen auf dem Emulator
+  Sync-Wurzel) und `suche_ohne_treffer` (nur lokal, weder Sync noch Sicherung). 12 → 13 (ADR 0027): Tabelle
+  `mahlzeit_vorlage` (Mahlzeit-Vorlagen, Sync-Wurzel; die Positionen als JSON-Liste `VorlagePosition` in einer Spalte,
+  Typwandler in `Converters`). `SyncTrigger` führt die Trigger je Fassung (`anlegenFassung10` für die Migration
+  9 → 10). Migrationstests laufen auf dem Emulator
   (`:core:data:connectedCheck`).
 - **Sync-Trigger** (`SyncTrigger`): Jede lokale Änderung an `ingredient`, `recipe`, `meal_slot`, `shopping_list`,
-  `shopping_item`, `tagebuch_eintrag`, `off_produkt` und ihren Kindtabellen landet in derselben Transaktion in `sync_outbox`, nur bei
+  `shopping_item`, `tagebuch_eintrag`, `off_produkt`, `mahlzeit_vorlage` und ihren Kindtabellen landet in derselben Transaktion in `sync_outbox`, nur bei
   `active = 1` und `applyingRemote = 0`. Room setzt `recursive_triggers = 1`: Jeder Trigger-Rumpf macht seine eigene
   WHEN-Bedingung falsch (`MAX(jetzt, alt + 1)`). Auf Wurzeltabellen `@Upsert` statt `REPLACE`, das sonst die
   Lösch-Trigger auslöst.
@@ -75,12 +77,15 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   `EinkaufRepository` (Liste, Vorschau, Abgleich gegen den Plan, ADR 0004), `ZutatenRepository` (Katalog, Zusammenführen,
   `produktAnlegen`, `ausBls`). Speicher in den Prefs: `DarstellungSpeicher` (Modus, Farbwelt, Stilwahl),
   `TageszielSpeicher`, `NichtGegessenSpeicher`. `SuchLuecken` zählt erfolglose Suchen in `suche_ohne_treffer`
-  (Regel 45).
+  (Regel 45). `VorlagenRepository` (Paket `vorlagen`, Regel 52): Vorlage aus einer Mahlzeit anlegen (nicht
+  Rechenbares als freie Position), umbenennen, löschen und in einer Transaktion eintragen (Zutaten und Rezepte über
+  `TagebuchRepository.ausZutat`/`ausRezept`; `nurInLeere` für die Mahlzeitkarte). „Rückgängig“ danach über
+  `TagebuchRepository.entfernen`.
 - **Fotos** (`FotoAblage`, `FotoIndex`): `filesDir/recipe_images`, höchstens 1.600 px und 600 KB, JPEG 85.
   Kamerafotos über `KameraDatei` und den FileProvider `KameraFotoProvider` (`cache/kamera/`, `cache/scan/`,
   `cache/mahlzeit/`).
-- **Sicherung** (`Sicherung`): ZIP mit `backup.json` (Format 4, liest auch 3; übrige Nährwerte als Map nach
-  `Nutrient.schluessel`, dazu `offProdukte`) und `photos/`; Import ersetzt alles atomar und ist bei
+- **Sicherung** (`Sicherung`): ZIP mit `backup.json` (Format 5, liest auch 4 und 3; übrige Nährwerte als Map nach
+  `Nutrient.schluessel`, dazu `offProdukte` und seit 5 `vorlagen`) und `photos/`; Import ersetzt alles atomar und ist bei
   aktivem Sync gesperrt; `allesLoeschen()` leert die Fachtabellen und spielt den Startkatalog neu ein. Prüfungen beim
   Wiederherstellen: `docs/security.md`.
 - **Startdaten und Nachträge** beim App-Start (`FoodyApp`): `StartdatenLader` (Startkatalog `Startdaten`, versioniert;
@@ -204,7 +209,9 @@ Heute, Tagebuch und Eintragen.
 - **Tagebuch** (`tagebuch/`): „Alle Einträge“ (`TagebuchTagRoute`, Blättern, Datumsauswahl, Ändern, Löschen mit
   „Rückgängig“; `TagSteuerung` gemeinsam mit Tablet-Heute), Uhrzeiten (Regel 35), unter jedem Eintrag Herkunft und
   Menge (`herkunftZeile`), Makro-Summen mit „mind.“ (`MakroUntergrenzen`, Regel 43), an leeren Mahlzeiten „Wie gestern“
-  (Regel 51, mit „Rückgängig“).
+  und ihre Vorlagen (Regeln 51 und 52, mit „Rückgängig“), Menü ⋮ „Als Vorlage speichern“; Vorlagen auch in Erfassen.
+  „Wie gestern“ und die Vorlagen schreiben im `viewModelScope` von `TagebuchTagViewModel` zu Ende (Drehen bricht nichts
+  ab) und melden das Ergebnis über `meldungen`; `TagSteuerung` zeigt es als Snackbar.
 - **Eintragen** (ADR 0021, Ziel `Eintragen(datum, mahlzeit?, sofort?, auftrag)`; nur ein neuer `auftrag` setzt die
   Eingaben zurück): `EintragenViewModel` mit zwei Schritten.
   - Erfassen: „Foto“ (ohne Modell „Frei eintragen“) und „Scannen“, mit Modell „Aus der Galerie“, „Nährwerttabelle“,
@@ -241,7 +248,8 @@ Heute, Tagebuch und Eintragen.
   frühere Listen. Abgewählte Plan-Artikel merkt `IgnorierteSchluessel` je Liste lokal.
 - **`:feature:einstellungen`:** Konto und Sync („Server verbinden“, ab Android 17 vorher die Erlaubnis fürs Heimnetz,
   `Heimnetz.kt`), Darstellung (Modus, Farbwelt), Tagesziel mit Zucker-Richtwert, Zutaten (Katalog, Online-Produktsuche,
-  BLS-Quellenangabe), Fotoerkennung (Modell importieren), Rezepte (Markdown importieren), Sicherung, Daten
+  BLS-Quellenangabe), Fotoerkennung (Modell importieren), Rezepte (Markdown importieren), Mahlzeit-Vorlagen
+  (umbenennen, löschen; Regel 52), Sicherung, Daten
   (erfolglose Suchen mit „Liste leeren“, Regel 45; alles löschen),
   Hinweise. Wiederherstellen und Löschen sind bei verbundenem
   Sync gesperrt.
@@ -251,7 +259,7 @@ Heute, Tagebuch und Eintragen.
 
 ## Server (`:server-sync`, `:server`)
 
-Ktor + SQLite, Routen unter `/api/v3` (nur `GET /health` liegt außerhalb), Header `X-Foody-Protocol` (`Protocol.VERSION = 4` in `:api-protocol`, auch das Minimum); ein
+Ktor + SQLite, Routen unter `/api/v3` (nur `GET /health` liegt außerhalb), Header `X-Foody-Protocol` (`Protocol.VERSION = 5` in `:api-protocol`, auch das Minimum; 5 bringt `mahlzeit_vorlage`, ADR 0027); ein
 älterer Header ergibt `409 protocol_too_old`, ein neuerer `409 server_too_old`. Betrieb und Update: `server/README.md`.
 
 - **Konten:** ein Konto je Person (ADR 0011), angelegt nur mit `foody-admin konto-anlegen` oder beim ersten Start aus

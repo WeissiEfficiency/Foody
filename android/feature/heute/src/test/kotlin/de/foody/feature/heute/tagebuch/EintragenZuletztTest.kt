@@ -3,8 +3,11 @@ package de.foody.feature.heute.tagebuch
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.MahlzeitVorlageEntity
+import de.foody.core.data.db.VorlagePosition
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.vorlagen.VorlagenRepository
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.testing.ViewModelHalter
@@ -27,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -87,6 +91,64 @@ class EintragenZuletztTest {
     }
 
     private val EintragenViewModel.e get() = zustand.value.eingaben
+
+    /** Regel 52: Ohne Suchtext stehen die Vorlagen der Mahlzeit oben; ein Tipp trägt alles ein und schließt die Seite. */
+    @Test
+    fun vorlageDerMahlzeitMitEinemTipp() = runTest {
+        VorlagenRepository(db) { ++uhr }.ausMahlzeit(gestern, Mahlzeit.ABENDESSEN, "Wie immer")
+        val vm = vm()
+        val zu = mutableListOf<Unit>()
+        zuseher.launch { vm.vorlagen.collect {} }
+        zuseher.launch { vm.schliessen.collect { zu += it } }
+        vm.oeffnen(heute, Mahlzeit.SNACK)
+        assertEquals(emptyList(), vm.vorlagen.value, "nur die der gewählten Mahlzeit")
+        vm.oeffnen(heute, Mahlzeit.ABENDESSEN, auftrag = "b")
+        assertEquals(listOf("Wie immer"), vm.vorlagen.value.map { it.name })
+        vm.suche("Rei")
+        assertEquals(emptyList(), vm.vorlagen.value, "beim Tippen nicht")
+        vm.suche("")
+
+        vm.vorlageEintragen(vm.vorlagen.value.single())
+        vm.vorlageEintragen(vm.vorlagen.value.single())
+
+        val neu = db.tagebuchDao().amTagEinmal(heute)
+        assertEquals(listOf("Reispfanne"), neu.map { it.name }, "ein Doppeltipp trägt nichts doppelt ein")
+        assertEquals(Mahlzeit.ABENDESSEN.name, neu.single().mahlzeit)
+        assertEquals(1, zu.size)
+    }
+
+    /**
+     * Regel 52: Trägt eine Vorlage nichts ein (ihre Zutat gibt es nicht mehr) oder gibt es sie nicht mehr, bleibt die
+     * Seite offen, sagt warum und gibt den Tipp wieder frei.
+     */
+    @Test
+    fun vorlageOhneEintragBleibtOffen() = runTest {
+        db.mahlzeitVorlageDao().upsert(
+            MahlzeitVorlageEntity(
+                id = "v-weg", name = "Weg", mahlzeit = Mahlzeit.ABENDESSEN.name,
+                positionen = listOf(VorlagePosition(art = "ZUTAT", name = "Gelöscht", zutatId = "z-weg", menge = "50", einheit = "GRAM")),
+                createdAt = 1, updatedAt = 1,
+            ),
+        )
+        val vm = vm()
+        val zu = mutableListOf<Unit>()
+        zuseher.launch { vm.vorlagen.collect {} }
+        zuseher.launch { vm.schliessen.collect { zu += it } }
+        vm.oeffnen(heute, Mahlzeit.ABENDESSEN, auftrag = "a")
+        val vorlage = vm.vorlagen.first { it.isNotEmpty() }.single()
+
+        vm.vorlageEintragen(vorlage)
+        assertEquals("„Weg“: nichts eingetragen, Lebensmittel fehlen oder lassen sich nicht rechnen", vm.vorlageMeldung.first { it != null })
+        assertEquals(emptyList(), db.tagebuchDao().amTagEinmal(heute))
+
+        // Wieder frei: Der nächste Tipp läuft, die Vorlage ist inzwischen gelöscht
+        db.mahlzeitVorlageDao().loeschen("v-weg")
+        vm.vorlageEintragen(vorlage)
+        vm.vorlageMeldung.first { it == "Die Vorlage gibt es nicht mehr" }
+        assertEquals(0, zu.size, "die Seite bleibt offen")
+        vm.oeffnen(heute, Mahlzeit.ABENDESSEN, auftrag = "b")
+        assertEquals(null, vm.vorlageMeldung.value, "eine neue Seite vergisst die Meldung")
+    }
 
     @Test
     fun ohneSuchtextDieJuengstenMitMenge() {

@@ -214,6 +214,7 @@ class EchteDatenSyncTest {
                 RecordType.SHOPPING_ITEM -> dao.einkaufsartikelIds()
                 RecordType.TAGEBUCH_EINTRAG -> dao.tagebuchIds()
                 RecordType.OFF_PRODUKT -> dao.offProduktIds()
+                RecordType.MAHLZEIT_VORLAGE -> dao.mahlzeitVorlageIds()
             }.map { typ to it }
         }
     }

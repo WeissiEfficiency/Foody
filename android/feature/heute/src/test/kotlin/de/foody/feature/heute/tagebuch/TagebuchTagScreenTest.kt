@@ -21,6 +21,7 @@ import de.foody.core.data.Einstellungsschluessel
 import de.foody.core.data.TageszielSpeicher
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.vorlagen.VorlagenRepository
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
@@ -86,7 +87,7 @@ class TagebuchTagScreenTest {
 
     private fun zeigen(stil: FoodyStil = FoodyStil.MILCHGLAS) {
         val kontext = RuntimeEnvironment.getApplication()
-        val vm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(kontext), Clock.fixed(heute.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault())))
+        val vm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(kontext), VorlagenRepository(db) { 1L }, Clock.fixed(heute.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault())))
         compose.setContent {
             FoodyTheme(stil = stil) {
                 var datum by remember { mutableStateOf(heute) }
@@ -134,6 +135,35 @@ class TagebuchTagScreenTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Müsli").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithContentDescription("Frühstück wie gestern übernehmen").assertExists()
         assertEquals(emptyList(), runBlocking { db.tagebuchDao().amTagEinmal(heute) })
+    }
+
+    /** Regel 52: Eine Mahlzeit als Vorlage speichern und an einem anderen Tag mit einem Tipp eintragen, mit „Rückgängig“. */
+    // Ohne Breitenangabe wie bei eintragAendernSkaliert (Textfeld im Dialog)
+    @Test
+    @Config(qualifiers = "h891dp")
+    fun vorlageSpeichernUndEintragen() {
+        runBlocking {
+            tagebuch.frei(heute, Mahlzeit.FRUEHSTUECK, "Müsli", 400, null, null, null)
+            tagebuch.frei(heute, Mahlzeit.FRUEHSTUECK, "Kaffee", 5, null, null, null)
+        }
+        zeigen()
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Weitere Aktionen für Frühstück").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Weitere Aktionen für Frühstück").performScrollTo().performClick()
+        compose.onNodeWithText("Als Vorlage speichern").performClick()
+        compose.onNode(hasSetTextAction() and hasText("Frühstück")).performTextReplacement("Mein Frühstück")
+        compose.onNodeWithText("Speichern").performClick()
+        compose.warteAufText("Vorlage „Mein Frühstück“ gespeichert")
+
+        compose.onNodeWithContentDescription("Vorheriger Tag").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithContentDescription("Vorlage Mein Frühstück als Frühstück eintragen").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Vorlage Mein Frühstück als Frühstück eintragen").performScrollTo().performClick()
+        compose.warteAufText("„Mein Frühstück“ eingetragen")
+        assertEquals(setOf("Müsli", "Kaffee"), runBlocking { db.tagebuchDao().amTagEinmal(heute.minusDays(1)) }.map { it.name }.toSet())
+
+        compose.onNodeWithText("Rückgängig").performClick()
+        compose.waitUntil(5_000) { runBlocking { db.tagebuchDao().amTagEinmal(heute.minusDays(1)) }.isEmpty() }
     }
 
     @Test
@@ -260,7 +290,7 @@ class TagebuchTagScreenTest {
     @Config(qualifiers = "h891dp")
     fun aendernUeberstehtNeuaufbau() {
         runBlocking { tagebuch.frei(heute, Mahlzeit.SNACK, "Apfel", 52, null, null, null) }
-        val vm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(RuntimeEnvironment.getApplication())))
+        val vm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(RuntimeEnvironment.getApplication()), VorlagenRepository(db) { 1L }))
         val wiederherstellen = StateRestorationTester(compose)
         wiederherstellen.setContent { FoodyTheme { TagebuchTagRoute(heute, {}, onEintragen = {}, vm = vm) } }
         compose.warteAufText("Apfel")

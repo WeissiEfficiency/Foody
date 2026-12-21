@@ -14,6 +14,7 @@ import de.foody.core.data.sicherung.Sicherung
 import de.foody.core.data.startdaten.StartdatenLader
 import de.foody.core.data.suche.SuchLuecken
 import de.foody.core.data.sync.SyncSpeicher
+import de.foody.core.data.vorlagen.VorlagenRepository
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.erkennung.ErkennungEinstellung
 import de.foody.core.erkennung.ModellDateien
@@ -96,6 +97,7 @@ internal class EinstellungenTestUmgebung {
 
     val zutaten = ZutatenRepository(db) { 1L }
     val luecken = SuchLuecken(db) { TEST_UHR.millis() }
+    val vorlagen = VorlagenRepository(db) { TEST_UHR.millis() }
 
     /** Nach dem Leeren der Prefs angelegt: Online-Suche steht auf dem Standard (an). */
     val scan = ScanEinstellung(kontext)
@@ -110,7 +112,7 @@ internal class EinstellungenTestUmgebung {
     private val viewModels = ViewModelHalter()
 
     fun vm(kontoZugriff: KontoZugriff = konto) =
-        viewModels.behalten(EinstellungenViewModel(kontext, darstellung, ziel, sicherung, zutaten, kontoZugriff, scan, modell, erkennung, luecken, TEST_UHR))
+        viewModels.behalten(EinstellungenViewModel(kontext, darstellung, ziel, sicherung, zutaten, kontoZugriff, scan, modell, erkennung, luecken, vorlagen, TEST_UHR))
             .also { viewModels.zusehen(it.zustand) }
 
     /** Für `@After`: erst die ViewModels beenden, dann die Datenbank schließen ([ViewModelHalter]). */

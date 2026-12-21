@@ -393,6 +393,23 @@ interface SucheOhneTrefferDao {
     @Query("DELETE FROM suche_ohne_treffer") suspend fun alleLoeschen()
 }
 
+/** Mahlzeit-Vorlagen (`mahlzeit_vorlage`, seit Version 13). */
+@Dao
+interface MahlzeitVorlageDao {
+    @Query("SELECT * FROM mahlzeit_vorlage ORDER BY id") suspend fun alle(): List<MahlzeitVorlageEntity>
+
+    /** Alle Vorlagen, laufend aktuell; die Reihenfolge nach Mahlzeit legt das Repository fest. */
+    @Query("SELECT * FROM mahlzeit_vorlage ORDER BY name, id") fun beobachten(): Flow<List<MahlzeitVorlageEntity>>
+
+    @Query("SELECT * FROM mahlzeit_vorlage WHERE id = :id") suspend fun nachId(id: String): MahlzeitVorlageEntity?
+
+    @Upsert suspend fun upsert(e: MahlzeitVorlageEntity)
+
+    @Query("DELETE FROM mahlzeit_vorlage WHERE id = :id") suspend fun loeschen(id: String)
+
+    @Query("DELETE FROM mahlzeit_vorlage") suspend fun alleLoeschen()
+}
+
 /** Anzahl der Tagebucheinträge einer Zutat. */
 data class ZutatAnzahl(val zutatId: String, val anzahl: Int)
 

@@ -34,6 +34,9 @@ geschehen außerhalb der Datenbanktransaktion; kaputte Dateien zählen als „fe
 - Zahlen: Länge ≤ 40, Skala −6…20, Präzision ≤ 30 – kein `1E999999999`, das beim Rechnen hängen würde.
 - Seit Format 4: Art und Herkunft nur als bekannte Namen, gemerkte Produkte nur mit Ziffern-ID (Strichcode), Nährwerte
   in derselben Zahlenprüfung; unbekannte Nährstoff-Schlüssel fallen weg.
+- Seit Format 5: Mahlzeit-Vorlagen, geprüft mit dem `PayloadValidator` wie im Sync (Name, bekannte Mahlzeit,
+  höchstens 50 Positionen, IDs, Einheit und Herkunft nur als bekannte Namen, Mengen und Werte in derselben
+  Zahlenprüfung); Positionen unbekannter Art fallen weg.
 - Alles oder nichts: Fotos werden vorgemerkt, die Datenbank in einer Transaktion ersetzt; bei Fehlern bleiben
   Daten und Fotoordner unverändert.
 
@@ -78,6 +81,8 @@ Server und Protokoll (`:server`, `:server-sync`, `:api-protocol`); Fremdeingaben
 - **Eingabeprüfung:** Request-Bodies werden gezählt gelesen und begrenzt (`413`), Payloads wie bei der Sicherung
   validiert (Zahlenformat, Textlängen, Enums, UUIDs); Fotos wie oben. Seit Protokoll 4: Nährwerte als Map mit höchstens
   60 Einträgen, Schlüssel `^[A-Za-z0-9]{1,40}$`, Werte nicht negativ; `off_produkt` nur mit Ziffern-ID (Strichcode).
+  Seit Protokoll 5: `mahlzeit_vorlage` mit höchstens 50 Positionen, jede mit bekannter Art und Einheit, Name ≤ 200
+  Zeichen, Mengen und Werte nicht negativ.
 - **Löschmarkierungen:** Gelöschte Datensätze bleiben als Löschmarkierung erhalten und werden nach 90 Tagen kompaktiert (Geräte mit älterem Cursor machen dann einen Voll-Abgleich).
 - **Kein Token im Log:** Token und Passwörter stehen weder in Logs noch in `sync_state.lastError` (nur feste Kennungen),
   Ausnahmen, `SavedStateHandle` oder Backups.
