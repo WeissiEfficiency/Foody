@@ -355,7 +355,7 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 | V4 | Neue Suche: beste Treffer zuerst (genau gleich, Wortanfang, oft gegessen), Katalog und BLS gemeinsam sortiert, zusammengesetzte Wörter, Tippfehler-Toleranz, Ersatzvorschlag bei mehreren Wörtern, kcal in jeder Trefferzeile | 🟡 |
 | V5 | Markensuche: Namenssuche bei Open Food Facts (online, abschaltbar, Quelle genannt), gefundene Produkte werden gemerkt | 🔴 |
 | V6 | Eintragen in höchstens 3 Tipps: Suche mit Fokus, Menge vorbelegt, „Zuletzt & oft“ filtert beim Tippen mit, Scannen und Foto direkt auf Heute | 🔴 |
-| V7 | Mahlzeit-Vorlagen und „wie gestern übernehmen“ | 🔴 |
+| V7 | Mahlzeit-Vorlagen und „wie gestern übernehmen“ | 🟢 (Regeln 51, 52; ADR 0027) |
 | V8 | Foto der Nährwerttabelle schneller: Name und Menge vorschlagen statt Pflichtfelder | 🟡 |
 | V9 | Plausibilitätsprüfung nach den V4-Regeln auf allen Wegen (15 %, Ballaststoffe, Alkohol, Teil im Ganzen, Salz/Natrium, ähnliche Namen) | 🟡 |
 | V10 | Lücken-Liste: erfolglose Suchen lokal mitzählen | – |

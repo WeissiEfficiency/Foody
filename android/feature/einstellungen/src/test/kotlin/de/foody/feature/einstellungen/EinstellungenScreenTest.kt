@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -23,10 +24,13 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.data.Darstellung
+import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.SyncProblemMitName
+import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.zuckerHinweis
+import de.foody.domain.Mahlzeit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -37,6 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -339,6 +344,32 @@ class EinstellungenScreenTest {
         compose.onNodeWithText("2× · 28.10.").assertExists()
         knopf("Liste leeren").performClick()
         compose.warteAufText("Noch keine. Hier steht, wonach du beim Eintragen gesucht und nichts davon gewählt hast.")
+    }
+
+    /** Regel 52: Vorlagen stehen mit Mahlzeit und Anzahl da und lassen sich umbenennen und (nach Rückfrage) löschen. */
+    @Test
+    fun vorlagenUmbenennenUndLoeschen() {
+        runBlocking {
+            val tag = LocalDate.of(2026, 10, 28)
+            TagebuchRepository(u.db) { 1L }.frei(tag, Mahlzeit.FRUEHSTUECK, "Müsli", 400, null, null, null)
+            u.vorlagen.ausMahlzeit(tag, Mahlzeit.FRUEHSTUECK, "Mein Frühstück")
+            // Eine unbekannte Mahlzeit (neuere App) gilt als Snack, wie in der Anzeige des Tagebuchs
+            u.db.mahlzeitVorlageDao().upsert(
+                MahlzeitVorlageEntity(id = "v-neu", name = "Von später", mahlzeit = "BRUNCH", positionen = emptyList(), createdAt = 1, updatedAt = 1),
+            )
+        }
+        zeigen()
+        compose.warteAufText("Mein Frühstück")
+        compose.onNodeWithText("Frühstück · 1 Lebensmittel").assertExists()
+        compose.onNodeWithText("Snack · 0 Lebensmittel").assertExists()
+        compose.onNodeWithContentDescription("Mein Frühstück umbenennen").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Mein Frühstück")).performTextReplacement("Sonntagsfrühstück")
+        compose.onNodeWithText("Speichern").performClick()
+        compose.warteAufText("Sonntagsfrühstück")
+        compose.onNodeWithContentDescription("Sonntagsfrühstück löschen").performScrollTo().performClick()
+        compose.onNodeWithText("Löschen").performClick()
+        compose.warteAufText("Vorlage „Sonntagsfrühstück“ gelöscht")
+        assertEquals(listOf("v-neu"), runBlocking { u.vorlagen.alle().first() }.map { it.id })
     }
 
     @Test

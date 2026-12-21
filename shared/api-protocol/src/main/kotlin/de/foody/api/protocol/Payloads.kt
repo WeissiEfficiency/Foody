@@ -169,7 +169,9 @@ data class MahlzeitVorlagePayload(
     /**
      * Eine Position: [art] ist der Name von `TagebuchArt`. Zutaten tragen Menge und Einheit, Rezepte Portionen; ihre
      * Werte rechnet das Eintragen aus dem Katalog. Nur freie Einträge tragen [werte] (nach `Nutrient.schluessel`, auch
-     * Energie und Makros) und ihre [herkunft] (`NaehrwertHerkunft`).
+     * Energie und Makros), ihre [herkunft] (`NaehrwertHerkunft`) mit [herkunftCode], [geschaetzt], die [luecken]
+     * (Schlüssel kommagetrennt wie [TagebuchPayload.unvollstaendig]) und ob Energie ([vollstaendig]) und Zucker
+     * ([zuckerVollstaendig]) für alles bekannt sind – wie im Tagebuch-Eintrag.
      */
     @Serializable
     data class Position(
@@ -182,6 +184,11 @@ data class MahlzeitVorlagePayload(
         val portionen: String? = null,
         val werte: Map<String, String>? = null,
         val herkunft: String? = null,
+        val herkunftCode: String? = null,
+        val geschaetzt: Boolean = false,
+        val luecken: String? = null,
+        val vollstaendig: Boolean = true,
+        val zuckerVollstaendig: Boolean = false,
     )
 }
 

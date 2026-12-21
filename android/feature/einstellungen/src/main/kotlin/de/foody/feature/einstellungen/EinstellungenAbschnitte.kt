@@ -14,7 +14,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -44,6 +48,7 @@ import de.foody.core.designsystem.komponenten.Augenbraue
 import de.foody.core.designsystem.komponenten.FoodyChip
 import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.FoodyKnopf
+import de.foody.core.designsystem.komponenten.FoodyTextfeld
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.stil.FoodyStil
@@ -457,6 +462,50 @@ internal fun DatenAbschnitt(z: EinstellungenZustand, onLoeschen: () -> Unit, onS
 private const val MAX_LUECKEN = 15
 
 private val TAG_MONAT = DateTimeFormatter.ofPattern("d.M.")
+
+/**
+ * Mahlzeit-Vorlagen (Regel 52): je Vorlage Name, Mahlzeit und Zahl der Lebensmittel, Umbenennen und Löschen (mit
+ * Rückfrage). Angelegt werden sie im Tagebuch über das Menü einer Mahlzeit.
+ */
+@Composable
+internal fun VorlagenAbschnitt(vorlagen: List<VorlageZeile>, onUmbenennen: (String, String) -> Unit, onLoeschen: (String) -> Unit) =
+    Abschnitt("Mahlzeit-Vorlagen") {
+        var umbenennen by rememberSaveable { mutableStateOf<String?>(null) }
+        var loeschen by rememberSaveable { mutableStateOf<String?>(null) }
+        if (vorlagen.isEmpty()) Klein("Noch keine. Im Tagebuch speichert das Menü ⋮ einer Mahlzeit sie als Vorlage.")
+        vorlagen.forEach { v ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(v.name, style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
+                    Klein("${v.mahlzeit} · ${v.anzahl} Lebensmittel")
+                }
+                IconButton(onClick = { umbenennen = v.id }) {
+                    Icon(Icons.Outlined.Edit, contentDescription = "${v.name} umbenennen", tint = FoodyTheme.farben.nebentext)
+                }
+                IconButton(onClick = { loeschen = v.id }) {
+                    Icon(Icons.Outlined.Delete, contentDescription = "${v.name} löschen", tint = FoodyTheme.farben.nebentext)
+                }
+            }
+        }
+        vorlagen.firstOrNull { it.id == umbenennen }?.let { v ->
+            var name by rememberSaveable(v.id) { mutableStateOf(v.name) }
+            AlertDialog(
+                onDismissRequest = { umbenennen = null },
+                title = { Text("Vorlage umbenennen") },
+                text = { FoodyTextfeld("Name der Vorlage", name, satzanfangGross = true) { name = it } },
+                confirmButton = {
+                    FoodyKnopf("Speichern", { umbenennen = null; onUmbenennen(v.id, name) }, art = KnopfArt.TEXT, aktiv = name.isNotBlank())
+                },
+                dismissButton = { FoodyKnopf("Abbrechen", { umbenennen = null }, art = KnopfArt.TEXT) },
+            )
+        }
+        vorlagen.firstOrNull { it.id == loeschen }?.let { v ->
+            FoodyFrage(
+                "Vorlage löschen?", "„${v.name}“ wird gelöscht. Was schon im Tagebuch steht, bleibt.", "Löschen",
+                onJa = { loeschen = null; onLoeschen(v.id) }, onNein = { loeschen = null },
+            )
+        }
+    }
 
 @Composable
 internal fun HinweiseAbschnitt() = Abschnitt("Hinweise") {

@@ -183,6 +183,8 @@ object PayloadValidator {
                     ensure(p.einheit == null || p.einheit in UNITS)
                     naehrwerte(p.werte)
                     ensure(p.herkunft == null || p.herkunft in HERKUNFT)
+                    optText(p.herkunftCode, MAX_NAME)
+                    optText(p.luecken, MAX_TAGS)
                 }
             }
             else -> fail()

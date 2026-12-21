@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,12 +17,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +43,8 @@ import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.GlasFlaeche
 import de.foody.core.designsystem.komponenten.FoodyKnopf
+import de.foody.core.designsystem.komponenten.FoodyMenue
+import de.foody.core.designsystem.komponenten.FoodyMenuePunkt
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.LeererZustandZeile
 import de.foody.core.designsystem.komponenten.MakroUntergrenzen
@@ -51,6 +60,7 @@ import de.foody.core.designsystem.komponenten.makroSatz
 import de.foody.core.designsystem.komponenten.ueberschrift
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.GlasStufe
+import de.foody.domain.Mahlzeit
 import de.foody.domain.zielAnteil
 import de.foody.feature.heute.uhrzeit
 import de.foody.feature.heute.uhrzeitText
@@ -139,7 +149,7 @@ internal fun MahlzeitKarte(
     heute: LocalDate,
     onAendern: (TagebuchEintragEntity) -> Unit,
     onLoeschen: (TagebuchEintragEntity) -> Unit,
-    onWieAm: () -> Unit = {},
+    aktionen: MahlzeitAktionen = MahlzeitAktionen(),
     onEintragen: () -> Unit,
 ) {
     val summe = a.eintraege.sumOf { it.werte().kcal ?: 0 }
@@ -159,6 +169,7 @@ internal fun MahlzeitKarte(
                         Text(it, style = MaterialTheme.typography.labelMedium, color = FoodyTheme.farben.nebentext)
                     }
                 }
+                if (a.eintraege.isNotEmpty()) MahlzeitMenue(a.mahlzeit) { aktionen.onAlsVorlage(datum, a) }
             }
             a.eintraege.forEach { e ->
                 HorizontalDivider(color = FoodyTheme.farben.balkenSpur)
@@ -166,12 +177,45 @@ internal fun MahlzeitKarte(
             }
             if (a.eintraege.isEmpty()) {
                 LeererZustandZeile("Noch nichts eingetragen", "Eintragen", onEintragen)
-                a.wieAm?.let { quelle ->
-                    val text = wieAmText(quelle, datum, heute)
-                    val beschreibung = "${a.mahlzeit.anzeigename()} ${wieAmBeschreibung(quelle, datum, heute)} übernehmen"
-                    FoodyKnopf(text, onWieAm, Modifier.semantics { contentDescription = beschreibung }, art = KnopfArt.UMRISS, kompakt = true)
-                }
+                SchnellKnoepfe(a, datum, heute, aktionen)
             }
+        }
+    }
+}
+
+/** Menü ⋮ einer Mahlzeit mit Einträgen: „Als Vorlage speichern“ (Regel 52). */
+@Composable
+private fun MahlzeitMenue(mahlzeit: Mahlzeit, onAlsVorlage: () -> Unit) {
+    var offen by rememberSaveable { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { offen = true }) {
+            Icon(Icons.Outlined.MoreVert, contentDescription = "Weitere Aktionen für ${mahlzeit.anzeigename()}", tint = FoodyTheme.farben.nebentext)
+        }
+        FoodyMenue(offen, onSchliessen = { offen = false }) {
+            FoodyMenuePunkt("Als Vorlage speichern", { offen = false; onAlsVorlage() })
+        }
+    }
+}
+
+/** Unter einer leeren Mahlzeit: „Wie gestern“ (Regel 51) und ihre Vorlagen (Regel 52), je ein Tipp. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SchnellKnoepfe(a: TagAbschnitt, datum: LocalDate, heute: LocalDate, aktionen: MahlzeitAktionen) {
+    if (a.wieAm == null && a.vorlagen.isEmpty()) return
+    val name = a.mahlzeit.anzeigename()
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+        a.wieAm?.let { quelle ->
+            val beschreibung = "$name ${wieAmBeschreibung(quelle, datum, heute)} übernehmen"
+            FoodyKnopf(
+                wieAmText(quelle, datum, heute), { aktionen.onWieAm(datum, a) },
+                Modifier.semantics { contentDescription = beschreibung }, art = KnopfArt.UMRISS, kompakt = true,
+            )
+        }
+        a.vorlagen.forEach { v ->
+            FoodyKnopf(
+                v.name, { aktionen.onVorlage(datum, a, v) },
+                Modifier.semantics { contentDescription = "Vorlage ${v.name} als $name eintragen" }, art = KnopfArt.UMRISS, kompakt = true,
+            )
         }
     }
 }

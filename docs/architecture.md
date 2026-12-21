@@ -77,8 +77,10 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   `EinkaufRepository` (Liste, Vorschau, Abgleich gegen den Plan, ADR 0004), `ZutatenRepository` (Katalog, Zusammenführen,
   `produktAnlegen`, `ausBls`). Speicher in den Prefs: `DarstellungSpeicher` (Modus, Farbwelt, Stilwahl),
   `TageszielSpeicher`, `NichtGegessenSpeicher`. `SuchLuecken` zählt erfolglose Suchen in `suche_ohne_treffer`
-  (Regel 45). `VorlagenRepository` (Paket `vorlagen`, Regel 52): Vorlage aus einer Mahlzeit anlegen, umbenennen,
-  löschen und in einer Transaktion eintragen (Zutaten und Rezepte über `TagebuchRepository.ausZutat`/`ausRezept`).
+  (Regel 45). `VorlagenRepository` (Paket `vorlagen`, Regel 52): Vorlage aus einer Mahlzeit anlegen (nicht
+  Rechenbares als freie Position), umbenennen, löschen und in einer Transaktion eintragen (Zutaten und Rezepte über
+  `TagebuchRepository.ausZutat`/`ausRezept`; `nurInLeere` für die Mahlzeitkarte). „Rückgängig“ danach über
+  `TagebuchRepository.entfernen`.
 - **Fotos** (`FotoAblage`, `FotoIndex`): `filesDir/recipe_images`, höchstens 1.600 px und 600 KB, JPEG 85.
   Kamerafotos über `KameraDatei` und den FileProvider `KameraFotoProvider` (`cache/kamera/`, `cache/scan/`,
   `cache/mahlzeit/`).
@@ -207,7 +209,9 @@ Heute, Tagebuch und Eintragen.
 - **Tagebuch** (`tagebuch/`): „Alle Einträge“ (`TagebuchTagRoute`, Blättern, Datumsauswahl, Ändern, Löschen mit
   „Rückgängig“; `TagSteuerung` gemeinsam mit Tablet-Heute), Uhrzeiten (Regel 35), unter jedem Eintrag Herkunft und
   Menge (`herkunftZeile`), Makro-Summen mit „mind.“ (`MakroUntergrenzen`, Regel 43), an leeren Mahlzeiten „Wie gestern“
-  (Regel 51, mit „Rückgängig“).
+  und ihre Vorlagen (Regeln 51 und 52, mit „Rückgängig“), Menü ⋮ „Als Vorlage speichern“; Vorlagen auch in Erfassen.
+  „Wie gestern“ und die Vorlagen schreiben im `viewModelScope` von `TagebuchTagViewModel` zu Ende (Drehen bricht nichts
+  ab) und melden das Ergebnis über `meldungen`; `TagSteuerung` zeigt es als Snackbar.
 - **Eintragen** (ADR 0021, Ziel `Eintragen(datum, mahlzeit?, sofort?, auftrag)`; nur ein neuer `auftrag` setzt die
   Eingaben zurück): `EintragenViewModel` mit zwei Schritten.
   - Erfassen: „Foto“ (ohne Modell „Frei eintragen“) und „Scannen“, mit Modell „Aus der Galerie“, „Nährwerttabelle“,
@@ -244,7 +248,8 @@ Heute, Tagebuch und Eintragen.
   frühere Listen. Abgewählte Plan-Artikel merkt `IgnorierteSchluessel` je Liste lokal.
 - **`:feature:einstellungen`:** Konto und Sync („Server verbinden“, ab Android 17 vorher die Erlaubnis fürs Heimnetz,
   `Heimnetz.kt`), Darstellung (Modus, Farbwelt), Tagesziel mit Zucker-Richtwert, Zutaten (Katalog, Online-Produktsuche,
-  BLS-Quellenangabe), Fotoerkennung (Modell importieren), Rezepte (Markdown importieren), Sicherung, Daten
+  BLS-Quellenangabe), Fotoerkennung (Modell importieren), Rezepte (Markdown importieren), Mahlzeit-Vorlagen
+  (umbenennen, löschen; Regel 52), Sicherung, Daten
   (erfolglose Suchen mit „Liste leeren“, Regel 45; alles löschen),
   Hinweise. Wiederherstellen und Löschen sind bei verbundenem
   Sync gesperrt.

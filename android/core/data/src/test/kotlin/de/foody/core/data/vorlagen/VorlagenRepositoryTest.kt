@@ -2,6 +2,7 @@ package de.foody.core.data.vorlagen
 
 import androidx.room.Room
 import de.foody.api.protocol.PayloadValidator
+import de.foody.core.data.db.Converters
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.SyncZustandEntity
@@ -33,7 +34,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Mahlzeit-Vorlagen (Regel 52): anlegen, umbenennen, löschen, eintragen und zurücknehmen. */
+/** Mahlzeit-Vorlagen (Regel 52): anlegen, umbenennen, löschen und eintragen. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = android.app.Application::class)
 class VorlagenRepositoryTest {
@@ -82,8 +83,9 @@ class VorlagenRepositoryTest {
         assertNotNull(tagebuch.ausZutat(heute, Mahlzeit.MITTAGESSEN, "z-reis", zahl("100"), MeasureUnit.GRAM))
         assertNotNull(tagebuch.ausZutat(heute.minusDays(1), Mahlzeit.FRUEHSTUECK, "z-reis", zahl("100"), MeasureUnit.GRAM))
 
-        val id = assertNotNull(repo.ausMahlzeit(heute, Mahlzeit.FRUEHSTUECK, "  Mein   Frühstück "))
-        val v = assertNotNull(db.mahlzeitVorlageDao().nachId(id))
+        val gespeichert = assertNotNull(repo.ausMahlzeit(heute, Mahlzeit.FRUEHSTUECK, "  Mein   Frühstück "))
+        assertEquals("Mein Frühstück", gespeichert.name)
+        val v = assertNotNull(db.mahlzeitVorlageDao().nachId(gespeichert.id))
         assertEquals("Mein Frühstück", v.name)
         assertEquals("FRUEHSTUECK", v.mahlzeit)
         assertEquals(jetzt, v.createdAt)
@@ -98,7 +100,7 @@ class VorlagenRepositoryTest {
                         "kj" to "150.5", "eiweiss" to "2", "kohlenhydrate" to "3", "fett" to "1.5", "zucker" to "3",
                         "ballaststoffe" to "0", "salz" to "0.1", "calcium" to "120",
                     ),
-                    herkunft = "NAEHRWERTTABELLE",
+                    herkunft = "NAEHRWERTTABELLE", herkunftCode = "4001", zuckerVollstaendig = true,
                 ),
                 VorlagePosition(art = "REZEPT", name = "Reispfanne", rezeptId = "r1", portionen = "1"),
             ),
@@ -121,7 +123,7 @@ class VorlagenRepositoryTest {
         repeat(PayloadValidator.MAX_VORLAGE_POSITIONEN + 1) { i ->
             db.tagebuchDao().upsert(kaffee.copy(id = "t$i", name = "Kaffee $i", createdAt = i.toLong(), updatedAt = i.toLong()))
         }
-        val v = assertNotNull(db.mahlzeitVorlageDao().nachId(assertNotNull(repo.ausMahlzeit(heute, Mahlzeit.FRUEHSTUECK, "Viel"))))
+        val v = assertNotNull(db.mahlzeitVorlageDao().nachId(assertNotNull(repo.ausMahlzeit(heute, Mahlzeit.FRUEHSTUECK, "Viel")).id))
         assertEquals(PayloadValidator.MAX_VORLAGE_POSITIONEN, v.positionen.size)
         assertEquals("Kaffee 0", v.positionen.first().name)
     }
@@ -137,7 +139,7 @@ class VorlagenRepositoryTest {
                 VorlagePosition(
                     art = "FREI", name = "Kaffee mit Milch", menge = "200", einheit = "MILLILITER",
                     werte = mapOf("kj" to "150.5", "eiweiss" to "2", "zucker" to "3", "salz" to "0.1", "calcium" to "120", "omega3" to "1"),
-                    herkunft = "NAEHRWERTTABELLE",
+                    herkunft = "NAEHRWERTTABELLE", zuckerVollstaendig = true,
                 ),
             ),
         )
@@ -220,24 +222,6 @@ class VorlagenRepositoryTest {
     }
 
     @Test
-    fun entfernenNimmtNurUnveraenderteZurueck() = runTest {
-        db.bestand()
-        db.mahlzeitVorlageDao().upsert(
-            vorlage(
-                "v1", "Mittag", Mahlzeit.MITTAGESSEN,
-                VorlagePosition(art = "ZUTAT", name = "Reis", zutatId = "z-reis", menge = "100", einheit = "GRAM"),
-                VorlagePosition(art = "FREI", name = "Apfel", werte = mapOf("kj" to "200")),
-            ),
-        )
-        val ids = assertNotNull(repo.eintragen("v1", heute, Mahlzeit.MITTAGESSEN)).ids
-        // Den Apfel hat jemand inzwischen geändert: Er bleibt
-        val apfel = assertNotNull(db.tagebuchDao().nachId(ids[1]))
-        db.tagebuchDao().upsert(apfel.copy(name = "Grüner Apfel", updatedAt = apfel.updatedAt + 100))
-        repo.entfernen(ids)
-        assertEquals(listOf(ids[1]), db.tagebuchDao().alle().map { it.id })
-    }
-
-    @Test
     fun alleNachMahlzeitUndName() = runTest {
         listOf(
             vorlage("a", "Zwischendurch", Mahlzeit.SNACK),
@@ -252,7 +236,7 @@ class VorlagenRepositoryTest {
     }
 
     @Test
-    fun umbenennenLoeschenUndWiederherstellen() = runTest {
+    fun umbenennenUndLoeschen() = runTest {
         db.mahlzeitVorlageDao().upsert(vorlage("v1", "Frühstück", Mahlzeit.FRUEHSTUECK))
         assertTrue(repo.umbenennen("v1", "  Sonntagsfrühstück "))
         val umbenannt = assertNotNull(db.mahlzeitVorlageDao().nachId("v1"))
@@ -262,18 +246,108 @@ class VorlagenRepositoryTest {
         assertFalse(repo.umbenennen("v2", "Gibt es nicht"))
         assertEquals("Sonntagsfrühstück", db.mahlzeitVorlageDao().nachId("v1")?.name)
 
-        val geloescht = assertNotNull(repo.loeschen("v1"))
+        assertEquals(umbenannt, repo.loeschen("v1"))
         assertNull(db.mahlzeitVorlageDao().nachId("v1"))
         assertNull(repo.loeschen("v1"))
-        repo.wiederherstellen(geloescht)
-        assertEquals(umbenannt, db.mahlzeitVorlageDao().nachId("v1"))
+    }
+
+    /** Der Tipp an der Mahlzeitkarte trägt nur in eine leere Mahlzeit ein: Ein schneller zweiter Tipp trägt nichts doppelt ein. */
+    @Test
+    fun nurInLeereTraegtNichtsDoppeltEin() = runTest {
+        db.bestand()
+        db.mahlzeitVorlageDao().upsert(
+            vorlage("v1", "Mittag", Mahlzeit.MITTAGESSEN, VorlagePosition(art = "ZUTAT", name = "Reis", zutatId = "z-reis", menge = "100", einheit = "GRAM")),
+        )
+        val erstes = assertNotNull(repo.eintragen("v1", heute, Mahlzeit.MITTAGESSEN, nurInLeere = true))
+        assertEquals(1, erstes.ids.size)
+        assertFalse(erstes.mahlzeitBelegt)
+        assertEquals(VorlageEingetragen(emptyList(), 0, mahlzeitBelegt = true), repo.eintragen("v1", heute, Mahlzeit.MITTAGESSEN, nurInLeere = true))
+        assertEquals(1, db.tagebuchDao().alle().size)
+
+        // Eine unbekannte Mahlzeit (neuere App) gilt als Snack, wie in der Anzeige
+        db.tagebuchDao().upsert(kaffee.copy(id = "t-brunch", mahlzeit = "BRUNCH"))
+        assertTrue(assertNotNull(repo.eintragen("v1", heute, Mahlzeit.SNACK, nurInLeere = true)).mahlzeitBelegt)
+        // Andere Mahlzeit oder ohne die Prüfung (Erfassen): eingetragen
+        assertEquals(1, assertNotNull(repo.eintragen("v1", heute, Mahlzeit.ABENDESSEN, nurInLeere = true)).ids.size)
+        assertEquals(1, assertNotNull(repo.eintragen("v1", heute, Mahlzeit.MITTAGESSEN)).ids.size)
+        assertEquals(4, db.tagebuchDao().alle().size)
+    }
+
+    /** Ein freier Eintrag aus der Vorlage gleicht dem Eintrag, aus dem sie entstand – wie bei „Wie gestern“. */
+    @Test
+    fun freiePositionBehaeltAlleAngaben() = runTest {
+        val geschaetzt = kaffee.copy(
+            id = "t-teller", name = "Teller Nudeln", art = TagebuchArt.FREI, herkunft = NaehrwertHerkunft.KI_SCHAETZUNG,
+            herkunftCode = "C123", geschaetzt = true, vollstaendig = false, zuckerVollstaendig = false, unvollstaendig = "vitaminD,calcium",
+        )
+        db.tagebuchDao().upsert(geschaetzt)
+        val id = assertNotNull(repo.ausMahlzeit(heute, Mahlzeit.FRUEHSTUECK, "Teller")).id
+        val neu = assertNotNull(db.tagebuchDao().nachId(assertNotNull(repo.eintragen(id, heute.plusDays(1), Mahlzeit.FRUEHSTUECK)).ids.single()))
+        val wieGestern = assertNotNull(db.tagebuchDao().nachId(TagebuchRepository(db) { jetzt }.wieAm(heute, heute.plusDays(2), Mahlzeit.FRUEHSTUECK).single()))
+        assertEquals(wieGestern.copy(id = neu.id, datum = neu.datum), neu)
+        assertEquals(geschaetzt.copy(id = neu.id, datum = neu.datum, createdAt = jetzt, updatedAt = jetzt), neu)
+    }
+
+    /**
+     * Ein Zutat- oder Rezept-Eintrag, der sich aus dem Katalog nicht wieder rechnen ließe, wird als freie Position mit
+     * seinen festgehaltenen Werten gespeichert, statt beim Eintragen verloren zu gehen.
+     */
+    @Test
+    fun nichtRechenbaresWirdFreiGespeichert() = runTest {
+        db.bestand()
+        val reis = TagebuchEintragEntity(
+            id = "t1", datum = heute, mahlzeit = Mahlzeit.MITTAGESSEN.name, art = TagebuchArt.ZUTAT, name = "Reis", zutatId = "z-reis",
+            menge = zahl("100"), einheit = MeasureUnit.GRAM, energieKj = zahl("1500"), herkunft = NaehrwertHerkunft.BLS, herkunftCode = "C350000",
+            createdAt = 10, updatedAt = 10,
+        )
+        listOf(
+            // Rechenbar: bleibt Zutat
+            reis,
+            // Zutat gelöscht
+            reis.copy(id = "t2", name = "Basmati", zutatId = "z-weg", createdAt = 11, updatedAt = 11),
+            // Reis hat kein Stückgewicht
+            reis.copy(id = "t3", menge = zahl("2"), einheit = MeasureUnit.PIECE, energieKj = zahl("2000"), createdAt = 12, updatedAt = 12),
+            // Ohne Menge
+            reis.copy(id = "t4", menge = null, einheit = null, energieKj = zahl("300"), createdAt = 13, updatedAt = 13),
+            // Rezept gelöscht; ein vorhandenes bleibt Rezept
+            TagebuchEintragEntity(
+                id = "t5", datum = heute, mahlzeit = Mahlzeit.MITTAGESSEN.name, art = TagebuchArt.REZEPT, name = "Alte Pfanne", rezeptId = "r-weg",
+                portionen = zahl("1"), energieKj = zahl("900"), herkunft = NaehrwertHerkunft.REZEPT, createdAt = 14, updatedAt = 14,
+            ),
+            TagebuchEintragEntity(
+                id = "t6", datum = heute, mahlzeit = Mahlzeit.MITTAGESSEN.name, art = TagebuchArt.REZEPT, name = "Reispfanne", rezeptId = "r1",
+                portionen = zahl("1"), energieKj = zahl("3000"), createdAt = 15, updatedAt = 15,
+            ),
+        ).forEach { db.tagebuchDao().upsert(it) }
+
+        val id = assertNotNull(repo.ausMahlzeit(heute, Mahlzeit.MITTAGESSEN, "Mittag")).id
+        assertEquals(
+            listOf(
+                VorlagePosition(art = "ZUTAT", name = "Reis", zutatId = "z-reis", menge = "100", einheit = "GRAM"),
+                VorlagePosition(
+                    art = "FREI", name = "Basmati", menge = "100", einheit = "GRAM", werte = mapOf("kj" to "1500"), herkunft = "BLS",
+                    herkunftCode = "C350000",
+                ),
+                VorlagePosition(
+                    art = "FREI", name = "Reis", menge = "2", einheit = "PIECE", werte = mapOf("kj" to "2000"), herkunft = "BLS", herkunftCode = "C350000",
+                ),
+                VorlagePosition(art = "FREI", name = "Reis", werte = mapOf("kj" to "300"), herkunft = "BLS", herkunftCode = "C350000"),
+                VorlagePosition(art = "FREI", name = "Alte Pfanne", werte = mapOf("kj" to "900"), herkunft = "REZEPT"),
+                VorlagePosition(art = "REZEPT", name = "Reispfanne", rezeptId = "r1", portionen = "1"),
+            ),
+            assertNotNull(db.mahlzeitVorlageDao().nachId(id)).positionen,
+        )
+        val ergebnis = assertNotNull(repo.eintragen(id, heute.plusDays(1), Mahlzeit.MITTAGESSEN))
+        assertEquals(VorlageEingetragen(ergebnis.ids, 0), ergebnis)
+        val e = ergebnis.ids.map { assertNotNull(db.tagebuchDao().nachId(it)) }
+        assertEquals(listOf("1500", "1500", "2000", "300", "900", "3000"), e.map { it.energieKj?.stripTrailingZeros()?.toPlainString() })
     }
 
     @Test
     fun vorlageUndEintraegeGehenBeiAktivemSyncInDieOutbox() = runTest {
         db.syncDao().upsertZustand(SyncZustandEntity(active = true))
         db.tagebuchDao().upsert(kaffee)
-        val id = assertNotNull(repo.ausMahlzeit(heute, Mahlzeit.FRUEHSTUECK, "Kaffee"))
+        val id = assertNotNull(repo.ausMahlzeit(heute, Mahlzeit.FRUEHSTUECK, "Kaffee")).id
         val neu = assertNotNull(repo.eintragen(id, heute.plusDays(1), Mahlzeit.FRUEHSTUECK)).ids.single()
         val outbox = db.syncDao().outbox().map { it.type to it.recordId }.toSet()
         assertTrue("mahlzeit_vorlage" to id in outbox, outbox.toString())
@@ -285,5 +359,16 @@ class VorlagenRepositoryTest {
         val positionen = VorlagePosition.ausJson("""[{"art":"FREI","name":"Tee","werte":{"kj":"4"},"spaeter":true}]""")
         assertEquals(listOf(VorlagePosition(art = "FREI", name = "Tee", werte = mapOf("kj" to "4"))), positionen)
         assertEquals("""[{"art":"FREI","name":"Tee","werte":{"kj":"4"}}]""", VorlagePosition.alsJson(positionen))
+    }
+
+    /** Kaputtes JSON in der Spalte lässt die Flows nicht abstürzen: Die Vorlage hat dann keine Positionen. */
+    @Test
+    fun kaputteSpalteErgibtLeerePositionen() = runTest {
+        assertEquals(emptyList(), Converters().zuPositionen("""[{"art":"FREI""""))
+        assertEquals(emptyList(), Converters().zuPositionen("kein JSON"))
+        db.mahlzeitVorlageDao().upsert(vorlage("v1", "Kaputt", Mahlzeit.SNACK, VorlagePosition(art = "FREI", name = "Tee")))
+        db.openHelper.writableDatabase.execSQL("UPDATE mahlzeit_vorlage SET positionen = '[{' WHERE id = 'v1'")
+        assertEquals(emptyList(), repo.alle().first().single().positionen)
+        assertEquals(VorlageEingetragen(emptyList(), 0), repo.eintragen("v1", heute, Mahlzeit.SNACK))
     }
 }

@@ -83,7 +83,8 @@ class ProtocolTest {
                     MahlzeitVorlagePayload.Position(art = "REZEPT", name = "Porridge", rezeptId = id2, portionen = "0.5"),
                     MahlzeitVorlagePayload.Position(
                         art = "FREI", name = "Kaffee", menge = "200", einheit = "MILLILITER", werte = mapOf("kj" to "8", "fett" to "0.1"),
-                        herkunft = "EIGENE_ANGABE",
+                        herkunft = "NAEHRWERTTABELLE", herkunftCode = "4001", geschaetzt = true, luecken = "vitaminD", vollstaendig = false,
+                        zuckerVollstaendig = true,
                     ),
                 ),
             ),

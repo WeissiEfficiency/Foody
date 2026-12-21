@@ -257,7 +257,8 @@ class SicherungTest {
                     VorlagePosition(art = "REZEPT", name = "Rezept r1", rezeptId = "r1", portionen = "0.5"),
                     VorlagePosition(
                         art = "FREI", name = "Kaffee", menge = "200", einheit = "MILLILITER", werte = mapOf("kj" to "8.5", "calcium" to "10"),
-                        herkunft = "EIGENE_ANGABE",
+                        herkunft = "KI_SCHAETZUNG", herkunftCode = "C1", geschaetzt = true, luecken = "calcium", vollstaendig = false,
+                        zuckerVollstaendig = true,
                     ),
                 ),
                 createdAt = 7, updatedAt = 8,
@@ -306,33 +307,47 @@ class SicherungTest {
         assertTrue(db.mahlzeitVorlageDao().alle().isEmpty())
     }
 
-    /** Vorlagen werden geprüft wie im Sync; unbekannte Nährstoffe fallen weg, Mahlzeiten als Text werden zugeordnet. */
+    /**
+     * Vorlagen werden mit dem PayloadValidator geprüft wie im Sync: Eine ungültige lässt den Import scheitern, ohne etwas
+     * zu ändern. Positionen unbekannter Art werden übersprungen, unbekannte Nährstoffe fallen weg, Mahlzeiten als Text
+     * werden zugeordnet.
+     */
     @Test
     fun vorlagenAusDerSicherungWerdenGeprueft() = runTest {
         kleinerBestand()
         fun datei(vorlage: String) = zip("backup.json" to """{"format": 5, "vorlagen": [$vorlage]}""".toByteArray())
-        fun vorlage(mahlzeit: String = "FRUEHSTUECK", position: String = """{"art": "FREI", "name": "Tee"}""") =
-            """{"id": "v1", "name": "Tee", "mahlzeit": "$mahlzeit", "positionen": [$position], "createdAt": 1, "updatedAt": 2}"""
+        fun vorlage(name: String = "Tee", mahlzeit: String = "FRUEHSTUECK", position: String = """{"art": "FREI", "name": "Tee"}""") =
+            """{"id": "v1", "name": "$name", "mahlzeit": "$mahlzeit", "positionen": [$position], "createdAt": 1, "updatedAt": 2}"""
         val falsche = listOf(
+            vorlage(name = ""),
+            vorlage(name = "  "),
+            vorlage(name = "n".repeat(201)),
             vorlage(mahlzeit = "Brunch"),
-            vorlage(position = """{"art": "NEU", "name": "Tee"}"""),
+            vorlage(position = """{"art": "ZUTAT", "name": "Tee", "zutatId": "../z1", "menge": "5", "einheit": "GRAM"}"""),
+            vorlage(position = """{"art": "ZUTAT", "name": "Tee", "zutatId": "z1", "menge": "-5", "einheit": "GRAM"}"""),
             vorlage(position = """{"art": "ZUTAT", "name": "Tee", "zutatId": "z1", "menge": "1E999999999", "einheit": "GRAM"}"""),
             vorlage(position = """{"art": "ZUTAT", "name": "Tee", "zutatId": "z1", "menge": "5", "einheit": "EIMER"}"""),
+            vorlage(position = """{"art": "FREI", "name": ""}"""),
             vorlage(position = """{"art": "FREI", "name": "Tee", "werte": {"kj": "viel"}}"""),
             vorlage(position = """{"art": "FREI", "name": "Tee", "herkunft": "IRGENDWO"}"""),
             vorlage(position = List(51) { """{"art": "FREI", "name": "Tee"}""" }.joinToString(",")),
         )
         for (falsch in falsche) {
-            assertIs<ImportErgebnis.Fehler>(lesen(datei(falsch)), falsch)
+            assertEquals(ImportErgebnis.Fehler("Ungültige Mahlzeit-Vorlage in der Sicherung"), lesen(datei(falsch)), falsch)
             assertEquals(listOf("z1"), db.zutatDao().alle().map { it.id })
         }
 
-        val gut = vorlage(mahlzeit = "Frühstück", position = """{"art": "FREI", "name": "Tee", "werte": {"kj": "4", "omega3": "1"}, "spaeter": 1}""")
+        val gut = vorlage(
+            mahlzeit = "Frühstück",
+            position = """{"art": "NEU", "name": "Von einer neueren App", "spaeter": 1},
+                {"art": "FREI", "name": "Tee", "werte": {"kj": "4.0", "omega3": "1"}, "menge": "250.50", "spaeter": 1}""",
+        )
         assertIs<ImportErgebnis.Fertig>(lesen(datei(gut)))
         assertEquals(
             listOf(
                 MahlzeitVorlageEntity(
-                    id = "v1", name = "Tee", mahlzeit = "FRUEHSTUECK", positionen = listOf(VorlagePosition(art = "FREI", name = "Tee", werte = mapOf("kj" to "4"))),
+                    id = "v1", name = "Tee", mahlzeit = "FRUEHSTUECK",
+                    positionen = listOf(VorlagePosition(art = "FREI", name = "Tee", menge = "250.50", werte = mapOf("kj" to "4.0"))),
                     createdAt = 1, updatedAt = 2,
                 ),
             ),

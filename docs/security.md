@@ -34,8 +34,9 @@ geschehen außerhalb der Datenbanktransaktion; kaputte Dateien zählen als „fe
 - Zahlen: Länge ≤ 40, Skala −6…20, Präzision ≤ 30 – kein `1E999999999`, das beim Rechnen hängen würde.
 - Seit Format 4: Art und Herkunft nur als bekannte Namen, gemerkte Produkte nur mit Ziffern-ID (Strichcode), Nährwerte
   in derselben Zahlenprüfung; unbekannte Nährstoff-Schlüssel fallen weg.
-- Seit Format 5: Mahlzeit-Vorlagen mit bekannter Mahlzeit, höchstens 50 Positionen, Art, Einheit und Herkunft nur als
-  bekannte Namen, Mengen und Werte in derselben Zahlenprüfung.
+- Seit Format 5: Mahlzeit-Vorlagen, geprüft mit dem `PayloadValidator` wie im Sync (Name, bekannte Mahlzeit,
+  höchstens 50 Positionen, IDs, Einheit und Herkunft nur als bekannte Namen, Mengen und Werte in derselben
+  Zahlenprüfung); Positionen unbekannter Art fallen weg.
 - Alles oder nichts: Fotos werden vorgemerkt, die Datenbank in einer Transaktion ersetzt; bei Fehlern bleiben
   Daten und Fotoordner unverändert.
 

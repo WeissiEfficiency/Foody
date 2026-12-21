@@ -142,7 +142,8 @@ class AbbildungTest {
             VorlagePosition(art = "REZEPT", name = "Brot", rezeptId = "r1", portionen = "0.5"),
             VorlagePosition(
                 art = "FREI", name = "Kaffee", menge = "150", einheit = "MILLILITER", werte = mapOf("kj" to "8", "calcium" to "4"),
-                herkunft = "EIGENE_ANGABE",
+                herkunft = "KI_SCHAETZUNG", herkunftCode = "C1", geschaetzt = true, luecken = "calcium", vollstaendig = false,
+                zuckerVollstaendig = true,
             ),
         ),
         createdAt = 80, updatedAt = 80,

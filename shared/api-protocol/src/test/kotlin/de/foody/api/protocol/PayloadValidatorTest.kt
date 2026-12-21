@@ -241,6 +241,9 @@ class PayloadValidatorTest {
         assertEquals(ErrorCode.INVALID_PAYLOAD, mit(frei.copy(werte = mapOf("kj" to "-8"))))
         assertEquals(ErrorCode.INVALID_PAYLOAD, mit(frei.copy(werte = mapOf("k j" to "8"))))
         assertEquals(ErrorCode.INVALID_PAYLOAD, mit(frei.copy(herkunft = "IRGENDWO")))
+        assertNull(mit(frei.copy(herkunftCode = "C350000", geschaetzt = true, luecken = "calcium,vitaminD", vollstaendig = false, zuckerVollstaendig = true)))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(frei.copy(herkunftCode = "c".repeat(201))))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(frei.copy(luecken = "l".repeat(1_001))))
         // Lose Verweise wie im Tagebuch: Zutat und Rezept dürfen fehlen
         assertEquals(emptyList(), PayloadValidator.references(rec(RecordType.MAHLZEIT_VORLAGE, ok)))
     }

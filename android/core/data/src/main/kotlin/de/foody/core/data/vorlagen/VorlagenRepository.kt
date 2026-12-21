@@ -11,6 +11,8 @@ import de.foody.core.data.db.VorlagePosition
 import de.foody.core.data.db.alsText
 import de.foody.core.data.neueId
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.tagebuch.lueckenAus
+import de.foody.core.data.tagebuch.lueckenText
 import de.foody.core.data.tagebuch.mit
 import de.foody.core.data.zutaten.NAME_MAX
 import de.foody.core.data.zutaten.nameBereinigt
@@ -22,15 +24,20 @@ import de.foody.domain.Nutrient
 import de.foody.domain.Tagebuch
 import de.foody.domain.TagebuchArt
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
 import java.text.Collator
 import java.time.LocalDate
 import java.util.Locale
 
-/** Ergebnis von [VorlagenRepository.eintragen]: die neuen Tagebuch-IDs in Vorlagenreihenfolge und die übersprungenen Positionen. */
-data class VorlageEingetragen(val ids: List<String>, val uebersprungen: Int)
+/**
+ * Ergebnis von [VorlagenRepository.eintragen]: die neuen Tagebuch-IDs in Vorlagenreihenfolge und die übersprungenen
+ * Positionen. [mahlzeitBelegt]: Nichts eingetragen, weil die Mahlzeit schon Einträge hatte (`nurInLeere`).
+ */
+data class VorlageEingetragen(val ids: List<String>, val uebersprungen: Int, val mahlzeitBelegt: Boolean = false)
+
+/** Ergebnis von [VorlagenRepository.ausMahlzeit]: ID und tatsächlich gespeicherter (bereinigter) Name der Vorlage. */
+data class VorlageGespeichert(val id: String, val name: String)
 
 /**
  * Mahlzeit-Vorlagen (Regel 52, ADR 0027): aus einer Mahlzeit anlegen, umbenennen, löschen und mit einem Tipp ins
@@ -51,22 +58,27 @@ class VorlagenRepository(private val db: FoodyDatenbank, private val uhr: () -> 
 
     /**
      * Legt aus den Einträgen der [mahlzeit] am [datum] eine Vorlage namens [name] an, in Eintragsreihenfolge, und liefert
-     * ihre ID. `null` (nichts geschrieben) ohne Einträge oder ohne Namen; der Name wird bereinigt und auf
-     * [NAME_MAX] Zeichen gekürzt. Mehr als [PayloadValidator.MAX_VORLAGE_POSITIONEN] Einträge nimmt sie nicht auf.
+     * ihre ID und den gespeicherten Namen. `null` (nichts geschrieben) ohne Einträge oder ohne Namen; der Name wird
+     * bereinigt und auf [NAME_MAX] Zeichen gekürzt. Mehr als [PayloadValidator.MAX_VORLAGE_POSITIONEN] Einträge nimmt
+     * sie nicht auf.
+     *
+     * Ein Zutat- oder Rezept-Eintrag, der sich aus dem heutigen Katalog nicht wieder rechnen ließe (Zutat oder Rezept
+     * fehlt, Menge oder Einheit fehlen, die Zutat kann die Menge nicht rechnen, obwohl sie Werte hat), wird als freie
+     * Position mit seinen festgehaltenen Werten gespeichert – sonst ginge er beim Eintragen verloren.
      */
-    suspend fun ausMahlzeit(datum: LocalDate, mahlzeit: Mahlzeit, name: String): String? {
+    suspend fun ausMahlzeit(datum: LocalDate, mahlzeit: Mahlzeit, name: String): VorlageGespeichert? = db.withTransaction {
         val n = nameBereinigt(name).take(NAME_MAX)
-        if (n.isEmpty()) return null
-        val eintraege = db.tagebuchDao().amTag(datum).first().filter { it.mahlzeitOderSnack() == mahlzeit }
-        if (eintraege.isEmpty()) return null
+        if (n.isEmpty()) return@withTransaction null
+        val eintraege = db.tagebuchDao().amTagEinmal(datum).filter { it.mahlzeitOderSnack() == mahlzeit }
+        if (eintraege.isEmpty()) return@withTransaction null
         val jetzt = uhr()
         val vorlage = MahlzeitVorlageEntity(
             id = neueId(), name = n, mahlzeit = mahlzeit.name,
-            positionen = eintraege.take(PayloadValidator.MAX_VORLAGE_POSITIONEN).map { it.alsPosition() },
+            positionen = eintraege.take(PayloadValidator.MAX_VORLAGE_POSITIONEN).map { position(it) },
             createdAt = jetzt, updatedAt = jetzt,
         )
         dao.upsert(vorlage)
-        return vorlage.id
+        VorlageGespeichert(vorlage.id, vorlage.name)
     }
 
     /** Benennt die Vorlage um; `false` (nichts geändert) ohne Namen oder ohne Vorlage. Name wie bei [ausMahlzeit]. */
@@ -78,46 +90,43 @@ class VorlagenRepository(private val db: FoodyDatenbank, private val uhr: () -> 
         true
     }
 
-    /** Löscht und liefert die Vorlage für „Rückgängig“ ([wiederherstellen]). */
+    /** Löscht die Vorlage und liefert sie (für die Meldung mit ihrem Namen); `null` ohne Vorlage. */
     suspend fun loeschen(id: String): MahlzeitVorlageEntity? = db.withTransaction {
         dao.nachId(id)?.also { dao.loeschen(id) }
     }
-
-    suspend fun wiederherstellen(e: MahlzeitVorlageEntity) = dao.upsert(e)
 
     /**
      * Trägt alle Positionen der Vorlage [vorlageId] als [mahlzeit] am [datum] ein, in einer Transaktion und in ihrer
      * Reihenfolge (`createdAt` je Eintrag eine Millisekunde später). Übersprungen und gezählt wird eine Position, deren
      * Zutat oder Rezept es nicht mehr gibt, deren Zutat die Menge nicht mehr rechnen kann (etwa Stück ohne
      * Stückgewicht) oder deren Daten unbrauchbar sind. `null` ohne Vorlage.
+     *
+     * [nurInLeere] (der Tipp an der Mahlzeitkarte): nur, solange die Mahlzeit an [datum] leer ist – wie bei
+     * „Wie gestern“ ([TagebuchRepository.wieAm]) trägt ein schneller zweiter Tipp so nichts doppelt ein. Sonst kommt
+     * nichts dazu ([VorlageEingetragen.mahlzeitBelegt]). „Rückgängig“ läuft über [TagebuchRepository.entfernen].
      */
-    suspend fun eintragen(vorlageId: String, datum: LocalDate, mahlzeit: Mahlzeit): VorlageEingetragen? = db.withTransaction {
-        val vorlage = dao.nachId(vorlageId) ?: return@withTransaction null
-        var zeit = uhr()
-        // Eigene Uhr: Jeder Eintrag bekommt einen eigenen Zeitpunkt, so bleibt die Reihenfolge der Vorlage
-        val tagebuch = TagebuchRepository(db) { zeit }
-        val ids = mutableListOf<String>()
-        for (p in vorlage.positionen) {
-            val id = when (TagebuchArt.entries.firstOrNull { it.name == p.art }) {
-                TagebuchArt.ZUTAT -> zutatEintragen(tagebuch, p, datum, mahlzeit)
-                TagebuchArt.REZEPT -> rezeptEintragen(tagebuch, p, datum, mahlzeit)
-                TagebuchArt.FREI -> freiEintragen(p, datum, mahlzeit, zeit)
-                null -> null
-            } ?: continue
-            ids += id
-            zeit++
+    suspend fun eintragen(vorlageId: String, datum: LocalDate, mahlzeit: Mahlzeit, nurInLeere: Boolean = false): VorlageEingetragen? =
+        db.withTransaction {
+            val vorlage = dao.nachId(vorlageId) ?: return@withTransaction null
+            if (nurInLeere && db.tagebuchDao().amTagEinmal(datum).any { it.mahlzeitOderSnack() == mahlzeit }) {
+                return@withTransaction VorlageEingetragen(emptyList(), 0, mahlzeitBelegt = true)
+            }
+            var zeit = uhr()
+            // Eigene Uhr: Jeder Eintrag bekommt einen eigenen Zeitpunkt, so bleibt die Reihenfolge der Vorlage
+            val tagebuch = TagebuchRepository(db) { zeit }
+            val ids = mutableListOf<String>()
+            for (p in vorlage.positionen) {
+                val id = when (TagebuchArt.entries.firstOrNull { it.name == p.art }) {
+                    TagebuchArt.ZUTAT -> zutatEintragen(tagebuch, p, datum, mahlzeit)
+                    TagebuchArt.REZEPT -> rezeptEintragen(tagebuch, p, datum, mahlzeit)
+                    TagebuchArt.FREI -> freiEintragen(p, datum, mahlzeit, zeit)
+                    null -> null
+                } ?: continue
+                ids += id
+                zeit++
+            }
+            VorlageEingetragen(ids, vorlage.positionen.size - ids.size)
         }
-        VorlageEingetragen(ids, vorlage.positionen.size - ids.size)
-    }
-
-    /**
-     * „Rückgängig“ nach [eintragen]: löscht die Einträge mit den IDs [ids], die seitdem niemand geändert hat
-     * (`updatedAt == createdAt`).
-     */
-    suspend fun entfernen(ids: List<String>) = db.withTransaction {
-        val tagebuch = db.tagebuchDao()
-        ids.forEach { id -> if (tagebuch.nachId(id)?.let { it.updatedAt == it.createdAt } == true) tagebuch.loeschen(id) }
-    }
 
     /**
      * Zutat wie beim einzelnen Eintragen. Kann sie die Menge nicht rechnen, obwohl sie Werte hat, wird die Position
@@ -138,15 +147,19 @@ class VorlagenRepository(private val db: FoodyDatenbank, private val uhr: () -> 
         return tagebuch.ausRezept(datum, mahlzeit, rezeptId, portionen)
     }
 
-    /** Freier Eintrag mit den gespeicherten Werten; unbekannte Schlüssel und ungültige Zahlen fallen weg. */
+    /**
+     * Freier Eintrag mit den gespeicherten Werten, Lücken, Herkunft und Schätzung, so wie der Eintrag, aus dem die
+     * Position entstand; unbekannte Schlüssel und ungültige Zahlen fallen weg.
+     */
     private suspend fun freiEintragen(p: VorlagePosition, datum: LocalDate, mahlzeit: Mahlzeit, zeit: Long): String? {
         val name = p.name.trim().ifEmpty { return null }
         val werte = p.werte.orEmpty().mapNotNull { (k, v) -> Nutrient.ausSchluessel(k)?.let { n -> ZahlGrenzen.lesen(v)?.let { n to it } } }.toMap()
         val energie = werte[Nutrient.ENERGY_KJ]
         val zucker = werte[Nutrient.SUGAR_G]
         val w = Naehrwerte(
-            energie, werte[Nutrient.PROTEIN_G], werte[Nutrient.CARBS_G], werte[Nutrient.FAT_G], vollstaendig = energie != null,
-            zucker = zucker, zuckerVollstaendig = zucker != null, weitere = werte - HAUPTWERTE,
+            energie, werte[Nutrient.PROTEIN_G], werte[Nutrient.CARBS_G], werte[Nutrient.FAT_G], vollstaendig = energie != null && p.vollstaendig,
+            zucker = zucker, zuckerVollstaendig = zucker != null && p.zuckerVollstaendig, weitere = werte - HAUPTWERTE,
+            luecken = lueckenAus(p.luecken),
         )
         val menge = p.menge?.let(ZahlGrenzen::lesen)?.takeIf { it.signum() > 0 }
         val einheit = p.einheit?.let { e -> MeasureUnit.entries.firstOrNull { it.name == e } } ?: MeasureUnit.GRAM
@@ -154,9 +167,33 @@ class VorlagenRepository(private val db: FoodyDatenbank, private val uhr: () -> 
             id = neueId(), datum = datum, mahlzeit = mahlzeit.name, art = TagebuchArt.FREI, name = name,
             menge = menge, einheit = if (menge != null) einheit else null, createdAt = zeit, updatedAt = zeit,
             herkunft = p.herkunft?.let { h -> NaehrwertHerkunft.entries.firstOrNull { it.name == h } },
+            herkunftCode = p.herkunftCode, geschaetzt = p.geschaetzt,
         ).mit(w)
         db.tagebuchDao().upsert(e)
         return e.id
+    }
+
+    /**
+     * Position aus einem Tagebuch-Eintrag: Zutat mit Menge und Einheit, Rezept mit Portionen, solange sie sich aus dem
+     * Katalog wieder rechnen lassen (wie beim Eintragen); sonst und bei freien Einträgen frei ([freiePosition]).
+     */
+    private suspend fun position(e: TagebuchEintragEntity): VorlagePosition = when (e.art) {
+        TagebuchArt.ZUTAT -> {
+            val zutat = e.zutatId?.let { db.zutatDao().nachId(it) }
+            val rechenbar = zutat != null && e.menge != null && e.einheit != null &&
+                (zutat.energyKj == null || Tagebuch.naehrwerteZutat(zutat.alsIngredient(), e.menge, e.einheit) != null)
+            if (rechenbar) {
+                VorlagePosition(art = e.art.name, name = e.name, zutatId = e.zutatId, menge = e.menge.toPlainString(), einheit = e.einheit.name)
+            } else {
+                e.freiePosition()
+            }
+        }
+        TagebuchArt.REZEPT -> if (e.rezeptId != null && db.rezeptDao().nachId(e.rezeptId) != null) {
+            VorlagePosition(art = e.art.name, name = e.name, rezeptId = e.rezeptId, portionen = e.portionen?.toPlainString())
+        } else {
+            e.freiePosition()
+        }
+        TagebuchArt.FREI -> e.freiePosition()
     }
 
     private companion object {
@@ -169,22 +206,19 @@ class VorlagenRepository(private val db: FoodyDatenbank, private val uhr: () -> 
 private fun TagebuchEintragEntity.mahlzeitOderSnack() = Mahlzeit.ausText(mahlzeit) ?: Mahlzeit.SNACK
 
 /**
- * Position aus einem Tagebuch-Eintrag: Zutat mit Menge und Einheit, Rezept mit Portionen, frei mit seinen Werten
- * (Energie, Makros, Zucker, Ballaststoffe, Salz und übrige), Menge, Einheit und Herkunft. Ein Plan-Bezug fällt weg.
+ * Freie Position mit den festgehaltenen Angaben des Eintrags: Name, Werte (Energie, Makros, Zucker, Ballaststoffe, Salz
+ * und übrige), Lücken, Vollständigkeit, Menge, Einheit, Herkunft samt Code und Schätzung. Katalog- und Plan-Bezug
+ * fallen weg.
  */
-private fun TagebuchEintragEntity.alsPosition(): VorlagePosition = when (art) {
-    TagebuchArt.ZUTAT -> VorlagePosition(
-        art = art.name, name = name, zutatId = zutatId, menge = menge?.toPlainString(), einheit = einheit?.name,
+private fun TagebuchEintragEntity.freiePosition(): VorlagePosition {
+    val eigeneFelder = mapOf(
+        Nutrient.ENERGY_KJ to energieKj, Nutrient.PROTEIN_G to eiweiss, Nutrient.CARBS_G to kohlenhydrate, Nutrient.FAT_G to fett,
+        Nutrient.SUGAR_G to zucker, Nutrient.FIBER_G to ballaststoffe, Nutrient.SALT_G to salz,
     )
-    TagebuchArt.REZEPT -> VorlagePosition(art = art.name, name = name, rezeptId = rezeptId, portionen = portionen?.toPlainString())
-    TagebuchArt.FREI -> {
-        val eigeneFelder = mapOf(
-            Nutrient.ENERGY_KJ to energieKj, Nutrient.PROTEIN_G to eiweiss, Nutrient.CARBS_G to kohlenhydrate, Nutrient.FAT_G to fett,
-            Nutrient.SUGAR_G to zucker, Nutrient.FIBER_G to ballaststoffe, Nutrient.SALT_G to salz,
-        )
-        VorlagePosition(
-            art = art.name, name = name, menge = menge?.toPlainString(), einheit = einheit?.name,
-            werte = (eigeneFelder + zusatz.werte()).alsText().orEmpty(), herkunft = herkunft?.name,
-        )
-    }
+    return VorlagePosition(
+        art = TagebuchArt.FREI.name, name = name, menge = menge?.toPlainString(), einheit = einheit?.name,
+        werte = (eigeneFelder + zusatz.werte()).alsText().orEmpty(), herkunft = herkunft?.name, herkunftCode = herkunftCode,
+        geschaetzt = geschaetzt, luecken = lueckenText(lueckenAus(unvollstaendig)), vollstaendig = vollstaendig,
+        zuckerVollstaendig = zucker != null && zuckerVollstaendig,
+    )
 }

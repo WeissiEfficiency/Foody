@@ -462,13 +462,22 @@ object Abbildung {
 
     // --- Mahlzeit-Vorlage ---
 
+    /**
+     * Die Vorlage [e] als lebender Sync-Datensatz ohne Revision, so wie [zuSyncRecord] ihn sendete: Die Sicherung prüft
+     * damit beim Import jede Vorlage mit dem [PayloadValidator], damit der Server sie später nicht dauerhaft ablehnt.
+     */
+    fun vorlageAlsSyncRecord(e: MahlzeitVorlageEntity): SyncRecord = SyncRecord(
+        id = e.id, type = RecordType.MAHLZEIT_VORLAGE, updatedAt = e.updatedAt, payload = json(MahlzeitVorlagePayload.serializer(), vorlage(e)),
+    )
+
     private fun vorlage(e: MahlzeitVorlageEntity) = MahlzeitVorlagePayload(
         name = e.name,
         mahlzeit = e.mahlzeit,
         positionen = e.positionen.map {
             MahlzeitVorlagePayload.Position(
                 art = it.art, name = it.name, zutatId = it.zutatId, rezeptId = it.rezeptId, menge = it.menge, einheit = it.einheit,
-                portionen = it.portionen, werte = it.werte, herkunft = it.herkunft,
+                portionen = it.portionen, werte = it.werte, herkunft = it.herkunft, herkunftCode = it.herkunftCode,
+                geschaetzt = it.geschaetzt, luecken = it.luecken, vollstaendig = it.vollstaendig, zuckerVollstaendig = it.zuckerVollstaendig,
             )
         },
     )
@@ -480,7 +489,8 @@ object Abbildung {
         positionen = p.positionen.map {
             VorlagePosition(
                 art = it.art, name = it.name, zutatId = it.zutatId, rezeptId = it.rezeptId, menge = it.menge, einheit = it.einheit,
-                portionen = it.portionen, werte = it.werte, herkunft = it.herkunft,
+                portionen = it.portionen, werte = it.werte, herkunft = it.herkunft, herkunftCode = it.herkunftCode,
+                geschaetzt = it.geschaetzt, luecken = it.luecken, vollstaendig = it.vollstaendig, zuckerVollstaendig = it.zuckerVollstaendig,
             )
         },
         createdAt = vorhanden?.createdAt ?: updatedAt,

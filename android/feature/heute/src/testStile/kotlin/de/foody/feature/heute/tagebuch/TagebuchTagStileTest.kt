@@ -21,6 +21,7 @@ import de.foody.core.data.Einstellungsschluessel
 import de.foody.core.data.TageszielSpeicher
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.vorlagen.VorlagenRepository
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.testing.ViewModelHalter
@@ -79,7 +80,7 @@ class TagebuchTagStileTest {
 
     private fun zeigen(stil: FoodyStil = FoodyStil.MILCHGLAS) {
         val kontext = RuntimeEnvironment.getApplication()
-        val vm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(kontext)))
+        val vm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(kontext), VorlagenRepository(db) { 1L }))
         compose.setContent {
             FoodyTheme(stil = stil) {
                 var datum by remember { mutableStateOf(heute) }

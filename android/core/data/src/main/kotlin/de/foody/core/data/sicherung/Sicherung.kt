@@ -21,7 +21,6 @@ import de.foody.core.data.db.PlanEintragEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.TagebuchEintragEntity
-import de.foody.core.data.db.VorlagePosition
 import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.db.alsNaehrwerte
@@ -37,6 +36,7 @@ import de.foody.core.data.sicherung.SicherungDaten.Companion.MAX_FOTO_BYTES
 import de.foody.core.data.sicherung.SicherungDaten.Companion.MAX_GESAMT_BYTES
 import de.foody.core.data.sicherung.SicherungDaten.Companion.MAX_JSON_BYTES
 import de.foody.core.data.startdaten.StartdatenLader
+import de.foody.core.data.sync.Abbildung
 import de.foody.core.data.sync.SyncSpeicher
 import de.foody.core.data.tagebuch.NaehrwerteNachtragen
 import de.foody.core.data.tagebuch.ZuckerNachtragen
@@ -457,29 +457,31 @@ class Sicherung(
                 abgerufenAm = it.abgerufenAm, createdAt = it.createdAt, updatedAt = it.updatedAt,
             ).mitNaehrwerten(it.basis?.let(NutrientBasis::valueOf), it.naehrwerte.alsNaehrwerte(::zahl))
         },
-        vorlagen = d.vorlagen.map {
-            // Wie der PayloadValidator des Syncs: sonst lehnte der Server die Vorlage später dauerhaft ab
-            val mahlzeit = Mahlzeit.ausText(it.mahlzeit) ?: throw SicherungsFehler(UNGUELTIGE_VORLAGE)
-            if (it.positionen.size > PayloadValidator.MAX_VORLAGE_POSITIONEN) throw SicherungsFehler(UNGUELTIGE_VORLAGE)
-            MahlzeitVorlageEntity(
-                id = it.id, name = it.name, mahlzeit = mahlzeit.name, positionen = it.positionen.map(::position),
-                createdAt = it.createdAt, updatedAt = it.updatedAt,
-            )
-        },
+        vorlagen = d.vorlagen.map(::vorlage),
     )
 
     /**
-     * Prüft eine Position aus der Sicherung: Aufzählungen müssen bekannt sein, Zahlen in den Grenzen; Werte mit
-     * unbekanntem Schlüssel fallen weg, wie im Tagebuch.
+     * Vorlage aus der Sicherung, geprüft wie im Sync: Der [PayloadValidator] prüft den Datensatz, den die Abbildung
+     * daraus sendete, sonst lehnte der Server die Vorlage später dauerhaft ab. Eine ungültige Vorlage lässt wie jeder
+     * ungültige Datensatz den ganzen Import scheitern ([UNGUELTIGE_VORLAGE]). Positionen mit unbekannter Art (von
+     * einer neueren App) werden übersprungen, wie beim Eintragen; eine Mahlzeit als Text („Frühstück“) wird zugeordnet.
+     * Danach stehen Zahlen in ihrer Normalform, Werte mit unbekanntem Schlüssel fallen weg, wie im Tagebuch.
      */
-    private fun position(p: VorlagePosition): VorlagePosition {
-        TagebuchArt.valueOf(p.art)
-        p.einheit?.let(MeasureUnit::valueOf)
-        p.herkunft?.let(NaehrwertHerkunft::valueOf)
-        return p.copy(
-            menge = p.menge.zahlOderNull()?.text(),
-            portionen = p.portionen.zahlOderNull()?.text(),
-            werte = p.werte?.let { w -> w.alsNaehrwerte(::zahl).alsText().orEmpty() },
+    private fun vorlage(v: SicherungDaten.Vorlage): MahlzeitVorlageEntity {
+        val roh = MahlzeitVorlageEntity(
+            id = v.id, name = v.name, mahlzeit = mahlzeit(v.mahlzeit),
+            positionen = v.positionen.filter { p -> TagebuchArt.entries.any { it.name == p.art } },
+            createdAt = v.createdAt, updatedAt = v.updatedAt,
+        )
+        if (PayloadValidator.validate(Abbildung.vorlageAlsSyncRecord(roh)) != null) throw SicherungsFehler(UNGUELTIGE_VORLAGE)
+        return roh.copy(
+            positionen = roh.positionen.map { p ->
+                p.copy(
+                    menge = p.menge.zahlOderNull()?.text(),
+                    portionen = p.portionen.zahlOderNull()?.text(),
+                    werte = p.werte?.let { w -> w.alsNaehrwerte(::zahl).alsText().orEmpty() },
+                )
+            },
         )
     }
 
