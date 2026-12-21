@@ -22,6 +22,9 @@ enum class RecordType(val wire: String) {
 
     /** Gemerktes Produkt aus Open Food Facts (Protokoll 4); ID ist der Strichcode. */
     @SerialName("off_produkt") OFF_PRODUKT("off_produkt"),
+
+    /** Mahlzeit-Vorlage mit ihren Positionen als ein Datensatz (Protokoll 5, ADR 0027). */
+    @SerialName("mahlzeit_vorlage") MAHLZEIT_VORLAGE("mahlzeit_vorlage"),
 }
 
 /**

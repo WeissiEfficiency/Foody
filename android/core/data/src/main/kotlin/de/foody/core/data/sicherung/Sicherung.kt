@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.room.withTransaction
+import de.foody.api.protocol.PayloadValidator
 import de.foody.api.protocol.ZahlGrenzen
 import de.foody.core.data.Einstellungsschluessel
 import de.foody.core.data.db.ArbeitsschrittEntity
@@ -14,11 +15,13 @@ import de.foody.core.data.db.EinkaufsartikelEntity
 import de.foody.core.data.db.EinkaufsartikelQuelleEntity
 import de.foody.core.data.db.EinkaufslisteEntity
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.PlanEintragEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.db.VorlagePosition
 import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.db.alsNaehrwerte
@@ -84,8 +87,8 @@ sealed interface LoeschErgebnis {
 
 /**
  * Sicherung aller Daten als ZIP – wie in der v1 mit `backup.json` und den Rezeptfotos unter `photos/<n>.jpg`
- * (Aufbau in [SicherungDaten]). Geschrieben wird Format 4, gelesen auch Format 3 (danach laufen die Nachträge alter
- * Tagebuchwerte erneut, [nachtragenNachImport]); Sicherungen der v1 (mit Vorrat, auch die
+ * (Aufbau in [SicherungDaten]). Geschrieben wird Format 5, gelesen auch Format 4 (ohne Vorlagen) und 3 (danach laufen
+ * die Nachträge alter Tagebuchwerte erneut, [nachtragenNachImport]); Sicherungen der v1 (mit Vorrat, auch die
  * älteren reinen JSON-Dateien) lehnt der Import mit [V1_SICHERUNG] ab (C8).
  *
  * Der Import **ersetzt** alle Daten (wie v1) und ist nur bei getrenntem Sync erlaubt. Er ist atomar: Fotos werden
@@ -209,6 +212,9 @@ class Sicherung(
                 id = it.id, name = it.name, marke = it.marke, packungsgroesse = it.packungsgroesse, basis = it.nutrientBasis?.name,
                 naehrwerte = it.naehrwerte().alsText(), abgerufenAm = it.abgerufenAm, createdAt = it.createdAt, updatedAt = it.updatedAt,
             )
+        },
+        vorlagen = db.mahlzeitVorlageDao().alle().map {
+            SicherungDaten.Vorlage(it.id, it.name, it.mahlzeit, it.positionen, it.createdAt, it.updatedAt)
         },
     )
 
@@ -371,6 +377,7 @@ class Sicherung(
         val quellen: List<EinkaufsartikelQuelleEntity>,
         val tagebuch: List<TagebuchEintragEntity>,
         val offProdukte: List<OffProduktEntity>,
+        val vorlagen: List<MahlzeitVorlageEntity>,
     )
 
     private fun abbilden(d: SicherungDaten, abgelegt: Map<String, String>) = Eintraege(
@@ -450,7 +457,31 @@ class Sicherung(
                 abgerufenAm = it.abgerufenAm, createdAt = it.createdAt, updatedAt = it.updatedAt,
             ).mitNaehrwerten(it.basis?.let(NutrientBasis::valueOf), it.naehrwerte.alsNaehrwerte(::zahl))
         },
+        vorlagen = d.vorlagen.map {
+            // Wie der PayloadValidator des Syncs: sonst lehnte der Server die Vorlage später dauerhaft ab
+            val mahlzeit = Mahlzeit.ausText(it.mahlzeit) ?: throw SicherungsFehler(UNGUELTIGE_VORLAGE)
+            if (it.positionen.size > PayloadValidator.MAX_VORLAGE_POSITIONEN) throw SicherungsFehler(UNGUELTIGE_VORLAGE)
+            MahlzeitVorlageEntity(
+                id = it.id, name = it.name, mahlzeit = mahlzeit.name, positionen = it.positionen.map(::position),
+                createdAt = it.createdAt, updatedAt = it.updatedAt,
+            )
+        },
     )
+
+    /**
+     * Prüft eine Position aus der Sicherung: Aufzählungen müssen bekannt sein, Zahlen in den Grenzen; Werte mit
+     * unbekanntem Schlüssel fallen weg, wie im Tagebuch.
+     */
+    private fun position(p: VorlagePosition): VorlagePosition {
+        TagebuchArt.valueOf(p.art)
+        p.einheit?.let(MeasureUnit::valueOf)
+        p.herkunft?.let(NaehrwertHerkunft::valueOf)
+        return p.copy(
+            menge = p.menge.zahlOderNull()?.text(),
+            portionen = p.portionen.zahlOderNull()?.text(),
+            werte = p.werte?.let { w -> w.alsNaehrwerte(::zahl).alsText().orEmpty() },
+        )
+    }
 
     /**
      * Fotoverweis einer Sicherung (wie v1): Foto aus der ZIP → Link der neu abgelegten Datei (fehlt es, kein Foto);
@@ -515,6 +546,7 @@ class Sicherung(
         e.quellen.forEach { db.einkaufsartikelQuelleDao().upsert(it) }
         e.tagebuch.forEach { db.tagebuchDao().upsert(it) }
         e.offProdukte.forEach { db.offProduktDao().upsert(it) }
+        e.vorlagen.forEach { db.mahlzeitVorlageDao().upsert(it) }
     }
 
     /** Feste deutsche Meldung je Fehlerart; nie Dateiinhalte. */
@@ -533,6 +565,7 @@ class Sicherung(
         const val BESCHAEDIGT = "Die Sicherung ist beschädigt oder unvollständig"
         const val ZU_GROSS = "Sicherung zu groß"
         const val UNSICHERER_PFAD = "Die Sicherung enthält unzulässige Dateipfade"
+        const val UNGUELTIGE_VORLAGE = "Ungültige Mahlzeit-Vorlage in der Sicherung"
         const val V1_SICHERUNG = "Sicherung der v1 – die App liest nur noch Sicherungen, die sie selbst erstellt hat"
 
         fun BigDecimal?.text(): String? = this?.toPlainString()

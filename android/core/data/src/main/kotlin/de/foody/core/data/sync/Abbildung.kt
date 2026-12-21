@@ -1,6 +1,7 @@
 package de.foody.core.data.sync
 
 import de.foody.api.protocol.IngredientPayload
+import de.foody.api.protocol.MahlzeitVorlagePayload
 import de.foody.api.protocol.MealSlotPayload
 import de.foody.api.protocol.OffProduktPayload
 import de.foody.api.protocol.PayloadValidator
@@ -17,11 +18,13 @@ import de.foody.core.data.db.EinkaufsartikelEntity
 import de.foody.core.data.db.EinkaufsartikelQuelleEntity
 import de.foody.core.data.db.EinkaufslisteEntity
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.PlanEintragEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.db.VorlagePosition
 import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.db.alsNaehrwerte
@@ -39,11 +42,12 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 /**
- * Abbildung zwischen den lokalen Zeilen von `foody.db` und den Sync-Datensätzen des Protokolls 4 – in beide Richtungen.
+ * Abbildung zwischen den lokalen Zeilen von `foody.db` und den Sync-Datensätzen des Protokolls 5 – in beide Richtungen.
  *
  * Wire-Formate wie die Sicherung: Zahlen als `toPlainString()`, Datumswerte ISO-8601, Aufzählungen über den Namen.
  * Ein Rezept ist mit seinen Zeilen (`recipe_ingredient`) und Schritten (`instruction_step`) ein Datensatz, ein
- * Einkaufsartikel mit seinen Herkunftszeilen (`shopping_item_source`).
+ * Einkaufsartikel mit seinen Herkunftszeilen (`shopping_item_source`). Eine Mahlzeit-Vorlage trägt ihre Positionen
+ * schon als Liste (JSON-Spalte) und bildet sie Feld für Feld ab.
  *
  * Rein lokale Felder ohne Payload-Gegenstück (`createdAt`, `version`, das Rezeptfoto `imageUri`) bleiben beim Anwenden
  * aus der vorhandenen Zeile erhalten; bei einer neuen Zeile gilt `createdAt = updatedAt`, `version = 1`, kein Foto.
@@ -80,6 +84,8 @@ object Abbildung {
                 db.tagebuchDao().nachId(id)?.let { it.updatedAt to json(TagebuchPayload.serializer(), tagebuch(it)) }
             RecordType.OFF_PRODUKT ->
                 db.offProduktDao().nachId(id)?.let { it.updatedAt to json(OffProduktPayload.serializer(), offProdukt(it)) }
+            RecordType.MAHLZEIT_VORLAGE ->
+                db.mahlzeitVorlageDao().nachId(id)?.let { it.updatedAt to json(MahlzeitVorlagePayload.serializer(), vorlage(it)) }
         } ?: return null
         return SyncRecord(id = id, type = typ, deleted = false, updatedAt = updatedAt, baseRev = baseRev, payload = payload)
     }
@@ -123,6 +129,7 @@ object Abbildung {
             }
             is TagebuchPayload -> db.tagebuchDao().upsert(tagebuch(id, p, zeit, db.tagebuchDao().nachId(id)))
             is OffProduktPayload -> db.offProduktDao().upsert(offProdukt(id, p, zeit, db.offProduktDao().nachId(id)))
+            is MahlzeitVorlagePayload -> db.mahlzeitVorlageDao().upsert(vorlage(id, p, zeit, db.mahlzeitVorlageDao().nachId(id)))
             else -> error("Unbekannter Payload-Typ ${p::class.simpleName}")
         }
     }
@@ -141,6 +148,7 @@ object Abbildung {
             RecordType.SHOPPING_ITEM -> db.einkaufsartikelDao().loeschen(id)
             RecordType.TAGEBUCH_EINTRAG -> db.tagebuchDao().loeschen(id)
             RecordType.OFF_PRODUKT -> db.offProduktDao().loeschen(id)
+            RecordType.MAHLZEIT_VORLAGE -> db.mahlzeitVorlageDao().loeschen(id)
         }
     }
 
@@ -451,4 +459,31 @@ object Abbildung {
         createdAt = vorhanden?.createdAt ?: updatedAt,
         updatedAt = updatedAt,
     ).mitNaehrwerten(p.basis?.let(NutrientBasis::valueOf), p.naehrwerte.alsNaehrwerte(::BigDecimal))
+
+    // --- Mahlzeit-Vorlage ---
+
+    private fun vorlage(e: MahlzeitVorlageEntity) = MahlzeitVorlagePayload(
+        name = e.name,
+        mahlzeit = e.mahlzeit,
+        positionen = e.positionen.map {
+            MahlzeitVorlagePayload.Position(
+                art = it.art, name = it.name, zutatId = it.zutatId, rezeptId = it.rezeptId, menge = it.menge, einheit = it.einheit,
+                portionen = it.portionen, werte = it.werte, herkunft = it.herkunft,
+            )
+        },
+    )
+
+    private fun vorlage(id: String, p: MahlzeitVorlagePayload, updatedAt: Long, vorhanden: MahlzeitVorlageEntity?) = MahlzeitVorlageEntity(
+        id = id,
+        name = p.name,
+        mahlzeit = p.mahlzeit,
+        positionen = p.positionen.map {
+            VorlagePosition(
+                art = it.art, name = it.name, zutatId = it.zutatId, rezeptId = it.rezeptId, menge = it.menge, einheit = it.einheit,
+                portionen = it.portionen, werte = it.werte, herkunft = it.herkunft,
+            )
+        },
+        createdAt = vorhanden?.createdAt ?: updatedAt,
+        updatedAt = updatedAt,
+    )
 }

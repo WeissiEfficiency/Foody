@@ -31,6 +31,9 @@ object PayloadValidator {
     private val SCHLUESSEL = Regex("^[A-Za-z0-9]{1,40}$")
     private const val MAX_NAEHRWERTE = 60
 
+    /** Höchstzahl der Positionen einer Mahlzeit-Vorlage. */
+    const val MAX_VORLAGE_POSITIONEN = 50
+
     /** Interner Abbruch bei der ersten Verletzung; ohne Stacktrace, da reiner Kontrollfluss. */
     private class Invalid : Exception(null, null, false, false)
 
@@ -167,6 +170,20 @@ object PayloadValidator {
                 ensure(payload.basis == null || payload.basis in BASES)
                 naehrwerte(payload.naehrwerte)
                 ensure(payload.abgerufenAm >= 0)
+            }
+            is MahlzeitVorlagePayload -> {
+                name(payload.name)
+                ensure(payload.mahlzeit in MAHLZEITEN)
+                ensure(payload.positionen.size <= MAX_VORLAGE_POSITIONEN)
+                payload.positionen.forEach { p ->
+                    ensure(p.art in TAGEBUCH_ARTEN)
+                    name(p.name)
+                    listOf(p.zutatId, p.rezeptId).forEach { ensure(it == null || isValidId(it)) }
+                    listOf(p.menge, p.portionen).forEach { nonNegative(it) }
+                    ensure(p.einheit == null || p.einheit in UNITS)
+                    naehrwerte(p.werte)
+                    ensure(p.herkunft == null || p.herkunft in HERKUNFT)
+                }
             }
             else -> fail()
         }

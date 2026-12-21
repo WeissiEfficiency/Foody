@@ -1,7 +1,9 @@
 package de.foody.feature.einstellungen
 
+import de.foody.api.protocol.RecordType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class FehlerTexteTest {
     @Test
@@ -38,6 +40,12 @@ class FehlerTexteTest {
         assertEquals("Zutat „Mehl“: ungültige Daten", problemText("ingredient", "Mehl", "invalid_payload"))
         assertEquals("Plan-Eintrag (nicht auf diesem Gerät): verweist auf etwas, das fehlt", problemText("meal_slot", null, "missing_reference"))
         assertEquals("Rezept „Suppe“: vom Server abgelehnt", problemText("recipe", "Suppe", "name_too_long"))
+        assertEquals("Vorlage „Mein Frühstück“: ungültige Daten", problemText("mahlzeit_vorlage", "Mein Frühstück", "invalid_payload"))
+    }
+
+    @Test
+    fun jederDatensatztypHatEinenNamen() {
+        for (typ in RecordType.entries) assertFalse(problemText(typ.wire, "x", "invalid_payload").startsWith("Eintrag"), typ.wire)
     }
 
     @Test

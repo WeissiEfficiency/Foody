@@ -211,4 +211,37 @@ class PayloadValidatorTest {
         assertEquals(ErrorCode.INVALID_PAYLOAD, PayloadValidator.validate(rec(RecordType.OFF_PRODUKT, p.copy(abgerufenAm = -1), id = "4000540000108")))
         assertEquals(emptyList(), PayloadValidator.references(rec(RecordType.OFF_PRODUKT, p, id = "4000540000108")))
     }
+
+    @Test
+    fun mahlzeitVorlageGueltigUndUngueltig() {
+        val zutat = MahlzeitVorlagePayload.Position(art = "ZUTAT", name = "Haferflocken", zutatId = a, menge = "60", einheit = "GRAM")
+        val rezept = MahlzeitVorlagePayload.Position(art = "REZEPT", name = "Porridge", rezeptId = b, portionen = "1.5")
+        val frei = MahlzeitVorlagePayload.Position(
+            art = "FREI", name = "Kaffee", menge = "200", einheit = "MILLILITER", werte = mapOf("kj" to "8", "salz" to "0"),
+            herkunft = "EIGENE_ANGABE",
+        )
+        val ok = MahlzeitVorlagePayload(name = "Mein Frühstück", mahlzeit = "FRUEHSTUECK", positionen = listOf(zutat, rezept, frei))
+        fun pruefen(p: MahlzeitVorlagePayload) = PayloadValidator.validate(rec(RecordType.MAHLZEIT_VORLAGE, p))
+        assertNull(pruefen(ok))
+        assertNull(pruefen(ok.copy(positionen = emptyList())))
+        assertNull(pruefen(ok.copy(positionen = List(PayloadValidator.MAX_VORLAGE_POSITIONEN) { zutat })))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, pruefen(ok.copy(positionen = List(PayloadValidator.MAX_VORLAGE_POSITIONEN + 1) { zutat })))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, pruefen(ok.copy(name = " ")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, pruefen(ok.copy(name = "n".repeat(201))))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, pruefen(ok.copy(mahlzeit = "Brunch")))
+        fun mit(p: MahlzeitVorlagePayload.Position) = pruefen(ok.copy(positionen = listOf(p)))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(zutat.copy(art = "PRODUKT")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(zutat.copy(name = "")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(zutat.copy(zutatId = "../x")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(rezept.copy(rezeptId = "r".repeat(65))))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(zutat.copy(menge = "-1")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(zutat.copy(menge = "1E999999999")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(zutat.copy(einheit = "PRISE")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(rezept.copy(portionen = "viel")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(frei.copy(werte = mapOf("kj" to "-8"))))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(frei.copy(werte = mapOf("k j" to "8"))))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, mit(frei.copy(herkunft = "IRGENDWO")))
+        // Lose Verweise wie im Tagebuch: Zutat und Rezept dürfen fehlen
+        assertEquals(emptyList(), PayloadValidator.references(rec(RecordType.MAHLZEIT_VORLAGE, ok)))
+    }
 }

@@ -2,6 +2,7 @@ package de.foody.server
 
 import de.foody.api.protocol.ErrorCode
 import de.foody.api.protocol.IngredientPayload
+import de.foody.api.protocol.MahlzeitVorlagePayload
 import de.foody.api.protocol.OffProduktPayload
 import de.foody.api.protocol.Protocol
 import de.foody.api.protocol.PullResponse
@@ -267,6 +268,41 @@ class SyncTest {
         assertEquals(ErrorCode.PROTOCOL_TOO_OLD, alt.errorCode())
     }
 
+    /** Protokoll 5: Eine Mahlzeit-Vorlage kommt mit allen Positionen unverändert zurück, eine ungültige wird abgelehnt. */
+    @Test
+    fun mahlzeitVorlageRoundTrip() = testServer { env ->
+        val (token, _) = env.setupKonto()
+        val vorlage = MahlzeitVorlagePayload(
+            name = "Mein Frühstück", mahlzeit = "FRUEHSTUECK",
+            positionen = listOf(
+                // Lose Verweise: Zutat und Rezept müssen auf dem Server nicht vorhanden sein
+                MahlzeitVorlagePayload.Position(art = "ZUTAT", name = "Haferflocken", zutatId = "seed-haferflocken", menge = "60", einheit = "GRAM"),
+                MahlzeitVorlagePayload.Position(art = "REZEPT", name = "Porridge", rezeptId = "rrrrrrrr-rrrr-4rrr-8rrr-rrrrrrrrrrrr", portionen = "0.5"),
+                MahlzeitVorlagePayload.Position(
+                    art = "FREI", name = "Kaffee", menge = "200", einheit = "MILLILITER", werte = mapOf("kj" to "8", "calcium" to "10"),
+                    herkunft = "EIGENE_ANGABE",
+                ),
+            ),
+        )
+        val record = SyncRecord(id = "abababab-abab-4bab-8bab-abababababab", type = RecordType.MAHLZEIT_VORLAGE, updatedAt = 1, payload = obj(vorlage))
+        assertEquals(listOf(PushStatus.ACCEPTED), client.pushOk(token, listOf(record)).results.map { it.status })
+        val pulled = client.pull(token, 0).records.single()
+        assertEquals(RecordType.MAHLZEIT_VORLAGE, pulled.type)
+        assertEquals(vorlage, Protocol.json.decodeFromJsonElement<MahlzeitVorlagePayload>(pulled.payload!!))
+
+        val falsch = record.copy(id = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd", payload = obj(vorlage.copy(mahlzeit = "Brunch")))
+        assertEquals(listOf(PushStatus.REJECTED), client.pushOk(token, listOf(falsch)).results.map { it.status })
+    }
+
+    /** Eine App mit Protokoll 4 kennt mahlzeit_vorlage nicht und bekommt „bitte aktualisieren“ statt eines Dekodierfehlers. */
+    @Test
+    fun appMitProtokollVierMussAktualisieren() = testServer { env ->
+        val (token, _) = env.setupKonto()
+        val alt = client.get("/api/v3/sync/pull?since=0") { protocol(4); bearerAuth(token) }
+        assertEquals(io.ktor.http.HttpStatusCode.Conflict, alt.status)
+        assertEquals(ErrorCode.PROTOCOL_TOO_OLD, alt.errorCode())
+    }
+
     /** Eine App ohne Tagebuch-Typ (Protokoll 1) bekommt „bitte aktualisieren“ statt eines Dekodierfehlers. */
     @Test
     fun appOhneTagebuchMussAktualisieren() = testServer { env ->
@@ -274,6 +310,6 @@ class SyncTest {
         val alt = client.get("/api/v3/sync/pull?since=0") { protocol(1); bearerAuth(token) }
         assertEquals(io.ktor.http.HttpStatusCode.Conflict, alt.status)
         assertEquals(ErrorCode.PROTOCOL_TOO_OLD, alt.errorCode())
-        assertEquals(4, Protocol.MIN_VERSION)
+        assertEquals(5, Protocol.MIN_VERSION)
     }
 }

@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 /**
  * Migrationen gegen die exportierten Schemata. 9 → 10: Die v9-Datenbank bekommt Daten in allen Tabellen und
  * Sync-Trigger wie auf dem Handy – samt Vorrats-Triggern und einem veralteten. 10 → 11: Zucker im Tagebuch.
- * 11 → 12: Nährwerte, Herkunft, Produkte, Open Food Facts (ADR 0026).
+ * 11 → 12: Nährwerte, Herkunft, Produkte, Open Food Facts (ADR 0026). 12 → 13: Mahlzeit-Vorlagen (ADR 0027).
  */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -130,9 +130,9 @@ class MigrationTest {
             )
             assertTrue(tabelleExistiert(db, "off_produkt"))
             assertTrue(tabelleExistiert(db, "suche_ohne_treffer"))
-            // Die Migration merkt nichts für den Sync vor; alle Trigger der aktuellen Fassung sind da und wirken.
+            // Die Migration merkt nichts für den Sync vor; alle Trigger der Fassung 12 sind da und wirken.
             assertEquals(0, zahl(db, "SELECT count(*) FROM sync_outbox"))
-            assertEquals(SyncTrigger.namen.toSet(), triggerNamen(db))
+            assertEquals(SyncTrigger.namenFassung12.toSet(), triggerNamen(db))
             db.execSQL("UPDATE ingredient SET marke = 'Kölln' WHERE id = 'i3'")
             db.execSQL(
                 "INSERT INTO off_produkt (id, name, abgerufenAm, createdAt, updatedAt) VALUES ('4000540000108', 'Haferflocken', 1, 1, 1)",
@@ -145,6 +145,32 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun zwoelfAufDreizehn() {
+        legeV12An()
+        helper.runMigrationsAndValidate(DB, 13, true, MIGRATION_12_13).use { db ->
+            assertTrue(tabelleExistiert(db, "mahlzeit_vorlage"))
+            assertEquals(0, zahl(db, "SELECT count(*) FROM mahlzeit_vorlage"))
+            // Bestehende Daten unverändert; die Migration merkt nichts für den Sync vor
+            assertEquals(
+                listOf(listOf("t1", "1464", "3.5", "4.2")),
+                zeilen(db, "SELECT id, energieKj, zucker, eisen FROM tagebuch_eintrag"),
+            )
+            assertEquals(1, zahl(db, "SELECT count(*) FROM off_produkt"))
+            assertEquals(0, zahl(db, "SELECT count(*) FROM sync_outbox"))
+            // Alle Trigger der aktuellen Fassung sind da; die neuen wirken bei aktivem Sync
+            assertEquals(SyncTrigger.namen.toSet(), triggerNamen(db))
+            db.execSQL(
+                "INSERT INTO mahlzeit_vorlage (id, name, mahlzeit, positionen, createdAt, updatedAt) " +
+                    "VALUES ('v1', 'Mein Frühstück', 'FRUEHSTUECK', '[{\"art\":\"FREI\",\"name\":\"Tee\"}]', 1, 1)",
+            )
+            db.execSQL("UPDATE mahlzeit_vorlage SET name = 'Frühstück' WHERE id = 'v1'")
+            assertEquals(listOf(listOf("mahlzeit_vorlage", "v1", 0L)), zeilen(db, "SELECT type, recordId, deleted FROM sync_outbox"))
+            db.execSQL("DELETE FROM mahlzeit_vorlage WHERE id = 'v1'")
+            assertEquals(listOf(listOf("mahlzeit_vorlage", "v1", 1L)), zeilen(db, "SELECT type, recordId, deleted FROM sync_outbox"))
+        }
+    }
+
     /** Die App selbst ([baueDatenbank]) öffnet eine Datenbank der Version 10 – die Migrationen sind eingetragen. */
     @Test
     fun appOeffnetVersionZehn() {
@@ -152,7 +178,7 @@ class MigrationTest {
         val room = baueDatenbank(kontext, DB)
         try {
             val db = room.openHelper.writableDatabase
-            assertEquals(12, db.version)
+            assertEquals(13, db.version)
             assertEquals(listOf(listOf("t1", null, 0L, null)), zeilen(db, "SELECT id, zucker, zuckerVollstaendig, eisen FROM tagebuch_eintrag"))
             assertEquals(SyncTrigger.namen.toSet(), triggerNamen(db))
         } finally {
@@ -194,6 +220,21 @@ class MigrationTest {
                 "INSERT INTO sync_state (id, active, applyingRemote, serverUrl, cursor) VALUES (1, 1, 0, 'https://foody.homeserver.lan', 9)",
                 "INSERT INTO tagebuch_eintrag (id, datum, mahlzeit, art, name, portionen, energieKj, eiweiss, vollstaendig, createdAt, updatedAt) " +
                     "VALUES ('t1', 20379, 'ABENDESSEN', 'REZEPT', 'Pfannkuchen', '2', '1464', '12.5', 1, 1, 5)",
+                "DELETE FROM sync_outbox",
+            ).forEach(db::execSQL)
+        }
+    }
+
+    /** v12-Datenbank mit einem Tagebucheintrag, einem gemerkten Produkt und aktivem Sync (Trigger wie in Version 12). */
+    private fun legeV12An() {
+        helper.createDatabase(DB, 12).use { db ->
+            SyncTrigger.anlegenFassung12(db)
+            listOf(
+                "INSERT INTO sync_state (id, active, applyingRemote, serverUrl, cursor) VALUES (1, 1, 0, 'https://foody.homeserver.lan', 9)",
+                "INSERT INTO tagebuch_eintrag (id, datum, mahlzeit, art, name, portionen, energieKj, zucker, zuckerVollstaendig, " +
+                    "vollstaendig, eisen, geschaetzt, createdAt, updatedAt) " +
+                    "VALUES ('t1', 20379, 'ABENDESSEN', 'REZEPT', 'Pfannkuchen', '2', '1464', '3.5', 1, 1, '4.2', 0, 1, 5)",
+                "INSERT INTO off_produkt (id, name, abgerufenAm, createdAt, updatedAt) VALUES ('4000540000108', 'Haferflocken', 1, 1, 1)",
                 "DELETE FROM sync_outbox",
             ).forEach(db::execSQL)
         }

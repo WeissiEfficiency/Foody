@@ -263,6 +263,17 @@
     dem BLS übernommene Zutaten, deren Energie und Makros noch genau die des BLS sind, bekommen dessen übrige Werte und
     Code; nach dem Wiederherstellen einer älteren Sicherung zieht der Lader beides nach (`nachziehen`), ohne Fehlendes
     anzulegen. Die Quelle „Schweizer Nährwertdatenbank …“ zählt wie USDA als Startdaten (Regel 42).
+52. Mahlzeit-Vorlagen (V7, ADR 0027, `VorlagenRepository`): Eine Vorlage („Mein Frühstück“) gehört zu einer Mahlzeit
+    und entsteht aus deren Einträgen an einem Tag, in Eintragsreihenfolge und höchstens 50; ohne Einträge oder ohne
+    Namen (bereinigt, höchstens 200 Zeichen) entsteht keine. Zutaten merken Menge und Einheit, Rezepte die Portionen,
+    beide ohne Werte; freie Einträge merken ihre Werte (Energie, Makros, Zucker, Ballaststoffe, Salz, übrige), Menge,
+    Einheit und Herkunft. Ein Plan-Bezug fällt weg. Ein Tipp trägt alle Positionen in einer Transaktion in die gewählte
+    Mahlzeit und den gewählten Tag ein, in ihrer Reihenfolge: Zutaten und Rezepte rechnen wie beim Eintragen mit dem
+    heutigen Katalog (ADR 0007, ohne Portionen eine), freie Einträge mit ihren Werten (vollständig, wenn die Energie
+    bekannt ist). Übersprungen und gezählt wird eine Position, deren Zutat oder Rezept es nicht mehr gibt, deren Zutat
+    die Menge nicht mehr rechnen kann (etwa Stück ohne Stückgewicht) oder deren Daten unbrauchbar sind; eine Zutat ganz
+    ohne Werte kommt wie beim Eintragen unvollständig. „Rückgängig“ lässt stehen, was inzwischen geändert wurde.
+    Vorlagen werden synchronisiert und gesichert; Umbenennen und Löschen (mit „Rückgängig“) wie bei Einträgen.
 
 ## Tests je Regel
 
@@ -320,3 +331,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 48 | `NamensVorschlagTest`, `EintragenSeiteTest.sofortTabelleFuelltPackung`, `EintragenPackungTest.ohneNameUndBasis`, `EintragenPackungTest.nameAusDerSuche`, `EintragenSeiteTest.scanOhneWerteZeigtTabellenKnoepfe` |
 | 49 | `DublettenTest`, `EintragenPruefenTest.gibtEsSchon`, `EintragenPruefenTest.dubletteNehmenBehaeltDieMenge`, `EintragenPruefenTest.dubletteNehmenOhneGetippteMenge`, `EintragenPruefenTest.dubletteNehmenHaengtStrichcodeAn`, `EintragenSeiteTest.gibtEsSchonMitNehmen` |
 | 50 | `StartdatenTest`, `StartdatenLaderTest.vonVersionElfKommenAlleBlsWerte`, `StartdatenLaderTest.ausDemBlsUebernommeneZutatenBekommenDieMikros`, `StartdatenLaderTest.nachziehenAendertNurVorhandeneUnveraenderte`, `SicherungTest.startzutatenAusAelteremStandWerdenNachgezogen`, `HerkunftTest.schweizerNaehrwertdatenbankIstStartdaten`, `StartdatenLaderTest.vonVersionZehnKommenDieDatenkorrekturen`, `StartdatenLaderTest.stueckgewichtDesEisNurWennUnveraendert`, `StartdatenLaderTest.blsQuellenStehenImBls`, `StueckSchaetzungTest.mehrzahlUndZusammengesetzteNamen` |
+| 52 | `VorlagenRepositoryTest`, `MigrationTest.zwoelfAufDreizehn`, `SyncTriggerTest.vorlageAendernUndLoeschenMerktVor`, `AbbildungTest.jederTypRundreise`, `SicherungTest.rundreiseFormatFuenf`, `SicherungTest.vorlagenAusDerSicherungWerdenGeprueft`, `PayloadValidatorTest.mahlzeitVorlageGueltigUndUngueltig`, `SyncTest.mahlzeitVorlageRoundTrip` |
