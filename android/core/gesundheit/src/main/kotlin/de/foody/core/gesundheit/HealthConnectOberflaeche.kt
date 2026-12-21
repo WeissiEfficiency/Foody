@@ -18,6 +18,7 @@ fun erlaubnisVertrag(): ActivityResultContract<Set<String>, Set<String>> = Permi
  * Öffnet die Rechteverwaltung von Health Connect für Foody (`ACTION_MANAGE_HEALTH_PERMISSIONS` mit dem Paketnamen, ab
  * Android 14). Nach zwei Ablehnungen zeigt Android den Dialog nicht mehr, dort lässt sich die Erlaubnis noch erteilen.
  * Gibt es die Seite nicht, die Einstellungen von Health Connect. Kein `resolveActivity`: Das bräuchte `<queries>`.
+ * Eine `SecurityException` (die Seite verlangt eine Berechtigung, die Foody nicht hat) gilt wie eine fehlende Seite.
  * `false`, wenn sich keins öffnen ließ.
  */
 fun erlaubnisseOeffnen(context: Context): Boolean {
@@ -30,6 +31,8 @@ fun erlaubnisseOeffnen(context: Context): Boolean {
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return true
         } catch (_: ActivityNotFoundException) {
+            // nächste Seite versuchen
+        } catch (_: SecurityException) {
             // nächste Seite versuchen
         }
     }

@@ -93,7 +93,7 @@ internal class ErsatzGesundheit : GesundheitSteuerung {
 
     override fun ausschalten() {
         aufrufe += "ausschalten"
-        status.value = GesundheitStatus.Aus
+        status.value = if (status.value is GesundheitStatus.NichtVerfuegbar) GesundheitStatus.NichtVerfuegbar(an = false) else GesundheitStatus.Aus
     }
 
     override suspend fun foodyDatenLoeschen(): LoeschErgebnis {
@@ -145,9 +145,10 @@ internal class EinstellungenTestUmgebung {
 
     private val viewModels = ViewModelHalter()
 
-    fun vm(kontoZugriff: KontoZugriff = konto) =
-        viewModels.behalten(EinstellungenViewModel(kontext, darstellung, ziel, sicherung, zutaten, kontoZugriff, scan, modell, erkennung, luecken, vorlagen, gesundheit, TEST_UHR))
-            .also { viewModels.zusehen(it.zustand) }
+    fun vm(kontoZugriff: KontoZugriff = konto, saved: SavedStateHandle = SavedStateHandle()) = viewModels.behalten(
+        EinstellungenViewModel(kontext, darstellung, ziel, sicherung, zutaten, kontoZugriff, scan, modell, erkennung, luecken, vorlagen, gesundheit, TEST_UHR, saved),
+    )
+        .also { viewModels.zusehen(it.zustand) }
 
     /** Für `@After`: erst die ViewModels beenden, dann die Datenbank schließen ([ViewModelHalter]). */
     fun schliessen() {

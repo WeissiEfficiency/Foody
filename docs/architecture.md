@@ -163,11 +163,13 @@ nichts.
 - `GesundheitAbbildung`: Tag → `NutritionRecord`s über `Gesundheitsdaten` (Regel 53), Offset des Tages aus der
   Systemzone, `Metadata.manualEntry` mit Tagebuch-ID und `updatedAt`, Gerät Handy (`TYPE_PHONE`) bzw. Tablet
   (`TYPE_UNKNOWN`, Health Connect kennt keinen Tablet-Typ).
-- `GesundheitSchreiber` (ein Lauf), `GesundheitAuftrag` (`@HiltWorker`, bis 5 Versuche) und `GesundheitPlaner`
-  (eindeutiger Auftrag `foody-health-connect` etwa 60 s nach einer Änderung in `hc_offen`, beim Start beobachtet).
+- `GesundheitSchreiber` (ein Lauf: offene Tage älter als 30 Tage verwerfen, dann je Runde alle offenen Tage löschen,
+  alle schreiben, je Tag erledigen), `GesundheitAuftrag` (`@HiltWorker`, bis 5 Versuche, danach ein später Lauf in
+  6 h) und `GesundheitPlaner` (eindeutiger Auftrag `foody-health-connect` etwa 60 s nach jedem Schreiben im Tagebuch,
+  beim Start beobachtet; ein wartender wird ersetzt, hinter einen laufenden kommt einer mit `APPEND_OR_REPLACE`).
 - `GesundheitEinstellung`: Schalter, letzter Lauf und Fehler in den Prefs `gesundheit` (nur dieses Gerät, nicht in
   Sync und Sicherung). `GesundheitSteuerung`/`GesundheitDienst` für die Einstellungen: Status, Einschalten (die letzten
-  30 Tage vormerken), Ausschalten, Foody-Daten löschen; dazu Erlaubnis-Vertrag und Weg zur Rechteverwaltung.
+  30 Tage vormerken), Ausschalten (ein laufender Auftrag läuft zu Ende), Foody-Daten löschen; dazu Erlaubnis-Vertrag und Weg zur Rechteverwaltung.
 
 ## `:core:designsystem` und `:katalog`
 

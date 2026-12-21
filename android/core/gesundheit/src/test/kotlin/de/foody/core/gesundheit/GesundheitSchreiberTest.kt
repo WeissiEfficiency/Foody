@@ -35,18 +35,17 @@ class GesundheitSchreiberTest {
     private val einstellung = GesundheitEinstellung(context.getSharedPreferences("gesundheit-test", Context.MODE_PRIVATE).apply { edit().clear().commit() })
     private val zugang = ErsatzZugang()
     private val uhr = Clock.fixed(Instant.parse("2026-12-21T12:00:00Z"), ZoneOffset.UTC)
-    private val schreiber = GesundheitSchreiber(
-        einstellung, zugang, offen, GesundheitAbbildung({ ZoneOffset.UTC }, { geraet(411, null, null) }), uhr,
-    )
+    private val abbildung = GesundheitAbbildung({ ZoneOffset.UTC }, { geraet(411, null, null) })
+    private val schreiber = GesundheitSchreiber(einstellung, zugang, offen, abbildung, uhr)
     private val montag = LocalDate.of(2026, 12, 21)
     private val sonntag = montag.minusDays(1)
 
     @After
     fun tearDown() = db.close()
 
-    private suspend fun eintrag(id: String, tag: LocalDate = montag, kj: String = "1000") = db.tagebuchDao().upsert(
+    private suspend fun eintrag(id: String, tag: LocalDate = montag, kj: String = "1000", version: Long = 1) = db.tagebuchDao().upsert(
         TagebuchEintragEntity(
-            id = id, datum = tag, mahlzeit = "FRUEHSTUECK", art = TagebuchArt.FREI, name = id, energieKj = BigDecimal(kj), createdAt = 1, updatedAt = 1,
+            id = id, datum = tag, mahlzeit = "FRUEHSTUECK", art = TagebuchArt.FREI, name = id, energieKj = BigDecimal(kj), createdAt = 1, updatedAt = version,
         ),
     )
 
@@ -77,13 +76,13 @@ class GesundheitSchreiberTest {
     }
 
     @Test
-    fun ersetztJeTagErstLoeschenDannSchreibenUndErledigt() = runTest {
+    fun erstAlleTageLoeschenDannAlleSchreibenUndErledigen() = runTest {
         einstellung.setzen(true)
         eintrag("a")
         eintrag("b")
         eintrag("c", tag = sonntag)
         assertEquals(Lauf.Fertig(2, nochOffen = false), schreiber.ausfuehren())
-        assertEquals(listOf("löschen $sonntag", "schreiben [c]", "löschen $montag", "schreiben [a, b]"), zugang.aufrufe)
+        assertEquals(listOf("löschen $sonntag", "löschen $montag", "schreiben [c, a, b]"), zugang.aufrufe)
         assertEquals(emptyList(), offen.alle())
         assertEquals(uhr.millis(), einstellung.zuletztGeschrieben.value)
         assertEquals(Device.TYPE_PHONE, zugang.inHealthConnect.getValue(montag).first().metadata.device?.type)
@@ -128,5 +127,70 @@ class GesundheitSchreiberTest {
         assertEquals(listOf("löschen $montag", "schreiben [a]", "löschen $montag", "schreiben [a]"), zugang.aufrufe)
         assertEquals(2000.0, zugang.inHealthConnect.getValue(montag).single().energy!!.inKilojoules, 1e-9)
         assertTrue(offen.alle().isEmpty())
+    }
+
+    @Test
+    fun eintragAufEinenFrueherenTagVerschoben() = runTest {
+        einstellung.setzen(true)
+        eintrag("a", version = 5)
+        schreiber.ausfuehren()
+        assertEquals(listOf(montag), zugang.inHealthConnect.keys.toList())
+        // Auf Sonntag verschoben, mit kleinerer Version (die Uhr des anderen Geräts geht nach): Ein Upsert auf den
+        // Datensatz am Montag verwürfe Health Connect still, das Löschen des Montags nähme ihn danach mit
+        eintrag("a", tag = sonntag, version = 2)
+        assertEquals(listOf(sonntag, montag), offen.alle())
+        assertEquals(Lauf.Fertig(2, nochOffen = false), schreiber.ausfuehren())
+        assertEquals(mapOf(sonntag to listOf("a")), zugang.inHealthConnect.mapValues { (_, d) -> d.map { it.metadata.clientRecordId } })
+        assertEquals(2L, zugang.inHealthConnect.getValue(sonntag).single().metadata.clientRecordVersion)
+        // Und mit größerer Version zurück auf Montag
+        eintrag("a", tag = montag, version = 9)
+        schreiber.ausfuehren()
+        assertEquals(listOf(montag), zugang.inHealthConnect.keys.toList())
+    }
+
+    @Test
+    fun offeneTageVorDreissigTagenWerdenVerworfen() = runTest {
+        einstellung.setzen(true)
+        // Etwa nach dem Wiederherstellen einer Sicherung oder dem ersten Sync: auch sehr alte Tage sind offen
+        eintrag("uralt", tag = montag.minusDays(400))
+        eintrag("alt", tag = montag.minusDays(31))
+        eintrag("grenze", tag = montag.minusDays(30))
+        eintrag("a")
+        assertEquals(Lauf.Fertig(2, nochOffen = false), schreiber.ausfuehren())
+        assertEquals(setOf(montag.minusDays(30), montag), zugang.inHealthConnect.keys)
+        assertEquals(listOf("löschen ${montag.minusDays(30)}", "löschen $montag", "schreiben [grenze, a]"), zugang.aufrufe)
+        assertEquals(emptyList(), offen.alle())
+    }
+
+    @Test
+    fun allesLoeschenLaesstAlteTageInHealthConnectStehen() = runTest {
+        einstellung.setzen(true)
+        val alterTag = montag.minusDays(40)
+        eintrag("alt", tag = alterTag)
+        eintrag("a")
+        // Der alte Tag steht schon in Health Connect (geschrieben, als er noch keine 30 Tage alt war)
+        zugang.schreiben(abbildung.datensaetze(alterTag, offen.eintraege(alterTag)))
+        schreiber.ausfuehren()
+        assertEquals(setOf(alterTag, montag), zugang.inHealthConnect.keys)
+        // „Alle Daten löschen“: Nur die letzten 30 Tage werden in Health Connect nachgezogen
+        db.tagebuchDao().loeschen("alt")
+        db.tagebuchDao().loeschen("a")
+        assertEquals(Lauf.Fertig(1, nochOffen = false), schreiber.ausfuehren())
+        assertEquals(setOf(alterTag), zugang.inHealthConnect.keys)
+        assertEquals(emptyList(), offen.alle())
+    }
+
+    @Test
+    fun fertigOhneTageSetztDenFehlerZurueck() = runTest {
+        einstellung.setzen(true)
+        einstellung.fehlgeschlagen("Schreiben fehlgeschlagen")
+        assertEquals(Lauf.Fertig(0, nochOffen = false), schreiber.ausfuehren())
+        assertNull(einstellung.fehler.value)
+        // Nur verworfene alte Tage: ebenso
+        eintrag("alt", tag = montag.minusDays(31))
+        einstellung.fehlgeschlagen("Schreiben fehlgeschlagen")
+        assertEquals(Lauf.Fertig(0, nochOffen = false), schreiber.ausfuehren())
+        assertNull(einstellung.fehler.value)
+        assertEquals(emptyList(), zugang.aufrufe)
     }
 }

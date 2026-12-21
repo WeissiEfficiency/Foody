@@ -46,17 +46,28 @@ Gerät. Handy und Tablet bekommen dieselben Einträge über den Foody-Sync.
 4. **Wann geschrieben wird.**
    - SQLite-Trigger auf `tagebuch_eintrag` merken jeden geänderten Tag in einer neuen Tabelle `hc_offen(datum)`. Das gilt
      für neue, geänderte und gelöschte Einträge, auch solche, die der Sync bringt.
-   - Eine WorkManager-Aufgabe (eindeutig, etwa eine Minute nach der letzten Änderung, auch im Hintergrund) ersetzt je
-     offenem Tag die Foody-Datensätze dieses Tages: `deleteRecords(NutritionRecord, Tagesbereich)` löscht nur die eigenen
-     Datensätze; danach schreibt `insertRecords` die Einträge des Tages, höchstens 1.000 je Aufruf. Danach ist der Tag
-     erledigt.
+   - Eine WorkManager-Aufgabe (eindeutig, etwa eine Minute nach der letzten Änderung, auch im Hintergrund) ersetzt die
+     Foody-Datensätze der offenen Tage: `deleteRecords(NutritionRecord, Tagesbereich)` löscht nur die eigenen
+     Datensätze, und zwar erst für **alle** offenen Tage; danach schreibt `insertRecords` die Einträge aller dieser Tage,
+     höchstens 1.000 je Aufruf. Danach ist jeder Tag erledigt, dessen Einträge sich dabei nicht geändert haben.
+     Erst alle löschen, weil ein auf einen anderen Tag verschobener Eintrag seine `clientRecordId` behält: Sonst wäre
+     sein Insert ein Upsert auf den alten Datensatz, den Health Connect bei nicht größerer `clientRecordVersion` still
+     verwirft und den das Löschen des alten Tages danach mitnähme.
+   - Läuft gerade ein Auftrag, kommt ein neuer hinter ihn (`APPEND_OR_REPLACE`); ein wartender wird ersetzt. Nach dem
+     letzten von fünf Versuchen plant die Aufgabe einen späten Lauf in 6 Stunden.
+   - Offene Tage älter als 30 Tage (vor heute − 30) verwirft der Lauf, ohne sie zu schreiben. So schreiben
+     Wiederherstellen, erster Sync, Nachtragen von Nährwerten oder „Alle Daten löschen“ nicht Hunderte alte Tage. Was
+     von älteren Tagen schon in Health Connect steht, bleibt; ein Eintrag, der an einem solchen Tag gelöscht oder
+     geändert wird, wird dort nicht nachgezogen. „Foody-Daten aus Health Connect löschen“ räumt alles.
    - So braucht es keine Liste gelöschter Einträge, und ein Abbruch schadet nicht: Der Tag bleibt offen und kommt beim
      nächsten Lauf wieder dran.
+   - Die Trigger merken auch bei ausgeschaltetem Schalter vor, `hc_offen` wächst dann; beim Einschalten wird es
+     aufgeräumt (Tage vor heute − 30 vergessen).
    - Datenbank 14 mit Migration und Migrationstest. `hc_offen` wird weder synchronisiert noch gesichert. Server und
      Protokoll bleiben unverändert, ein Server-Rebuild ist nicht nötig.
 5. **Einschalten und rückwirkend.** Einstellungen › Health Connect, Schalter „Ernährung nach Health Connect schreiben“,
    aus als Standard. Beim Einschalten fragt Foody die Erlaubnis an. Vorschlag: Danach werden die letzten 30 Tage
-   geschrieben, dann jede Änderung.
+   geschrieben, dann jede Änderung an Tagen der letzten 30 Tage (ältere: Punkt 4).
 6. **Keine Doppelten auf zwei Geräten.** Der Schalter gilt nur für dieses Gerät: Er liegt in den lokalen Einstellungen
    und wird weder synchronisiert noch gesichert. Darunter steht: „Nur auf einem Gerät einschalten, meist dem Handy.
    Einträge vom Tablet kommen über den Sync mit.“ Weil der Sync auch die Einträge des anderen Geräts bringt, schreibt
@@ -80,7 +91,9 @@ Gerät. Handy und Tablet bekommen dieselben Einträge über den Foody-Sync.
      Einstellungen zeigen „Erlaubnis fehlt“. Die offenen Tage bleiben gemerkt und werden nach erneuter Erlaubnis
      nachgeholt.
    - Sonst ändert sich nichts; das Tagebuch arbeitet weiter wie bisher.
-9. **Ausschalten und Löschen.** Ausschalten hört auf zu schreiben; was in Health Connect steht, bleibt. Ein eigener
+9. **Ausschalten und Löschen.** Ausschalten hört auf zu schreiben; was in Health Connect steht, bleibt. Ein gerade
+   laufender Auftrag läuft zu Ende (abgebrochen zwischen Löschen und Schreiben fehlten seine Tage), wartende enden beim
+   Start, ohne zu schreiben. Ein eigener
    Knopf „Foody-Daten aus Health Connect löschen“ löscht nach Rückfrage alle Ernährungsdatensätze von Foody.
 10. **Modul `:core:gesundheit`** kapselt die Anbindung an Health Connect: Client, Erlaubnis, Aufgabe und Abbildung auf
     `NutritionRecord`. Es ist zugleich der gemeinsame Baustein für die Sport-App (V13).

@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.TagebuchEintragEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -18,8 +19,12 @@ class OffeneTage @Inject constructor(private val db: FoodyDatenbank) {
     /** Alle offenen Tage, älteste zuerst. */
     suspend fun alle(): List<LocalDate> = dao.alle()
 
-    /** Zahl der offenen Tage, laufend aktuell. */
-    fun anzahl(): Flow<Int> = dao.anzahl()
+    /**
+     * Ein Wert bei jedem Schreiben in `tagebuch_eintrag` (und einer sofort): Jedes merkt über die Trigger seinen Tag vor
+     * oder ändert einen schon offenen. Beobachtet wird das Tagebuch statt `hc_offen`, weil das Erledigen eines Tages
+     * `hc_offen` selbst ändert und sonst nach jedem Lauf einen leeren nächsten anstieße.
+     */
+    fun aenderungen(): Flow<Unit> = db.invalidationTracker.createFlow("tagebuch_eintrag").map { }
 
     /** Einträge des Tages in der Reihenfolge der Tagesanzeige. */
     suspend fun eintraege(datum: LocalDate): List<TagebuchEintragEntity> = db.tagebuchDao().amTagEinmal(datum)
@@ -33,6 +38,13 @@ class OffeneTage @Inject constructor(private val db: FoodyDatenbank) {
         dao.vorVergessen(ab)
         dao.rueckwirkendVormerken(ab)
     }
+
+    /**
+     * Verwirft die offenen Tage vor [ab], ohne sie zu schreiben (ADR 0028, Punkt 4): Wiederherstellen, erster Sync,
+     * Nachtragen oder „Alle Daten löschen“ schreiben so nicht Hunderte alte Tage. Was dort schon in Health Connect steht,
+     * bleibt.
+     */
+    suspend fun vorVerwerfen(ab: LocalDate) = dao.vorVergessen(ab)
 
     /**
      * Erledigt [datum], wenn der Tag noch genau die [geschrieben]en Einträge hat; sonst bleibt er offen und kommt beim

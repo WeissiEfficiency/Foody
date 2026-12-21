@@ -116,7 +116,7 @@ class EinstellungenScreenshotTest {
                 FoodyTheme(dunkel = dunkel, unschaerfe = false) {
                     FoodyHintergrund {
                         Box(Modifier.padding(16.dp)) {
-                            HealthConnectAbschnitt(z, {}, {}, {}, {})
+                            HealthConnectAbschnitt(z, {}, {}, { true }, {})
                         }
                     }
                 }

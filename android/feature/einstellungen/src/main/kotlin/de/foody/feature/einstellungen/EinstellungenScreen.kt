@@ -71,7 +71,7 @@ fun rememberModellwahl(onGewaehlt: (List<Uri>) -> Unit): () -> Unit {
  * Fotoerkennung, Health Connect, Rezepte importieren ([onRezepteImport]), Sicherung, alle Daten löschen, Hinweise. In den Stilen Q–V steht das Konto (der Abgleich) wie in den
  * Entwürfen erst nach der Fotoerkennung.
  * Wiederherstellen, Löschen und „Modell entfernen“ fragen nach; bei verbundenem Sync sind die ersten beiden gesperrt.
- * [gesundheitErlaubnis] fragt die Erlaubnis von Health Connect an, [gesundheitRechte] öffnet dessen Rechteverwaltung (in
+ * [gesundheitErlaubnis] fragt die Erlaubnis von Health Connect an, [gesundheitRechte] öffnet dessen Rechteverwaltung (`false`: ließ sich nicht öffnen; in
  * Tests ersetzbar); kommt die Seite nach vorn, wird die Erlaubnis neu geprüft.
  */
 @Composable
@@ -86,7 +86,7 @@ fun EinstellungenRoute(
     },
     modellwahl: @Composable (onGewaehlt: (List<Uri>) -> Unit) -> () -> Unit = { rememberModellwahl(it) },
     gesundheitErlaubnis: @Composable (onErgebnis: (Set<String>) -> Unit) -> () -> Unit = { rememberGesundheitErlaubnis(it) },
-    gesundheitRechte: @Composable () -> () -> Unit = { rememberGesundheitRechte() },
+    gesundheitRechte: @Composable () -> () -> Boolean = { rememberGesundheitRechte() },
 ) {
     val z by vm.zustand.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }

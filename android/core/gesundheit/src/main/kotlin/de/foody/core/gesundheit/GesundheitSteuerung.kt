@@ -13,8 +13,8 @@ import javax.inject.Singleton
 
 /** Was die Einstellungen von Health Connect zeigen, in dieser Rangfolge. */
 sealed interface GesundheitStatus {
-    /** Health Connect ist auf dem Gerät nicht nutzbar. */
-    data object NichtVerfuegbar : GesundheitStatus
+    /** Health Connect ist auf dem Gerät nicht nutzbar; [an]: Der Schalter ist trotzdem an und muss sich ausschalten lassen. */
+    data class NichtVerfuegbar(val an: Boolean) : GesundheitStatus
 
     /** Der Schalter ist aus. */
     data object Aus : GesundheitStatus
@@ -45,7 +45,10 @@ interface GesundheitSteuerung {
     /** Nach erteilter Erlaubnis: einschalten, die letzten 30 Tage mit Einträgen vormerken und gleich schreiben. */
     suspend fun einschalten()
 
-    /** Hört auf zu schreiben; was in Health Connect steht, bleibt. */
+    /**
+     * Hört auf zu schreiben; was in Health Connect steht, bleibt. Ein laufender Auftrag läuft zu Ende (abgebrochen
+     * zwischen Löschen und Schreiben fehlten seine Tage in Health Connect), wartende enden beim Start ohne zu schreiben.
+     */
     fun ausschalten()
 
     /** Löscht alle Ernährungsdatensätze von Foody aus Health Connect. */
@@ -64,7 +67,7 @@ class GesundheitDienst @Inject constructor(
     override val status: Flow<GesundheitStatus> =
         combine(einstellung.an, einstellung.erlaubt, einstellung.zuletztGeschrieben, einstellung.fehler) { an, erlaubt, zuletzt, fehler ->
             when {
-                !zugang.verfuegbar() -> GesundheitStatus.NichtVerfuegbar
+                !zugang.verfuegbar() -> GesundheitStatus.NichtVerfuegbar(an)
                 !an -> GesundheitStatus.Aus
                 erlaubt == false -> GesundheitStatus.ErlaubnisFehlt
                 fehler != null -> GesundheitStatus.Fehler(fehler)
@@ -98,7 +101,6 @@ class GesundheitDienst @Inject constructor(
 
     override fun ausschalten() {
         einstellung.setzen(false)
-        planer.abbrechen()
     }
 
     override suspend fun foodyDatenLoeschen(): LoeschErgebnis = try {

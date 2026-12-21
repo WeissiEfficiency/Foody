@@ -37,11 +37,11 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * Planer, Auftrag und Steuerung: Eine Änderung im Tagebuch plant eingeschaltet einen Auftrag in einer Minute,
- * ausgeschaltet nichts; Einschalten merkt die letzten 30 Tage vor und plant sofort; der Auftrag wiederholt Fehler.
+ * ausgeschaltet nichts; Einschalten merkt die letzten 30 Tage vor und plant sofort; der Auftrag wiederholt Fehler und
+ * plant danach einen späten Lauf; Ausschalten lässt einen laufenden Auftrag zu Ende laufen.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = android.app.Application::class)
@@ -110,8 +110,8 @@ class GesundheitPlanerTest {
     fun ausgeschaltetPlantNichts() = runBlocking {
         planer.beimStart()
         eintrag("a")
-        // Der Flow der offenen Tage hat geliefert (1), geplant wurde nichts
-        warteBis { runBlocking { db.hcOffenDao().anzahl().first() } == 1 }
+        // Der Tag ist offen, geplant wurde nichts
+        assertEquals(listOf(heute), db.hcOffenDao().alle())
         delay(200)
         assertEquals(emptyList(), auftraege())
     }
@@ -123,25 +123,70 @@ class GesundheitPlanerTest {
         eintrag("a", heute.minusDays(30))
         eintrag("b", heute)
         db.openHelper.writableDatabase.execSQL("DELETE FROM hc_offen WHERE datum = ${heute.toEpochDay()}")
+        // Was vorgemerkt ist, sieht der Lauf beim Schreiben (danach erledigt er es; der Auftrag läuft sofort los)
+        var vorgemerkt = emptyList<LocalDate>()
+        zugang.waehrendDesSchreibens = { vorgemerkt = db.hcOffenDao().alle() }
         dienst.einschalten()
-        assertEquals(listOf(heute.minusDays(30), heute), db.hcOffenDao().alle())
         // Ohne Verzögerung läuft der Auftrag sofort und schreibt beide Tage
         warteBis { auftraege().singleOrNull()?.state == WorkInfo.State.SUCCEEDED }
         assertEquals(0, auftraege().single().initialDelayMillis)
+        assertEquals(listOf(heute.minusDays(30), heute), vorgemerkt)
         assertEquals(emptyList(), db.hcOffenDao().alle())
         assertEquals(setOf(heute.minusDays(30), heute), zugang.inHealthConnect.keys)
         assertEquals(GesundheitStatus.Bereit(uhr.millis()), dienst.status.first())
     }
 
     @Test
-    fun ausschaltenBrichtAbUndLoeschtNichts() = runBlocking {
+    fun jedeAenderungImTagebuchPlantAuchOhneNeuenTag() = runBlocking {
         einstellung.setzen(true)
-        zugang.inHealthConnect[heute] = emptyList()
-        planer.anstossen(60)
-        dienst.ausschalten()
-        assertTrue(auftraege().all { it.state == WorkInfo.State.CANCELLED })
+        planer.beimStart()
+        eintrag("a")
+        warteBis { wartend().isNotEmpty() }
+        workManager.cancelAllWork().result.get()
+        // Noch ein Eintrag am selben Tag: Die Zahl der offenen Tage bleibt 1, geplant wird trotzdem
+        eintrag("b")
+        warteBis { wartend().isNotEmpty() }
+        assertEquals(listOf(heute), db.hcOffenDao().alle())
+    }
+
+    @Test
+    fun tagWaehrendEinesLaufsKommtHinterIhn() = runBlocking {
+        einstellung.setzen(true)
+        eintrag("a")
+        zugang.waehrendDesSchreibens = {
+            // Der laufende Auftrag hat die offenen Tage schon gelesen; jetzt kommt ein Tag dazu
+            eintrag("b", heute.minusDays(1))
+            planer.anstossen(0)
+        }
+        planer.anstossen(0)
+        // Ein zweiter Auftrag hinter dem laufenden, nicht verworfen (KEEP)
+        warteBis { auftraege().size == 2 && auftraege().all { it.state == WorkInfo.State.SUCCEEDED } }
+        assertEquals(emptyList(), db.hcOffenDao().alle())
+        assertEquals(setOf(heute.minusDays(1), heute), zugang.inHealthConnect.keys)
+    }
+
+    @Test
+    fun ausschaltenLaesstDenLaufendenZuEndeUndLoeschtNichts() = runBlocking {
+        einstellung.setzen(true)
+        eintrag("a")
+        // Ausgeschaltet, nachdem der Lauf den Tag in Health Connect gelöscht hat: Er schreibt ihn trotzdem wieder
+        zugang.waehrendDesSchreibens = { dienst.ausschalten() }
+        planer.anstossen(0)
+        warteBis { auftraege().singleOrNull()?.state?.isFinished == true }
+        assertEquals(WorkInfo.State.SUCCEEDED, auftraege().single().state)
+        assertEquals(setOf(heute), zugang.inHealthConnect.keys)
         assertEquals(0, zugang.alleGeloescht)
         assertEquals(GesundheitStatus.Aus, dienst.status.first())
+        // Ein wartender Auftrag schreibt nach dem Ausschalten nichts mehr
+        einstellung.setzen(true)
+        eintrag("b", heute.minusDays(1))
+        planer.anstossen(60)
+        dienst.ausschalten()
+        val wartender = wartend().single()
+        WorkManagerTestInitHelper.getTestDriver(context)!!.setInitialDelayMet(wartender.id)
+        warteBis { workManager.getWorkInfoById(wartender.id).get()?.state == WorkInfo.State.SUCCEEDED }
+        assertEquals(setOf(heute), zugang.inHealthConnect.keys)
+        assertEquals(listOf(heute.minusDays(1)), db.hcOffenDao().alle())
     }
 
     @Test
@@ -156,13 +201,17 @@ class GesundheitPlanerTest {
         assertEquals(ListenableWorker.Result.success(), letzter.doWork())
         assertEquals(listOf(heute), db.hcOffenDao().alle())
         assertEquals(GesundheitStatus.Fehler("Health Connect war nicht erreichbar"), dienst.status.first())
+        // Aufgegeben: ein später Lauf in 6 Stunden, damit der Tag nicht liegen bleibt
+        assertEquals(TimeUnit.HOURS.toMillis(6), wartend().single().initialDelayMillis)
     }
 
     @Test
     fun statusInDerRangfolge() = runBlocking {
         zugang.verfuegbar = false
+        assertEquals(GesundheitStatus.NichtVerfuegbar(an = false), dienst.status.first())
+        // Eingeschaltet und dann nicht mehr verfügbar: Der Status sagt es, damit sich der Schalter ausschalten lässt
         einstellung.setzen(true)
-        assertEquals(GesundheitStatus.NichtVerfuegbar, dienst.status.first())
+        assertEquals(GesundheitStatus.NichtVerfuegbar(an = true), dienst.status.first())
         zugang.verfuegbar = true
         einstellung.setzen(false)
         assertEquals(GesundheitStatus.Aus, dienst.status.first())
@@ -191,7 +240,6 @@ class GesundheitPlanerTest {
 
     @Test
     fun foodyDatenLoeschen() = runBlocking {
-        zugang.inHealthConnect[heute] = emptyList()
         assertEquals(LoeschErgebnis.GELOESCHT, dienst.foodyDatenLoeschen())
         assertEquals(1, zugang.alleGeloescht)
         zugang.fehler = SecurityException("keine Erlaubnis")

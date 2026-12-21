@@ -18,6 +18,7 @@ import androidx.health.connect.client.response.ReadRecordResponse
 import androidx.health.connect.client.response.ReadRecordsResponse
 import androidx.health.connect.client.time.TimeRangeFilter
 import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlin.reflect.KClass
 
 /** Ersatz für den [HealthConnectClient]: merkt sich Lösch- und Schreibaufrufe; nur, was [HealthConnectZugang] braucht. */
@@ -62,14 +63,21 @@ internal class ErsatzClient(var erteilt: Set<String> = emptySet()) : HealthConne
     override suspend fun getChanges(changesToken: String): ChangesResponse = error("nicht gebraucht")
 }
 
-/** Ersatz für den [GesundheitZugang]: ein Tagebuch je Tag in Health Connect; [fehler] wirft beim nächsten Schreiben. */
+/**
+ * Ersatz für den [GesundheitZugang]: Health Connect als Datensätze je `clientRecordId`, wie das echte: Ein Insert mit
+ * einer vorhandenen ID ist ein Upsert und ersetzt den Datensatz nur bei größerer `clientRecordVersion`, sonst wird es
+ * still verworfen; [tagLoeschen] löscht, was an dem Tag beginnt (UTC). [fehler] wirft beim nächsten Schreiben.
+ */
 internal class ErsatzZugang(var verfuegbar: Boolean = true, var erlaubt: Boolean = true) : GesundheitZugang {
     val aufrufe = mutableListOf<String>()
-    val inHealthConnect = mutableMapOf<LocalDate, List<NutritionRecord>>()
+    private val gespeichert = linkedMapOf<String, NutritionRecord>()
+
+    /** Was in Health Connect steht, nach Tag. */
+    val inHealthConnect: Map<LocalDate, List<NutritionRecord>> get() = gespeichert.values.groupBy { it.tag() }
     var fehler: Exception? = null
     var alleGeloescht = 0
 
-    /** Wird nach dem Löschen eines Tages und vor dem Schreiben ausgeführt (Änderung „während des Schreibens“). */
+    /** Wird nach dem Löschen und vor dem Schreiben ausgeführt (Änderung „während des Schreibens“). */
     var waehrendDesSchreibens: (suspend () -> Unit)? = null
 
     override fun verfuegbar() = verfuegbar
@@ -78,7 +86,7 @@ internal class ErsatzZugang(var verfuegbar: Boolean = true, var erlaubt: Boolean
 
     override suspend fun tagLoeschen(datum: LocalDate) {
         aufrufe += "löschen $datum"
-        inHealthConnect.remove(datum)
+        gespeichert.values.removeAll { it.tag() == datum }
     }
 
     override suspend fun schreiben(datensaetze: List<NutritionRecord>) {
@@ -91,7 +99,11 @@ internal class ErsatzZugang(var verfuegbar: Boolean = true, var erlaubt: Boolean
             throw it
         }
         aufrufe += "schreiben ${datensaetze.map { it.metadata.clientRecordId }}"
-        datensaetze.groupBy { it.startTime.atZone(java.time.ZoneOffset.UTC).toLocalDate() }.forEach { (tag, d) -> inHealthConnect[tag] = d }
+        for (d in datensaetze) {
+            val id = d.metadata.clientRecordId!!
+            val vorhanden = gespeichert[id]
+            if (vorhanden == null || d.metadata.clientRecordVersion > vorhanden.metadata.clientRecordVersion) gespeichert[id] = d
+        }
     }
 
     override suspend fun allesLoeschen() {
@@ -100,6 +112,8 @@ internal class ErsatzZugang(var verfuegbar: Boolean = true, var erlaubt: Boolean
             throw it
         }
         alleGeloescht++
-        inHealthConnect.clear()
+        gespeichert.clear()
     }
 }
+
+private fun NutritionRecord.tag(): LocalDate = startTime.atZone(ZoneOffset.UTC).toLocalDate()

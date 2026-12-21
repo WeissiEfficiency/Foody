@@ -422,9 +422,6 @@ interface HcOffenDao {
     /** Alle offenen Tage, älteste zuerst. */
     @Query("SELECT datum FROM hc_offen ORDER BY datum") suspend fun alle(): List<LocalDate>
 
-    /** Zahl der offenen Tage, laufend aktuell (für den Planer der Aufgabe). */
-    @Query("SELECT COUNT(*) FROM hc_offen") fun anzahl(): Flow<Int>
-
     /** Der Tag ist geschrieben. */
     @Query("DELETE FROM hc_offen WHERE datum = :datum") suspend fun erledigen(datum: LocalDate)
 
@@ -435,6 +432,9 @@ interface HcOffenDao {
     )
     suspend fun rueckwirkendVormerken(ab: LocalDate)
 
-    /** Vergisst die offenen Tage vor [ab] (Einschalten: Ältere Änderungen aus der Zeit, als der Schalter aus war). */
+    /**
+     * Vergisst die offenen Tage vor [ab]: beim Einschalten (ältere Änderungen aus der Zeit, als der Schalter aus war) und
+     * in jedem Lauf (ältere Tage schreibt Foody nicht nach).
+     */
     @Query("DELETE FROM hc_offen WHERE datum < :ab") suspend fun vorVergessen(ab: LocalDate)
 }

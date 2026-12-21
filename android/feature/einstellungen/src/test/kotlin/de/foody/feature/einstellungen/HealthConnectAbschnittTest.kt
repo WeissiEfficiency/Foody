@@ -8,11 +8,13 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.gesundheit.ERLAUBNIS_ERNAEHRUNG
 import de.foody.core.gesundheit.GesundheitStatus
 import de.foody.core.gesundheit.LoeschErgebnis
+import de.foody.core.testing.nachProzessende
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -41,11 +43,12 @@ class HealthConnectAbschnittTest {
     private var erteilt = emptySet<String>()
     private var angefragt = 0
     private var rechteGeoeffnet = 0
+    private var rechteOeffnenGeht = true
 
     private val erlaubnis: @Composable ((Set<String>) -> Unit) -> () -> Unit = { ergebnis ->
         remember { { angefragt++; ergebnis(erteilt) } }
     }
-    private val rechte: @Composable () -> () -> Unit = { remember { { rechteGeoeffnet++ } } }
+    private val rechte: @Composable () -> () -> Boolean = { remember { { rechteGeoeffnet++; rechteOeffnenGeht } } }
 
     @Before
     fun setUp() {
@@ -100,6 +103,28 @@ class HealthConnectAbschnittTest {
         assertEquals(false, "einschalten" in u.gesundheit.aufrufe)
         compose.onNodeWithText(HealthConnect.ERLAUBNIS_OEFFNEN).performScrollTo().performClick()
         assertEquals(1, rechteGeoeffnet)
+        compose.onNodeWithText(HealthConnect.NICHT_ZU_OEFFNEN).assertDoesNotExist()
+    }
+
+    @Test
+    fun healthConnectLaesstSichNichtOeffnen() {
+        rechteOeffnenGeht = false
+        u.gesundheit.status.value = GesundheitStatus.ErlaubnisFehlt
+        zeigen()
+        compose.onNodeWithText(HealthConnect.ERLAUBNIS_OEFFNEN).performScrollTo().performClick()
+        compose.onNodeWithText(HealthConnect.NICHT_ZU_OEFFNEN).performScrollTo()
+    }
+
+    @Test
+    fun hinweisNachAblehnungUeberstehtProzessende() {
+        val saved = SavedStateHandle()
+        u.vm(saved = saved).gesundheitErlaubnis(emptySet())
+        val neu = u.vm(saved = saved.nachProzessende())
+        compose.setContent {
+            FoodyTheme { EinstellungenRoute({}, {}, {}, vm = neu, gesundheitErlaubnis = erlaubnis, gesundheitRechte = rechte) }
+        }
+        compose.warteAufText(HealthConnect.OHNE_ERLAUBNIS)
+        assertEquals(true, neu.zustand.value.gesundheitAbgelehnt)
     }
 
     @Test
@@ -154,7 +179,7 @@ class HealthConnectAbschnittTest {
 
     @Test
     fun nichtVerfuegbarNurHinweis() {
-        u.gesundheit.status.value = GesundheitStatus.NichtVerfuegbar
+        u.gesundheit.status.value = GesundheitStatus.NichtVerfuegbar(an = false)
         val vm = u.vm()
         compose.setContent {
             FoodyTheme { EinstellungenRoute({}, {}, {}, vm = vm, gesundheitErlaubnis = erlaubnis, gesundheitRechte = rechte) }
@@ -162,6 +187,20 @@ class HealthConnectAbschnittTest {
         compose.warteAufText(HealthConnect.NICHT_VERFUEGBAR)
         compose.onNodeWithText(HealthConnect.SCHALTER).assertDoesNotExist()
         compose.onNodeWithText(HealthConnect.LOESCHEN).assertDoesNotExist()
+    }
+
+    @Test
+    fun nichtVerfuegbarAberEingeschaltetLaesstSichAusschalten() {
+        u.gesundheit.status.value = GesundheitStatus.NichtVerfuegbar(an = true)
+        val vm = u.vm()
+        compose.setContent {
+            FoodyTheme { EinstellungenRoute({}, {}, {}, vm = vm, gesundheitErlaubnis = erlaubnis, gesundheitRechte = rechte) }
+        }
+        compose.warteAufText(HealthConnect.NICHT_VERFUEGBAR)
+        schalter().assertIsOn().performClick()
+        compose.waitUntil(5_000) { "ausschalten" in u.gesundheit.aufrufe }
+        compose.onNodeWithText(HealthConnect.SCHALTER).assertDoesNotExist()
+        assertEquals(0, angefragt)
     }
 
     @Test

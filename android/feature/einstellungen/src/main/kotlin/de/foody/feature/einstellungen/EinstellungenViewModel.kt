@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -99,7 +100,7 @@ data class EinstellungenZustand(
     val gesundheit: GesundheitStatus = GesundheitStatus.Aus,
     /** Statuszeile zu [gesundheit], Uhrzeit in der Zone der Uhr. */
     val gesundheitText: String = gesundheitStatusText(GesundheitStatus.Aus, ZoneId.of("UTC")),
-    /** Die Erlaubnis wurde beim Einschalten abgelehnt; der Schalter bleibt aus. */
+    /** Die Erlaubnis wurde beim Einschalten abgelehnt; der Schalter bleibt aus. Übersteht ein Prozessende. */
     val gesundheitAbgelehnt: Boolean = false,
 ) {
     val gesperrt: Boolean get() = konto?.verbunden == true
@@ -127,10 +128,11 @@ class EinstellungenViewModel @Inject constructor(
     private val vorlagen: VorlagenRepository,
     private val gesundheit: GesundheitSteuerung,
     private val clock: Clock,
+    private val saved: SavedStateHandle,
 ) : ViewModel() {
     private val laufend = MutableStateFlow<Aktion?>(null)
     val laeuft: StateFlow<Aktion?> = laufend.asStateFlow()
-    private val abgelehnt = MutableStateFlow(false)
+    private val abgelehnt = saved.getStateFlow(GESUNDHEIT_ABGELEHNT, false)
 
     val zustand: StateFlow<EinstellungenZustand> =
         combine(darstellungen.darstellung(), ziel.tagesziel(), konto.zustand, laufend, zutaten.anzahl()) { d, t, k, l, n ->
@@ -201,19 +203,19 @@ class EinstellungenViewModel @Inject constructor(
      */
     fun gesundheitErlaubnis(erteilt: Set<String>) {
         val ja = ERLAUBNIS_ERNAEHRUNG in erteilt
-        abgelehnt.value = !ja
+        saved[GESUNDHEIT_ABGELEHNT] = !ja
         if (ja) viewModelScope.launch { gesundheit.einschalten() }
     }
 
     /** Schalter aus: Foody schreibt nicht mehr, was in Health Connect steht, bleibt. */
     fun gesundheitAusschalten() {
-        abgelehnt.value = false
+        saved[GESUNDHEIT_ABGELEHNT] = false
         gesundheit.ausschalten()
     }
 
     /** Die Seite kommt nach vorn (etwa aus den Einstellungen von Health Connect): Erlaubnis neu prüfen. */
     fun gesundheitPruefen() {
-        viewModelScope.launch { if (gesundheit.erlaubnisPruefen()) abgelehnt.value = false }
+        viewModelScope.launch { if (gesundheit.erlaubnisPruefen()) saved[GESUNDHEIT_ABGELEHNT] = false }
     }
 
     /** „Foody-Daten aus Health Connect löschen“ (nach der Rückfrage); Ergebnis als Meldung. */
@@ -341,11 +343,14 @@ class EinstellungenViewModel @Inject constructor(
 
 private fun ModellDateien.Stand.bytes(): Long? = (this as? ModellDateien.Stand.Bereit)?.bytes
 
+/** Schlüssel im `SavedStateHandle`: Hinweis nach abgelehnter Erlaubnis von Health Connect. */
+private const val GESUNDHEIT_ABGELEHNT = "gesundheitAbgelehnt"
+
 private val AM_UM = DateTimeFormatter.ofPattern("d.M.yyyy 'um' HH:mm")
 
 /** Statuszeile des Abschnitts „Health Connect“; [zone] für die Uhrzeit des letzten Schreibens. */
 internal fun gesundheitStatusText(s: GesundheitStatus, zone: ZoneId): String = when (s) {
-    GesundheitStatus.NichtVerfuegbar -> "Nicht verfügbar"
+    is GesundheitStatus.NichtVerfuegbar -> "Nicht verfügbar"
     GesundheitStatus.Aus -> "Aus"
     GesundheitStatus.ErlaubnisFehlt -> "Erlaubnis fehlt"
     is GesundheitStatus.Fehler -> "Fehler: ${s.text}. Foody versucht es wieder."

@@ -10,7 +10,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import de.foody.core.data.gesundheit.OffeneTage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
@@ -19,9 +18,12 @@ import javax.inject.Singleton
 
 /**
  * Wann geschrieben wird: als eindeutiger, einmaliger WorkManager-Auftrag [AUFTRAG] ([GesundheitAuftrag]), etwa eine
- * Minute ([VERZOEGERUNG_SEKUNDEN]) nach einer Änderung im Tagebuch, auch im Hintergrund. Beobachtet wird die Zahl der
- * offenen Tage: Wächst sie (der erste Wert nach dem App-Start zählt als Wachstum), wird eingeplant; ein wartender Auftrag
- * wird dabei ersetzt, ein laufender nicht (er läse die neuen Tage selbst noch). Ausgeschaltet plant nichts.
+ * Minute ([VERZOEGERUNG_SEKUNDEN]) nach einer Änderung im Tagebuch, auch im Hintergrund. Angestoßen wird bei jedem
+ * Schreiben im Tagebuch ([OffeneTage.aenderungen], einmal auch beim App-Start), wenn es offene Tage gibt. Ein wartender
+ * Auftrag wird dabei ersetzt; so bündelt die Verzögerung schnelle Änderungen. Läuft gerade einer, kommt ein neuer
+ * hinter ihn (`APPEND_OR_REPLACE`): Der laufende hat die offenen Tage womöglich schon gelesen, ein Tag, der jetzt dazu
+ * kommt oder sich ändert, bliebe sonst liegen. Wartet hinter dem laufenden schon einer, genügt der. Ausgeschaltet plant
+ * nichts.
  */
 @Singleton
 class GesundheitPlaner @Inject constructor(
@@ -33,15 +35,13 @@ class GesundheitPlaner @Inject constructor(
     private val workManager get() = WorkManager.getInstance(context)
     private var beobachtung: Job? = null
 
-    /** Beim App-Start: die offenen Tage beobachten; ein zweiter Aufruf tut nichts. */
+    /** Beim App-Start: das Tagebuch beobachten; ein zweiter Aufruf tut nichts. */
     @Synchronized
     fun beimStart() {
         if (beobachtung?.isActive == true) return
         beobachtung = bereich.launch {
-            var vorher = 0
-            offen.anzahl().distinctUntilChanged().collect { anzahl ->
-                if (anzahl > vorher) anstossen(VERZOEGERUNG_SEKUNDEN)
-                vorher = anzahl
+            offen.aenderungen().collect {
+                if (einstellung.an.value && offen.alle().isNotEmpty()) anstossen(VERZOEGERUNG_SEKUNDEN)
             }
         }
     }
@@ -49,8 +49,15 @@ class GesundheitPlaner @Inject constructor(
     /** Plant einen Lauf in [verzoegerungSekunden], wenn eingeschaltet. */
     suspend fun anstossen(verzoegerungSekunden: Long) {
         if (!einstellung.an.value) return
-        val laeuft = workManager.getWorkInfosForUniqueWorkFlow(AUFTRAG).first().any { it.state == WorkInfo.State.RUNNING }
-        einreihen(if (laeuft) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE, verzoegerungSekunden)
+        val auftraege = workManager.getWorkInfosForUniqueWorkFlow(AUFTRAG).first()
+        val laeuft = auftraege.any { it.state == WorkInfo.State.RUNNING }
+        val folgt = auftraege.any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
+        when {
+            !laeuft -> einreihen(ExistingWorkPolicy.REPLACE, verzoegerungSekunden)
+            !folgt -> einreihen(ExistingWorkPolicy.APPEND_OR_REPLACE, verzoegerungSekunden)
+            // Hinter dem laufenden wartet schon einer: Er liest die neuen Tage
+            else -> Unit
+        }
     }
 
     /** Ein Lauf endet mit offenen Tagen: einen weiteren hinter ihm einplanen. */
@@ -58,9 +65,13 @@ class GesundheitPlaner @Inject constructor(
         if (einstellung.an.value) einreihen(ExistingWorkPolicy.APPEND_OR_REPLACE, VERZOEGERUNG_SEKUNDEN)
     }
 
-    /** Ausgeschaltet: wartende und laufende Aufträge abbrechen. */
-    fun abbrechen() {
-        workManager.cancelUniqueWork(AUFTRAG)
+    /**
+     * Der letzte Versuch ist gescheitert: ein später Lauf in [SPAETER_SEKUNDEN] hinter dem laufenden, damit die offenen
+     * Tage nicht liegen bleiben, bis sich wieder etwas ändert. Eine Änderung im Tagebuch ersetzt ihn durch einen
+     * baldigen.
+     */
+    fun spaeter() {
+        if (einstellung.an.value) einreihen(ExistingWorkPolicy.APPEND_OR_REPLACE, SPAETER_SEKUNDEN)
     }
 
     private fun einreihen(regel: ExistingWorkPolicy, verzoegerungSekunden: Long) {
@@ -77,6 +88,9 @@ class GesundheitPlaner @Inject constructor(
 
         /** Abstand nach einer Änderung im Tagebuch. */
         const val VERZOEGERUNG_SEKUNDEN = 60L
+
+        /** Abstand des späten Laufs nach dem letzten gescheiterten Versuch: 6 Stunden. */
+        const val SPAETER_SEKUNDEN = 6 * 60 * 60L
         private const val BACKOFF_SEKUNDEN = 60L
     }
 }

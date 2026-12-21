@@ -42,6 +42,7 @@ object HealthConnect {
     const val ERLAUBNIS_OEFFNEN = "Erlaubnis in Health Connect öffnen"
     const val LOESCHEN = "Foody-Daten aus Health Connect löschen"
     const val NICHT_VERFUEGBAR = "Health Connect ist auf diesem Gerät nicht verfügbar. Foody schreibt deshalb nichts dorthin."
+    const val NICHT_ZU_OEFFNEN = "Health Connect lässt sich nicht öffnen. Öffne es über die Systemeinstellungen."
 }
 
 /** Erlaubnis-Anfrage von Health Connect (`PermissionController`); [onErgebnis] bekommt die erteilten Erlaubnisse. */
@@ -51,9 +52,9 @@ fun rememberGesundheitErlaubnis(onErgebnis: (Set<String>) -> Unit): () -> Unit {
     return remember(anfrage) { { anfrage.launch(ERLAUBNISSE) } }
 }
 
-/** Öffnet die Rechteverwaltung von Health Connect für Foody. */
+/** Öffnet die Rechteverwaltung von Health Connect für Foody; `false`, wenn sich nichts öffnen ließ. */
 @Composable
-fun rememberGesundheitRechte(): () -> Unit {
+fun rememberGesundheitRechte(): () -> Boolean {
     val kontext = LocalContext.current
     return remember(kontext) { { erlaubnisseOeffnen(kontext) } }
 }
@@ -61,32 +62,39 @@ fun rememberGesundheitRechte(): () -> Unit {
 /**
  * Health Connect: Schalter „Ernährung nach Health Connect schreiben“ (nur dieses Gerät), Statuszeile, kurze Erklärung
  * und „Foody-Daten aus Health Connect löschen“ (mit Rückfrage). Einschalten fragt erst die Erlaubnis an ([onEinschalten]);
- * abgelehnt oder später entzogen stehen darunter der Hinweis und der Weg zu Health Connect ([onRechte]). Ohne Health
- * Connect nur ein Hinweis.
+ * abgelehnt oder später entzogen stehen darunter der Hinweis und der Weg zu Health Connect ([onRechte]; `false`: ließ
+ * sich nicht öffnen, dann eine Meldung). Ohne Health Connect nur ein Hinweis, bei eingeschaltetem Schalter auch dieser,
+ * damit er sich ausschalten lässt.
  */
 @Composable
 internal fun HealthConnectAbschnitt(
     z: EinstellungenZustand,
     onEinschalten: () -> Unit,
     onAusschalten: () -> Unit,
-    onRechte: () -> Unit,
+    onRechte: () -> Boolean,
     onLoeschen: () -> Unit,
 ) = Abschnitt("Health Connect") {
-    if (z.gesundheit == GesundheitStatus.NichtVerfuegbar) {
+    val status = z.gesundheit
+    if (status is GesundheitStatus.NichtVerfuegbar) {
         Klein(HealthConnect.NICHT_VERFUEGBAR)
+        // Vorher eingeschaltet: Ausschalten muss auch ohne Health Connect gehen
+        if (status.an) Schalter(HealthConnect.SCHALTER, HealthConnect.NUR_EIN_GERAET, true) { if (!it) onAusschalten() }
         return@Abschnitt
     }
     var loeschen by rememberSaveable { mutableStateOf(false) }
+    var nichtGeoeffnet by rememberSaveable { mutableStateOf(false) }
     val an = z.gesundheit != GesundheitStatus.Aus
     Schalter(HealthConnect.SCHALTER, HealthConnect.NUR_EIN_GERAET, an) { if (it) onEinschalten() else onAusschalten() }
     Satz(z.gesundheitText, if (z.gesundheit is GesundheitStatus.Fehler) MaterialTheme.colorScheme.error else FoodyTheme.farben.text)
     if (z.gesundheitAbgelehnt || z.gesundheit == GesundheitStatus.ErlaubnisFehlt) {
         Klein(HealthConnect.OHNE_ERLAUBNIS)
-        FoodyKnopf(HealthConnect.ERLAUBNIS_OEFFNEN, onRechte, Modifier.fillMaxWidth(), art = KnopfArt.UMRISS)
+        FoodyKnopf(HealthConnect.ERLAUBNIS_OEFFNEN, { nichtGeoeffnet = !onRechte() }, Modifier.fillMaxWidth(), art = KnopfArt.UMRISS)
+        if (nichtGeoeffnet) Satz(HealthConnect.NICHT_ZU_OEFFNEN, MaterialTheme.colorScheme.error)
     }
     Klein(
         "Foody schreibt je Eintrag im Tagebuch Energie und die bekannten Nährstoffe, beim Einschalten auch die letzten " +
-            "30 Tage. „mind.“ und „geschätzt“ kann Health Connect nicht zeigen, sie gehen dort verloren.",
+            "30 Tage. Änderungen an Tagen, die älter als 30 Tage sind, zieht Foody dort nicht mehr nach. „mind.“ und " +
+            "„geschätzt“ kann Health Connect nicht zeigen, sie gehen dort verloren.",
     )
     Klein("Als Uhrzeit stehen feste Mahlzeitzeiten: Frühstück 8:00, Mittagessen 12:30, Snack 15:30, Abendessen 19:00.")
     Klein("Foody liest nichts aus Health Connect.")

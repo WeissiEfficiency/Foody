@@ -37,9 +37,14 @@ class GesundheitEinstellung internal constructor(private val prefs: SharedPrefer
     /** Zuletzt gesehene Erlaubnis; `null` = in diesem Prozess noch nicht geprüft. */
     val erlaubt: StateFlow<Boolean?> = _erlaubt.asStateFlow()
 
+    /** Schalter ein oder aus; ein Fehler von früher gilt dann nicht mehr. */
     fun setzen(an: Boolean) {
-        prefs.edit { putBoolean(AN, an) }
+        prefs.edit {
+            putBoolean(AN, an)
+            remove(FEHLER)
+        }
         _an.value = an
+        _fehler.value = null
     }
 
     /** Ein Lauf hat geschrieben: Zeitpunkt merken, ein früherer Fehler ist vorbei. */
@@ -49,6 +54,12 @@ class GesundheitEinstellung internal constructor(private val prefs: SharedPrefer
             remove(FEHLER)
         }
         _zuletztGeschrieben.value = um
+        _fehler.value = null
+    }
+
+    /** Ein Lauf ist ohne geschriebene Tage fertig geworden: Ein früherer Fehler ist vorbei. */
+    fun fehlerVorbei() {
+        prefs.edit { remove(FEHLER) }
         _fehler.value = null
     }
 
