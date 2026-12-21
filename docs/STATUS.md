@@ -1,6 +1,6 @@
 # Status Foody V4
 
-Stand: 18.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Planung` (bewusst außerhalb des Repos).
+Stand: 21.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Planung` (bewusst außerhalb des Repos).
 
 ## Erledigt
 
@@ -61,10 +61,10 @@ Stand: 18.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 - **Etappe 4 – Schritt 4 · Ideen:** V7 (Mahlzeit-Vorlagen, „wie gestern“), V11 (Ernährung nach Health Connect, mit
   Mikros), V12 (Wochenüberblick mit Mikros), V15 (Fehlertexte und markierte Felder für den Bildschirmleser); danach V16
   (Abnahme V4) und der Rollout.
-- **Mikros der Startdaten fehlen** (ADR 0026 Punkt 8, Entscheidung 18.12.: zuerst in Etappe 4): Die 379
-  Katalog-Einträge einer frischen Installation haben nur die 7 Grundfelder; im BLS sind die 18 Mikros zu 98 % da (alle
-  zugleich 79 %). Aus dem BLS übernommene Zutaten werden noch nicht nachgezogen. Der Nachtrag alter Einträge braucht
-  einen neuen Merker, weil `NaehrwerteNachtragen` je Gerät nur einmal läuft.
+- **Startdaten 12 mit Mikros** (ADR 0026 Punkt 8, 21.12., Zuordnung vom Nutzer geprüft): 305 von 386 Startzutaten
+  nehmen alle Werte ihres BLS-Eintrags, Lammkeule und Hähnchenkeule kommen mit Mikros aus der Schweizer
+  Nährwertdatenbank bzw. USDA, 79 Ausnahmen ohne Mikros (Gewürze, Mischungen, Sammelnamen). Unveränderte Start- und
+  BLS-Zutaten werden nachgezogen, alte Tagebucheinträge ergänzt (neuer Merker `mikrosNachgetragen`).
 - **Katalog zeigt Art und Herkunft noch nicht** (ADR 0026 Punkte 3 und 7); in Eintragen steht die Herkunft in der
   Zeile.
 - **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Eine
@@ -78,4 +78,4 @@ Stand: 18.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 ## Nächste Session startet mit
 
 1. Etappe 4 mit dem Prompt aus `C:\Dev\Ernährung und Fitness Planung\prompt-etappe-4.md` beginnen.
-2. Zuerst die Mikros der Startdaten (mit neuem Merker für den Nachtrag), dann V7 und die ADR für Health Connect (V11).
+2. V7 (Vorschlag mit Tippzahl je Weg) und die ADR für Health Connect (V11); dazu Art und Herkunft im Katalog.

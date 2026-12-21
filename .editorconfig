@@ -27,7 +27,7 @@ ktlint_standard_trailing-comma-on-declaration-site = disabled
 ktlint_standard_filename = disabled
 
 # Startdaten und Testfälle enthalten lange Texte am Stück
-[**/startdaten/Startdaten.kt]
+[**/startdaten/Startdaten{,Bls}.kt]
 max_line_length = off
 
 [**/src/{test,testStile,androidTest}/**.kt]

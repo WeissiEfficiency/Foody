@@ -102,7 +102,7 @@ class NaehrwerteNachtragenTest {
     fun neueFreieUndQuelloseEintraegeBleiben() = runTest {
         hafer()
         val neu = eintrag("t-neu", TagebuchArt.ZUTAT)
-            .copy(zutatId = "z-hafer", menge = BigDecimal("50"), einheit = MeasureUnit.GRAM, herkunft = NaehrwertHerkunft.BLS)
+            .copy(zutatId = "z-hafer", menge = BigDecimal("50"), einheit = MeasureUnit.GRAM, herkunft = NaehrwertHerkunft.OPEN_FOOD_FACTS)
         val frei = eintrag("t-frei", TagebuchArt.FREI)
         val ohneZutat = eintrag("t-weg", TagebuchArt.ZUTAT).copy(zutatId = "z-weg", menge = BigDecimal("50"), einheit = MeasureUnit.GRAM)
         listOf(neu, frei, ohneZutat).forEach { db.tagebuchDao().upsert(it) }
@@ -112,5 +112,52 @@ class NaehrwerteNachtragenTest {
         assertEquals(neu, db.tagebuchDao().nachId("t-neu"))
         assertEquals(frei, db.tagebuchDao().nachId("t-frei"))
         assertEquals(ohneZutat, db.tagebuchDao().nachId("t-weg"))
+    }
+
+    @Test
+    fun nachDemErstenNachtragKommenDieMikrosDerStartdaten() = runTest {
+        // Der erste Nachtrag (bis Startdaten 11) lief schon: Ballaststoffe da, Mikros fehlten, weil die Zutat keine hatte
+        prefs.edit().putBoolean("naehrwerteNachgetragen", true).commit()
+        hafer()
+        val alt = eintrag("t-zutat", TagebuchArt.ZUTAT)
+            .copy(zutatId = "z-hafer", menge = BigDecimal("50"), einheit = MeasureUnit.GRAM, ballaststoffe = BigDecimal("3"))
+        db.tagebuchDao().upsert(alt)
+
+        assertEquals(1, nachtrag().nachtragen())
+
+        val e = assertNotNull(db.tagebuchDao().nachId("t-zutat"))
+        e.zusatz.eisen.ist("2")
+        e.ballaststoffe.ist("3") // bekannt: bleibt, wie festgehalten
+        assertEquals(alt, e.copy(zusatz = ZusatzNaehrwerte(), updatedAt = 5))
+        assertEquals(0, nachtrag(10_000L).nachtragen(), "läuft nur einmal")
+    }
+
+    @Test
+    fun eintraegeAusFrueherUebernommenenBlsZutatenBekommenMikros() = runTest {
+        hafer()
+        val alt = eintrag("t-bls", TagebuchArt.ZUTAT)
+            .copy(zutatId = "z-hafer", menge = BigDecimal("50"), einheit = MeasureUnit.GRAM, herkunft = NaehrwertHerkunft.BLS)
+        db.tagebuchDao().upsert(alt)
+
+        assertEquals(1, nachtrag().nachtragen())
+
+        assertNotNull(db.tagebuchDao().nachId("t-bls")).zusatz.eisen.ist("2")
+    }
+
+    @Test
+    fun eintraegeAusStartdatenBekommenFehlendeMikros() = runTest {
+        hafer()
+        val alt = eintrag("t-start", TagebuchArt.ZUTAT).copy(
+            zutatId = "z-hafer", menge = BigDecimal("50"), einheit = MeasureUnit.GRAM, herkunft = NaehrwertHerkunft.STARTDATEN,
+            ballaststoffe = BigDecimal("3"),
+        )
+        db.tagebuchDao().upsert(alt)
+
+        assertEquals(1, nachtrag().nachtragen())
+
+        val e = assertNotNull(db.tagebuchDao().nachId("t-start"))
+        e.zusatz.eisen.ist("2")
+        e.ballaststoffe.ist("3")
+        assertEquals(NaehrwertHerkunft.STARTDATEN, e.herkunft)
     }
 }

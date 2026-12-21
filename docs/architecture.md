@@ -84,8 +84,9 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   aktivem Sync gesperrt; `allesLoeschen()` leert die Fachtabellen und spielt den Startkatalog neu ein. Prüfungen beim
   Wiederherstellen: `docs/security.md`.
 - **Startdaten und Nachträge** beim App-Start (`FoodyApp`): `StartdatenLader` (Startkatalog `Startdaten`, versioniert;
-  überschreibt bearbeitete Felder nicht, Regel 50), `KuechenmasseNachtragen` (Regeln 30, 31), `BlsDichteNachtragen` (Regel 33),
-  `ZuckerNachtragen` und `NaehrwerteNachtragen` (einmal je Gerät, Regel 43). `PortionenNachtrag` ordnet Markdown-Dateien über `sourceUrl` zu (aus dem
+  Werte der BLS-Zeilen aus `StartdatenBls`, einem geprüften Abzug des Auszugs; überschreibt bearbeitete Felder nicht und
+  zieht unveränderte, aus dem BLS übernommene Zutaten nach, Regel 50), `KuechenmasseNachtragen` (Regeln 30, 31), `BlsDichteNachtragen` (Regel 33),
+  `ZuckerNachtragen` und `NaehrwerteNachtragen` (einmal je Gerät, Merker `zuckerNachgetragen` bzw. `mikrosNachgetragen`, Regel 43). `PortionenNachtrag` ordnet Markdown-Dateien über `sourceUrl` zu (aus dem
   Import-Blatt).
 - **BLS-Auszug** (ADR 0018, 0026): `assets/bls/bls_4_0.tsv` mit den 28 Nährstoffen (Regel 41), erzeugt mit
   `werkzeuge/bls_auszug.py` aus der Quelldatei in `C:\Dev\Foody-Quellen\bls\`; `BlsNachschlag` lädt ihn beim ersten

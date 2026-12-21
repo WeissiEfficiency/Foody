@@ -2,10 +2,13 @@ package de.foody.core.data.startdaten
 
 import android.content.Context
 import androidx.room.Room
+import de.foody.core.data.bls.BlsNachschlag
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.SyncZustandEntity
+import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.NaehrwertHerkunft
+import de.foody.domain.NutrientBasis
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -14,7 +17,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 import java.math.BigDecimal
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -25,7 +30,10 @@ class StartdatenLaderTest {
     private lateinit var db: FoodyDatenbank
     private val kontext: Context get() = RuntimeEnvironment.getApplication()
     private val prefs get() = kontext.getSharedPreferences("foody", Context.MODE_PRIVATE)
-    private val lader get() = StartdatenLader(db, kontext)
+    private val lader get() = StartdatenLader(db, kontext, bls)
+
+    /** Der eingecheckte BLS-Auszug (Arbeitsverzeichnis der Tests ist der Modulordner). */
+    private val bls = BlsNachschlag({ File("src/main/assets/${BlsNachschlag.ASSET}").readLines(Charsets.UTF_8).asSequence() }, EmptyCoroutineContext)
 
     @Before
     fun setUp() {
@@ -150,7 +158,7 @@ class StartdatenLaderTest {
         db.zutatDao().upsert(ZutatEntity(id = "eigen-butter", canonicalName = "Butter", createdAt = 1, updatedAt = 1))
         lader.ladenWennNoetig()
         val butter = assertNotNull(db.zutatDao().nachId("eigen-butter"))
-        assertEquals(BigDecimal("3050"), butter.energyKj)
+        assertEquals(Startdaten.zutaten(0).first { it.id == "seed-butter" }.energyKj, butter.energyKj)
         assertEquals(null, db.zutatDao().nachId("seed-butter"))
     }
 
@@ -204,5 +212,72 @@ class StartdatenLaderTest {
         lader.ladenWennNoetig()
         val vorgemerkt = db.syncDao().outbox().map { it.recordId }.toSet()
         assertTrue("seed-reis" in vorgemerkt && "seed-butter" in vorgemerkt)
+    }
+
+    @Test
+    fun vonVersionElfKommenAlleBlsWerte() = runTest {
+        // Stand v11: Milch als Näherungswert je 100 ml, Lammkeule als Näherungswert, Currypaste ohne BLS
+        val v12 = Startdaten.zutaten(1).associateBy { it.id }
+        Startdaten.zutaten(1).forEach { db.zutatDao().upsert(it) }
+        db.zutatDao().upsert(
+            v12.getValue("seed-milch").copy(
+                nutrientBasis = NutrientBasis.PER_100_ML, energyKj = BigDecimal("270"), protein = BigDecimal("3.4"),
+                nutrientSource = Startdaten.QUELLE, zusatz = ZusatzNaehrwerte(), herkunftCode = null,
+            ),
+        )
+        db.zutatDao().upsert(
+            v12.getValue("seed-lammkeule").copy(energyKj = BigDecimal("785"), nutrientSource = Startdaten.QUELLE, zusatz = ZusatzNaehrwerte()),
+        )
+        prefs.edit().putInt("seedVersion", 11).commit()
+
+        lader.ladenWennNoetig()
+
+        val milch = assertNotNull(db.zutatDao().nachId("seed-milch"))
+        assertEquals(NutrientBasis.PER_100_G, milch.nutrientBasis, "der BLS gilt je 100 g")
+        assertEquals(BigDecimal("1.03"), milch.densityGPerMl, "ml rechnen weiter über die Dichte")
+        assertEquals(NaehrwertHerkunft.BLS, milch.naehrwertHerkunft)
+        assertEquals("M111300", milch.herkunftCode)
+        assertNotNull(milch.zusatz.calcium, "Mikros aus dem BLS")
+        assertTrue(milch.wieStart(v12.getValue("seed-milch")))
+        val lamm = assertNotNull(db.zutatDao().nachId("seed-lammkeule"))
+        assertEquals(NaehrwertHerkunft.STARTDATEN, lamm.naehrwertHerkunft, "Schweizer Nährwertdatenbank")
+        assertEquals(0, BigDecimal("0.79").compareTo(lamm.zusatz.jod))
+        val curry = assertNotNull(db.zutatDao().nachId("seed-currypaste"))
+        assertTrue(curry.wieStart(v12.getValue("seed-currypaste")), "ohne BLS bleibt alles")
+    }
+
+    @Test
+    fun ausDemBlsUebernommeneZutatenBekommenDieMikros() = runTest {
+        // Vor Datenbank 12 übernommen: Makros wie im BLS, ohne übrige Werte und Code
+        val erbse = Startdaten.zutaten(1).first { it.id == "seed-erbsen" }
+        val uebernommen = erbse.copy(
+            id = "eigen-erbse", canonicalName = "Erbse grün, roh", zusatz = ZusatzNaehrwerte(), herkunftCode = null, createdAt = 1, updatedAt = 1,
+        )
+        val geaendert = uebernommen.copy(id = "eigen-erbse-2", canonicalName = "Erbsen frisch", energyKj = BigDecimal("300"))
+        db.zutatDao().upsert(uebernommen)
+        db.zutatDao().upsert(geaendert)
+
+        lader.ladenWennNoetig()
+
+        val e = assertNotNull(db.zutatDao().nachId("eigen-erbse"))
+        assertEquals("G760100", e.herkunftCode)
+        assertEquals(erbse.zusatz, e.zusatz)
+        assertTrue(e.updatedAt > 1, "damit es synchronisiert")
+        assertEquals(geaendert.copy(naehrwertHerkunft = NaehrwertHerkunft.BLS), db.zutatDao().nachId("eigen-erbse-2"), "geänderte Werte bleiben")
+    }
+
+    @Test
+    fun nachziehenAendertNurVorhandeneUnveraenderte() = runTest {
+        // Wie nach dem Wiederherstellen einer älteren Sicherung: Version 12 gilt schon, die Milch ist noch v11
+        val milch = Startdaten.zutaten(1).first { it.id == "seed-milch" }
+        db.zutatDao().upsert(milch.copy(nutrientBasis = NutrientBasis.PER_100_ML, energyKj = BigDecimal("270"), nutrientSource = Startdaten.QUELLE, zusatz = ZusatzNaehrwerte()))
+        db.zutatDao().upsert(ZutatEntity(id = "eigen-butter", canonicalName = "Butter", createdAt = 1, updatedAt = 1))
+        prefs.edit().putInt("seedVersion", Startdaten.VERSION).commit()
+
+        assertEquals(1, lader.nachziehen())
+
+        assertTrue(assertNotNull(db.zutatDao().nachId("seed-milch")).wieStart(milch))
+        assertEquals(null, db.zutatDao().nachId("eigen-butter")?.energyKj, "eigene Zutaten ergänzt es nicht")
+        assertEquals(2, db.zutatDao().alle().size, "Fehlendes legt es nicht an")
     }
 }

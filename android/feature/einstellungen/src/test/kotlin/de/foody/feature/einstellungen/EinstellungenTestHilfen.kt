@@ -6,6 +6,7 @@ import androidx.room.Room
 import de.foody.core.data.DarstellungSpeicher
 import de.foody.core.data.Einstellungsschluessel
 import de.foody.core.data.TageszielSpeicher
+import de.foody.core.data.bls.BlsNachschlag
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.fotos.FotoAblage
 import de.foody.core.data.fotos.FotoIndex
@@ -33,6 +34,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** Ersatz für das Konto: merkt sich die Aufrufe, Ergebnisse frei vorgebbar. */
 internal class ErsatzKonto : KontoZugriff {
@@ -86,7 +88,7 @@ internal class EinstellungenTestUmgebung {
     val konto = ErsatzKonto()
     val darstellung = DarstellungSpeicher(kontext)
     val ziel = TageszielSpeicher(kontext)
-    val sicherung = Sicherung(kontext, db, ablage, SyncSpeicher(db, ablage, FotoIndex(db.syncDao(), ablage)), StartdatenLader(db, kontext))
+    val sicherung = Sicherung(kontext, db, ablage, SyncSpeicher(db, ablage, FotoIndex(db.syncDao(), ablage)), StartdatenLader(db, kontext, BlsNachschlag({ emptySequence() }, EmptyCoroutineContext)))
 
     init {
         kontext.getSharedPreferences(Einstellungsschluessel.PREFS, Context.MODE_PRIVATE).edit().clear().commit()

@@ -6,6 +6,7 @@ import android.graphics.Color
 import androidx.core.content.edit
 import androidx.room.Room
 import de.foody.core.data.Einstellungsschluessel
+import de.foody.core.data.bls.BlsNachschlag
 import de.foody.core.data.db.ArbeitsschrittEntity
 import de.foody.core.data.db.EinkaufsartikelEntity
 import de.foody.core.data.db.EinkaufsartikelQuelleEntity
@@ -20,6 +21,7 @@ import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.fotos.FotoAblage
 import de.foody.core.data.fotos.FotoIndex
+import de.foody.core.data.startdaten.Startdaten
 import de.foody.core.data.startdaten.StartdatenLader
 import de.foody.core.data.sync.SyncSpeicher
 import de.foody.domain.MeasureUnit
@@ -51,6 +53,7 @@ import java.util.concurrent.atomic.AtomicReference
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.random.Random
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -85,7 +88,7 @@ class SicherungTest {
 
     private fun sicherungFuer(d: FoodyDatenbank): Sicherung {
         val s = SyncSpeicher(d, ablage, FotoIndex(d.syncDao(), ablage))
-        return Sicherung(context, d, ablage, s, StartdatenLader(d, context))
+        return Sicherung(context, d, ablage, s, StartdatenLader(d, context, BlsNachschlag({ emptySequence() }, EmptyCoroutineContext)))
     }
 
     @Before
@@ -94,7 +97,7 @@ class SicherungTest {
         db = neueDatenbank()
         ablage = FotoAblage(context)
         sync = SyncSpeicher(db, ablage, FotoIndex(db.syncDao(), ablage))
-        sicherung = Sicherung(context, db, ablage, sync, StartdatenLader(db, context))
+        sicherung = Sicherung(context, db, ablage, sync, StartdatenLader(db, context, BlsNachschlag({ emptySequence() }, EmptyCoroutineContext)))
     }
 
     @After
@@ -331,13 +334,33 @@ class SicherungTest {
     fun formatDreiTraegtWerteNach() = runTest {
         context.getSharedPreferences(Einstellungsschluessel.PREFS, Context.MODE_PRIVATE).edit {
             putBoolean(Einstellungsschluessel.ZUCKER_NACHGETRAGEN, true)
-            putBoolean(Einstellungsschluessel.NAEHRWERTE_NACHGETRAGEN, true)
+            putBoolean(Einstellungsschluessel.MIKROS_NACHGETRAGEN, true)
         }
         val json = formatDreiJson.replace("\"fiber\": null, \"sugar\": null", "\"fiber\": \"1.2\", \"sugar\": \"2.6\"")
         assertIs<ImportErgebnis.Fertig>(lesen(zip("photos/1.jpg" to kleinesJpeg(), "backup.json" to json.toByteArray())))
         val t1 = assertNotNull(db.tagebuchDao().nachId("t1"))
         assertEquals(0, BigDecimal("3.9").compareTo(t1.zucker))
         assertEquals(0, BigDecimal("1.8").compareTo(t1.ballaststoffe))
+    }
+
+    /**
+     * ADR 0026, Punkt 8: Eine Sicherung von vor Startdaten 12 bringt Startzutaten mit Näherungswerten mit. Nach dem
+     * Import zieht der Lader die unveränderten nach, obwohl Version 12 schon geladen ist; Fehlendes legt er nicht an.
+     */
+    @Test
+    fun startzutatenAusAelteremStandWerdenNachgezogen() = runTest {
+        context.getSharedPreferences(Einstellungsschluessel.PREFS, Context.MODE_PRIVATE).edit { putInt(Einstellungsschluessel.SEED_VERSION, Startdaten.VERSION) }
+        val milch = """{"id": "seed-milch", "name": "Milch 3,5 %", "category": "Kühlregal", "density": "1.03", "pieceWeight": null,
+            "basis": "PER_100_ML", "energyKj": "270", "protein": "3.4", "carbs": "4.8", "fat": "3.5", "fiber": "0", "sugar": "4.8",
+            "salt": "0.1", "source": "Näherungswert (Startdaten)", "createdAt": 1, "updatedAt": 2, "barcode": null},
+            """
+        val json = formatDreiJson.replace("\"ingredients\": [", "\"ingredients\": [" + milch)
+        assertIs<ImportErgebnis.Fertig>(lesen(zip("photos/1.jpg" to kleinesJpeg(), "backup.json" to json.toByteArray())))
+        val m = assertNotNull(db.zutatDao().nachId("seed-milch"))
+        assertEquals("M111300", m.herkunftCode)
+        assertEquals(NutrientBasis.PER_100_G, m.nutrientBasis)
+        assertNotNull(m.zusatz.calcium)
+        assertNull(db.zutatDao().nachId("seed-reis"), "was in der Sicherung fehlt, bleibt weg")
     }
 
     /** C8: Sicherungen der v1 (mit Vorrat, auch als reines JSON) liest die App nicht mehr; nichts wird geändert. */

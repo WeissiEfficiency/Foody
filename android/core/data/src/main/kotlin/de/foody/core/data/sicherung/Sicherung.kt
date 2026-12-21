@@ -286,15 +286,17 @@ class Sicherung(
     }
 
     /**
-     * Eine ältere Sicherung (Format 3) bringt Tagebucheinträge ohne Zucker bzw. ohne Ballaststoffe, Salz und übrige
-     * Nährwerte mit: Die beiden Nachträge, die je Gerät nur einmal laufen, vergessen ihr Merkzeichen und laufen gleich
-     * noch einmal (ADR 0026, Punkt 6). Einträge mit Werten fassen sie nicht an.
+     * Eine ältere Sicherung bringt Start- und BLS-Zutaten eines früheren Stands (ohne Mikros) und Tagebucheinträge ohne
+     * Zucker bzw. ohne übrige Nährwerte mit: Erst zieht [StartdatenLader.nachziehen] die unveränderten Zutaten nach, dann
+     * vergessen die beiden Nachträge, die je Gerät nur einmal laufen, ihr Merkzeichen und laufen gleich noch einmal
+     * (ADR 0026, Punkte 6 und 8). Geänderte Zutaten und ganz bekannte Werte fassen sie nicht an.
      */
     private suspend fun nachtragenNachImport() {
+        startdaten.nachziehen()
         val prefs = context.getSharedPreferences(Einstellungsschluessel.PREFS, Context.MODE_PRIVATE)
         prefs.edit {
             remove(Einstellungsschluessel.ZUCKER_NACHGETRAGEN)
-            remove(Einstellungsschluessel.NAEHRWERTE_NACHGETRAGEN)
+            remove(Einstellungsschluessel.MIKROS_NACHGETRAGEN)
         }
         ZuckerNachtragen(db, prefs, System::currentTimeMillis).nachtragen()
         NaehrwerteNachtragen(db, prefs, System::currentTimeMillis).nachtragen()

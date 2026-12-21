@@ -75,6 +75,25 @@ object Tagebuch {
     /** Die Nährstoffe in [Naehrwerte.weitere]. */
     val WEITERE: List<Nutrient> = Nutrient.entries.filter { it !in KERN }
 
+    /** Übrige Werte eines Eintrags und die Lücken des ganzen Eintrags, nach [weitereErgaenzt]. */
+    data class Ergaenzung(val weitere: Map<Nutrient, BigDecimal>, val luecken: Set<Nutrient>)
+
+    /**
+     * Übrige Werte ([weitere], [luecken]) eines festgehaltenen Eintrags, ergänzt um die von [heute] (Nachtrag, Regel 43):
+     * Ein Wert, der fehlt oder nur teilweise bekannt war, nimmt den heutigen samt dessen Lücke; ein ganz bekannter bleibt.
+     * Energie, Makros und Zucker und ihre Lücken bleiben, wie sie festgehalten wurden (ADR 0007). `null` ohne Änderung.
+     */
+    fun weitereErgaenzt(weitere: Map<Nutrient, BigDecimal>, luecken: Set<Nutrient>, heute: Naehrwerte): Ergaenzung? {
+        val neu = WEITERE.filter { n -> heute.weitere[n] != null && (weitere[n] == null || n in luecken) }
+        if (neu.isEmpty()) return null
+        val ergebnis = Ergaenzung(
+            weitere = weitere.filterKeys { it in WEITERE } + neu.associateWith { heute.weitere.getValue(it) },
+            luecken = luecken - neu.toSet() + neu.filter { it in heute.luecken },
+        )
+        val vorher = Ergaenzung(weitere.filterKeys { it in WEITERE }, luecken)
+        return ergebnis.takeIf { e -> e.luecken != vorher.luecken || e.weitere.any { (n, v) -> vorher.weitere[n]?.compareTo(v) != 0 } }
+    }
+
     /**
      * Werte für [portionen] des Rezepts: alle Nährstoffe, die für mindestens eine Zutat bekannt sind; nur teilweise
      * bekannte stehen in [Naehrwerte.luecken] (Regel 43).
