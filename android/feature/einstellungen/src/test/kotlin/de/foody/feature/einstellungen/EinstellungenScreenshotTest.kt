@@ -2,12 +2,16 @@ package de.foody.feature.einstellungen
 
 import android.os.Looper
 import android.provider.Settings
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -17,6 +21,7 @@ import de.foody.core.data.db.ZutatEntity
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.FoodyHintergrund
 import de.foody.core.designsystem.stil.FoodyStil
+import de.foody.core.gesundheit.GesundheitStatus
 import de.foody.core.testing.FoodyBildvergleich
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -27,11 +32,12 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 
 /**
  * Referenzbilder der Einstellungsseite: nicht verbunden und verbunden (gesperrt) – hell/dunkel × Handy/Tablet –, dazu
- * die Rückfrage „Alle Daten löschen?“ als ganzer Bildschirm. Drei Zutaten im Katalog (Zeile „Zutatenkatalog 3“).
+ * die Rückfrage „Alle Daten löschen?“ als ganzer Bildschirm und der Abschnitt „Health Connect“ (aus, Erlaubnis fehlt). Drei Zutaten im Katalog (Zeile „Zutatenkatalog 3“).
  */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(AndroidJUnit4::class)
@@ -94,6 +100,28 @@ class EinstellungenScreenshotTest {
         compose.warteAufText("Alle Daten löschen?")
         compose.waitForIdle()
         captureScreenRoboImage("src/test/screenshots/loeschen_hell_handy.png", roborazziOptions = vergleich)
+    }
+
+    /** Health Connect (ADR 0028): aus (hell) und eingeschaltet ohne Erlaubnis (dunkel), der Abschnitt allein. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun healthConnect() {
+        val faelle = listOf(
+            Triple("aus_hell", false, GesundheitStatus.Aus),
+            Triple("erlaubnis_fehlt_dunkel", true, GesundheitStatus.ErlaubnisFehlt),
+        )
+        for ((name, dunkel, status) in faelle) {
+            val z = EinstellungenZustand(gesundheit = status, gesundheitText = gesundheitStatusText(status, ZoneOffset.UTC))
+            captureRoboImage("src/test/screenshots/health_connect_${name}_handy.png", roborazziOptions = vergleich) {
+                FoodyTheme(dunkel = dunkel, unschaerfe = false) {
+                    FoodyHintergrund {
+                        Box(Modifier.padding(16.dp)) {
+                            HealthConnectAbschnitt(z, {}, {}, {}, {})
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun alle(geraet: String) {

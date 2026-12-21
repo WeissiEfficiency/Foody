@@ -38,6 +38,25 @@ class ManifestTest {
         assertNull(anbieter("rezeptfotos"))
     }
 
+    /**
+     * Health Connect (ADR 0028): nur Ernährung schreiben; der Alias für die Datenschutz-Erklärung ist exportiert, aber nur
+     * mit START_VIEW_PERMISSION_USAGE (hat nur das System) aufrufbar und zeigt auf die Haupt-Activity.
+     */
+    @Test
+    fun healthConnectNurSchreibenUndGeschuetzterAlias() {
+        val pm = kontext.packageManager
+        val paket = pm.getPackageInfo(kontext.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+        val health = paket.requestedPermissions.orEmpty().filter { it.startsWith("android.permission.health.") }
+        assertEquals(listOf("android.permission.health.WRITE_NUTRITION"), health)
+        val aufruf = android.content.Intent("android.intent.action.VIEW_PERMISSION_USAGE")
+            .addCategory("android.intent.category.HEALTH_PERMISSIONS").setPackage(kontext.packageName)
+        val alias = assertNotNull(pm.queryIntentActivities(aufruf, 0).singleOrNull()?.activityInfo, "Alias fehlt")
+        assertEquals("de.foody.app.HealthConnectDatenschutz", alias.name)
+        assertEquals("de.foody.app.MainActivity", alias.targetActivity)
+        assertEquals(true, alias.exported)
+        assertEquals("android.permission.START_VIEW_PERMISSION_USAGE", alias.permission)
+    }
+
     /** Regeln aus `data_extraction_rules.xml` je Abschnitt als „domain:path“. */
     private fun ausnahmen(): Map<String, List<String>> {
         val ergebnis = mutableMapOf<String, MutableList<String>>()

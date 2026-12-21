@@ -28,6 +28,7 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.feature.einkauf.EinkaufRoute
 import de.foody.feature.einstellungen.EinstellungenRoute
+import de.foody.feature.einstellungen.HealthConnectDatenschutzRoute
 import de.foody.feature.einstellungen.VerbindenRoute
 import de.foody.feature.heute.HeuteRoute
 import de.foody.feature.heute.tagebuch.EintragenRoute
@@ -181,7 +182,8 @@ const val EINTRAGEN_LINK = "${SCHEMA}eintragen"
 /**
  * Alle Ziele der V3. Deep Links: `foody://rezept/{id}`, `foody://einkauf/{listeId}`,
  * `foody://kochen/{rezeptId}?portionen={n}`, `foody://tagebuch/{datum}` (ungültiges Datum → heute), `foody://woche`; dazu
- * die Links der Widgets ([WidgetStart]), die [widgetStartOeffnen] behandelt (bei laufender App über [deepLinkOeffnen]).
+ * die Links der Widgets ([WidgetStart]), die [widgetStartOeffnen] behandelt (bei laufender App über [deepLinkOeffnen]),
+ * und die Datenschutz-Seite zu Health Connect über die Aktion [DATENSCHUTZ_AKTION] (ohne Uri).
  *
  * Das Tagebuch taucht im Grauen (Immersiv) aus dem Dunkel des Auges auf, wenn es von „Heute“ kommt; das Rezept aus der
  * ersten Seite des aufgeschlagenen Bands, wenn es aus der Bibliothek kommt.
@@ -210,6 +212,10 @@ fun FoodyNavHost(nav: NavHostController, bildschirme: Bildschirme, modifier: Mod
         }
         composable<Einstellungen> { bildschirme.einstellungen(nav) }
         composable<ServerVerbinden> { bildschirme.serverVerbinden(nav) }
+        // Aus Health Connect (Datenschutz zu Foodys Erlaubnis): beim Kaltstart über den Start-Intent, sonst deepLinkOeffnen
+        composable<HealthConnectDatenschutz>(deepLinks = listOf(navDeepLink { action = DATENSCHUTZ_AKTION })) {
+            HealthConnectDatenschutzRoute(onZurueck = { nav.popBackStack() })
+        }
         composable<Zutaten> { bildschirme.zutaten(nav) }
         composable<Zutat> { bildschirme.zutat(it.toRoute<Zutat>().id, nav) }
         composable<RezeptDetail>(
@@ -263,11 +269,16 @@ private fun NavBackStackEntry.istSofortZiel(): Boolean = destination.hasRoute<Ei
 /**
  * Deep Link bei laufender App (`onNewIntent`): ins laufende Gerüst navigieren. [NavHostController.handleDeepLink] baut
  * bei `FLAG_ACTIVITY_NEW_TASK` (Tipp auf die Timer-Meldung) den Task neu auf und verwirft ungespeicherte Eingaben.
- * Derselbe Link zweimal legt das Ziel nicht doppelt an. Die Widget-Links führen zu [widgetStartOeffnen].
+ * Derselbe Link zweimal legt das Ziel nicht doppelt an. Die Widget-Links führen zu [widgetStartOeffnen], die Aktion
+ * [DATENSCHUTZ_AKTION] aus Health Connect zur Datenschutz-Seite.
  */
 fun NavHostController.deepLinkOeffnen(intent: Intent): Boolean {
     intent.widgetStart()?.let {
         widgetStartOeffnen(it)
+        return true
+    }
+    if (intent.action == DATENSCHUTZ_AKTION) {
+        navigate(HealthConnectDatenschutz, navOptions { launchSingleTop = true })
         return true
     }
     val uri = intent.data ?: return false

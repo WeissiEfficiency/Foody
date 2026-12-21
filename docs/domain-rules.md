@@ -291,6 +291,15 @@
     werden sie an der leeren Mahlzeit (neben „Wie gestern“) und beim Eintragen ohne Suchtext (ein Tipp trägt ein und
     schließt; trägt er nichts ein, bleibt die Seite offen und sagt warum); gespeichert über das Menü ⋮ einer Mahlzeit,
     umbenannt und (nach Rückfrage) gelöscht in den Einstellungen; Löschen lässt das Tagebuch, wie es ist.
+53. Ernährung nach Health Connect (V11, ADR 0028, `Gesundheitsdaten`): Je Tagebucheintrag ein Datensatz mit den
+    bekannten Werten von 26 Nährstoffen (alle außer Alkohol und Salz); was fehlt, bleibt leer, nie 0. Kennt der Eintrag
+    kein Natrium, wird es aus dem Salz gerechnet (Salz ÷ 2,5, wie in der Plausibilitätsprüfung). Ein negativer Wert
+    oder einer über der Grenze von Health Connect (Energie 418.400 kJ, Massen 100 kg) fällt weg, statt den Tag
+    scheitern zu lassen. Ein Eintrag ganz ohne bekannte Werte wird nicht geschrieben und belegt keine Minute. Uhrzeit
+    je Mahlzeit fest: Frühstück 8:00, Mittagessen 12:30, Snack 15:30, Abendessen 19:00, eine unbekannte Mahlzeit gilt
+    als Snack; jeder Eintrag dauert eine Minute, die Einträge einer Mahlzeit folgen Minute für Minute in der
+    Reihenfolge des Tages (angelegt, dann ID), spätestens bis 23:59. Beim Einschalten werden die Tage mit Einträgen ab
+    30 Tage vor heute geschrieben.
 
 ## Tests je Regel
 
@@ -350,3 +359,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 50 | `StartdatenTest`, `StartdatenLaderTest.vonVersionElfKommenAlleBlsWerte`, `StartdatenLaderTest.ausDemBlsUebernommeneZutatenBekommenDieMikros`, `StartdatenLaderTest.nachziehenAendertNurVorhandeneUnveraenderte`, `SicherungTest.startzutatenAusAelteremStandWerdenNachgezogen`, `HerkunftTest.schweizerNaehrwertdatenbankIstStartdaten`, `StartdatenLaderTest.vonVersionZehnKommenDieDatenkorrekturen`, `StartdatenLaderTest.stueckgewichtDesEisNurWennUnveraendert`, `StartdatenLaderTest.blsQuellenStehenImBls`, `StueckSchaetzungTest.mehrzahlUndZusammengesetzteNamen` |
 | 51 | `WieAmTest`, `TagebuchRepositoryTest.wieGesternUebernimmtDieMahlzeitInIhrerReihenfolge`, `TagebuchRepositoryTest.wieGesternNurInEineLeereMahlzeit`, `TagebuchRepositoryTest.wieGesternOhneZutatOderRezeptBleibenDieFestgehaltenenWerte`, `TagebuchRepositoryTest.wieAmQuellenJeMahlzeitHoechstensEineWocheZurueck`, `TagebuchRepositoryTest.wieGesternRueckgaengig`, `TagebuchRepositoryTest.wieGesternNichtUmrechenbarBehaeltDieWerte`, `TagebuchRepositoryTest.wieGesternBehaeltHerkunftFreierEintraegeUndKenntRezepteOhnePortionen`, `TagebuchRepositoryTest.wieGesternInDieLeereMahlzeitAuchWennAndereGefuelltSind`, `TagebuchRepositoryTest.wieGesternRueckgaengigLaesstGeaenderteStehen`, `TagebuchTagScreenTest.wieGesternMitEinemTippUndRueckgaengig` |
 | 52 | `VorlagenRepositoryTest` (u. a. `nurInLeereTraegtNichtsDoppeltEin`, `freiePositionBehaeltAlleAngaben`, `nichtRechenbaresWirdFreiGespeichert`, `kaputteSpalteErgibtLeerePositionen`), `VorlageTextTest`, `TagebuchTagScreenTest.vorlageSpeichernUndEintragen`, `EintragenZuletztTest.vorlageDerMahlzeitMitEinemTipp`, `EintragenZuletztTest.vorlageOhneEintragBleibtOffen`, `EinstellungenScreenTest.vorlagenUmbenennenUndLoeschen`, `MigrationTest.zwoelfAufDreizehn`, `SyncTriggerTest.vorlageAendernUndLoeschenMerktVor`, `AbbildungTest.jederTypRundreise`, `SicherungTest.rundreiseFormatFuenf`, `SicherungTest.vorlagenAusDerSicherungWerdenGeprueft`, `PayloadValidatorTest.mahlzeitVorlageGueltigUndUngueltig`, `SyncTest.mahlzeitVorlageRoundTrip` |
+| 53 | `GesundheitsdatenTest`, `GesundheitAbbildungTest`, `GesundheitSchreiberTest`, `GesundheitPlanerTest.einschaltenMerktDreissigTageVorUndSchreibtSofort`, `HealthConnectZugangTest`, `OffeneTageTest`, `SyncTriggerTest.tagebuchMerktTageFuerHealthConnectVor`, `SyncTriggerTest.syncEintraegeMerkenTageVor`, `SyncTriggerTest.rueckwirkendNurTageMitEintraegen`, `SicherungLoeschenTest.geloeschteTageBleibenFuerHealthConnectOffen`, `MigrationTest.dreizehnAufVierzehn`, `HealthConnectAbschnittTest` |

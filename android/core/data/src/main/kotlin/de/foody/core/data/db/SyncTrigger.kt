@@ -8,6 +8,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * merken jede lokale Änderung der Wurzeltabellen und ihrer Kindtabellen in `sync_outbox` vor – in derselben
  * Transaktion wie die Änderung, sodass keine Schreibstelle den Sync vergessen kann.
  * Outbox-Trigger wirken nur bei `sync_state.active = 1` und `applyingRemote = 0`; fehlt die Zeile, bleibt der Sync aus.
+ * Seit Version 14 stehen hier auch die Trigger für Health Connect ([hcTrigger]): Sie gehören nicht zum Sync, liegen
+ * aber hier, damit [anweisungen] und [namen] alle Trigger der Datenbank nennen.
  *
  * Regeln:
  * - **Rekursion:** Room schaltet `PRAGMA recursive_triggers` auf jeder Schreibverbindung ein (InvalidationTracker).
@@ -110,8 +112,25 @@ object SyncTrigger {
     /** Die Trigger der Version 13 (Migration 12 → 13): Fassung 12 und `mahlzeit_vorlage`. Nie nachträglich ändern. */
     val anweisungenFassung13: List<String> = anweisungenFassung12 + wurzelnAb13.flatMap(::wurzelTrigger)
 
+    /**
+     * Health Connect (seit Version 14, ADR 0028): Jede Änderung im Tagebuch merkt ihren Tag in `hc_offen` vor – neue
+     * Einträge das neue Datum, geänderte das alte und das neue, gelöschte das alte. Ohne Bedingung: auch bei inaktivem
+     * Sync und beim Anwenden von Server-Daten (die Einträge des anderen Geräts gehören dazu). Rooms `@Upsert` löst je
+     * nach Fall den INSERT- oder den UPDATE-Trigger aus, ein `REPLACE` beide Seiten. Wie [vormerken] ohne
+     * Konfliktklausel: Die äußere Anweisung (Rooms `INSERT OR ABORT`) gälte sonst auch hier, ein `INSERT OR IGNORE`
+     * scheiterte an einem schon offenen Tag.
+     */
+    private val hcTrigger: List<String> = listOf(
+        trigger("hc_tagebuch_eintrag_ai", "AFTER INSERT ON tagebuch_eintrag", "1", hcVormerken("NEW")),
+        trigger("hc_tagebuch_eintrag_au", "AFTER UPDATE ON tagebuch_eintrag", "1", hcVormerken("OLD") + "\n" + hcVormerken("NEW")),
+        trigger("hc_tagebuch_eintrag_ad", "AFTER DELETE ON tagebuch_eintrag", "1", hcVormerken("OLD")),
+    )
+
+    /** Die Trigger der Version 14 (Migration 13 → 14): Fassung 13 und die für Health Connect. Nie nachträglich ändern. */
+    val anweisungenFassung14: List<String> = anweisungenFassung13 + hcTrigger
+
     /** Alle `CREATE TRIGGER`-Anweisungen der aktuellen Version (für `onCreate`). */
-    val anweisungen: List<String> = anweisungenFassung13
+    val anweisungen: List<String> = anweisungenFassung14
 
     private val namensMuster = Regex("""^CREATE TRIGGER IF NOT EXISTS (\w+) """)
 
@@ -124,6 +143,9 @@ object SyncTrigger {
     /** Namen der Trigger aus [anweisungenFassung12]. */
     val namenFassung12: List<String> = anweisungenFassung12.map { namensMuster.find(it)!!.groupValues[1] }
 
+    /** Namen der Trigger aus [anweisungenFassung13]. */
+    val namenFassung13: List<String> = anweisungenFassung13.map { namensMuster.find(it)!!.groupValues[1] }
+
     /** Legt alle Trigger an (idempotent). */
     fun anlegen(db: SupportSQLiteDatabase) = anweisungen.forEach(db::execSQL)
 
@@ -135,6 +157,9 @@ object SyncTrigger {
 
     /** Legt die Trigger der Fassung von Version 13 an (idempotent); spätere Tabellen gibt es dann noch nicht. */
     fun anlegenFassung13(db: SupportSQLiteDatabase) = anweisungenFassung13.forEach(db::execSQL)
+
+    /** Legt die Trigger der Fassung von Version 14 an (idempotent). */
+    fun anlegenFassung14(db: SupportSQLiteDatabase) = anweisungenFassung14.forEach(db::execSQL)
 
     /** Entfernt alle Trigger dieser Fassung. */
     fun entfernen(db: SupportSQLiteDatabase) = namen.forEach { db.execSQL("DROP TRIGGER IF EXISTS $it") }
@@ -153,6 +178,10 @@ object SyncTrigger {
             "INSERT INTO sync_outbox(type, recordId, deleted, queuedAt) SELECT $typ, $id, $d, $JETZT " +
             "WHERE NOT EXISTS (SELECT 1 FROM sync_outbox WHERE type = $typ AND recordId = $id)$und;"
     }
+
+    /** Tag `[zeile].datum` in `hc_offen` vormerken, falls er dort noch fehlt (ohne Konfliktklausel, siehe [hcTrigger]). */
+    private fun hcVormerken(zeile: String) =
+        "INSERT INTO hc_offen (datum) SELECT $zeile.datum WHERE NOT EXISTS (SELECT 1 FROM hc_offen WHERE datum = $zeile.datum);"
 
     private fun trigger(name: String, ereignis: String, bedingung: String, rumpf: String) =
         "CREATE TRIGGER IF NOT EXISTS $name $ereignis WHEN $bedingung BEGIN\n$rumpf\nEND"

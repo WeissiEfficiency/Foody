@@ -301,3 +301,12 @@ data class SucheOhneTrefferEntity(
     /** Zuletzt gesucht (Epoch-ms). */
     val zuletzt: Long,
 )
+
+/**
+ * Tag, dessen Ernährung noch nach Health Connect muss (`hc_offen`, seit Version 14, ADR 0028). Trigger auf
+ * `tagebuch_eintrag` merken jeden geänderten Tag, auch aus dem Sync ([SyncTrigger.anweisungenFassung14]); die Aufgabe in
+ * `:core:gesundheit` erledigt ihn nach dem Schreiben. Nur auf dem Gerät: kein Sync, keine Sicherung. [datum] als
+ * Epoch-Tag wie `tagebuch_eintrag.datum`.
+ */
+@Entity(tableName = "hc_offen")
+data class HcOffenEntity(@PrimaryKey val datum: LocalDate)

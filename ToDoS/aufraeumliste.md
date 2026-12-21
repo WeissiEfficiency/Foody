@@ -12,6 +12,9 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 
 | Art | Was | Wo | Wann / Bedingung | Projekt |
 |---|---|---|---|---|
+| neu | Health Connect (V11, ADR 0028): `:core:gesundheit`, `hc_offen` mit Triggern `hc_tagebuch_eintrag_*`, `OffeneTage`, `Gesundheitsdaten` (Regel 53), Abschnitt und Datenschutz-Seite in `:feature:einstellungen`, Alias im Manifest | `:core:gesundheit`, `:core:data`, `:domain`, `:feature:einstellungen`, `:app` | – | V11 |
+| bedenken | Nicht gegen das echte Health Connect geprüft: Erlaubnis-Dialog, Schreiben, Löschen je Tag, „Foody-Daten löschen“, Datenschutz-Seite aus Health Connect; Migrationstest 13 → 14 nur kompiliert | Emulator mit Health Connect | Vor dem Einschalten auf dem Handy | V11 |
+| bedenken | Der Gerätewechsel von Android nimmt die Prefs `gesundheit` mit (Schalter an), nicht aber die Erlaubnis: Das neue Gerät zeigt „Erlaubnis fehlt“, bis man sie erteilt | `data_extraction_rules.xml` | Wenn es stört: `gesundheit.xml` beim Gerätewechsel ausnehmen | V11 |
 | neu | „Als Produkt anlegen“: `ProduktKnopf`, `Produktwerte.je100`, `ZutatenRepository.produktAnlegen`, Foto in Gramm (`FotoVorschlag.fuerGramm`) | `:feature:heute`, `:domain`, `:core:data` | – | Produkt anlegen (#403–#409) |
 | neu | Erlaubnis „Lokales Netzwerk“ (Android 17): `Heimnetz.kt`, Hinweis in „Server verbinden“ | `:feature:einstellungen`, `AndroidManifest.xml` | – | Heimnetz |
 | bedenken | Ein schon verbundenes Gerät ohne Erlaubnis zeigt den Hinweis nur in „Server verbinden“; Heute meldet nur „Sync wartet“ | `Heimnetz.kt`, Sync-Anzeige auf Heute | Wenn es im Alltag stört: Hinweis auch auf Heute | Heimnetz |

@@ -62,10 +62,11 @@ hinter Traefik mit HTTPS) und verbindet die App unter Einstellungen → Konto. A
 |---|---|---|
 | `android/app/` | `:app` | App-Hülle: Hilt, Navigation (Seiten wischen), Deep Links, Widgets |
 | `android/feature/<bereich>/` | `:feature:heute`, `:rezepte`, `:kochen`, `:woche`, `:einkauf`, `:einstellungen`, `:zutaten` | ein Modul je Bereich; Features kennen sich nicht |
-| `android/core/data/` | `:core:data` | Room (`foody.db` Version 13), Repositories, Fotos, Sicherung, Startdaten, BLS-Auszug |
+| `android/core/data/` | `:core:data` | Room (`foody.db` Version 14), Repositories, Fotos, Sicherung, Startdaten, BLS-Auszug |
 | `android/core/sync/` | `:core:sync` | Sync-Client: Server-Zugang, Sync-Lauf, Verbinden/Trennen, Token |
 | `android/core/scan/` | `:core:scan` | Packung scannen (ADR 0013) |
 | `android/core/erkennung/` | `:core:erkennung` | Fotoerkennung mit llama.cpp auf dem Gerät (ADR 0017) |
+| `android/core/gesundheit/` | `:core:gesundheit` | Ernährung nach Health Connect schreiben (ADR 0028) |
 | `android/core/designsystem/` | `:core:designsystem` | Farbwelten, Milchglas, Komponenten, Theme; Gerüst der ruhenden Stile |
 | `android/core/testing/` | `:core:testing` | nur für Tests: `ViewModelHalter`, `nachProzessende()`, Bildvergleich |
 | `android/katalog/` | `:katalog` | kleine App zum Ansehen des Designsystems |

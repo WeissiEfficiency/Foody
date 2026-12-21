@@ -88,6 +88,9 @@ object Plausibilitaet {
     /** Um so viel dürfen gesättigte Fettsäuren das Fett übersteigen (Rundung kleiner Werte, Kochbanane im BLS). */
     private val GESAETTIGTE_RUNDUNG = BigDecimal("0.05")
 
+    /** Natrium in mg aus Salz in g (Salz ÷ 2,5, also × 400); dieselbe Rechnung wie die Prüfung Salz gegen Natrium. */
+    fun natriumAusSalz(salzG: BigDecimal): BigDecimal = salzG.divide(SALZ_JE_MG_NATRIUM)
+
     /**
      * kcal aus den Makros; `null`, wenn Eiweiß, Kohlenhydrate oder Fett fehlen. Ballaststoffe und Alkohol zählen, wenn
      * bekannt.

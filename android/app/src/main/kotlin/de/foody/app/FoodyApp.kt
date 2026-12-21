@@ -15,6 +15,7 @@ import de.foody.core.data.startdaten.StartdatenLader
 import de.foody.core.data.tagebuch.NaehrwerteNachtragen
 import de.foody.core.data.tagebuch.ZuckerNachtragen
 import de.foody.core.designsystem.AppOffen
+import de.foody.core.gesundheit.GesundheitPlaner
 import de.foody.core.sync.SyncAusloeser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,8 @@ class FoodyApp : Application(), Configuration.Provider {
 
     @Inject lateinit var widgets: WidgetBeobachter
 
+    @Inject lateinit var gesundheit: GesundheitPlaner
+
     /** Lebt so lange wie der Prozess; Fehler eines Auftrags beenden die anderen nicht. */
     private val bereich = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -56,6 +59,8 @@ class FoodyApp : Application(), Configuration.Provider {
         super.onCreate()
         ruhendeStileAus(DarstellungSpeicher(this))
         ausloeser.beimStart()
+        // Health Connect (ADR 0028): geänderte Tage etwa eine Minute später schreiben, wenn eingeschaltet
+        gesundheit.beimStart()
         bereich.launch {
             startdaten.ladenWennNoetig()
             kuechenmasse.nachtragen()
