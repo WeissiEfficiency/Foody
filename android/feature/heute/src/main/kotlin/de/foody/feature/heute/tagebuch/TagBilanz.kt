@@ -31,9 +31,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import de.foody.core.data.datumKurz
 import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.GlasFlaeche
+import de.foody.core.designsystem.komponenten.FoodyKnopf
+import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.LeererZustandZeile
 import de.foody.core.designsystem.komponenten.MakroUntergrenzen
 import de.foody.core.designsystem.komponenten.Zuckerstand
@@ -51,6 +54,9 @@ import de.foody.core.designsystem.token.GlasStufe
 import de.foody.domain.zielAnteil
 import de.foody.feature.heute.uhrzeit
 import de.foody.feature.heute.uhrzeitText
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Tagesbilanz wie im Entwurf: Ring mit den kcal (mit Tagesziel als Anteil, sonst voll), daneben Eiweiß, KH und Fett
@@ -129,8 +135,11 @@ private fun MakroBalken(name: String, gramm: String, anteil: Float, farbe: Color
 @Composable
 internal fun MahlzeitKarte(
     a: TagAbschnitt,
+    datum: LocalDate,
+    heute: LocalDate,
     onAendern: (TagebuchEintragEntity) -> Unit,
     onLoeschen: (TagebuchEintragEntity) -> Unit,
+    onWieAm: () -> Unit = {},
     onEintragen: () -> Unit,
 ) {
     val summe = a.eintraege.sumOf { it.werte().kcal ?: 0 }
@@ -155,7 +164,14 @@ internal fun MahlzeitKarte(
                 HorizontalDivider(color = FoodyTheme.farben.balkenSpur)
                 EintragKartenZeile(e, onAendern = { onAendern(e) }, onLoeschen = { onLoeschen(e) })
             }
-            if (a.eintraege.isEmpty()) LeererZustandZeile("Noch nichts eingetragen", "Eintragen", onEintragen)
+            if (a.eintraege.isEmpty()) {
+                LeererZustandZeile("Noch nichts eingetragen", "Eintragen", onEintragen)
+                a.wieAm?.let { quelle ->
+                    val text = wieAmText(quelle, datum, heute)
+                    val beschreibung = "${a.mahlzeit.anzeigename()} ${wieAmBeschreibung(quelle, datum, heute)} übernehmen"
+                    FoodyKnopf(text, onWieAm, Modifier.semantics { contentDescription = beschreibung }, art = KnopfArt.UMRISS, kompakt = true)
+                }
+            }
         }
     }
 }
@@ -188,3 +204,13 @@ internal fun EintragKartenZeile(e: TagebuchEintragEntity, onAendern: () -> Unit,
         }
     }
 }
+
+/** Knopftext für „Wie gestern“ (Regel 51): „Wie gestern“ heute vom Vortag, sonst mit Datum („Wie am Mo 21.12.“). */
+internal fun wieAmText(quelle: LocalDate, datum: LocalDate, heute: LocalDate): String =
+    if (datum == heute && quelle == heute.minusDays(1)) "Wie gestern" else "Wie am ${datumKurz(quelle)}"
+
+private val TAG_AUSGESCHRIEBEN = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)
+
+/** Wie [wieAmText] für den Bildschirmleser, das Datum ausgeschrieben („wie am Montag, 21. Dezember“). */
+internal fun wieAmBeschreibung(quelle: LocalDate, datum: LocalDate, heute: LocalDate): String =
+    if (datum == heute && quelle == heute.minusDays(1)) "wie gestern" else "wie am ${TAG_AUSGESCHRIEBEN.format(quelle)}"

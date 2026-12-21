@@ -314,6 +314,14 @@ interface TagebuchDao {
     @Query("SELECT * FROM tagebuch_eintrag WHERE datum = :datum ORDER BY createdAt, id")
     fun amTag(datum: LocalDate): Flow<List<TagebuchEintragEntity>>
 
+    /** Einträge eines Tages in Eintragsreihenfolge, einmal gelesen. */
+    @Query("SELECT * FROM tagebuch_eintrag WHERE datum = :datum ORDER BY createdAt, id")
+    suspend fun amTagEinmal(datum: LocalDate): List<TagebuchEintragEntity>
+
+    /** Tage mit Einträgen je Mahlzeit von [ab] bis vor [bis], für „Wie gestern“ (Regel 51). */
+    @Query("SELECT DISTINCT datum, mahlzeit FROM tagebuch_eintrag WHERE datum >= :ab AND datum < :bis")
+    fun tageMitMahlzeit(ab: LocalDate, bis: LocalDate): Flow<List<TagMitMahlzeit>>
+
     /** Die [anzahl] jüngsten Einträge, zuletzt angelegte zuerst (für „Zuletzt“ beim Eintragen). */
     @Query("SELECT * FROM tagebuch_eintrag ORDER BY createdAt DESC, id DESC LIMIT :anzahl")
     fun juengste(anzahl: Int): Flow<List<TagebuchEintragEntity>>
@@ -347,6 +355,9 @@ interface TagebuchDao {
     /** Leert die Tabelle (Sicherung: Import ersetzt alle Daten). */
     @Query("DELETE FROM tagebuch_eintrag") suspend fun alleLoeschen()
 }
+
+/** Ergebnis von [TagebuchDao.tageMitMahlzeit]; [mahlzeit] ist der gespeicherte Text. */
+data class TagMitMahlzeit(val datum: LocalDate, val mahlzeit: String)
 
 /** Ergebnis von [PlanEintragDao.gekochtJeRezept]. */
 data class GekochtZahl(val recipeId: String, val anzahl: Int)

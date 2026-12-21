@@ -98,7 +98,7 @@ fun TagebuchTagRoute(
         } else {
             TagebuchTagInhalt(
                 datum, zustand, onDatum, onWahl = { datumWahl = true }, onAendern = steuerung.onAendern, onLoeschen = steuerung.onLoeschen,
-                onEintragen = eintragen, onZurueck = zurueck,
+                onEintragen = eintragen, onZurueck = zurueck, onWieAm = steuerung.onWieAm,
             )
             Fab { eintragen(null) }
         }
@@ -128,13 +128,14 @@ fun TagebuchTagInhalt(
     onLoeschen: (TagebuchEintragEntity) -> Unit,
     onEintragen: (Mahlzeit?) -> Unit,
     onZurueck: (() -> Unit)? = null,
+    onWieAm: (LocalDate, TagAbschnitt) -> Unit = { _, _ -> },
 ) {
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().safeDrawingPadding()
                 .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s3, bottom = 80.dp).testTag(TAGEBUCH_INHALT),
             verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s4),
-        ) { TagInhalt(datum, zustand, onDatum, onWahl, onAendern, onLoeschen, onEintragen, onZurueck) }
+        ) { TagInhalt(datum, zustand, onDatum, onWahl, onAendern, onLoeschen, onEintragen, onZurueck, onWieAm) }
     }
 }
 
@@ -148,6 +149,7 @@ private fun TagInhalt(
     onLoeschen: (TagebuchEintragEntity) -> Unit,
     onEintragen: (Mahlzeit?) -> Unit,
     onZurueck: (() -> Unit)?,
+    onWieAm: (LocalDate, TagAbschnitt) -> Unit,
 ) {
     TagKopf(datum, onDatum, onWahl, onZurueck)
     val montag = datum.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -163,12 +165,13 @@ private fun TagInhalt(
         z.summe.kcal, z.ziel, z.summe.eiweiss, z.summe.kohlenhydrate, z.summe.fett, z.summe.vollstaendig, z.zucker,
         MakroUntergrenzen.aus(z.summe),
     )
-    TagebuchMahlzeiten(z, onAendern, onLoeschen, onEintragen)
+    TagebuchMahlzeiten(z, onAendern, onLoeschen, onEintragen, onWieAm)
 }
 
 /**
  * Die Mahlzeiten eines Tages als Karten (Milchglas), gemeinsam für „Alle Einträge“ und die rechte Spalte von Heute auf
- * dem Tablet; [unter] steht unter jeder Mahlzeit (dort die geplanten mit „Gegessen?“).
+ * dem Tablet; [unter] steht unter jeder Mahlzeit (dort die geplanten mit „Gegessen?“). Eine leere Mahlzeit bietet
+ * „Wie gestern“ an ([onWieAm], Regel 51).
  */
 @Composable
 internal fun TagebuchMahlzeiten(
@@ -176,10 +179,11 @@ internal fun TagebuchMahlzeiten(
     onAendern: (TagebuchEintragEntity) -> Unit,
     onLoeschen: (TagebuchEintragEntity) -> Unit,
     onEintragen: (Mahlzeit) -> Unit,
+    onWieAm: (LocalDate, TagAbschnitt) -> Unit = { _, _ -> },
     unter: @Composable (Mahlzeit) -> Unit = {},
 ) {
     z.abschnitte.forEach { a ->
-        MahlzeitKarte(a, onAendern, onLoeschen) { onEintragen(a.mahlzeit) }
+        MahlzeitKarte(a, z.datum, z.heute, onAendern, onLoeschen, onWieAm = { onWieAm(z.datum, a) }) { onEintragen(a.mahlzeit) }
         unter(a.mahlzeit)
     }
 }
