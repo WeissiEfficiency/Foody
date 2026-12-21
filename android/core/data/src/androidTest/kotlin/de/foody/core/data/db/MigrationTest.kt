@@ -20,6 +20,7 @@ import kotlin.test.assertTrue
  * Migrationen gegen die exportierten Schemata. 9 → 10: Die v9-Datenbank bekommt Daten in allen Tabellen und
  * Sync-Trigger wie auf dem Handy – samt Vorrats-Triggern und einem veralteten. 10 → 11: Zucker im Tagebuch.
  * 11 → 12: Nährwerte, Herkunft, Produkte, Open Food Facts (ADR 0026). 12 → 13: Mahlzeit-Vorlagen (ADR 0027).
+ * 13 → 14: offene Tage für Health Connect (ADR 0028).
  */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -158,8 +159,8 @@ class MigrationTest {
             )
             assertEquals(1, zahl(db, "SELECT count(*) FROM off_produkt"))
             assertEquals(0, zahl(db, "SELECT count(*) FROM sync_outbox"))
-            // Alle Trigger der aktuellen Fassung sind da; die neuen wirken bei aktivem Sync
-            assertEquals(SyncTrigger.namen.toSet(), triggerNamen(db))
+            // Alle Trigger der Fassung 13 sind da; die neuen wirken bei aktivem Sync
+            assertEquals(SyncTrigger.namenFassung13.toSet(), triggerNamen(db))
             db.execSQL(
                 "INSERT INTO mahlzeit_vorlage (id, name, mahlzeit, positionen, createdAt, updatedAt) " +
                     "VALUES ('v1', 'Mein Frühstück', 'FRUEHSTUECK', '[{\"art\":\"FREI\",\"name\":\"Tee\"}]', 1, 1)",
@@ -171,6 +172,35 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun dreizehnAufVierzehn() {
+        legeV13An()
+        helper.runMigrationsAndValidate(DB, 14, true, MIGRATION_13_14).use { db ->
+            assertTrue(tabelleExistiert(db, "hc_offen"))
+            // Bestehende Einträge merkt die Migration nicht vor, auch nichts für den Sync
+            assertEquals(0, zahl(db, "SELECT count(*) FROM hc_offen"))
+            assertEquals(0, zahl(db, "SELECT count(*) FROM sync_outbox"))
+            assertEquals(listOf(listOf("t1", "1464", "4.2")), zeilen(db, "SELECT id, energieKj, eisen FROM tagebuch_eintrag"))
+            assertEquals(SyncTrigger.namen.toSet(), triggerNamen(db))
+            // Neu: Datum 20380; geändert von 20379 auf 20381: beide; gelöscht: das alte (schon offen, nichts doppelt)
+            db.execSQL(
+                "INSERT INTO tagebuch_eintrag (id, datum, mahlzeit, art, name, vollstaendig, createdAt, updatedAt) " +
+                    "VALUES ('t2', 20380, 'SNACK', 'FREI', 'Apfel', 1, 2, 2)",
+            )
+            assertEquals(listOf(listOf(20380L)), zeilen(db, "SELECT datum FROM hc_offen ORDER BY datum"))
+            db.execSQL("UPDATE tagebuch_eintrag SET datum = 20381 WHERE id = 't1'")
+            assertEquals(listOf(listOf(20379L), listOf(20380L), listOf(20381L)), zeilen(db, "SELECT datum FROM hc_offen ORDER BY datum"))
+            db.execSQL("DELETE FROM hc_offen")
+            db.execSQL("DELETE FROM tagebuch_eintrag WHERE id = 't2'")
+            assertEquals(listOf(listOf(20380L)), zeilen(db, "SELECT datum FROM hc_offen ORDER BY datum"))
+            // Der Sync wirkt weiter wie bisher
+            assertEquals(
+                listOf(listOf("tagebuch_eintrag", "t1", 0L), listOf("tagebuch_eintrag", "t2", 1L)),
+                zeilen(db, "SELECT type, recordId, deleted FROM sync_outbox ORDER BY recordId"),
+            )
+        }
+    }
+
     /** Die App selbst ([baueDatenbank]) öffnet eine Datenbank der Version 10 – die Migrationen sind eingetragen. */
     @Test
     fun appOeffnetVersionZehn() {
@@ -178,7 +208,7 @@ class MigrationTest {
         val room = baueDatenbank(kontext, DB)
         try {
             val db = room.openHelper.writableDatabase
-            assertEquals(13, db.version)
+            assertEquals(14, db.version)
             assertEquals(listOf(listOf("t1", null, 0L, null)), zeilen(db, "SELECT id, zucker, zuckerVollstaendig, eisen FROM tagebuch_eintrag"))
             assertEquals(SyncTrigger.namen.toSet(), triggerNamen(db))
         } finally {
@@ -235,6 +265,20 @@ class MigrationTest {
                     "vollstaendig, eisen, geschaetzt, createdAt, updatedAt) " +
                     "VALUES ('t1', 20379, 'ABENDESSEN', 'REZEPT', 'Pfannkuchen', '2', '1464', '3.5', 1, 1, '4.2', 0, 1, 5)",
                 "INSERT INTO off_produkt (id, name, abgerufenAm, createdAt, updatedAt) VALUES ('4000540000108', 'Haferflocken', 1, 1, 1)",
+                "DELETE FROM sync_outbox",
+            ).forEach(db::execSQL)
+        }
+    }
+
+    /** v13-Datenbank mit einem Tagebucheintrag und aktivem Sync (Trigger wie in Version 13). */
+    private fun legeV13An() {
+        helper.createDatabase(DB, 13).use { db ->
+            SyncTrigger.anlegenFassung13(db)
+            listOf(
+                "INSERT INTO sync_state (id, active, applyingRemote, serverUrl, cursor) VALUES (1, 1, 0, 'https://foody.homeserver.lan', 9)",
+                "INSERT INTO tagebuch_eintrag (id, datum, mahlzeit, art, name, portionen, energieKj, zucker, zuckerVollstaendig, " +
+                    "vollstaendig, eisen, geschaetzt, createdAt, updatedAt) " +
+                    "VALUES ('t1', 20379, 'ABENDESSEN', 'REZEPT', 'Pfannkuchen', '2', '1464', '3.5', 1, 1, '4.2', 0, 1, 5)",
                 "DELETE FROM sync_outbox",
             ).forEach(db::execSQL)
         }

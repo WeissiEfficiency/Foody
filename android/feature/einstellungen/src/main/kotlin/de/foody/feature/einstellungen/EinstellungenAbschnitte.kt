@@ -98,7 +98,7 @@ internal fun Abschnitt(
 }
 
 @Composable
-private fun Klein(text: String) = Text(
+internal fun Klein(text: String) = Text(
     text,
     style = einstellungenStil()?.zeilenSchrift()?.second?.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize) ?: MaterialTheme.typography.bodyMedium,
     color = FoodyTheme.farben.nebentext,
@@ -106,12 +106,12 @@ private fun Klein(text: String) = Text(
 
 /** Text in normaler Größe: im Stil in der Schrift seiner Zeilen. */
 @Composable
-private fun Satz(text: String, farbe: Color = FoodyTheme.farben.text) =
+internal fun Satz(text: String, farbe: Color = FoodyTheme.farben.text) =
     Text(text, style = einstellungenStil()?.zeilenSchrift()?.first ?: MaterialTheme.typography.bodyLarge, color = farbe)
 
 /** Schalter-Zeile: im Stil dessen Zeile ([EinstellungenStil.Schalter]), sonst Text mit Material-Schalter. */
 @Composable
-private fun Schalter(titel: String, info: String, an: Boolean, onWechsel: (Boolean) -> Unit) {
+internal fun Schalter(titel: String, info: String, an: Boolean, onWechsel: (Boolean) -> Unit) {
     einstellungenStil()?.let { stil ->
         stil.Schalter(titel, info, an, onWechsel)
         return

@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 17: Verbindungen ins Heimnetz (Server unter *.lan); erfragt in „Server verbinden“ (Heimnetz.kt) -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Health Connect (ADR 0028): nur Ernährung schreiben, gelesen wird nichts; erfragt in Einstellungen › Health Connect -->
+    <uses-permission android:name="android.permission.health.WRITE_NUTRITION" />
 
     <application
         android:name=".FoodyApp"
@@ -32,6 +34,19 @@
                 <data android:scheme="foody" />
             </intent-filter>
         </activity>
+
+        <!-- Health Connect öffnet hierüber die Datenschutz-Erklärung zu Foodys Erlaubnis (Android 14+). Nur das System
+             hat START_VIEW_PERMISSION_USAGE; die Haupt-Activity zeigt dann die Seite „Health Connect“ (LinkEingang) -->
+        <activity-alias
+            android:name=".HealthConnectDatenschutz"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Homescreen-Widget „Scannen“: öffnet foody://scannen (ScanWidget). Exportiert, sonst fehlt es in der
              Widget-Liste mancher Hersteller-Launcher; onUpdate setzt nur den Knopf, ein fremdes APPWIDGET_UPDATE schadet nicht -->

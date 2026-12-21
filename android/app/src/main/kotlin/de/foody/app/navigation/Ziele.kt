@@ -24,6 +24,12 @@ import java.util.UUID
 
 @Serializable data object ServerVerbinden
 
+/** Datenschutz zu Health Connect; Health Connect öffnet sie über [DATENSCHUTZ_AKTION] (ADR 0028). */
+@Serializable data object HealthConnectDatenschutz
+
+/** Aktion, mit der Health Connect die Datenschutz-Erklärung zu Foodys Erlaubnis öffnet (`activity-alias` im Manifest). */
+const val DATENSCHUTZ_AKTION = "android.intent.action.VIEW_PERMISSION_USAGE"
+
 /** Zutatenkatalog (aus den Einstellungen). */
 @Serializable data object Zutaten
 

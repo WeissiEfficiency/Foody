@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.FoodyFrage
@@ -66,9 +68,11 @@ fun rememberModellwahl(onGewaehlt: (List<Uri>) -> Unit): () -> Unit {
 
 /**
  * Einstellungen: Konto (→ „Server verbinden“), Darstellung mit Stil und Farbwelt, Tagesziel, Zutatenkatalog und Online-Produktsuche,
- * Fotoerkennung, Rezepte importieren ([onRezepteImport]), Sicherung, alle Daten löschen, Hinweise. In den Stilen Q–V steht das Konto (der Abgleich) wie in den
+ * Fotoerkennung, Health Connect, Rezepte importieren ([onRezepteImport]), Sicherung, alle Daten löschen, Hinweise. In den Stilen Q–V steht das Konto (der Abgleich) wie in den
  * Entwürfen erst nach der Fotoerkennung.
  * Wiederherstellen, Löschen und „Modell entfernen“ fragen nach; bei verbundenem Sync sind die ersten beiden gesperrt.
+ * [gesundheitErlaubnis] fragt die Erlaubnis von Health Connect an, [gesundheitRechte] öffnet dessen Rechteverwaltung (`false`: ließ sich nicht öffnen; in
+ * Tests ersetzbar); kommt die Seite nach vorn, wird die Erlaubnis neu geprüft.
  */
 @Composable
 fun EinstellungenRoute(
@@ -81,6 +85,8 @@ fun EinstellungenRoute(
         rememberDateiwahl(vm.dateiname(), erstellt, gewaehlt)
     },
     modellwahl: @Composable (onGewaehlt: (List<Uri>) -> Unit) -> () -> Unit = { rememberModellwahl(it) },
+    gesundheitErlaubnis: @Composable (onErgebnis: (Set<String>) -> Unit) -> () -> Unit = { rememberGesundheitErlaubnis(it) },
+    gesundheitRechte: @Composable () -> () -> Boolean = { rememberGesundheitRechte() },
 ) {
     val z by vm.zustand.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -96,6 +102,9 @@ fun EinstellungenRoute(
     var zielFehler by rememberSaveable { mutableStateOf(false) }
     val dateien = dateiwahl({ vm.sicherungErstellen(it) }, { ersetzen = it.toString() })
     val modellDialog = modellwahl { vm.modellInstallieren(it) }
+    val erlaubnisAnfragen = gesundheitErlaubnis { vm.gesundheitErlaubnis(it) }
+    val rechteOeffnen = gesundheitRechte()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.gesundheitPruefen() }
     // Ohne „Fertig“ verlassen: die letzte gültige Eingabe trotzdem speichern
     val letzteEingabe by rememberUpdatedState(zielText)
     DisposableEffect(vm) { onDispose { letzteEingabe?.let(vm::tageszielSpeichern) } }
@@ -134,6 +143,7 @@ fun EinstellungenRoute(
                 }
                 ZutatenAbschnitt(z.zutaten, z.onlineSuche, onZutaten, vm::onlineSucheSetzen)
                 FotoErkennungAbschnitt(z, vm::fotoErkennungSetzen, onInstallieren = modellDialog, onEntfernen = { modellEntfernen = true })
+                HealthConnectAbschnitt(z, erlaubnisAnfragen, vm::gesundheitAusschalten, rechteOeffnen, vm::gesundheitLoeschen)
                 if (!kontoOben) KontoAbschnitt(z.konto, System.currentTimeMillis(), onServer, vm::jetztAbgleichen, vm::trennen)
                 RezepteAbschnitt(onRezepteImport)
                 VorlagenAbschnitt(z.vorlagen, vm::vorlageUmbenennen, vm::vorlageLoeschen)

@@ -415,3 +415,26 @@ data class ZutatAnzahl(val zutatId: String, val anzahl: Int)
 
 /** Menge und Einheit des jüngsten Eintrags zu [schluessel] (Zutat-ID bzw. Strichcode), angelegt um [angelegt]. */
 data class LetzteMenge(val schluessel: String, val menge: BigDecimal, val einheit: MeasureUnit, val angelegt: Long)
+
+/** Offene Tage für Health Connect (`hc_offen`, seit Version 14); geschrieben wird die Tabelle sonst nur von Triggern. */
+@Dao
+interface HcOffenDao {
+    /** Alle offenen Tage, älteste zuerst. */
+    @Query("SELECT datum FROM hc_offen ORDER BY datum") suspend fun alle(): List<LocalDate>
+
+    /** Der Tag ist geschrieben. */
+    @Query("DELETE FROM hc_offen WHERE datum = :datum") suspend fun erledigen(datum: LocalDate)
+
+    /** Merkt alle Tage ab [ab] vor, an denen es Einträge gibt (Einschalten: rückwirkend schreiben). */
+    @Query(
+        "INSERT INTO hc_offen (datum) SELECT DISTINCT datum FROM tagebuch_eintrag " +
+            "WHERE datum >= :ab AND datum NOT IN (SELECT datum FROM hc_offen)",
+    )
+    suspend fun rueckwirkendVormerken(ab: LocalDate)
+
+    /**
+     * Vergisst die offenen Tage vor [ab]: beim Einschalten (ältere Änderungen aus der Zeit, als der Schalter aus war) und
+     * in jedem Lauf (ältere Tage schreibt Foody nicht nach).
+     */
+    @Query("DELETE FROM hc_offen WHERE datum < :ab") suspend fun vorVergessen(ab: LocalDate)
+}

@@ -113,6 +113,23 @@ class SicherungLoeschenTest {
         assertEquals(0, anzahl("suche_ohne_treffer"))
     }
 
+    /**
+     * Health Connect (ADR 0028): Gelöschte Tagebuchtage bleiben in `hc_offen` vorgemerkt, damit eine eingeschaltete
+     * Anbindung die Foody-Datensätze dieser Tage auch dort entfernt; Health Connect spiegelt das Tagebuch.
+     */
+    @Test
+    fun geloeschteTageBleibenFuerHealthConnectOffen() = runTest {
+        val tag = LocalDate.of(2026, 10, 28)
+        db.tagebuchDao().upsert(
+            de.foody.core.data.db.TagebuchEintragEntity(
+                id = "t1", datum = tag, mahlzeit = "ABENDESSEN", art = de.foody.domain.TagebuchArt.FREI, name = "Reispfanne", createdAt = 1, updatedAt = 1,
+            ),
+        )
+        db.openHelper.writableDatabase.execSQL("DELETE FROM hc_offen")
+        sicherung.allesLoeschen()
+        assertEquals(listOf(tag), db.hcOffenDao().alle())
+    }
+
     @Test
     fun eigeneFotosEntferntFremdeDateienNicht() = runTest {
         val datei = assertNotNull(ablage.datei(foto))

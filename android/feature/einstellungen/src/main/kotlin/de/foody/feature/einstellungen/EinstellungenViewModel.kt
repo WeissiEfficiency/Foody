@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,6 +30,9 @@ import de.foody.core.designsystem.token.Farbwelt
 import de.foody.core.erkennung.ErkennungEinstellung
 import de.foody.core.erkennung.ModellDateien
 import de.foody.core.erkennung.ModellVerwaltung
+import de.foody.core.gesundheit.ERLAUBNIS_ERNAEHRUNG
+import de.foody.core.gesundheit.GesundheitStatus
+import de.foody.core.gesundheit.GesundheitSteuerung
 import de.foody.core.scan.ScanEinstellung
 import de.foody.domain.Mahlzeit
 import de.foody.domain.zuckerRichtwert
@@ -49,7 +53,10 @@ import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
+import de.foody.core.gesundheit.LoeschErgebnis as HcLoeschErgebnis
 
 private fun EinstellungenZustand.mitStil(w: StilWahl) =
     copy(stil = FoodyStil.ausName(w.stil), variante = StilVariante.ausName(w.variante), akzent = w.akzent)
@@ -89,6 +96,12 @@ data class EinstellungenZustand(
     val erfolgloseSuchen: List<ErfolgloseSuche> = emptyList(),
     /** Mahlzeit-Vorlagen (Regel 52), nach Mahlzeit und Name. */
     val vorlagen: List<VorlageZeile> = emptyList(),
+    /** Health Connect (ADR 0028): Stand des Schalters und der letzten Läufe, nur dieses Gerät. */
+    val gesundheit: GesundheitStatus = GesundheitStatus.Aus,
+    /** Statuszeile zu [gesundheit], Uhrzeit in der Zone der Uhr. */
+    val gesundheitText: String = gesundheitStatusText(GesundheitStatus.Aus, ZoneId.of("UTC")),
+    /** Die Erlaubnis wurde beim Einschalten abgelehnt; der Schalter bleibt aus. Übersteht ein Prozessende. */
+    val gesundheitAbgelehnt: Boolean = false,
 ) {
     val gesperrt: Boolean get() = konto?.verbunden == true
 }
@@ -96,6 +109,7 @@ data class EinstellungenZustand(
 /**
  * Einstellungen: Darstellung, Stil, Farbwelt und Tagesziel sofort speichern; Sicherung erstellen, wiederherstellen und alles löschen
  * sowie das Modell der Fotoerkennung installieren und entfernen im [viewModelScope] (Drehen bricht sie nicht ab),
+ * Health Connect ein- und ausschalten (ADR 0028),
  * Ergebnis als Meldung. Die Dateidialoge liegen in der Route; hier
  * kommt nur die Uri an.
  */
@@ -112,10 +126,13 @@ class EinstellungenViewModel @Inject constructor(
     private val erkennung: ErkennungEinstellung,
     private val luecken: SuchLuecken,
     private val vorlagen: VorlagenRepository,
+    private val gesundheit: GesundheitSteuerung,
     private val clock: Clock,
+    private val saved: SavedStateHandle,
 ) : ViewModel() {
     private val laufend = MutableStateFlow<Aktion?>(null)
     val laeuft: StateFlow<Aktion?> = laufend.asStateFlow()
+    private val abgelehnt = saved.getStateFlow(GESUNDHEIT_ABGELEHNT, false)
 
     val zustand: StateFlow<EinstellungenZustand> =
         combine(darstellungen.darstellung(), ziel.tagesziel(), konto.zustand, laufend, zutaten.anzahl()) { d, t, k, l, n ->
@@ -133,6 +150,8 @@ class EinstellungenViewModel @Inject constructor(
                 // Eine unbekannte Mahlzeit (neuere App) gilt als Snack, wie in der Anzeige des Tagebuchs
                 z.copy(vorlagen = v.map { VorlageZeile(it.id, it.name, (Mahlzeit.ausText(it.mahlzeit) ?: Mahlzeit.SNACK).anzeigename(), it.positionen.size) })
             }
+            .combine(gesundheit.status) { z, s -> z.copy(gesundheit = s, gesundheitText = gesundheitStatusText(s, clock.zone)) }
+            .combine(abgelehnt) { z, a -> z.copy(gesundheitAbgelehnt = a) }
             .stateIn(
                 viewModelScope, SolangeAppOffen,
                 // Startwerte sofort aus den Prefs: kein Umspringen, bis der Kontostand da ist
@@ -176,6 +195,40 @@ class EinstellungenViewModel @Inject constructor(
     /** Kopiert die beiden gewählten Modelldateien (bei 2,95 GB dauert das eine Weile); Ergebnis als Meldung. */
     fun modellInstallieren(uris: List<Uri>) = starten(Aktion.MODELL_INSTALLIEREN) {
         modellMeldung(modell.importieren(uris.map(Uri::toString)))
+    }
+
+    /**
+     * Ergebnis der Erlaubnis-Anfrage von Health Connect: erteilt → einschalten (die letzten 30 Tage werden geschrieben),
+     * abgelehnt → der Schalter bleibt aus, darunter der Hinweis mit dem Weg zu Health Connect.
+     */
+    fun gesundheitErlaubnis(erteilt: Set<String>) {
+        val ja = ERLAUBNIS_ERNAEHRUNG in erteilt
+        saved[GESUNDHEIT_ABGELEHNT] = !ja
+        if (ja) viewModelScope.launch { gesundheit.einschalten() }
+    }
+
+    /** Schalter aus: Foody schreibt nicht mehr, was in Health Connect steht, bleibt. */
+    fun gesundheitAusschalten() {
+        saved[GESUNDHEIT_ABGELEHNT] = false
+        gesundheit.ausschalten()
+    }
+
+    /** Die Seite kommt nach vorn (etwa aus den Einstellungen von Health Connect): Erlaubnis neu prüfen. */
+    fun gesundheitPruefen() {
+        viewModelScope.launch { if (gesundheit.erlaubnisPruefen()) saved[GESUNDHEIT_ABGELEHNT] = false }
+    }
+
+    /** „Foody-Daten aus Health Connect löschen“ (nach der Rückfrage); Ergebnis als Meldung. */
+    fun gesundheitLoeschen() {
+        viewModelScope.launch {
+            kanal.send(
+                when (gesundheit.foodyDatenLoeschen()) {
+                    HcLoeschErgebnis.GELOESCHT -> "Foody-Daten in Health Connect gelöscht"
+                    HcLoeschErgebnis.OHNE_ERLAUBNIS -> "Ohne Erlaubnis kann Foody in Health Connect nichts löschen"
+                    HcLoeschErgebnis.FEHLER -> "Löschen in Health Connect fehlgeschlagen"
+                },
+            )
+        }
     }
 
     fun modellEntfernen() = starten(Aktion.MODELL_ENTFERNEN) {
@@ -289,6 +342,21 @@ class EinstellungenViewModel @Inject constructor(
 }
 
 private fun ModellDateien.Stand.bytes(): Long? = (this as? ModellDateien.Stand.Bereit)?.bytes
+
+/** Schlüssel im `SavedStateHandle`: Hinweis nach abgelehnter Erlaubnis von Health Connect. */
+private const val GESUNDHEIT_ABGELEHNT = "gesundheitAbgelehnt"
+
+private val AM_UM = DateTimeFormatter.ofPattern("d.M.yyyy 'um' HH:mm")
+
+/** Statuszeile des Abschnitts „Health Connect“; [zone] für die Uhrzeit des letzten Schreibens. */
+internal fun gesundheitStatusText(s: GesundheitStatus, zone: ZoneId): String = when (s) {
+    is GesundheitStatus.NichtVerfuegbar -> "Nicht verfügbar"
+    GesundheitStatus.Aus -> "Aus"
+    GesundheitStatus.ErlaubnisFehlt -> "Erlaubnis fehlt"
+    is GesundheitStatus.Fehler -> "Fehler: ${s.text}. Foody versucht es wieder."
+    is GesundheitStatus.Bereit -> s.zuletztGeschrieben?.let { "Zuletzt geschrieben am ${Instant.ofEpochMilli(it).atZone(zone).format(AM_UM)}" }
+        ?: "An, noch nichts geschrieben"
+}
 
 /** Gelesenes Tagesziel; [kcal] `null` = kein Ziel. */
 internal data class Ziel(val kcal: Int?)

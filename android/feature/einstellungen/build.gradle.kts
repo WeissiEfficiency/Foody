@@ -1,4 +1,4 @@
-// Einstellungen der V3: Seite mit Konto, Darstellung, Tagesziel, Zutaten (Katalog, Online-Produktsuche), Fotoerkennung, Sicherung,
+// Einstellungen der V3: Seite mit Konto, Darstellung, Tagesziel, Zutaten (Katalog, Online-Produktsuche), Fotoerkennung, Health Connect, Sicherung,
 // Löschen (6e1) und „Server verbinden“.
 plugins {
     alias(libs.plugins.foody.android.feature)
@@ -26,6 +26,8 @@ dependencies {
     implementation(project(":core:scan"))
     // Abschnitt „Fotoerkennung“: Schalter und Modell (ModellVerwaltung, ErkennungEinstellung)
     implementation(project(":core:erkennung"))
+    // Abschnitt „Health Connect“: Schalter, Status, Erlaubnis und Löschen (ADR 0028)
+    implementation(project(":core:gesundheit"))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)

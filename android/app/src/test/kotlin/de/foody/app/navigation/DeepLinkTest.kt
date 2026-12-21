@@ -72,6 +72,29 @@ class DeepLinkTest {
     }
 
     /**
+     * Health Connect öffnet die Datenschutz-Seite über die Aktion `VIEW_PERMISSION_USAGE` (ohne Uri): beim Kaltstart über
+     * den Start-Intent ([NavHostController.handleDeepLink]), bei laufender App über [deepLinkOeffnen], nicht doppelt.
+     */
+    @Test
+    fun datenschutzAusHealthConnect() {
+        compose.setContent {
+            nav = rememberNavController()
+            FoodyTheme { Hauptgeruest(nav, Bildschirme.platzhalter) }
+        }
+        val aufruf = { Intent(DATENSCHUTZ_AKTION).addCategory("android.intent.category.HEALTH_PERMISSIONS") }
+        compose.runOnIdle { assertTrue(nav.handleDeepLink(aufruf())) }
+        compose.onNodeWithText("Foody schreibt nur Ernährung nach Health Connect und liest dort nichts.").assertExists()
+        compose.runOnIdle { nav.popBackStack() }
+        compose.runOnIdle { assertTrue(nav.deepLinkOeffnen(aufruf())) }
+        val tiefe = compose.runOnIdle { nav.currentBackStack.value.size }
+        compose.runOnIdle { assertTrue(nav.deepLinkOeffnen(aufruf())) }
+        compose.runOnIdle {
+            assertTrue(nav.currentDestination!!.hasRoute<HealthConnectDatenschutz>())
+            assertEquals(tiefe, nav.currentBackStack.value.size, "nicht doppelt")
+        }
+    }
+
+    /**
      * Widgets bei laufender App: „Scannen“ öffnet aus einem Rezept heraus Eintragen über „Heute“ (Zurück führt dorthin),
      * gleich mit dem Scanner. Ein zweiter Tipp ersetzt die offene Seite durch eine neue (neuer Auftrag, also ein neuer
      * Scan); „KI-Foto“ beginnt mit der Kamera, „Schnell eintragen“ mit Erfassen.

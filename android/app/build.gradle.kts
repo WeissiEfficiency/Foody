@@ -135,6 +135,8 @@ dependencies {
     implementation(project(":core:sync"))
     implementation(project(":core:scan"))
     implementation(project(":core:erkennung"))
+    // Health Connect (ADR 0028): Planer beim Start
+    implementation(project(":core:gesundheit"))
     implementation(project(":feature:heute"))
     implementation(project(":feature:rezepte"))
     implementation(project(":feature:kochen"))

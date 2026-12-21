@@ -144,6 +144,53 @@ class SyncTriggerTest {
         assertEquals(listOf(Triple("mahlzeit_vorlage", "v1", true)), outbox())
     }
 
+    private fun eintrag(id: String, datum: LocalDate = tag, updatedAt: Long = 2) = TagebuchEintragEntity(
+        id = id, datum = datum, mahlzeit = "MITTAGESSEN", art = de.foody.domain.TagebuchArt.FREI, name = "Brot", createdAt = 1, updatedAt = updatedAt,
+    )
+
+    private suspend fun hcOffen() = db.hcOffenDao().alle()
+
+    /** Health Connect (ADR 0028): neu das Datum, geändert altes und neues, gelöscht das alte – auch ohne Sync. */
+    @Test
+    fun tagebuchMerktTageFuerHealthConnectVor() = runTest {
+        db.tagebuchDao().upsert(eintrag("t1"))
+        assertEquals(listOf(tag), hcOffen())
+        // Schon offen: @Upsert (INSERT OR ABORT, dann UPDATE) scheitert nicht am offenen Tag
+        db.tagebuchDao().upsert(eintrag("t2"))
+        db.tagebuchDao().upsert(eintrag("t2", updatedAt = 3))
+        assertEquals(listOf(tag), hcOffen())
+        db.hcOffenDao().erledigen(tag)
+        db.tagebuchDao().upsert(eintrag("t1", datum = tag.plusDays(2), updatedAt = 4))
+        assertEquals(listOf(tag, tag.plusDays(2)), hcOffen())
+        db.hcOffenDao().erledigen(tag)
+        db.hcOffenDao().erledigen(tag.plusDays(2))
+        db.tagebuchDao().loeschen("t2")
+        assertEquals(listOf(tag), hcOffen())
+        // Der Sync bleibt aus: nichts in der Outbox
+        assertEquals(emptyList(), outbox())
+    }
+
+    /** Auch Einträge, die der Sync bringt, merken ihren Tag vor (beim Anwenden von Server-Daten). */
+    @Test
+    fun syncEintraegeMerkenTageVor() = runTest {
+        syncAktiv(applyingRemote = true)
+        db.tagebuchDao().upsert(eintrag("t1"))
+        db.tagebuchDao().upsert(eintrag("t9", datum = tag.minusDays(1)))
+        assertEquals(listOf(tag.minusDays(1), tag), hcOffen())
+        assertEquals(emptyList(), outbox())
+    }
+
+    @Test
+    fun rueckwirkendNurTageMitEintraegen() = runTest {
+        db.tagebuchDao().upsert(eintrag("alt", datum = tag.minusDays(31)))
+        db.tagebuchDao().upsert(eintrag("a", datum = tag.minusDays(30)))
+        db.tagebuchDao().upsert(eintrag("b", datum = tag))
+        db.openHelper.writableDatabase.execSQL("DELETE FROM hc_offen")
+        db.tagebuchDao().upsert(eintrag("c", datum = tag))
+        db.hcOffenDao().rueckwirkendVormerken(tag.minusDays(30))
+        assertEquals(listOf(tag.minusDays(30), tag), hcOffen())
+    }
+
     @Test
     fun erneutesVormerkenErhoehtQueuedAtStreng() = runTest {
         db.zutatDao().upsert(zutat)
@@ -247,5 +294,6 @@ class SyncTriggerTest {
             "recipe_ingredient", "instruction_step", "shopping_item_source", "off_produkt", "mahlzeit_vorlage",
         )
         for (t in tabellen) for (e in listOf("ai", "au", "ad")) assertTrue("sync_${t}_$e" in SyncTrigger.namen, "sync_${t}_$e fehlt")
+        for (e in listOf("ai", "au", "ad")) assertTrue("hc_tagebuch_eintrag_$e" in SyncTrigger.namen, "hc_tagebuch_eintrag_$e fehlt")
     }
 }

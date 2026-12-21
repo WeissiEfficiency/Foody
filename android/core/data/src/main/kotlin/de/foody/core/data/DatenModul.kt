@@ -11,6 +11,7 @@ import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.MIGRATION_10_11
 import de.foody.core.data.db.MIGRATION_11_12
 import de.foody.core.data.db.MIGRATION_12_13
+import de.foody.core.data.db.MIGRATION_13_14
 import de.foody.core.data.db.MIGRATION_9_10
 import de.foody.core.data.einkauf.EinkaufRepository
 import de.foody.core.data.einkauf.IgnorierteSchluessel
@@ -36,14 +37,14 @@ import javax.inject.Singleton
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Baut die Datenbank `foody.db`: Migrationen 9 → 10 (v1 → V3), 10 → 11 (Zucker), 11 → 12 (Nährwerte von V4) und
- * 12 → 13 (Mahlzeit-Vorlagen), Callback für neue Datenbanken, **nie** ein
+ * Baut die Datenbank `foody.db`: Migrationen 9 → 10 (v1 → V3), 10 → 11 (Zucker), 11 → 12 (Nährwerte von V4),
+ * 12 → 13 (Mahlzeit-Vorlagen) und 13 → 14 (Health Connect), Callback für neue Datenbanken, **nie** ein
  * destruktiver Fallback – ohne Migrationspfad (z. B. Version 8) scheitert das Öffnen, die Daten bleiben unberührt.
  * [name] nur für Tests abweichend.
  */
 fun baueDatenbank(context: Context, name: String = FoodyDatenbank.NAME): FoodyDatenbank =
     Room.databaseBuilder(context, FoodyDatenbank::class.java, name)
-        .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
+        .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
         .addCallback(FoodyDatenbank.CALLBACK)
         .build()
 

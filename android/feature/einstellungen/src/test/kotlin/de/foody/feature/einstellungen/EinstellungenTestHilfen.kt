@@ -19,6 +19,9 @@ import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.erkennung.ErkennungEinstellung
 import de.foody.core.erkennung.ModellDateien
 import de.foody.core.erkennung.ModellVerwaltung
+import de.foody.core.gesundheit.GesundheitStatus
+import de.foody.core.gesundheit.GesundheitSteuerung
+import de.foody.core.gesundheit.LoeschErgebnis
 import de.foody.core.scan.ScanEinstellung
 import de.foody.core.sync.Ergebnis
 import de.foody.core.sync.ErsterSync
@@ -71,6 +74,34 @@ internal class ErsatzKonto : KontoZugriff {
     }
 }
 
+/** Ersatz für Health Connect: Status frei vorgebbar, merkt sich die Aufrufe. */
+internal class ErsatzGesundheit : GesundheitSteuerung {
+    override val status = MutableStateFlow<GesundheitStatus>(GesundheitStatus.Aus)
+    var erlaubt = false
+    var loeschErgebnis = LoeschErgebnis.GELOESCHT
+    val aufrufe = mutableListOf<String>()
+
+    override suspend fun erlaubnisPruefen(): Boolean {
+        aufrufe += "prüfen"
+        return erlaubt
+    }
+
+    override suspend fun einschalten() {
+        aufrufe += "einschalten"
+        status.value = GesundheitStatus.Bereit(null)
+    }
+
+    override fun ausschalten() {
+        aufrufe += "ausschalten"
+        status.value = if (status.value is GesundheitStatus.NichtVerfuegbar) GesundheitStatus.NichtVerfuegbar(an = false) else GesundheitStatus.Aus
+    }
+
+    override suspend fun foodyDatenLoeschen(): LoeschErgebnis {
+        aufrufe += "löschen"
+        return loeschErgebnis
+    }
+}
+
 /** Feste Uhr: Mittwoch, 28.10.2026, 12 Uhr (UTC). */
 val TEST_UHR: Clock = Clock.fixed(LocalDate.of(2026, 10, 28).atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
 
@@ -109,11 +140,15 @@ internal class EinstellungenTestUmgebung {
         modell,
     )
 
+    /** Health Connect verfügbar, Schalter aus. */
+    val gesundheit = ErsatzGesundheit()
+
     private val viewModels = ViewModelHalter()
 
-    fun vm(kontoZugriff: KontoZugriff = konto) =
-        viewModels.behalten(EinstellungenViewModel(kontext, darstellung, ziel, sicherung, zutaten, kontoZugriff, scan, modell, erkennung, luecken, vorlagen, TEST_UHR))
-            .also { viewModels.zusehen(it.zustand) }
+    fun vm(kontoZugriff: KontoZugriff = konto, saved: SavedStateHandle = SavedStateHandle()) = viewModels.behalten(
+        EinstellungenViewModel(kontext, darstellung, ziel, sicherung, zutaten, kontoZugriff, scan, modell, erkennung, luecken, vorlagen, gesundheit, TEST_UHR, saved),
+    )
+        .also { viewModels.zusehen(it.zustand) }
 
     /** Für `@After`: erst die ViewModels beenden, dann die Datenbank schließen ([ViewModelHalter]). */
     fun schliessen() {

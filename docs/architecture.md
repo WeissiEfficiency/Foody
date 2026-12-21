@@ -7,7 +7,7 @@ Sicherheit in `docs/security.md`. Der Verlauf der Phasen liegt im Git-Verlauf (S
 
 | Gruppe | Module |
 |---|---|
-| App unter `android/` | `:app` (Hülle), `:feature:{heute, rezepte, kochen, woche, einkauf, einstellungen, zutaten}`, `:core:{data, sync, scan, erkennung, designsystem, testing}`, `:katalog`, `:baselineprofile` |
+| App unter `android/` | `:app` (Hülle), `:feature:{heute, rezepte, kochen, woche, einkauf, einstellungen, zutaten}`, `:core:{data, sync, scan, erkennung, gesundheit, designsystem, testing}`, `:katalog`, `:baselineprofile` |
 | Gemeinsam unter `shared/` | `:domain` (reines Kotlin), `:api-protocol` (Protokoll 5) |
 | Server unter `server/` | `:server-sync` (Ktor + SQLite), `:server` (nur `main`, Docker-Image) |
 | Build | `build-logic/` (Convention-Plugins) |
@@ -55,8 +55,8 @@ Reines Kotlin ohne Android, nur von der App genutzt, mit JVM-Tests (`:domain:tes
 Room als einzige Quelle; Repositories bilden Zeilen auf `:domain`-Modelle ab, Schreiben über mehrere Tabellen in
 Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeigen deren Typen).
 
-- **Datenbank `foody.db`, Version 13** (`FoodyDatenbank`, Schemata 9–13 unter `android/core/data/schemas`).
-  `baueDatenbank` registriert `MIGRATION_9_10` bis `MIGRATION_12_13` und den Callback für neue Datenbanken, nie einen
+- **Datenbank `foody.db`, Version 14** (`FoodyDatenbank`, Schemata 9–14 unter `android/core/data/schemas`).
+  `baueDatenbank` registriert `MIGRATION_9_10` bis `MIGRATION_13_14` und den Callback für neue Datenbanken, nie einen
   destruktiven Fallback. 9 → 10 (Umstieg von der v1): Vorrat entfernt, `sync_state.kontoId` statt `householdId`, alle
   Trigger neu. 10 → 11: `tagebuch_eintrag.zucker` und `zuckerVollstaendig`. 11 → 12 (ADR 0026): die übrigen 21
   Nährstoffe als Spalten (`ZusatzNaehrwerte`, eingebettet) in `ingredient` und `tagebuch_eintrag`; im Katalog Art
@@ -64,14 +64,19 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   Ballaststoffe, Salz, Herkunft, „geschätzt“ und Lücken; neue Tabellen `off_produkt` (gemerkte Open-Food-Facts-Produkte,
   Sync-Wurzel) und `suche_ohne_treffer` (nur lokal, weder Sync noch Sicherung). 12 → 13 (ADR 0027): Tabelle
   `mahlzeit_vorlage` (Mahlzeit-Vorlagen, Sync-Wurzel; die Positionen als JSON-Liste `VorlagePosition` in einer Spalte,
-  Typwandler in `Converters`). `SyncTrigger` führt die Trigger je Fassung (`anlegenFassung10` für die Migration
+  Typwandler in `Converters`). 13 → 14 (ADR 0028): Tabelle `hc_offen(datum)` (Tage für Health Connect, nur lokal,
+  weder Sync noch Sicherung; „Alle Daten löschen“ lässt sie stehen, damit Health Connect die Löschung mitbekommt) mit
+  den Triggern `hc_tagebuch_eintrag_ai/au/ad`. `SyncTrigger` führt die Trigger je Fassung (`anlegenFassung10` für die Migration
   9 → 10). Migrationstests laufen auf dem Emulator
   (`:core:data:connectedCheck`).
 - **Sync-Trigger** (`SyncTrigger`): Jede lokale Änderung an `ingredient`, `recipe`, `meal_slot`, `shopping_list`,
   `shopping_item`, `tagebuch_eintrag`, `off_produkt`, `mahlzeit_vorlage` und ihren Kindtabellen landet in derselben Transaktion in `sync_outbox`, nur bei
   `active = 1` und `applyingRemote = 0`. Room setzt `recursive_triggers = 1`: Jeder Trigger-Rumpf macht seine eigene
   WHEN-Bedingung falsch (`MAX(jetzt, alt + 1)`). Auf Wurzeltabellen `@Upsert` statt `REPLACE`, das sonst die
-  Lösch-Trigger auslöst.
+  Lösch-Trigger auslöst. Die Trigger `hc_tagebuch_eintrag_*` merken ohne Bedingung jeden Tag eines neuen,
+  geänderten (alter und neuer Tag) oder gelöschten Eintrags in `hc_offen` vor, auch aus dem Sync; `INSERT … WHERE NOT
+  EXISTS`, weil ein `OR IGNORE` im Trigger vom äußeren `ABORT` überschrieben würde. `OffeneTage` (Paket `gesundheit`)
+  liest und erledigt sie; erledigt wird ein Tag nur, wenn seine Einträge noch dieselben sind wie beim Schreiben.
 - **Repositories:** `HeuteRepository`, `TagebuchRepository` (Werte beim Eintragen festhalten, ADR 0007; `ausPlan`,
   `ausZutat`, `ausPackung`, `frei`, `wieAm`; alle Nährwerte, Herkunft und „geschätzt“, Regel 43), `RezeptRepository`, `RezeptImportDienst`, `KochenRepository`, `WocheRepository`,
   `EinkaufRepository` (Liste, Vorschau, Abgleich gegen den Plan, ADR 0004), `ZutatenRepository` (Katalog, Zusammenführen,
@@ -148,6 +153,24 @@ Fotoerkennung auf dem Handy (ADR 0017), ohne Server und ohne Netz.
 - `ErkennungLauf` hält den Ablauf im ViewModel (wie `ScanLauf`). `FotoGedaechtnis` merkt eigene Korrekturen unter dem
   Namen des Modells (`filesDir/fotoerkennung/`, höchstens 300).
 
+## `:core:gesundheit`
+
+Ernährung nach Health Connect (ADR 0028), `androidx.health.connect:connect-client` 1.1.0. Nur Schreiben, gelesen wird
+nichts.
+
+- `GesundheitZugang`: schmale Schnittstelle vor dem `HealthConnectClient` (verfügbar, Erlaubnis, Tag löschen, schreiben
+  in Stücken zu 1.000, alles löschen); `HealthConnectZugang` ist die echte, Tests nehmen einen Ersatz.
+- `GesundheitAbbildung`: Tag → `NutritionRecord`s über `Gesundheitsdaten` (Regel 53), Offset des Tages aus der
+  Systemzone, `Metadata.manualEntry` mit Tagebuch-ID und `updatedAt`, Gerät Handy (`TYPE_PHONE`) bzw. Tablet
+  (`TYPE_UNKNOWN`, Health Connect kennt keinen Tablet-Typ).
+- `GesundheitSchreiber` (ein Lauf: offene Tage älter als 30 Tage verwerfen, dann je Runde alle offenen Tage löschen,
+  alle schreiben, je Tag erledigen), `GesundheitAuftrag` (`@HiltWorker`, bis 5 Versuche, danach ein später Lauf in
+  6 h) und `GesundheitPlaner` (eindeutiger Auftrag `foody-health-connect` etwa 60 s nach jedem Schreiben im Tagebuch,
+  beim Start beobachtet; ein wartender wird ersetzt, hinter einen laufenden kommt einer mit `APPEND_OR_REPLACE`).
+- `GesundheitEinstellung`: Schalter, letzter Lauf und Fehler in den Prefs `gesundheit` (nur dieses Gerät, nicht in
+  Sync und Sicherung). `GesundheitSteuerung`/`GesundheitDienst` für die Einstellungen: Status, Einschalten (die letzten
+  30 Tage vormerken), Ausschalten (ein laufender Auftrag läuft zu Ende), Foody-Daten löschen; dazu Erlaubnis-Vertrag und Weg zur Rechteverwaltung.
+
 ## `:core:designsystem` und `:katalog`
 
 Einzige Quelle für das Aussehen (ADR 0012, 0015). Ohne Abhängigkeit zu `:core:data`; `:domain` nur für Anzeigetexte.
@@ -177,18 +200,20 @@ ein Parcel), `FoodyBildvergleich` (Referenzbilder in halber Auflösung).
 Hülle mit Hilt, Navigation, Deep Links und Widgets. Varianten „Foody“ (`de.foody.app`), „Foody Debug“ (`.debug`) und
 „Foody Vorschau“ (`.vorschau`, R8 wie ein Release); siehe `docs/installation.md`.
 
-- `FoodyApp`: `HiltWorkerFactory`, beim Start `SyncAusloeser.beimStart()`, Startdaten und Nachträge, `ruhendeStileAus`
+- `FoodyApp`: `HiltWorkerFactory`, beim Start `SyncAusloeser.beimStart()` und `GesundheitPlaner.beimStart()`, Startdaten und Nachträge, `ruhendeStileAus`
   (ein gespeicherter ruhender Stil wird Milchglas); `AppOffen` und Sync beim Wechsel in den Vordergrund.
 - `MainActivity` (`singleTask`): Links aus `onNewIntent` gehen über `LinkEingang` an `deepLinkOeffnen`
   (`launchSingleTop`, nicht `handleDeepLink`, das ungespeicherte Eingaben verwürfe).
 - **Navigation** (`navigation/`, typisierte Routen in `Ziele.kt`): Die Wurzel `Heute` trägt `Hauptseiten`, einen
   `HorizontalPager` mit Heute · Rezepte · Woche · Einkauf (ADR 0023); die Seite liegt im `SavedStateHandle`. Oben die
   `Kapitelmarke`. Details (`RezeptDetail`, `RezeptNeu`, `RezeptBearbeiten`, `Kochen`, `EinkaufListe`, `TagebuchTag`,
-  `Eintragen`, `Einstellungen`, `ServerVerbinden`, `Zutaten`, `Zutat`, `WochePlanen`) liegen im `FoodyNavHost` darüber.
+  `Eintragen`, `Einstellungen`, `ServerVerbinden`, `HealthConnectDatenschutz`, `Zutaten`, `Zutat`, `WochePlanen`) liegen
+  im `FoodyNavHost` darüber.
   Normale Tipps öffnen über `oeffnen` (nur von einer Seite im Zustand RESUMED, gegen Doppeltipp).
 - **Deep Links** (`foody://`): `rezept/{id}`, `einkauf/{listeId}`, `kochen/{rezeptId}?portionen={n}`,
   `tagebuch/{datum}`, `woche`, dazu für Widgets `scannen`, `foto`, `eintragen` (`WidgetStart`, öffnen Eintragen über
-  Heute; beim Kaltstart mit `scannen` oder `foto` bleibt Heute verdeckt).
+  Heute; beim Kaltstart mit `scannen` oder `foto` bleibt Heute verdeckt). Health Connect öffnet über den
+  `activity-alias` `.HealthConnectDatenschutz` mit der Aktion `VIEW_PERMISSION_USAGE` die Datenschutz-Seite.
 - **Widgets** (`widget/`, `AppWidgetProvider` mit `RemoteViews`): „Scannen“ und „KI-Foto“ (`KnopfWidget`), „Einkauf“,
   „Schnell eintragen“, „Heute“, „Kalorien“, „Woche“. `WidgetDatenQuelle` liest über die Repositories,
   `WidgetBeobachter` aktualisiert, solange der Prozess lebt; sonst das System alle 30 Minuten. Milchglas-Widgets nehmen
@@ -248,7 +273,8 @@ Heute, Tagebuch und Eintragen.
   frühere Listen. Abgewählte Plan-Artikel merkt `IgnorierteSchluessel` je Liste lokal.
 - **`:feature:einstellungen`:** Konto und Sync („Server verbinden“, ab Android 17 vorher die Erlaubnis fürs Heimnetz,
   `Heimnetz.kt`), Darstellung (Modus, Farbwelt), Tagesziel mit Zucker-Richtwert, Zutaten (Katalog, Online-Produktsuche,
-  BLS-Quellenangabe), Fotoerkennung (Modell importieren), Rezepte (Markdown importieren), Mahlzeit-Vorlagen
+  BLS-Quellenangabe), Fotoerkennung (Modell importieren), Health Connect (Schalter mit Erlaubnis-Anfrage, Status,
+  Erklärung, Foody-Daten löschen; ADR 0028), Rezepte (Markdown importieren), Mahlzeit-Vorlagen
   (umbenennen, löschen; Regel 52), Sicherung, Daten
   (erfolglose Suchen mit „Liste leeren“, Regel 45; alles löschen),
   Hinweise. Wiederherstellen und Löschen sind bei verbundenem
