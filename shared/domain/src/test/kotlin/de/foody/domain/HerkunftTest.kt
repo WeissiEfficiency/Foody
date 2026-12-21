@@ -33,4 +33,12 @@ class HerkunftTest {
             NaehrwertHerkunft.ausQuelle("berechnet aus BLS 4.0 (MRI): Butter + Weizenmehl Type 405 (1:1)"),
         )
     }
+
+    @Test fun schweizerNaehrwertdatenbankIstStartdaten() {
+        // v12: Lammkeule aus der Schweizer Nährwertdatenbank, weil der BLS keine Keule führt
+        assertEquals(
+            NaehrwertHerkunft.STARTDATEN,
+            NaehrwertHerkunft.ausQuelle("Schweizer Nährwertdatenbank (BLV) 351178: Lamm, Gigot, roh"),
+        )
+    }
 }

@@ -3,6 +3,7 @@ package de.foody.core.data.sicherung
 import android.content.Context
 import androidx.room.Room
 import de.foody.core.data.Einstellungsschluessel
+import de.foody.core.data.bls.BlsNachschlag
 import de.foody.core.data.db.EinkaufsartikelEntity
 import de.foody.core.data.db.EinkaufsartikelQuelleEntity
 import de.foody.core.data.db.EinkaufslisteEntity
@@ -35,6 +36,7 @@ import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -62,7 +64,7 @@ class SicherungLoeschenTest {
             .allowMainThreadQueries().build()
         ablage = FotoAblage(context)
         sync = SyncSpeicher(db, ablage, FotoIndex(db.syncDao(), ablage))
-        sicherung = Sicherung(context, db, ablage, sync, StartdatenLader(db, context))
+        sicherung = Sicherung(context, db, ablage, sync, StartdatenLader(db, context, BlsNachschlag({ emptySequence() }, EmptyCoroutineContext)))
         foto = ablage.ablegen(byteArrayOf(1, 2, 3))
         db.syncDao().upsertFotoLokal(SyncFotoLokalEntity(foto, "abc", 3, 1))
         bestand()
@@ -165,7 +167,7 @@ class SicherungLoeschenTest {
             .setQueryCallback({ sql, _ -> beiSql(sql) }) { it.run() }
             .build()
         sync = SyncSpeicher(db, ablage, FotoIndex(db.syncDao(), ablage))
-        sicherung = Sicherung(context, db, ablage, sync, StartdatenLader(db, context))
+        sicherung = Sicherung(context, db, ablage, sync, StartdatenLader(db, context, BlsNachschlag({ emptySequence() }, EmptyCoroutineContext)))
         db.syncDao().upsertFotoLokal(SyncFotoLokalEntity(foto, "abc", 3, 1))
         bestand()
     }

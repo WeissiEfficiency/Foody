@@ -194,7 +194,10 @@
     Untergrenzen („mind.“), sobald der Wert bei einem Eintrag fehlt oder nur teilweise bekannt ist – nie still 0.
     Die Zeile unter einem Eintrag nennt Herkunft, „geschätzt“ und Menge („BLS · 80 g“). Alte Einträge bekommen die
     übrigen Werte einmal je Gerät aus heutigem Rezept bzw. heutiger Zutat (`NaehrwerteNachtragen`); Energie, Makros,
-    Zucker und die leere Herkunft bleiben. Nach dem Wiederherstellen einer Sicherung laufen beide Nachträge (Zucker und
+    Zucker und die leere Herkunft bleiben. Seit Startdaten 12 (neuer Merker) ergänzt der Nachtrag auch Einträge mit
+    Herkunft Startdaten, BLS oder Rezept: Ein übriger Wert, der fehlt oder nur teilweise bekannt war, nimmt den heutigen
+    samt Lücke, ein ganz bekannter bleibt (`Tagebuch.weitereErgaenzt`). Bei alten Einträgen können so Salz (alter
+    Näherungswert) und Natrium (BLS) aus verschiedenen Quellen stammen. Nach dem Wiederherstellen einer Sicherung laufen beide Nachträge (Zucker und
     übrige Werte) noch einmal.
 44. Suche beim Eintragen (V4, `Suchrang`): Katalog und BLS stehen in einer Liste „Lebensmittel“, Rezepte darüber.
     Verglichen wird ohne Groß/klein und Umlautpunkte (ä = a, ß = ss); im Namen zählt bis zum ersten Komma (nicht dem
@@ -251,11 +254,15 @@
     Regel 47. Beim Eintragen bekommt die Zutat den Strichcode der Packung, wenn sie keinen hat und keine andere ihn
     trägt.
     Nur ein Angebot (Invariante 7): Anlegen geht trotzdem.
-50. Startdaten (V14, `Startdaten` Version 11): Ein Ei wiegt ohne Schale 52 g (Größe M; auch die Schätzung nach dem
-    Namen, Regel 34); Banane und Haferflocken haben die Werte des BLS 4.0; jede Quelle „BLS 4.0 (MRI): …“ nennt den
-    Namen genau so, wie er im BLS steht, mit denselben Werten. Bestehende Installationen bekommen neue Werte, wenn die
-    Zutat noch die Startquelle trägt (auch die frühere Schreibweise der Quelle), und das neue Stückgewicht, wenn noch das
-    frühere drinsteht.
+50. Startdaten (V14, ADR 0026 Punkt 8, `Startdaten` Version 12): Ein Ei wiegt ohne Schale 52 g (Größe M; auch die
+    Schätzung nach dem Namen, Regel 34). Jede Startzutat mit BLS-Eintrag nimmt alle seine Werte je 100 g (Makros und
+    Mikros, Herkunft BLS mit Code, Quelle „BLS 4.0 (MRI): <Name im BLS>“); Ausnahmen ohne passenden Eintrag behalten
+    ihre Werte, der Code nennt den Grund. Fett, Eiweiß oder Ballaststoffe, die der BLS bei Spuren leer lässt (Saft,
+    Wein, Öl, Käse, Fisch, Honig), gelten als 0 (`Startdaten.SPUREN`), damit Summen nicht grundlos „mind.“ zeigen. Bestehende Installationen bekommen neue Werte, wenn die Zutat noch die
+    Startquelle trägt (auch eine frühere Schreibweise), und das neue Stückgewicht, wenn noch das frühere drinsteht. Aus
+    dem BLS übernommene Zutaten, deren Energie und Makros noch genau die des BLS sind, bekommen dessen übrige Werte und
+    Code; nach dem Wiederherstellen einer älteren Sicherung zieht der Lader beides nach (`nachziehen`), ohne Fehlendes
+    anzulegen. Die Quelle „Schweizer Nährwertdatenbank …“ zählt wie USDA als Startdaten (Regel 42).
 
 ## Tests je Regel
 
@@ -305,11 +312,11 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 40 | `PlausibilitaetTest`, `EintragenPruefenTest`, `EintragenSeiteTest.packungZeigtWerteHinweisUndWasFehlt`, `EintragenSeiteTest.auffaelligeWerteFragenVorDemEintragen`, `EintragenSeiteTest.auffaelligeWerteFragenVorDemAnlegen`, `ZutatEditorViewModelTest.auffaelligeWerteFragenNach`, `ZutatEditorViewModelTest.unveraenderteWerteFragenNicht`, `ZutatEditorViewModelTest.hinweiseBeimTippen`, `ZutatEditorViewModelTest.gespeicherteWerteUndNurGeaendertes`, `EintragenSeiteTest.rueckfrageUeberstehtProzessende`, `EintragenPruefenTest.je100mlOhneGewicht`, `OpenFoodFactsTest.alkoholGesaettigteUndNatrium`, `NaehrwertScanTest.natriumInMilligramm` |
 | 41 | `NaehrstoffeTest`, `BlsNachschlagTest.liestDieNeuenNaehrstoffeAusDemEchtenAuszug`, `BlsNachschlagTest.dieKopfzeileBestimmtDieSpalten`, `BlsNachschlagTest.ohneKopfzeileGiltDieReihenfolgeDesAuszugs` |
 | 42 | `HerkunftTest`, `DaoTest.speichernLeitetHerkunftUndArtAb`, `MigrationTest.elfAufZwoelf`, `PackungswerteTest.mitPackungswertenAusAndererHerkunftVerwirftUebrigeWerte`, `PackungswerteTest.alleMakrosLeerenLeertAuchUebrigeWerte`, `PackungswerteTest.makrosAendernBehaeltUebrigeWerte`, `PackungswerteTest.codeUndMarkeKommenVonDerPackung`, `ZutatenRepositoryTest.scanImEditorErsetztUebrigeWerte`, `ZutatenRepositoryTest.basiswechselImEditorLeertUebrigeWerte` |
-| 43 | `TagebuchTest.eintragHaeltAlleNaehrwerteUndLuecken`, `TagebuchTest.skaliertAuchDieUebrigenWerte`, `TagebuchTest.freiOhneGetippteWerteBehaeltDieUebrigenWerte`, `TagebuchTest.freiMitGetipptenWertenVerwirftDieUebrigenWerte`, `TagebuchTest.makroSummeMitLuecken`, `TagebuchRepositoryTest.ausZutatHaeltAlleWerteUndDieHerkunft`, `TagebuchRepositoryTest.aendernSkaliertAuchDieUebrigenWerte`, `TagebuchRepositoryTest.stueckMitNeuemGewichtIstGeschaetzt`, `TagebuchRepositoryTest.herkunftJeWeg`, `TagebuchRepositoryTest.freiAendernBehaeltUebrigeWerteBisJemandTippt`, `TagebuchRepositoryTest.rezeptMitTeilweiseBekanntenWertenMerktLuecken`, `NaehrwerteNachtragenTest`, `SicherungTest.formatDreiTraegtWerteNach`, `HerkunftZeileTest`, `NaehrwertbalkenTest.makrosAlsUntergrenze`, `TagebuchTagScreenTest.packungAendernBehaeltUebrigeWerteBisZumTippen` |
+| 43 | `TagebuchTest.eintragHaeltAlleNaehrwerteUndLuecken`, `TagebuchTest.skaliertAuchDieUebrigenWerte`, `TagebuchTest.freiOhneGetippteWerteBehaeltDieUebrigenWerte`, `TagebuchTest.freiMitGetipptenWertenVerwirftDieUebrigenWerte`, `TagebuchTest.makroSummeMitLuecken`, `TagebuchRepositoryTest.ausZutatHaeltAlleWerteUndDieHerkunft`, `TagebuchRepositoryTest.aendernSkaliertAuchDieUebrigenWerte`, `TagebuchRepositoryTest.stueckMitNeuemGewichtIstGeschaetzt`, `TagebuchRepositoryTest.herkunftJeWeg`, `TagebuchRepositoryTest.freiAendernBehaeltUebrigeWerteBisJemandTippt`, `TagebuchRepositoryTest.rezeptMitTeilweiseBekanntenWertenMerktLuecken`, `NaehrwerteNachtragenTest`, `WeitereErgaenztTest`, `SicherungTest.formatDreiTraegtWerteNach`, `HerkunftZeileTest`, `NaehrwertbalkenTest.makrosAlsUntergrenze`, `TagebuchTagScreenTest.packungAendernBehaeltUebrigeWerteBisZumTippen` |
 | 44 | `SuchrangTest`, `BlsSucheTest.ganzesWortSchlaegtAngefangenenRegionalnamen`, `BlsSucheTest.tippfehlerFindetNochWasDaIst`, `EintragenViewModelTest.sucheOrdnetKatalogUndBlsGemeinsam`, `EintragenViewModelTest.tippfehlerUndErsatzwort`, `LebensmittelsucheTest.oefterEingetragenesZuerst` |
 | 45 | `SuchrangTest.begriffEinerErfolglosenSuche`, `SuchLueckenTest`, `EintragenViewModelTest.erfolgloseSucheBeimFreienEintrag`, `EintragenViewModelTest.erfolgloseSucheBeimSchliessen`, `EintragenViewModelTest.gewaehlterTrefferZaehltNicht`, `SicherungLoeschenTest.erfolgloseSuchenGeleert`, `EinstellungenScreenTest.erfolgloseSuchenZeigenUndLeeren` |
 | 46 | `MarkensucheTest`, `OpenFoodFactsTest.trefferDerNamenssuche`, `OffProduktSucheTest.namenssuche`, `OffProdukteTest`, `PackungScanTest.openFoodFactsTrefferWirdGemerkt`, `EintragenViewModelTest.gemerktesProduktOhneNetz`, `EintragenViewModelTest.markensucheFindetMerktUndTraegtEin`, `EintragenViewModelTest.markensucheHinweisUndNeuerVersuch`, `LebensmittelsucheTest` |
 | 47 | `TagebuchRepositoryTest.letzteMengen`, `EintragenViewModelTest.mengeVorbelegt`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `EintragenPackungTest.imKatalogWechseltZuZutat`, `EintragenPackungTest.uebernimmtPackung`, `EintragenPackungTest.packungMitMengeVomLetztenMal`, `EintragenPackungTest.angelegtesProduktBeimNaechstenMalInDerSuche`, `EintragenPackungTest.scanInMlMitMengeVomLetztenMal`, `EintragenSeiteTest.imKatalogMengeVorbelegt`, `EintragenSeiteTest.sucheHatDenFokus`, `EintragenSchritteTest.tabelleSofort` |
 | 48 | `NamensVorschlagTest`, `EintragenSeiteTest.sofortTabelleFuelltPackung`, `EintragenPackungTest.ohneNameUndBasis`, `EintragenPackungTest.nameAusDerSuche`, `EintragenSeiteTest.scanOhneWerteZeigtTabellenKnoepfe` |
 | 49 | `DublettenTest`, `EintragenPruefenTest.gibtEsSchon`, `EintragenPruefenTest.dubletteNehmenBehaeltDieMenge`, `EintragenPruefenTest.dubletteNehmenOhneGetippteMenge`, `EintragenPruefenTest.dubletteNehmenHaengtStrichcodeAn`, `EintragenSeiteTest.gibtEsSchonMitNehmen` |
-| 50 | `StartdatenLaderTest.vonVersionZehnKommenDieDatenkorrekturen`, `StartdatenLaderTest.stueckgewichtDesEisNurWennUnveraendert`, `StartdatenLaderTest.blsQuellenStehenImBls`, `StueckSchaetzungTest.mehrzahlUndZusammengesetzteNamen` |
+| 50 | `StartdatenTest`, `StartdatenLaderTest.vonVersionElfKommenAlleBlsWerte`, `StartdatenLaderTest.ausDemBlsUebernommeneZutatenBekommenDieMikros`, `StartdatenLaderTest.nachziehenAendertNurVorhandeneUnveraenderte`, `SicherungTest.startzutatenAusAelteremStandWerdenNachgezogen`, `HerkunftTest.schweizerNaehrwertdatenbankIstStartdaten`, `StartdatenLaderTest.vonVersionZehnKommenDieDatenkorrekturen`, `StartdatenLaderTest.stueckgewichtDesEisNurWennUnveraendert`, `StartdatenLaderTest.blsQuellenStehenImBls`, `StueckSchaetzungTest.mehrzahlUndZusammengesetzteNamen` |

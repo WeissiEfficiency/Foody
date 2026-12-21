@@ -69,7 +69,11 @@ Aminosäuren.
    dessen Werte (Makros und Mikros); Stückgewichte werden geprüft (Ei ohne Schale). Ausnahmen ohne passenden BLS-Eintrag
    behalten ihre Werte und sind im Code begründet. Auf dem Handy werden nur Zutaten nachgezogen, die noch die alten
    Startwerte haben (V14, deine Freigabe vom 16.12.); dasselbe gilt für Zutaten, die aus dem BLS übernommen und nicht
-   geändert wurden.
+   geändert wurden. Umgesetzt mit Startdaten 12 (21.12.): 305 von 386 Startzutaten nehmen ihren BLS-Eintrag
+   (`StartdatenBls`); Lammkeule (Schweizer Nährwertdatenbank) und Hähnchenkeule (USDA) kommen mit Mikros aus anderen
+   amtlichen Datenbanken; 79 Ausnahmen (Gewürze, Mischungen, Fertigprodukte, Sammelnamen wie „Brot“) behalten ihre
+   Werte ohne Mikros. Neu sind Sorten, die der BLS führt: Raps- und Sonnenblumenöl, Roggen- und Weizenmischbrot, grüne
+   und schwarze Oliven, Hähnchenunterschenkel.
 9. **Erfolglose Suchen (V10)** zählt eine eigene Tabelle `suche_ohne_treffer` (Begriff, Anzahl, zuletzt). Sie bleibt
    auf dem Gerät und wird nicht synchronisiert.
 10. **Datenbank 11 → 12** in einer Migration mit Migrationstest, nie destruktiv.
@@ -103,8 +107,5 @@ Aminosäuren.
   `security.md` sagen das.
 
 **Noch offen (Stand 18.12.2026, Abnahme Schritt 3):**
-- Punkt 8 ist nur für die Makros umgesetzt: Die Startdaten haben BLS-Codes und -Makros, aber keine Mikros; aus dem BLS
-  übernommene Zutaten werden nicht nachgezogen. Kommt zuerst in Etappe 4. Weil `NaehrwerteNachtragen` je Gerät nur
-  einmal läuft, braucht der Nachtrag alter Einträge dann einen neuen Merker.
 - Punkte 3 und 7: Der Katalog zeigt Art (Zutat/Produkt) und Herkunft noch nicht; in Eintragen steht die Herkunft in
   der Zeile.

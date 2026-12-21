@@ -187,7 +187,7 @@ class SyncSpeicherTest {
         val start = Startdaten.zutaten(1_000).associateBy { it.id }
         db.zutatDao().upsert(start.getValue("seed-reis"))
         db.zutatDao().upsert(start.getValue("seed-mehl").copy(category = "Backzutaten", updatedAt = 2_000))
-        db.zutatDao().upsert(start.getValue("seed-salz").copy(salt = BigDecimal("100.0")))
+        db.zutatDao().upsert(start.getValue("seed-salz").let { z -> z.copy(salt = z.salt?.let { it.setScale(it.scale() + 1) }) }) // gleicher Wert, andere Schreibweise
 
         aktiv(allesHochladen = true)
 
