@@ -45,9 +45,11 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -84,7 +86,7 @@ class TagebuchTagScreenTest {
 
     private fun zeigen(stil: FoodyStil = FoodyStil.MILCHGLAS) {
         val kontext = RuntimeEnvironment.getApplication()
-        val vm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(kontext)))
+        val vm = halter.behalten(TagebuchTagViewModel(tagebuch, TageszielSpeicher(kontext), Clock.fixed(heute.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault())))
         compose.setContent {
             FoodyTheme(stil = stil) {
                 var datum by remember { mutableStateOf(heute) }
@@ -108,6 +110,31 @@ class TagebuchTagScreenTest {
     }
 
     @Test fun uhrzeitMilchglas() = uhrzeiten(FoodyStil.MILCHGLAS)
+
+    /** Regel 51: Eine leere Mahlzeit übernimmt mit einem Tipp die Einträge vom letzten Mal; „Rückgängig“ nimmt sie zurück. */
+    @Test
+    fun wieGesternMitEinemTippUndRueckgaengig() {
+        runBlocking {
+            tagebuch.frei(heute.minusDays(1), Mahlzeit.FRUEHSTUECK, "Müsli", 400, null, null, null)
+            tagebuch.frei(heute.minusDays(1), Mahlzeit.FRUEHSTUECK, "Kaffee", 5, null, null, null)
+            tagebuch.frei(heute.minusDays(3), Mahlzeit.SNACK, "Apfel", 52, null, null, null)
+        }
+        zeigen()
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Frühstück wie gestern übernehmen").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Snack wie am Mittwoch, 21. Oktober übernehmen").assertExists()
+        compose.onNodeWithText("Wie am Mi 21.10.").assertExists()
+
+        compose.onNodeWithContentDescription("Frühstück wie gestern übernehmen").performScrollTo().performClick()
+        compose.warteAufText("2 Einträge übernommen")
+        compose.onNodeWithText("Müsli").assertExists()
+        compose.onNodeWithText("Kaffee").assertExists()
+        assertTrue(compose.onAllNodesWithContentDescription("Frühstück wie gestern übernehmen").fetchSemanticsNodes().isEmpty())
+
+        compose.onNodeWithText("Rückgängig").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Müsli").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithContentDescription("Frühstück wie gestern übernehmen").assertExists()
+        assertEquals(emptyList(), runBlocking { db.tagebuchDao().amTagEinmal(heute) })
+    }
 
     @Test
     fun blaetternVorUndZurueck() {

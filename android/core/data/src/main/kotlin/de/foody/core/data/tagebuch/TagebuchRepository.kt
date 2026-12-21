@@ -5,8 +5,10 @@ import de.foody.core.data.alsIngredient
 import de.foody.core.data.alsRecipe
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.LetzteMenge
+import de.foody.core.data.db.TagMitMahlzeit
 import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.db.ZusatzNaehrwerte
+import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.neueId
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.nameBereinigt
@@ -20,6 +22,7 @@ import de.foody.domain.NutrientBasis
 import de.foody.domain.NutrientProfile
 import de.foody.domain.Tagebuch
 import de.foody.domain.TagebuchArt
+import de.foody.domain.WieAm
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -47,11 +50,8 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
     }
 
     /** Neue ID; `null`, wenn es das Rezept nicht (mehr) gibt. */
-    suspend fun ausRezept(datum: LocalDate, mahlzeit: Mahlzeit, rezeptId: String, portionen: BigDecimal): String? {
-        val (name, werte) = rezeptWerte(rezeptId, portionen) ?: return null
-        val e = neu(datum, mahlzeit, TagebuchArt.REZEPT, name, werte).copy(herkunft = NaehrwertHerkunft.REZEPT)
-        return speichern(e.copy(rezeptId = rezeptId, portionen = portionen))
-    }
+    suspend fun ausRezept(datum: LocalDate, mahlzeit: Mahlzeit, rezeptId: String, portionen: BigDecimal): String? =
+        rezeptEintrag(datum, mahlzeit, rezeptId, portionen)?.let { speichern(it) }
 
     /**
      * Neue ID; ohne Nährwerte oder bei nicht umrechenbarer Einheit unvollständig ohne Werte. `null` ohne Zutat. Der
@@ -73,10 +73,7 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
             zutat = zutat.copy(pieceWeightG = stueckG, updatedAt = uhr())
             db.zutatDao().upsert(zutat)
         }
-        val werte = Tagebuch.naehrwerteZutat(zutat.alsIngredient(), menge, einheit) ?: Naehrwerte(null, null, null, null, false)
-        val e = neu(datum, mahlzeit, TagebuchArt.ZUTAT, zutat.canonicalName, werte)
-            .copy(herkunft = zutat.naehrwertHerkunft, herkunftCode = zutat.herkunftCode, geschaetzt = geschaetzt)
-        speichern(e.copy(zutatId = zutatId, menge = menge, einheit = einheit))
+        speichern(zutatEintrag(datum, mahlzeit, zutat, menge, einheit, geschaetzt))
     }
 
     /**
@@ -151,12 +148,71 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
         }
     }
 
+    /**
+     * Tag für „Wie gestern“ je Mahlzeit (Regel 51): der jüngste der Woche vor [datum] mit Einträgen dieser Mahlzeit.
+     * Mahlzeiten ohne solchen Tag fehlen.
+     */
+    fun wieAmQuellen(datum: LocalDate): Flow<Map<Mahlzeit, LocalDate>> =
+        dao.tageMitMahlzeit(datum.minusDays(WieAm.TAGE), datum).map { tage ->
+            tage.groupBy({ it.mahlzeitOderSnack() }, { it.datum }).mapNotNull { (m, d) -> WieAm.quelle(datum, d)?.let { m to it } }.toMap()
+        }
+
+    /**
+     * „Wie gestern“ (Regel 51): übernimmt die Einträge der [mahlzeit] von [von] nach [nach], in ihrer Reihenfolge, nur
+     * solange die Mahlzeit an [nach] leer ist (ein doppelter Tipp trägt nichts doppelt ein). Zutaten und Rezepte werden
+     * wie beim Eintragen aus dem heutigen Katalog gerechnet (ADR 0007); freie Einträge und solche, deren Zutat oder
+     * Rezept es nicht mehr gibt oder deren Zutat die Menge nicht mehr rechnen kann, behalten ihre festgehaltenen Werte.
+     * Liefert die neuen IDs (für „Rückgängig“).
+     */
+    suspend fun wieAm(von: LocalDate, nach: LocalDate, mahlzeit: Mahlzeit): List<String> = db.withTransaction {
+        if (dao.amTagEinmal(nach).any { it.mahlzeitOderSnack() == mahlzeit }) return@withTransaction emptyList()
+        val jetzt = uhr()
+        dao.amTagEinmal(von).filter { it.mahlzeitOderSnack() == mahlzeit }.mapIndexed { i, alt ->
+            val neu = when (alt.art) {
+                TagebuchArt.ZUTAT -> {
+                    val zutat = alt.zutatId?.let { db.zutatDao().nachId(it) }
+                    // Kann die Zutat nicht mehr rechnen (etwa ohne Stückgewicht), bleiben die festgehaltenen Werte
+                    if (zutat == null || alt.menge == null || alt.einheit == null) {
+                        null
+                    } else {
+                        zutatEintrag(nach, mahlzeit, zutat, alt.menge, alt.einheit).takeIf { it.energieKj != null || alt.energieKj == null }
+                    }
+                }
+                TagebuchArt.REZEPT -> alt.rezeptId?.let { rezeptEintrag(nach, mahlzeit, it, alt.portionen ?: BigDecimal.ONE) }
+                TagebuchArt.FREI -> null
+            } ?: alt.copy(id = neueId(), planEintragId = null)
+            // Eine Millisekunde Abstand hält die Reihenfolge von [von]
+            neu.copy(datum = nach, mahlzeit = mahlzeit.name, createdAt = jetzt + i, updatedAt = jetzt + i).also { dao.upsert(it) }.id
+        }
+    }
+
+    /** „Rückgängig“ nach [wieAm]: löscht die Einträge mit den IDs [ids], die seitdem niemand geändert hat. */
+    suspend fun entfernen(ids: List<String>) = db.withTransaction {
+        ids.forEach { id -> if (dao.nachId(id)?.let { it.updatedAt == it.createdAt } == true) dao.loeschen(id) }
+    }
+
     /** Löscht und liefert den Eintrag für „Rückgängig“. */
     suspend fun loeschen(id: String): TagebuchEintragEntity? = db.withTransaction {
         dao.nachId(id)?.also { dao.loeschen(id) }
     }
 
     suspend fun wiederherstellen(e: TagebuchEintragEntity) = dao.upsert(e)
+
+    private suspend fun rezeptEintrag(datum: LocalDate, mahlzeit: Mahlzeit, rezeptId: String, portionen: BigDecimal): TagebuchEintragEntity? {
+        val (name, werte) = rezeptWerte(rezeptId, portionen) ?: return null
+        return neu(datum, mahlzeit, TagebuchArt.REZEPT, name, werte)
+            .copy(herkunft = NaehrwertHerkunft.REZEPT, rezeptId = rezeptId, portionen = portionen)
+    }
+
+    private fun zutatEintrag(
+        datum: LocalDate, mahlzeit: Mahlzeit, zutat: ZutatEntity, menge: BigDecimal, einheit: MeasureUnit, geschaetzt: Boolean = false,
+    ): TagebuchEintragEntity {
+        val werte = Tagebuch.naehrwerteZutat(zutat.alsIngredient(), menge, einheit) ?: Naehrwerte(null, null, null, null, false)
+        return neu(datum, mahlzeit, TagebuchArt.ZUTAT, zutat.canonicalName, werte).copy(
+            herkunft = zutat.naehrwertHerkunft, herkunftCode = zutat.herkunftCode, geschaetzt = geschaetzt,
+            zutatId = zutat.id, menge = menge, einheit = einheit,
+        )
+    }
 
     private suspend fun rezeptWerte(rezeptId: String, portionen: BigDecimal): Pair<String, Naehrwerte>? {
         val r = db.rezeptDao().nachId(rezeptId) ?: return null
@@ -183,6 +239,11 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
         return e.id
     }
 }
+
+/** Mahlzeit wie in der Anzeige: unbekannter Text (neuere App) gilt als Snack. */
+private fun TagebuchEintragEntity.mahlzeitOderSnack() = Mahlzeit.ausText(mahlzeit) ?: Mahlzeit.SNACK
+
+private fun TagMitMahlzeit.mahlzeitOderSnack() = Mahlzeit.ausText(mahlzeit) ?: Mahlzeit.SNACK
 
 /** Die festgehaltenen Nährwerte des Eintrags, mit allen übrigen Nährstoffen und Lücken. */
 fun TagebuchEintragEntity.naehrwerte() = Naehrwerte(

@@ -184,6 +184,148 @@ class TagebuchRepositoryTest {
         assertEquals(0, BigDecimal("3000").compareTo(e.energieKj))
     }
 
+    // --- „Wie gestern“ (Regel 51) ---
+
+    /** Repository mit laufender Uhr, damit die Reihenfolge der Einträge feststeht. */
+    private fun mitUhr(): TagebuchRepository {
+        var t = 1_000L
+        return TagebuchRepository(db) { t++ }
+    }
+
+    @Test
+    fun wieGesternUebernimmtDieMahlzeitInIhrerReihenfolge() = runTest {
+        db.bestand()
+        val r = mitUhr()
+        val gestern = heute.minusDays(1)
+        r.ausZutat(gestern, Mahlzeit.FRUEHSTUECK, "z-reis", BigDecimal("100"), MeasureUnit.GRAM)
+        r.frei(gestern, Mahlzeit.FRUEHSTUECK, "Kaffee", 5, null, null, null, mengeG = BigDecimal("200"))
+        r.ausRezept(gestern, Mahlzeit.FRUEHSTUECK, "r1", BigDecimal("0.5"))
+        r.frei(gestern, Mahlzeit.MITTAGESSEN, "Suppe", 300, null, null, null)
+        // Heute kennt der Katalog andere Werte: Zutat und Rezept rechnen neu, der freie Eintrag bleibt
+        db.zutatDao().upsert(assertNotNull(db.zutatDao().nachId("z-reis")).copy(energyKj = BigDecimal("1000"), updatedAt = 2))
+
+        val ids = r.wieAm(gestern, heute, Mahlzeit.FRUEHSTUECK)
+
+        val neu = r.amTag(heute).first()
+        assertEquals(ids, neu.map { it.id })
+        assertEquals(listOf("Reis", "Kaffee", "Reispfanne"), neu.map { it.name })
+        assertTrue(neu.all { it.datum == heute && it.mahlzeit == Mahlzeit.FRUEHSTUECK.name })
+        assertEquals(0, BigDecimal("1000").compareTo(neu[0].energieKj))
+        assertEquals(0, BigDecimal("100").compareTo(neu[0].menge))
+        assertEquals(TagebuchArt.FREI, neu[1].art)
+        assertEquals(5, kcal(neu[1]))
+        assertEquals(0, BigDecimal("200").compareTo(neu[1].menge))
+        assertEquals(0, BigDecimal("1000").compareTo(neu[2].energieKj))
+        assertEquals(0, BigDecimal("0.5").compareTo(neu[2].portionen))
+        assertEquals(4, r.amTag(gestern).first().size)
+    }
+
+    @Test
+    fun wieGesternNurInEineLeereMahlzeit() = runTest {
+        val gestern = heute.minusDays(1)
+        repo.frei(gestern, Mahlzeit.SNACK, "Apfel", 52, null, null, null)
+        assertEquals(1, repo.wieAm(gestern, heute, Mahlzeit.SNACK).size)
+        assertEquals(emptyList(), repo.wieAm(gestern, heute, Mahlzeit.SNACK))
+        assertEquals(1, repo.amTag(heute).first().size)
+    }
+
+    @Test
+    fun wieGesternOhneZutatOderRezeptBleibenDieFestgehaltenenWerte() = runTest {
+        db.bestand()
+        val gestern = heute.minusDays(1)
+        db.planEintragDao().upsert(plan("p1", gestern, "ABENDESSEN", "r1"))
+        repo.ausZutat(gestern, Mahlzeit.ABENDESSEN, "z-reis", BigDecimal("100"), MeasureUnit.GRAM)
+        assertNotNull(repo.ausPlan("p1"))
+        db.rezeptDao().loeschen("r1")
+        db.rezeptZutatDao().loeschenFuerRezept("r1")
+        db.zutatDao().loeschen("z-reis")
+
+        repo.wieAm(gestern, heute, Mahlzeit.ABENDESSEN)
+
+        val neu = repo.amTag(heute).first().sortedBy { it.name }
+        assertEquals(listOf("Reis", "Reispfanne"), neu.map { it.name })
+        assertEquals(0, BigDecimal("1500").compareTo(neu[0].energieKj))
+        assertEquals("z-reis", neu[0].zutatId)
+        assertEquals(0, BigDecimal("3000").compareTo(neu[1].energieKj))
+        assertNull(neu[1].planEintragId)
+        assertTrue(neu.none { it.id in repo.amTag(gestern).first().map { e -> e.id } })
+    }
+
+    @Test
+    fun wieGesternNichtUmrechenbarBehaeltDieWerte() = runTest {
+        db.bestand()
+        val gestern = heute.minusDays(1)
+        db.zutatDao().upsert(assertNotNull(db.zutatDao().nachId("z-reis")).copy(pieceWeightG = BigDecimal("50"), updatedAt = 2))
+        repo.ausZutat(gestern, Mahlzeit.SNACK, "z-reis", BigDecimal("2"), MeasureUnit.PIECE)
+        // Das Stückgewicht ist inzwischen weg (z. B. vom anderen Gerät): rechnen ginge nicht mehr
+        db.zutatDao().upsert(assertNotNull(db.zutatDao().nachId("z-reis")).copy(pieceWeightG = null, updatedAt = 3))
+
+        repo.wieAm(gestern, heute, Mahlzeit.SNACK)
+
+        val e = repo.amTag(heute).first().single()
+        assertEquals(0, BigDecimal("1500").compareTo(e.energieKj))
+        assertTrue(e.vollstaendig)
+        assertEquals(0, BigDecimal("2").compareTo(e.menge))
+    }
+
+    @Test
+    fun wieGesternBehaeltHerkunftFreierEintraegeUndKenntRezepteOhnePortionen() = runTest {
+        db.bestand()
+        val gestern = heute.minusDays(1)
+        repo.frei(gestern, Mahlzeit.ABENDESSEN, "Teller", 600, null, null, null, geschaetzt = true)
+        val r = assertNotNull(repo.ausRezept(gestern, Mahlzeit.ABENDESSEN, "r1", BigDecimal.ONE))
+        db.tagebuchDao().upsert(assertNotNull(db.tagebuchDao().nachId(r)).copy(portionen = null))
+
+        repo.wieAm(gestern, heute, Mahlzeit.ABENDESSEN)
+
+        val neu = repo.amTag(heute).first().associateBy { it.name }
+        val teller = assertNotNull(neu["Teller"])
+        assertEquals(NaehrwertHerkunft.KI_SCHAETZUNG, teller.herkunft)
+        assertTrue(teller.geschaetzt)
+        assertEquals(0, BigDecimal.ONE.compareTo(assertNotNull(neu["Reispfanne"]).portionen))
+    }
+
+    @Test
+    fun wieGesternInDieLeereMahlzeitAuchWennAndereGefuelltSind() = runTest {
+        val gestern = heute.minusDays(1)
+        repo.frei(gestern, Mahlzeit.SNACK, "Apfel", 52, null, null, null)
+        repo.frei(heute, Mahlzeit.FRUEHSTUECK, "Brot", 300, null, null, null)
+        assertEquals(1, repo.wieAm(gestern, heute, Mahlzeit.SNACK).size)
+    }
+
+    @Test
+    fun wieGesternRueckgaengigLaesstGeaenderteStehen() = runTest {
+        val gestern = heute.minusDays(1)
+        repo.frei(gestern, Mahlzeit.SNACK, "Apfel", 52, null, null, null)
+        repo.frei(gestern, Mahlzeit.SNACK, "Nüsse", 200, null, null, null)
+        var t = 1_000L
+        val r = TagebuchRepository(db) { t++ }
+        val ids = r.wieAm(gestern, heute, Mahlzeit.SNACK)
+        r.aendern(ids.first(), null, Mahlzeit.SNACK, heute, null)
+        r.entfernen(ids)
+        assertEquals(listOf(ids.first()), r.amTag(heute).first().map { it.id })
+    }
+
+    @Test
+    fun wieAmQuellenJeMahlzeitHoechstensEineWocheZurueck() = runTest {
+        repo.frei(heute.minusDays(3), Mahlzeit.FRUEHSTUECK, "Müsli", 400, null, null, null)
+        repo.frei(heute.minusDays(1), Mahlzeit.FRUEHSTUECK, "Brot", 300, null, null, null)
+        repo.frei(heute.minusDays(8), Mahlzeit.MITTAGESSEN, "Suppe", 300, null, null, null)
+        repo.frei(heute, Mahlzeit.SNACK, "Apfel", 52, null, null, null)
+        assertEquals(mapOf(Mahlzeit.FRUEHSTUECK to heute.minusDays(1)), repo.wieAmQuellen(heute).first())
+    }
+
+    @Test
+    fun wieGesternRueckgaengig() = runTest {
+        val gestern = heute.minusDays(1)
+        repo.frei(gestern, Mahlzeit.SNACK, "Apfel", 52, null, null, null)
+        repo.frei(gestern, Mahlzeit.SNACK, "Nüsse", 200, null, null, null)
+        val ids = repo.wieAm(gestern, heute, Mahlzeit.SNACK)
+        repo.entfernen(ids)
+        assertEquals(emptyList(), repo.amTag(heute).first())
+        assertEquals(2, repo.amTag(gestern).first().size)
+    }
+
     // --- aus Packung (Phase 6e3) ---
 
     private fun packung(
