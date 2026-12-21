@@ -32,8 +32,10 @@ import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
 import de.foody.feature.heute.stil.tagebuchAnsicht
+import de.foody.feature.heute.tagebuch.TagAbschnitt
 import de.foody.feature.heute.tagebuch.TagZustand
 import de.foody.feature.heute.tagebuch.TagebuchMahlzeiten
+import java.time.LocalDate
 
 /**
  * Der Tag für die rechte Spalte von Heute auf dem Tablet: die Einträge wie in „Alle Einträge“ ([zustand], `null`
@@ -43,6 +45,7 @@ data class HeuteTag(
     val zustand: TagZustand?,
     val onAendern: (TagebuchEintragEntity) -> Unit,
     val onLoeschen: (TagebuchEintragEntity) -> Unit,
+    val onWieAm: (LocalDate, TagAbschnitt) -> Unit = { _, _ -> },
 )
 
 /** Test-Tags der beiden Spalten auf dem Tablet. */
@@ -96,7 +99,7 @@ internal fun HeuteTagListe(tag: HeuteTag, heute: TagebuchHeute?, aktionen: Heute
     if (ansicht != null) {
         ansicht.Gruppen(z, tag.onAendern, tag.onLoeschen, eintragen, unter)
     } else {
-        TagebuchMahlzeiten(z, tag.onAendern, tag.onLoeschen, eintragen, unter)
+        TagebuchMahlzeiten(z, tag.onAendern, tag.onLoeschen, eintragen, tag.onWieAm, unter)
     }
 }
 

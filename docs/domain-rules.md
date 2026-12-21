@@ -263,6 +263,14 @@
     dem BLS übernommene Zutaten, deren Energie und Makros noch genau die des BLS sind, bekommen dessen übrige Werte und
     Code; nach dem Wiederherstellen einer älteren Sicherung zieht der Lader beides nach (`nachziehen`), ohne Fehlendes
     anzulegen. Die Quelle „Schweizer Nährwertdatenbank …“ zählt wie USDA als Startdaten (Regel 42).
+51. „Wie gestern“ (V7, `WieAm`): Eine leere Mahlzeit bietet an, die Einträge derselben Mahlzeit vom jüngsten Tag der
+    Woche davor zu übernehmen („Wie gestern“ heute vom Vortag, sonst mit Datum: „Wie am Mo 21.12.“), mit einem Tipp und
+    „Rückgängig“; nur bis heute, nicht an künftigen Tagen. Zutaten und Rezepte rechnen dabei wie beim Eintragen mit dem
+    heutigen Katalog (ADR 0007), in derselben Menge bzw. denselben Portionen (ohne Angabe eine); freie Einträge und
+    solche, deren Zutat oder Rezept es nicht mehr gibt oder deren Zutat die Menge nicht mehr rechnen kann, behalten ihre
+    Werte und ihre Herkunft. Übernommen wird nur in eine leere Mahlzeit, ein doppelter Tipp trägt nichts doppelt ein
+    (auf einem Gerät; tippen Handy und Tablet beide ohne Netz, steht die Mahlzeit nach dem Sync doppelt). Aus dem Plan
+    Übernommenes hängt danach nicht mehr am Plan. „Rückgängig“ lässt stehen, was inzwischen geändert wurde.
 52. Mahlzeit-Vorlagen (V7, ADR 0027, `VorlagenRepository`): Eine Vorlage („Mein Frühstück“) gehört zu einer Mahlzeit
     und entsteht aus deren Einträgen an einem Tag, in Eintragsreihenfolge und höchstens 50; ohne Einträge oder ohne
     Namen (bereinigt, höchstens 200 Zeichen) entsteht keine. Zutaten merken Menge und Einheit, Rezepte die Portionen,
@@ -331,4 +339,5 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 48 | `NamensVorschlagTest`, `EintragenSeiteTest.sofortTabelleFuelltPackung`, `EintragenPackungTest.ohneNameUndBasis`, `EintragenPackungTest.nameAusDerSuche`, `EintragenSeiteTest.scanOhneWerteZeigtTabellenKnoepfe` |
 | 49 | `DublettenTest`, `EintragenPruefenTest.gibtEsSchon`, `EintragenPruefenTest.dubletteNehmenBehaeltDieMenge`, `EintragenPruefenTest.dubletteNehmenOhneGetippteMenge`, `EintragenPruefenTest.dubletteNehmenHaengtStrichcodeAn`, `EintragenSeiteTest.gibtEsSchonMitNehmen` |
 | 50 | `StartdatenTest`, `StartdatenLaderTest.vonVersionElfKommenAlleBlsWerte`, `StartdatenLaderTest.ausDemBlsUebernommeneZutatenBekommenDieMikros`, `StartdatenLaderTest.nachziehenAendertNurVorhandeneUnveraenderte`, `SicherungTest.startzutatenAusAelteremStandWerdenNachgezogen`, `HerkunftTest.schweizerNaehrwertdatenbankIstStartdaten`, `StartdatenLaderTest.vonVersionZehnKommenDieDatenkorrekturen`, `StartdatenLaderTest.stueckgewichtDesEisNurWennUnveraendert`, `StartdatenLaderTest.blsQuellenStehenImBls`, `StueckSchaetzungTest.mehrzahlUndZusammengesetzteNamen` |
+| 51 | `WieAmTest`, `TagebuchRepositoryTest.wieGesternUebernimmtDieMahlzeitInIhrerReihenfolge`, `TagebuchRepositoryTest.wieGesternNurInEineLeereMahlzeit`, `TagebuchRepositoryTest.wieGesternOhneZutatOderRezeptBleibenDieFestgehaltenenWerte`, `TagebuchRepositoryTest.wieAmQuellenJeMahlzeitHoechstensEineWocheZurueck`, `TagebuchRepositoryTest.wieGesternRueckgaengig`, `TagebuchRepositoryTest.wieGesternNichtUmrechenbarBehaeltDieWerte`, `TagebuchRepositoryTest.wieGesternBehaeltHerkunftFreierEintraegeUndKenntRezepteOhnePortionen`, `TagebuchRepositoryTest.wieGesternInDieLeereMahlzeitAuchWennAndereGefuelltSind`, `TagebuchRepositoryTest.wieGesternRueckgaengigLaesstGeaenderteStehen`, `TagebuchTagScreenTest.wieGesternMitEinemTippUndRueckgaengig` |
 | 52 | `VorlagenRepositoryTest`, `MigrationTest.zwoelfAufDreizehn`, `SyncTriggerTest.vorlageAendernUndLoeschenMerktVor`, `AbbildungTest.jederTypRundreise`, `SicherungTest.rundreiseFormatFuenf`, `SicherungTest.vorlagenAusDerSicherungWerdenGeprueft`, `PayloadValidatorTest.mahlzeitVorlageGueltigUndUngueltig`, `SyncTest.mahlzeitVorlageRoundTrip` |

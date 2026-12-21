@@ -87,7 +87,7 @@ fun beispielTagZustand() = TagZustand(
         TagAbschnitt(Mahlzeit.FRUEHSTUECK, listOf(eintrag("e1", Mahlzeit.FRUEHSTUECK, "Haferflocken mit Apfel und Zimt", "1590", um = LocalTime.of(7, 30), zucker = "14", herkunft = NaehrwertHerkunft.KI_SCHAETZUNG))),
         TagAbschnitt(Mahlzeit.MITTAGESSEN, listOf(eintrag("e2", Mahlzeit.MITTAGESSEN, "Linsensuppe", "2008", TagebuchArt.REZEPT, LocalTime.of(12, 40), zucker = "6", herkunft = NaehrwertHerkunft.REZEPT))),
         TagAbschnitt(Mahlzeit.SNACK, listOf(eintrag("e3", Mahlzeit.SNACK, "Walnüsse", "1300", TagebuchArt.ZUTAT, LocalTime.of(16, 5), herkunft = NaehrwertHerkunft.BLS))),
-        TagAbschnitt(Mahlzeit.ABENDESSEN, emptyList()),
+        TagAbschnitt(Mahlzeit.ABENDESSEN, emptyList(), wieAm = BEISPIEL_TAG.minusDays(1)),
     ),
 )
 

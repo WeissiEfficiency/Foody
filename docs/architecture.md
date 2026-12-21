@@ -73,7 +73,7 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   WHEN-Bedingung falsch (`MAX(jetzt, alt + 1)`). Auf Wurzeltabellen `@Upsert` statt `REPLACE`, das sonst die
   Lösch-Trigger auslöst.
 - **Repositories:** `HeuteRepository`, `TagebuchRepository` (Werte beim Eintragen festhalten, ADR 0007; `ausPlan`,
-  `ausZutat`, `ausPackung`, `frei`; alle Nährwerte, Herkunft und „geschätzt“, Regel 43), `RezeptRepository`, `RezeptImportDienst`, `KochenRepository`, `WocheRepository`,
+  `ausZutat`, `ausPackung`, `frei`, `wieAm`; alle Nährwerte, Herkunft und „geschätzt“, Regel 43), `RezeptRepository`, `RezeptImportDienst`, `KochenRepository`, `WocheRepository`,
   `EinkaufRepository` (Liste, Vorschau, Abgleich gegen den Plan, ADR 0004), `ZutatenRepository` (Katalog, Zusammenführen,
   `produktAnlegen`, `ausBls`). Speicher in den Prefs: `DarstellungSpeicher` (Modus, Farbwelt, Stilwahl),
   `TageszielSpeicher`, `NichtGegessenSpeicher`. `SuchLuecken` zählt erfolglose Suchen in `suche_ohne_treffer`
@@ -206,7 +206,8 @@ Heute, Tagebuch und Eintragen.
   (`HeuteZweiSpalten`): links Heute, rechts der Tag wie in „Alle Einträge“.
 - **Tagebuch** (`tagebuch/`): „Alle Einträge“ (`TagebuchTagRoute`, Blättern, Datumsauswahl, Ändern, Löschen mit
   „Rückgängig“; `TagSteuerung` gemeinsam mit Tablet-Heute), Uhrzeiten (Regel 35), unter jedem Eintrag Herkunft und
-  Menge (`herkunftZeile`), Makro-Summen mit „mind.“ (`MakroUntergrenzen`, Regel 43).
+  Menge (`herkunftZeile`), Makro-Summen mit „mind.“ (`MakroUntergrenzen`, Regel 43), an leeren Mahlzeiten „Wie gestern“
+  (Regel 51, mit „Rückgängig“).
 - **Eintragen** (ADR 0021, Ziel `Eintragen(datum, mahlzeit?, sofort?, auftrag)`; nur ein neuer `auftrag` setzt die
   Eingaben zurück): `EintragenViewModel` mit zwei Schritten.
   - Erfassen: „Foto“ (ohne Modell „Frei eintragen“) und „Scannen“, mit Modell „Aus der Galerie“, „Nährwerttabelle“,
