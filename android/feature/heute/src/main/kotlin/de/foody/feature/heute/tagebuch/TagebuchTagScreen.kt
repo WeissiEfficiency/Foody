@@ -52,14 +52,13 @@ import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
+import de.foody.domain.montagVon
 import de.foody.feature.heute.TAGEBUCH_INHALT
 import de.foody.feature.heute.stil.tagebuchAnsicht
-import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 private val TAG_LANG = DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Locale.GERMAN)
@@ -69,7 +68,8 @@ private val TAG_LANG = DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Locale.
  * Entwürfen dazu „‹“ zurück zu Heute über [onZurueck]; Milchglas bleibt ohne), Tagesleiste ([onDatum] wechselt
  * das Ziel), Ring mit Makros, je Mahlzeit eine Karte mit Ändern und Löschen („Rückgängig“ stellt den Eintrag mit
  * derselben ID wieder her), „+ Eintragen“ unten rechts. Eintragen öffnet die eigene Seite über [onEintragen] (aus einer
- * Mahlzeit mit dieser vorbelegt, sonst nach Uhrzeit).
+ * Mahlzeit mit dieser vorbelegt, sonst nach Uhrzeit). [onWochenueberblick] öffnet den Wochenüberblick mit der Woche,
+ * die mit diesem Montag beginnt.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,6 +78,7 @@ fun TagebuchTagRoute(
     onDatum: (LocalDate) -> Unit,
     onZurueck: (() -> Unit)? = null,
     onEintragen: (EintragenStart) -> Unit,
+    onWochenueberblick: (LocalDate) -> Unit = {},
     vm: TagebuchTagViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(datum) { vm.zeigen(datum) }
@@ -98,7 +99,7 @@ fun TagebuchTagRoute(
         } else {
             TagebuchTagInhalt(
                 datum, zustand, onDatum, onWahl = { datumWahl = true }, onAendern = steuerung.onAendern, onLoeschen = steuerung.onLoeschen,
-                onEintragen = eintragen, onZurueck = zurueck, mahlzeit = steuerung.mahlzeit,
+                onEintragen = eintragen, onZurueck = zurueck, mahlzeit = steuerung.mahlzeit, onWochenueberblick = onWochenueberblick,
             )
             Fab { eintragen(null) }
         }
@@ -129,13 +130,14 @@ fun TagebuchTagInhalt(
     onEintragen: (Mahlzeit?) -> Unit,
     onZurueck: (() -> Unit)? = null,
     mahlzeit: MahlzeitAktionen = MahlzeitAktionen(),
+    onWochenueberblick: (LocalDate) -> Unit = {},
 ) {
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().safeDrawingPadding()
                 .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s3, bottom = 80.dp).testTag(TAGEBUCH_INHALT),
             verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s4),
-        ) { TagInhalt(datum, zustand, onDatum, onWahl, onAendern, onLoeschen, onEintragen, onZurueck, mahlzeit) }
+        ) { TagInhalt(datum, zustand, onDatum, onWahl, onAendern, onLoeschen, onEintragen, onZurueck, mahlzeit, onWochenueberblick) }
     }
 }
 
@@ -150,9 +152,10 @@ private fun TagInhalt(
     onEintragen: (Mahlzeit?) -> Unit,
     onZurueck: (() -> Unit)?,
     mahlzeit: MahlzeitAktionen,
+    onWochenueberblick: (LocalDate) -> Unit,
 ) {
     TagKopf(datum, onDatum, onWahl, onZurueck)
-    val montag = datum.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val montag = montagVon(datum)
     Tagesleiste(
         (0L..6L).map { i -> montag.plusDays(i) }.map { d ->
             LeistenTag(wochentagKurz(d), d.dayOfMonth, markiert = false, beschreibung = TAG_LANG.format(d))
@@ -160,6 +163,7 @@ private fun TagInhalt(
         gewaehlt = (datum.toEpochDay() - montag.toEpochDay()).toInt(),
         onWahl = { i -> onDatum(montag.plusDays(i.toLong())) },
     )
+    FoodyKnopf("Wochenüberblick", { onWochenueberblick(montag) }, Modifier.fillMaxWidth(), art = KnopfArt.UMRISS)
     val z = zustand?.takeIf { it.datum == datum } ?: return
     TagBilanz(
         z.summe.kcal, z.ziel, z.summe.eiweiss, z.summe.kohlenhydrate, z.summe.fett, z.summe.vollstaendig, z.zucker,

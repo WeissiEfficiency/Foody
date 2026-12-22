@@ -39,6 +39,7 @@ import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.domain.Mahlzeit
+import de.foody.domain.montagVon
 import de.foody.feature.woche.stil.wochenStil
 import java.time.LocalDate
 

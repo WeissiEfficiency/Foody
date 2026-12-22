@@ -24,6 +24,23 @@ data class Naehrwerte(
     val luecken: Set<Nutrient> = emptySet(),
 ) {
     val kcal: Int? get() = energieKj?.let(NutritionResult::kcal)
+
+    /** Der Wert von [n], auch wenn er nur für einen Teil bekannt ist; `null` = unbekannt. */
+    fun wert(n: Nutrient): BigDecimal? = when (n) {
+        Nutrient.ENERGY_KJ -> energieKj
+        Nutrient.PROTEIN_G -> eiweiss
+        Nutrient.CARBS_G -> kohlenhydrate
+        Nutrient.FAT_G -> fett
+        Nutrient.SUGAR_G -> zucker
+        else -> weitere[n]
+    }
+
+    /** Ist [n] ganz bekannt? Nicht, wenn der Wert fehlt oder nur für einen Teil gilt („mind.“, Regeln 36 und 43). */
+    fun kennt(n: Nutrient): Boolean = wert(n) != null && n !in luecken && when (n) {
+        Nutrient.ENERGY_KJ -> vollstaendig
+        Nutrient.SUGAR_G -> zuckerVollstaendig
+        else -> true
+    }
 }
 
 data class EintragWerte(val mahlzeit: Mahlzeit, val werte: Naehrwerte)
@@ -137,12 +154,17 @@ object Tagebuch {
     /**
      * Ändern eines freien Eintrags (Regel 43): Energie, Makros und Zucker kommen aus den Feldern [neu]. Hat niemand
      * Werte getippt ([getippt] false), bleiben die übrigen Werte und Lücken von [alt], bei neuer Menge im Verhältnis
-     * [neuMenge] ÷ [altMenge]; getippte Werte gelten allein, die übrigen sind dann unbekannt.
+     * [neuMenge] ÷ [altMenge]; auch Energie und Zucker bleiben unvollständig, wenn sie es waren (etwa ein Rezept, das
+     * über eine Vorlage frei eingetragen wurde). Getippte Werte gelten allein, die übrigen sind dann unbekannt.
      */
     fun freiGeaendert(alt: Naehrwerte, neu: Naehrwerte, altMenge: BigDecimal?, neuMenge: BigDecimal?, getippt: Boolean): Naehrwerte {
         if (getippt) return neu
         val weitere = skaliert(TagebuchArt.ZUTAT, Naehrwerte(null, null, null, null, false, weitere = alt.weitere), altMenge, neuMenge).weitere
-        return neu.copy(weitere = weitere, luecken = alt.luecken)
+        return neu.copy(
+            weitere = weitere, luecken = alt.luecken, vollstaendig = alt.vollstaendig,
+            // Kannte der alte Eintrag keinen Zucker, gibt es nichts zu erhalten
+            zuckerVollstaendig = if (alt.zucker == null) neu.zuckerVollstaendig else neu.zucker != null && alt.zuckerVollstaendig,
+        )
     }
 
     /**
@@ -159,7 +181,8 @@ object Tagebuch {
     fun <S> offeneVorschlaege(planEintraege: List<S>, id: (S) -> String, uebernommen: Set<String>): List<S> =
         planEintraege.filter { id(it) !in uebernommen }
 
-    private fun summe(werte: List<Naehrwerte>): Summe {
+    /** Summe von Einträgen eines Tages; auch der Wochenüberblick rechnet seine Tage damit (Regel 55). */
+    internal fun summe(werte: List<Naehrwerte>): Summe {
         fun total(f: (Naehrwerte) -> BigDecimal?) = werte.fold(BigDecimal.ZERO) { acc, w -> acc + (f(w) ?: BigDecimal.ZERO) }
         fun BigDecimal.ganz() = setScale(0, RoundingMode.HALF_UP).toInt()
         return Summe(
@@ -168,12 +191,12 @@ object Tagebuch {
             eiweiss = total { it.eiweiss }.ganz(),
             kohlenhydrate = total { it.kohlenhydrate }.ganz(),
             fett = total { it.fett }.ganz(),
-            vollstaendig = werte.all { it.vollstaendig && it.energieKj != null },
+            vollstaendig = werte.all { it.kennt(Nutrient.ENERGY_KJ) },
             zucker = total { it.zucker }.ganz(),
-            zuckerVollstaendig = werte.all { it.zucker != null && it.zuckerVollstaendig },
-            eiweissVollstaendig = werte.all { it.eiweiss != null && Nutrient.PROTEIN_G !in it.luecken },
-            kohlenhydrateVollstaendig = werte.all { it.kohlenhydrate != null && Nutrient.CARBS_G !in it.luecken },
-            fettVollstaendig = werte.all { it.fett != null && Nutrient.FAT_G !in it.luecken },
+            zuckerVollstaendig = werte.all { it.kennt(Nutrient.SUGAR_G) },
+            eiweissVollstaendig = werte.all { it.kennt(Nutrient.PROTEIN_G) },
+            kohlenhydrateVollstaendig = werte.all { it.kennt(Nutrient.CARBS_G) },
+            fettVollstaendig = werte.all { it.kennt(Nutrient.FAT_G) },
         )
     }
 }

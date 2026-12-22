@@ -167,6 +167,15 @@ class TagebuchRepositoryTest {
         assertEquals(listOf(id), repo.amTag(heute).first().map { it.id })
     }
 
+    /** Regel 55: Montag bis Sonntag einschließlich, auch über den Jahreswechsel, nach Tagen geordnet. */
+    @Test
+    fun zwischenMontagUndSonntag() = runTest {
+        val montag = LocalDate.of(2026, 12, 28)
+        val sonntag = montag.plusDays(6)
+        for (d in listOf(sonntag.plusDays(1), sonntag, montag, montag.minusDays(1))) repo.frei(d, Mahlzeit.SNACK, "$d", 100, null, null, null)
+        assertEquals(listOf("2026-12-28", "2027-01-03"), repo.zwischen(montag, sonntag).first().map { it.name })
+    }
+
     @Test
     fun beiAktivemSyncOutbox() = runTest {
         db.syncDao().upsertZustand(SyncZustandEntity(active = true, serverUrl = "https://foody.example"))
@@ -521,6 +530,39 @@ class TagebuchRepositoryTest {
         assertEquals(NaehrwertHerkunft.EIGENE_ANGABE, getippt.herkunft)
         assertNull(getippt.herkunftCode)
         assertEquals(350, kcal(getippt))
+    }
+
+    /**
+     * Regel 43: Ein Rezepteintrag von vor Datenbank 12 kennt nur „Energie unvollständig“. Seine Makros gelten dann auch als
+     * lückenhaft, auch nachdem der Nachtrag Lücken bei anderen Nährstoffen eingetragen hat.
+     */
+    @Test
+    fun alterRezepteintragOhneLueckenHatMakrosNurTeilweise() {
+        val makros = setOf(Nutrient.PROTEIN_G, Nutrient.CARBS_G, Nutrient.FAT_G)
+        val alt = TagebuchEintragEntity(
+            id = "alt", datum = heute, mahlzeit = "ABENDESSEN", art = TagebuchArt.REZEPT, name = "Eintopf", energieKj = kjAus(600),
+            eiweiss = BigDecimal("30"), kohlenhydrate = BigDecimal("60"), fett = BigDecimal("20"), vollstaendig = false, createdAt = 1, updatedAt = 1,
+        )
+        assertEquals(makros, alt.naehrwerte().luecken)
+        assertTrue(makros.none { alt.naehrwerte().kennt(it) })
+        assertEquals(makros + Nutrient.IRON_MG, alt.copy(unvollstaendig = Nutrient.IRON_MG.schluessel).naehrwerte().luecken, "nach dem Nachtrag")
+        assertEquals(makros - Nutrient.FAT_G, alt.copy(fett = null).naehrwerte().luecken, "ganz unbekannt ist keine Lücke")
+        // Alles andere bleibt, wie es festgehalten ist
+        assertEquals(emptySet(), alt.copy(vollstaendig = true).naehrwerte().luecken)
+        assertEquals(emptySet(), alt.copy(herkunft = NaehrwertHerkunft.REZEPT).naehrwerte().luecken)
+        assertEquals(setOf(Nutrient.ENERGY_KJ), alt.copy(unvollstaendig = Nutrient.ENERGY_KJ.schluessel).naehrwerte().luecken, "seit Version 12")
+        assertEquals(setOf(Nutrient.FAT_G), alt.copy(unvollstaendig = Nutrient.FAT_G.schluessel).naehrwerte().luecken)
+    }
+
+    /** Seit Version 12 steht eine unvollständige Energie immer in den Lücken; daran hängt die Erkennung alter Einträge. */
+    @Test
+    fun neuerRezepteintragMitUnvollstaendigerEnergieMerktSie() = runTest {
+        db.bestand()
+        db.zutatDao().upsert(ZutatEntity(id = "z-x", canonicalName = "Unbekannt", createdAt = 1, updatedAt = 1))
+        db.rezeptZutatDao().upsert(RezeptZutatEntity("l2", "r1", "z-x", BigDecimal("10"), MeasureUnit.GRAM, 1, null, false))
+        val e = assertNotNull(db.tagebuchDao().nachId(assertNotNull(repo.ausRezept(heute, Mahlzeit.ABENDESSEN, "r1", BigDecimal.ONE))))
+        assertFalse(e.vollstaendig)
+        assertTrue(Nutrient.ENERGY_KJ in lueckenAus(e.unvollstaendig))
     }
 
     @Test

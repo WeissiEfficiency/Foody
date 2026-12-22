@@ -360,7 +360,7 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 | V9 | Plausibilitätsprüfung nach den V4-Regeln auf allen Wegen (15 %, Ballaststoffe, Alkohol, Teil im Ganzen, Salz/Natrium, ähnliche Namen) | 🟡 |
 | V10 | Lücken-Liste: erfolglose Suchen lokal mitzählen | – |
 | V11 | Ernährung nach Health Connect schreiben, mit Vitaminen und Mineralstoffen | 🔴 |
-| V12 | Wochenüberblick im Tagebuch, mit Mikronährstoffen | 🔴 |
+| V12 | Wochenüberblick im Tagebuch, mit Mikronährstoffen | 🟢 (Regeln 54, 55; ADR 0029) |
 | V13 | Gemeinsame Bausteine für die Sport-App in eigene Module (Designsystem, Rechenkern, Health Connect) | 🟢 vorbereitet |
 | V14 | Datenkorrekturen: Ei-Stückgewicht ohne Schale, Startdaten gegen BLS abgleichen (Banane, Haferflocken), 12 unklare BLS-Quellen | 🟡 |
 | V15 | Fehlertexte mit ausreichendem Kontrast; markierte Felder nicht nur über Farbe (auch für den Bildschirmleser) | 🟢 |

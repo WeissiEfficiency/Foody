@@ -50,6 +50,8 @@ Reines Kotlin ohne Android, nur von der App genutzt, mit JVM-Tests (`:domain:tes
 - Kochen: `StepIngredientMatcher`, `StepTimerParser`. Heute: `DailyPicks`. Tagebuch: `Tagebuch` (Summen, `skaliert`).
 - Referenzwerte: `Referenzwerte.kt` mit `Profil` (`Geschlecht`, `Altersgruppe`) und der festen Tabelle der
   DGE/ÖGE-Referenzwerte für Erwachsene je Geschlecht und Altersgruppe (`Referenzwerte.fuer`, Regel 54, ADR 0029).
+- Wochenüberblick: `Wochenueberblick.berechnen` (Regel 55) mit Tagen, Durchschnitt, Abdeckung und Vergleich je Nährstoff
+  (`WochenWert`, `WertStand`); `montagVon` für alle, die mit Kalenderwochen rechnen.
 - Fotoerkennung: `FotoAnweisung`, `ModellJson`, `FotoErkennung` (Antwort → freier Eintrag, Regel 29), `FotoVorschlag`.
 
 ## `:core:data`
@@ -213,7 +215,7 @@ Hülle mit Hilt, Navigation, Deep Links und Widgets. Varianten „Foody“ (`de.
   (`launchSingleTop`, nicht `handleDeepLink`, das ungespeicherte Eingaben verwürfe).
 - **Navigation** (`navigation/`, typisierte Routen in `Ziele.kt`): Die Wurzel `Heute` trägt `Hauptseiten`, einen
   `HorizontalPager` mit Heute · Rezepte · Woche · Einkauf (ADR 0023); die Seite liegt im `SavedStateHandle`. Oben die
-  `Kapitelmarke`. Details (`RezeptDetail`, `RezeptNeu`, `RezeptBearbeiten`, `Kochen`, `EinkaufListe`, `TagebuchTag`,
+  `Kapitelmarke`. Details (`RezeptDetail`, `RezeptNeu`, `RezeptBearbeiten`, `Kochen`, `EinkaufListe`, `TagebuchTag`, `TagebuchWoche`,
   `Eintragen`, `Einstellungen`, `ServerVerbinden`, `HealthConnectDatenschutz`, `Zutaten`, `Zutat`, `WochePlanen`) liegen
   im `FoodyNavHost` darüber.
   Normale Tipps öffnen über `oeffnen` (nur von einer Seite im Zustand RESUMED, gegen Doppeltipp).
@@ -244,6 +246,13 @@ Heute, Tagebuch und Eintragen.
   und ihre Vorlagen (Regeln 51 und 52, mit „Rückgängig“), Menü ⋮ „Als Vorlage speichern“; Vorlagen auch in Erfassen.
   „Wie gestern“ und die Vorlagen schreiben im `viewModelScope` von `TagebuchTagViewModel` zu Ende (Drehen bricht nichts
   ab) und melden das Ergebnis über `meldungen`; `TagSteuerung` zeigt es als Snackbar.
+- **Wochenüberblick** (`tagebuch/Wochenueberblick*`, Regel 55): eigene Seite hinter dem Knopf unter der Tagesleiste (auf
+  dem Tablet über „Alle Einträge“). `WochenueberblickViewModel` hält die Woche im `SavedStateHandle` und verbindet
+  `TagebuchRepository.zwischen`, Tagesziel und Profil. Karten: Tage, Durchschnitt, Vitamine und Mineralstoffe, Weitere;
+  ab 840 dp zwei Spalten. Texte und Sätze für den Bildschirmleser in `WochenueberblickTexte.kt`. Ohne vollständiges
+  Profil nur Mengen, mit Knopf in die Einstellungen (Callback, Navigation in `:app`). „Heute“ kommt aus dem `Zeitgeber`
+  und wechselt um Mitternacht. Ein Tipp auf einen Tag legt ihn über den Überblick (`zumTagebuchTag`), „Zurück“ führt wieder
+  zu dessen Woche; aus dem Tag neu geöffnet, ersetzt der Überblick den alten im Stapel (`zumWochenueberblick`).
 - **Eintragen** (ADR 0021, Ziel `Eintragen(datum, mahlzeit?, sofort?, auftrag)`; nur ein neuer `auftrag` setzt die
   Eingaben zurück): `EintragenViewModel` mit zwei Schritten.
   - Erfassen: „Foto“ (ohne Modell „Frei eintragen“) und „Scannen“, mit Modell „Aus der Galerie“, „Nährwerttabelle“,

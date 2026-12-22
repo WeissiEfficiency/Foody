@@ -50,6 +50,9 @@ const val DATENSCHUTZ_AKTION = "android.intent.action.VIEW_PERMISSION_USAGE"
 /** [datum] als ISO-Datum (`2026-10-24`); siehe [tagebuchDatum]. */
 @Serializable data class TagebuchTag(val datum: String)
 
+/** Wochenüberblick aus dem Tagebuch: [montag] der Woche als ISO-Datum, gelesen wie [tagebuchDatum]. */
+@Serializable data class TagebuchWoche(val montag: String)
+
 /**
  * Eintragen als eigene Seite (aus Heute und dem Tagebuch): [datum] als ISO-Datum, [mahlzeit] und [sofort] als Namen von
  * [Mahlzeit] bzw. [SofortStart] (`null` = nach Uhrzeit bzw. erst Erfassen). [auftrag] ist je Öffnen neu, damit ein
