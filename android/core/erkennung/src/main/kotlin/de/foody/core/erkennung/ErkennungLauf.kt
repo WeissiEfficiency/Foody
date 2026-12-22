@@ -129,7 +129,7 @@ object ErkennungTexte {
     const val BITTE_PRUEFEN = "Geschätzt aus dem Foto – bitte prüfen"
     const val WIE_LETZTES_MAL = "Wie beim letzten Mal – bitte prüfen"
 
-    /** Zustand der Felder mit Werten aus dem Foto (für TalkBack). */
+    /** Herkunft der Felder mit Werten aus dem Foto (für TalkBack). */
     const val FELD_GESCHAETZT = "geschätzt aus dem Foto, bitte prüfen"
     const val FELD_WIE_LETZTES_MAL = "vorausgefüllt wie beim letzten Mal, bitte prüfen"
 

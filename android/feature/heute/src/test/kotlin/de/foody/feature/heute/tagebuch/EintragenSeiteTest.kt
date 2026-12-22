@@ -68,9 +68,11 @@ import de.foody.core.scan.ScanTexte
 import de.foody.core.scan.StrichcodeStatus
 import de.foody.core.scan.ZutatTreffer
 import de.foody.core.testing.ViewModelHalter
+import de.foody.core.testing.ansage
 import de.foody.core.testing.nachProzessende
 import de.foody.domain.FotoVorschlag
 import de.foody.domain.Mahlzeit
+import de.foody.domain.MeasureUnit
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.ScanErgebnis
@@ -763,9 +765,16 @@ class EintragenSeiteTest {
         assertEquals(0, anzahl(ErkennungTexte.BITTE_PRUEFEN))
     }
 
-    private fun zustand(text: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text)
+    /** Was TalkBack am Feld mit [beschriftung] liest. */
+    private fun feldAnsage(beschriftung: String) =
+        compose.onNode(hasSetTextAction() and hasText(beschriftung)).performScrollTo().fetchSemanticsNode().ansage()
 
-    private fun mitZustand(text: String) = compose.onAllNodes(zustand(text)).fetchSemanticsNodes().size
+    /** Welche der Felder ihre Herkunft [text] ansagen. */
+    private fun sagen(text: String, felder: List<String>) = felder.filter { text in feldAnsage(it) }
+
+    private val angesagt = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+
+    private fun rolle(r: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, r)
 
     /** V15: Vorausgefüllte Felder sagen TalkBack ihre Herkunft, nicht nur der Rahmen; mit der Änderung ist sie weg. */
     @Test
@@ -773,12 +782,24 @@ class EintragenSeiteTest {
         zeigen(vm(erkenner = erkannt))
         fotoMachen()
         compose.warteAufText(ErkennungTexte.BITTE_PRUEFEN)
-        // Name, Menge, kcal, Eiweiß, Kohlenhydrate; Fett lieferte das Foto nicht
-        assertEquals(5, mitZustand("geschätzt aus dem Foto, bitte prüfen"))
+        val herkunft = "geschätzt aus dem Foto, bitte prüfen"
+        val felder = listOf("Name", "Menge (geschätzt)", "kcal", "Eiweiß (g)", "Kohlenhydrate (g)", "Fett (g)", "Zucker (g)")
+        // Fett lieferte das Foto nicht, Zucker nie
+        assertEquals(felder.take(5), sagen(herkunft, felder))
+        assertEquals(listOf("480", "kcal", herkunft), feldAnsage("kcal"))
         compose.onNode(hasSetTextAction() and hasText("480")).performTextReplacement("300")
         compose.waitForIdle()
-        assertEquals(4, mitZustand("geschätzt aus dem Foto, bitte prüfen"))
-        compose.onNode(hasSetTextAction() and hasText("300")).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+        assertEquals(listOf("300", "kcal"), feldAnsage("kcal"))
+        assertEquals(felder.take(5) - "kcal", sagen(herkunft, felder))
+    }
+
+    /** V15: Der Erfolg nach Foto oder Scan wird angesagt wie eine Meldung, nicht nur ein Fehlschlag. */
+    @Test
+    fun hinweisNachFotoWirdAngesagt() {
+        zeigen(vm(erkenner = erkannt))
+        fotoMachen()
+        compose.warteAufText(ErkennungTexte.BITTE_PRUEFEN)
+        compose.onNodeWithText(ErkennungTexte.BITTE_PRUEFEN).assert(angesagt)
     }
 
     @Test
@@ -786,8 +807,44 @@ class EintragenSeiteTest {
         zeigen(vm(scan = testScan(packung = haferflocken())))
         scannen()
         compose.warteAufText("Werte aus Open Food Facts – bitte prüfen")
-        compose.onNode(hasSetTextAction() and hasText("kcal")).assert(zustand("vorausgefüllt aus Open Food Facts, bitte prüfen"))
-        compose.onNode(hasSetTextAction() and hasText("Name")).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+        compose.onNodeWithText("Werte aus Open Food Facts – bitte prüfen").assert(angesagt)
+        val felder = listOf("Name", "Menge", "kcal", "Eiweiß (g)", "Kohlenhydrate (g)", "Fett (g)", "Zucker (g)")
+        assertEquals(felder.drop(2), sagen("vorausgefüllt aus Open Food Facts, bitte prüfen", felder))
+    }
+
+    /**
+     * V15: „bitte prüfen“ mit dem Symbol nur, solange ein Feld es trägt. Danach nennt die Zeile noch die Quelle: Der
+     * Eintrag behält sie und die übrigen Werte der Packung.
+     */
+    @Test
+    fun hinweisOhneMarkiertesFeldNurQuelle() {
+        zeigen(vm(scan = testScan(packung = haferflocken())))
+        scannen()
+        compose.warteAufText("Werte aus Open Food Facts – bitte prüfen")
+        // 170 kcal passen zu je 10 g: Die Werteprüfung schweigt
+        for ((feld, wert) in listOf("kcal" to "170", "Eiweiß (g)" to "10", "Kohlenhydrate (g)" to "10", "Fett (g)" to "10")) {
+            compose.onNode(hasSetTextAction() and hasText(feld)).performScrollTo().performTextReplacement(wert)
+        }
+        compose.waitForIdle()
+        assertEquals(1, anzahl("Werte aus Open Food Facts – bitte prüfen"), "Zucker ist noch zu prüfen")
+        compose.onNode(hasSetTextAction() and hasText("Zucker (g)")).performScrollTo().performTextReplacement("2")
+        compose.waitForIdle()
+        assertEquals(0, teilText("– bitte prüfen"))
+        assertEquals(1, anzahl("Werte aus Open Food Facts"))
+    }
+
+    /** V15: Selbst ausgefüllte Packung über „Zuletzt“: „aus deiner letzten Eingabe“ statt „aus Eigene Angabe“. */
+    @Test
+    fun eigenePackungUeberZuletzt() {
+        val eigene = haferflocken().copy(quelle = PackungScan.QUELLE_HAND)
+        runBlocking {
+            TagebuchRepository(db) { 1L }.ausPackung(tag.minusDays(1), Mahlzeit.SNACK, "Haferflocken", BigDecimal("50"), MeasureUnit.GRAM, eigene)
+        }
+        zeigen(vm())
+        compose.warteAufText("Haferflocken")
+        compose.onNodeWithText("Haferflocken").performScrollTo().performClick()
+        compose.warteAufText("Werte aus deiner letzten Eingabe – bitte prüfen")
+        assertEquals(listOf("359", "kcal", "vorausgefüllt aus deiner letzten Eingabe, bitte prüfen"), feldAnsage("kcal"))
     }
 
     /** V15: Abschnitte sind Überschriften, TalkBack springt von einem zum nächsten. */
@@ -798,14 +855,15 @@ class EintragenSeiteTest {
         compose.onNodeWithText("Rezepte").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
     }
 
-    /** V15: Einheiten ausgeschrieben statt „EL“, „Stk.“; Einheiten und Mahlzeiten sind je eine Gruppe. */
+    /** V15: Einheiten ausgeschrieben statt „EL“, „Stk.“; Einheiten und Mahlzeiten sind je eine Gruppe aus Optionsfeldern. */
     @Test
     fun einheitenAusgeschrieben() {
         zeigen(vm(scan = testScan(imKatalog = ZutatTreffer("z-reis", "Reis"))))
         scannen()
         compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction() and hasText("Menge")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("Gramm").assert(hasText("g"))
-        compose.onNodeWithContentDescription("Stück").assert(hasText("Stk."))
+        compose.onNodeWithContentDescription("Gramm").assert(hasText("g")).assert(rolle(Role.RadioButton))
+        compose.onNodeWithContentDescription("Stück").assert(hasText("Stk.")).assert(rolle(Role.RadioButton))
+        compose.onNodeWithText("Mittagessen").assert(rolle(Role.RadioButton))
         val gruppen = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)).fetchSemanticsNodes().size
         assertEquals(2, gruppen)
     }
@@ -816,7 +874,7 @@ class EintragenSeiteTest {
         zeigen(vm(erkenner = { ErkennungStatus.Unlesbar }))
         fotoMachen()
         compose.warteAufText(ErkennungTexte.UNLESBAR)
-        compose.onNodeWithText(ErkennungTexte.UNLESBAR).assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        compose.onNodeWithText(ErkennungTexte.UNLESBAR).assert(angesagt)
     }
 
     /** Zucker schätzt das Foto nicht: Das Feld bleibt leer und ist erreich- und füllbar. */
@@ -849,13 +907,17 @@ class EintragenSeiteTest {
     @Test
     fun wieBeimLetztenMal() {
         val gedaechtnis = testGedaechtnis()
-        val gespeichert = FotoVorschlag("Leberkässemmel mit Senf", 520, null, null, null)
+        val gespeichert = FotoVorschlag("Leberkässemmel mit Senf", 520, null, null, null, gramm = 220)
         runBlocking { gedaechtnis.merken(FotoVorschlag("Leberkässemmel", 480, null, null, null), false, gespeichert) }
         zeigen(vm(erkenner = erkannt, gedaechtnis = gedaechtnis))
         fotoMachen()
         compose.warteAufText(ErkennungTexte.WIE_LETZTES_MAL)
         compose.onNode(hasSetTextAction() and hasText("Leberkässemmel mit Senf")).assertExists()
-        compose.onNode(hasSetTextAction() and hasText("520")).assert(zustand("vorausgefüllt wie beim letzten Mal, bitte prüfen"))
+        val herkunft = "vorausgefüllt wie beim letzten Mal, bitte prüfen"
+        assertEquals(listOf("520", "kcal", herkunft), feldAnsage("kcal"))
+        // Die Menge hat der Nutzer beim letzten Mal selbst bestätigt: keine Schätzung mehr
+        assertEquals(listOf("Menge"), sagen(herkunft, listOf("Menge")))
+        assertEquals(0, anzahl("Menge (geschätzt)"))
     }
 
     @Test
@@ -873,7 +935,7 @@ class EintragenSeiteTest {
         zeigen(vm(scan = testScan(packung = haferflocken(basis = null))))
         scannen()
         compose.warteAufText("Werte aus Open Food Facts – bitte prüfen")
-        compose.onNode(hasText("g") and isSelected()).assertExists()
+        compose.onNode(hasText("g") and isSelected()).assert(rolle(Role.RadioButton))
         compose.onNode(hasText("ml") and hasClickAction()).performScrollTo().performClick()
         compose.onNode(hasText("ml") and isSelected()).assertExists()
         compose.onNodeWithText("je 100 ml").assertExists()

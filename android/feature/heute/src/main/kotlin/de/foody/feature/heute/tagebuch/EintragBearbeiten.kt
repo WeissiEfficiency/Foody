@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.zutaten.zahlAus
@@ -114,10 +116,11 @@ internal fun EintragBearbeiten(
                     }
                 }
                 FlowRow(
+                    Modifier.selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
                     verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
                 ) {
-                    MAHLZEITEN.forEach { m -> FoodyChip(m.anzeigename(), m == mahlzeit, { mahlzeit = m }) }
+                    MAHLZEITEN.forEach { m -> FoodyChip(m.anzeigename(), m == mahlzeit, { mahlzeit = m }, rolle = Role.RadioButton) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { tag = tag.minusDays(1) }) {

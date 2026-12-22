@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -163,6 +164,6 @@ private fun MahlzeitZeile(mahlzeit: Mahlzeit, onWahl: ((Mahlzeit) -> Unit)?) {
         Modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
     ) {
-        MAHLZEITEN.forEach { m -> FoodyChip(m.anzeigename(), m == mahlzeit, { onWahl(m) }) }
+        MAHLZEITEN.forEach { m -> FoodyChip(m.anzeigename(), m == mahlzeit, { onWahl(m) }, rolle = Role.RadioButton) }
     }
 }

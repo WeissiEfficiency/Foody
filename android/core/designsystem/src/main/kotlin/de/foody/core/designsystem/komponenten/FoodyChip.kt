@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -33,9 +34,19 @@ import de.foody.core.designsystem.token.FoodyAbstaende
  * Filter-Chip (an/aus) wie im Entwurf: gewählt in Primär gefüllt, sonst mit feinem Rahmen. Meldet „ausgewählt“ an
  * TalkBack; sichtbar 36 dp hoch, die Berührfläche darum 48 dp. In den Stilen R–V (Immersiv) gewählt wie der volle
  * Knopf des Stils, sonst wie sein Umriss ([stilChip]).
+ *
+ * [rolle] für TalkBack: `Role.RadioButton`, wenn aus einer Gruppe genau einer gilt (die Gruppe trägt dann
+ * `Modifier.selectableGroup()`); Filter, die man einzeln an- und ausschaltet, bleiben ohne.
  */
 @Composable
-fun FoodyChip(text: String, ausgewaehlt: Boolean, onKlick: () -> Unit, modifier: Modifier = Modifier, beschreibung: String? = null) {
+fun FoodyChip(
+    text: String,
+    ausgewaehlt: Boolean,
+    onKlick: () -> Unit,
+    modifier: Modifier = Modifier,
+    beschreibung: String? = null,
+    rolle: Role? = null,
+) {
     // Grauen: ein Wahlwort mit Schwung statt eines Kastens (Plan „Zwei Gesichter“, Schritt 2)
     if (FoodyTheme.stil.immersiv(FoodyStil.GRAUEN)) {
         GrauenWahlwort(text, ausgewaehlt, onKlick, modifier, beschreibung)
@@ -48,7 +59,8 @@ fun FoodyChip(text: String, ausgewaehlt: Boolean, onKlick: () -> Unit, modifier:
     val zier = FoodyTheme.stil.zier
     val eigen = stilChip(ausgewaehlt)
     Box(
-        modifier.heightIn(min = 48.dp).selectable(selected = ausgewaehlt, onClick = onKlick, interactionSource = druck, indication = null)
+        modifier.heightIn(min = 48.dp)
+            .selectable(selected = ausgewaehlt, onClick = onKlick, role = rolle, interactionSource = druck, indication = null)
             .then(if (beschreibung != null) Modifier.semantics { contentDescription = beschreibung } else Modifier),
         contentAlignment = Alignment.Center,
     ) {

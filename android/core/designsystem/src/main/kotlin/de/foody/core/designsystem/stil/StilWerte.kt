@@ -182,8 +182,9 @@ private fun StilWerte.mitWarnung(): StilWerte {
 }
 
 /**
- * Hell ein sattes Rot statt des bräunlichen von Material, damit es sich auch neben Kirsche und Mango noch abhebt, je
- * Farbwelt so weit abgedunkelt wie nötig; dunkel das helle Rot von Material, das überall hält.
+ * Hell ein sattes Rot statt des bräunlichen von Material, je Farbwelt so weit abgedunkelt wie nötig; dunkel das helle
+ * Rot von Material, das überall hält. In Kirsche liegt das Rot nah an der Hauptfarbe: Dort unterscheiden Fehlertext und
+ * Symbol ein fehlerhaftes von einem vorausgefüllten Feld, nicht die Farbe des Rahmens.
  */
 private fun StilWerte.mitFehler(): StilWerte {
     val roh = if (dunkel) Color(0xFFF2B8B5) else Color(0xFFC00000)

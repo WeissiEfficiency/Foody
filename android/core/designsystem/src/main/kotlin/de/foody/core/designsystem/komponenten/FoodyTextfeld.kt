@@ -8,8 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -20,8 +18,9 @@ import androidx.compose.ui.text.input.KeyboardType
  * meldet es; [satzanfangGross] schreibt den ersten Buchstaben groß.
  *
  * [vorausgefuellt] nennt die Herkunft, solange der Wert aus einem Scan oder Foto stammt („geschätzt aus dem Foto, bitte
- * prüfen“): Das Feld trägt dann Akzentfarbe und [VorausgefuelltSymbol], TalkBack liest den Text als Zustand. Ein [fehler]
- * geht vor.
+ * prüfen“): Das Feld trägt dann Akzentfarbe und [VorausgefuelltSymbol], TalkBack liest den Text als Beschreibung des
+ * Symbols nach Wert und Beschriftung. Als `stateDescription` käme er nicht an: Compose überschreibt den Zustand eines
+ * Textfelds. Ein [fehler] geht vor.
  */
 // Standard volle Breite statt `Modifier`: Fast alle Felder stehen allein in ihrer Zeile (16 von 19 Aufrufen ohne modifier)
 @Suppress("ModifierParameter")
@@ -42,14 +41,14 @@ fun FoodyTextfeld(
 ) {
     val herkunft = vorausgefuellt.takeIf { fehler == null }
     OutlinedTextField(
-        wert, onWert, modifier.semantics { if (herkunft != null) stateDescription = herkunft },
+        wert, onWert, modifier,
         label = { Text(beschriftung) },
         singleLine = einzeilig,
         minLines = if (einzeilig) 1 else 3,
         isError = fehler != null,
         supportingText = (fehler ?: hinweis)?.let { { Text(it) } },
         suffix = einheit?.let { { Text(it) } },
-        trailingIcon = herkunft?.let { { VorausgefuelltSymbol(Modifier.testTag(VORAUSGEFUELLT_SYMBOL)) } },
+        trailingIcon = herkunft?.let { { VorausgefuelltSymbol(Modifier.testTag(VORAUSGEFUELLT_SYMBOL), beschreibung = it) } },
         keyboardOptions = KeyboardOptions(
             keyboardType = tastatur,
             imeAction = if (onFertig != null) ImeAction.Done else ImeAction.Default,

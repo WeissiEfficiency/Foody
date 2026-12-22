@@ -5,6 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -212,6 +217,9 @@ class TagebuchTagScreenTest {
         compose.warteAufText("717 kcal")
         compose.onNodeWithContentDescription("Reispfanne ändern").performScrollTo().performClick()
         compose.warteAufText("Portionen")
+        // V15: Aus den Mahlzeiten gilt genau eine
+        compose.onNode(hasText("Abendessen") and hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
         compose.onNode(hasSetTextAction() and hasText("1")).performTextReplacement("2")
         compose.onNodeWithText("Speichern").performClick()
         compose.warteAufText("1.434 kcal")

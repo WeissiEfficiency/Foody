@@ -23,14 +23,24 @@ object ScanTexte {
     }
 
     /** „Werte aus Open Food Facts – bitte prüfen“ bzw. „Werte aus dem Foto – bitte prüfen“. */
-    fun bittePruefen(quelle: String): String = "Werte aus ${quelleText(quelle)} – bitte prüfen"
+    fun bittePruefen(quelle: String): String = "${werteAus(quelle)} – bitte prüfen"
 
-    /** Zustand eines Felds mit Wert aus dem Scan (für TalkBack): „vorausgefüllt aus dem Foto, bitte prüfen“. */
+    /** „Werte aus Open Food Facts“: nur noch die Quelle, wenn kein Feld mehr zu prüfen ist. */
+    fun werteAus(quelle: String): String = "Werte aus ${quelleText(quelle)}"
+
+    /** Herkunft eines Felds mit Wert aus dem Scan (für TalkBack): „vorausgefüllt aus dem Foto, bitte prüfen“. */
     fun vorausgefuellt(quelle: String): String = "vorausgefüllt aus ${quelleText(quelle)}, bitte prüfen"
 
     /** „Werte aus Open Food Facts werden übernommen“ bzw. „Werte aus dem Foto werden übernommen“. */
-    fun werdenUebernommen(quelle: String): String = "Werte aus ${quelleText(quelle)} werden übernommen"
+    fun werdenUebernommen(quelle: String): String = "${werteAus(quelle)} werden übernommen"
 
-    /** Die Foto-Quelle heißt im Satz „dem Foto“, andere Quellen stehen mit ihrem Namen. */
-    private fun quelleText(quelle: String): String = if (quelle == PackungScan.QUELLE_FOTO) "dem Foto" else quelle
+    /**
+     * Die Foto-Quelle heißt im Satz „dem Foto“; eine selbst ausgefüllte Packung kommt mit Werten nur über „Zuletzt“
+     * wieder, also „deiner letzten Eingabe“. Andere Quellen stehen mit ihrem Namen.
+     */
+    private fun quelleText(quelle: String): String = when (quelle) {
+        PackungScan.QUELLE_FOTO -> "dem Foto"
+        PackungScan.QUELLE_HAND -> "deiner letzten Eingabe"
+        else -> quelle
+    }
 }

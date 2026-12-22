@@ -54,9 +54,10 @@
 25. Planer „Ø kcal pro Tag“: zählt nur Tage mit Abendessen und mindestens einer weiteren Mahlzeit; „≥“, wenn einem
     gezählten Tag Nährwerte fehlen.
 26. Packung scannen: Gescannte Werte (Strichcode/Open Food Facts oder Foto) sind nur ein Vorschlag – vorausgefüllt und
-    markiert (Rahmen, Symbol und Zustand für TalkBack, bis sich der Wert ändert), übernommen erst beim Speichern.
-    Unplausibles wird verworfen (Energie über 4000 kJ, Gramm über 100,
-    Zucker über Kohlenhydraten). Ein Strichcode, den eine Zutat schon hat, führt zu dieser Zutat (ohne Online-Abfrage).
+    markiert (Rahmen und Symbol, dessen Beschreibung TalkBack die Herkunft nennt, bis sich der Wert ändert),
+    übernommen erst beim Speichern. „bitte prüfen“ steht darüber, solange ein Feld markiert ist.
+    Unplausibles wird verworfen (Energie über 4000 kJ, Gramm über 100, Zucker über Kohlenhydraten). Ein
+    Strichcode, den eine Zutat schon hat, führt zu dieser Zutat (ohne Online-Abfrage).
     Eine Zutat entsteht oder wird überschrieben nur mit „Als Produkt anlegen“ bzw. „Produkt aktualisieren“ (Regel 37);
     sonst wird die Packung ein freier Eintrag. Angelegte Produkte findet die Suche beim Eintragen wie andere Zutaten
     (`EintragenPackungTest.angelegtesProduktBeimNaechstenMalInDerSuche`).

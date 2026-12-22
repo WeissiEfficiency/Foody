@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import de.foody.core.data.zutaten.ZutatEntwurf
 import de.foody.core.data.zutaten.ZutatFeld
@@ -78,8 +80,9 @@ private fun Feld(
 
 /**
  * Alle Abschnitte des Editors; jede Eingabe geht als neuer Entwurf an [onAendern]. Im Abschnitt „Nährwerte“ oben
- * [scanKnopf]; nach einem Scan „Werte aus [scanQuelle] – bitte prüfen“ und die [markiert]en Felder; [onOnlineAbrufen]
- * zeigt den Knopf „Online abrufen“; unter den Nährwerten die [hinweise] der Werteprüfung (Regel 40).
+ * [scanKnopf]; nach einem Scan die [markiert]en Felder und, solange es welche gibt, „Werte aus [scanQuelle] – bitte
+ * prüfen“ (die Quelle steht auch im Feld „Quelle“); [onOnlineAbrufen] zeigt den Knopf „Online abrufen“; unter den
+ * Nährwerten die [hinweise] der Werteprüfung (Regel 40).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -109,20 +112,28 @@ internal fun EditorFelder(
     }
     Bereich("Kategorie") {
         val frei = e.kategorie?.takeIf { it !in IngredientCatalog.categories }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+        FlowRow(
+            Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
+        ) {
             (IngredientCatalog.categories + listOfNotNull(frei)).forEach { k ->
-                FoodyChip(k, e.kategorie == k, { onAendern(e.copy(kategorie = k)) })
+                FoodyChip(k, e.kategorie == k, { onAendern(e.copy(kategorie = k)) }, rolle = Role.RadioButton)
             }
-            FoodyChip("Keine", e.kategorie == null, { onAendern(e.copy(kategorie = null)) })
+            FoodyChip("Keine", e.kategorie == null, { onAendern(e.copy(kategorie = null)) }, rolle = Role.RadioButton)
         }
     }
     Bereich("Nährwerte") {
         scanKnopf()
         onOnlineAbrufen?.let { FoodyKnopf("Online abrufen", it, art = KnopfArt.TEXT) }
-        scanQuelle?.let { VorausgefuelltHinweis(ScanTexte.bittePruefen(it)) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
-            FoodyChip("je 100 g", e.basis != NutrientBasis.PER_100_ML, { onAendern(e.copy(basis = NutrientBasis.PER_100_G)) })
-            FoodyChip("je 100 ml", e.basis == NutrientBasis.PER_100_ML, { onAendern(e.copy(basis = NutrientBasis.PER_100_ML)) })
+        // Ein Feld mit Fehler zeigt den Fehler statt des Symbols
+        scanQuelle?.takeIf { (markiert - fehler.keys).isNotEmpty() }?.let { VorausgefuelltHinweis(ScanTexte.bittePruefen(it)) }
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+            FoodyChip(
+                "je 100 g", e.basis != NutrientBasis.PER_100_ML, { onAendern(e.copy(basis = NutrientBasis.PER_100_G)) }, rolle = Role.RadioButton,
+            )
+            FoodyChip(
+                "je 100 ml", e.basis == NutrientBasis.PER_100_ML, { onAendern(e.copy(basis = NutrientBasis.PER_100_ML)) }, rolle = Role.RadioButton,
+            )
         }
         zahl("kcal", ZutatFeld.KCAL, e.kcal, { e.copy(kcal = it) })
         zahl("Eiweiß", ZutatFeld.EIWEISS, e.eiweiss, { e.copy(eiweiss = it) })

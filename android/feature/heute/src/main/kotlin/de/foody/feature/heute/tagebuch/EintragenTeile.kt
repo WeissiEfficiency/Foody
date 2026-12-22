@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.foody.core.data.zutaten.zahlAus
@@ -78,7 +79,9 @@ internal fun MengeEingabe(z: EintragenZustand, vm: EintragenViewModel) {
         Modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
     ) {
-        z.einheiten.forEach { u -> FoodyChip(u.symbol, u == e.einheit, { vm.einheit(u) }, beschreibung = u.gesprochen()) }
+        z.einheiten.forEach { u ->
+            FoodyChip(u.symbol, u == e.einheit, { vm.einheit(u) }, beschreibung = u.gesprochen(), rolle = Role.RadioButton)
+        }
     }
     if (e.einheit == MeasureUnit.PIECE) {
         Zahlfeld("1 Stück wiegt", e.stueckG, einheit = "g", onWert = vm::stueckG)
@@ -117,26 +120,27 @@ internal fun blsInfo(t: BlsTreffer): String? {
 }
 
 /**
- * Die freien Felder: Name, Menge (nach einem Foto geschätzt; eine neue Menge rechnet um), Gewicht eines Stücks,
- * „für die … g“, kcal, Eiweiß, Kohlenhydrate, Fett und Zucker (nie aus dem Foto). Nach einem Foto darüber der Hinweis
- * („bitte prüfen“ bzw. „wie beim letzten Mal“); Werte aus dem Foto sind markiert, solange sie dem Vorschlag gleichen.
- * Leere Felder, die nur das Produkt braucht, sagen „Zum Anlegen nötig“.
+ * Die freien Felder: Name, Menge (nach einem Foto „geschätzt“, außer sie ist vom letzten Mal gemerkt; eine neue Menge
+ * rechnet um), Gewicht eines Stücks, „für die … g“, kcal, Eiweiß, Kohlenhydrate, Fett und Zucker (nie aus dem Foto).
+ * Nach einem Foto darüber der Hinweis („bitte prüfen“ bzw. „wie beim letzten Mal“); Werte aus dem Foto sind markiert,
+ * solange sie dem Vorschlag gleichen. Leere Felder, die nur das Produkt braucht, sagen „Zum Anlegen nötig“.
  */
 @Composable
 internal fun FreieFelder(e: Eingaben, vm: EintragenViewModel) {
     e.foto?.let { stand ->
         if (fotoHinweis(e)) {
-            VorausgefuelltHinweis(if (stand.ausGedaechtnis) ErkennungTexte.WIE_LETZTES_MAL else ErkennungTexte.BITTE_PRUEFEN)
+            VorausgefuelltHinweis(if (stand.ausGedaechtnis) ErkennungTexte.WIE_LETZTES_MAL else ErkennungTexte.BITTE_PRUEFEN, angesagt = true)
         }
     }
     val f = e.foto?.angezeigt
     // Herkunft für Felder, die noch dem Vorschlag gleichen; sonst null
-    val herkunft = if (e.foto?.ausGedaechtnis == true) ErkennungTexte.FELD_WIE_LETZTES_MAL else ErkennungTexte.FELD_GESCHAETZT
+    val gemerkt = e.foto?.ausGedaechtnis == true
+    val herkunft = if (gemerkt) ErkennungTexte.FELD_WIE_LETZTES_MAL else ErkennungTexte.FELD_GESCHAETZT
     fun ausFoto(wert: String, foto: String?) = herkunft.takeIf { wieImFoto(wert, foto) }
     val menge = ausFoto(e.freiMenge, f?.menge)
     FoodyTextfeld("Name", e.freiName, vorausgefuellt = ausFoto(e.freiName, f?.name), onWert = vm::freiName)
     Zahlfeld(
-        if (menge != null) "Menge (geschätzt)" else "Menge", e.freiMenge, einheit = "g", vorausgefuellt = menge,
+        if (menge != null && !gemerkt) "Menge (geschätzt)" else "Menge", e.freiMenge, einheit = "g", vorausgefuellt = menge,
         hinweis = zumAnlegen(e.freiMenge), onWert = vm::freiMenge,
     )
     Zahlfeld(STUECK_FELD, e.freiStueckG, einheit = "g", onWert = vm::freiStueckG)

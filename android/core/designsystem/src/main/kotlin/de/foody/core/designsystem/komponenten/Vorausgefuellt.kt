@@ -37,17 +37,27 @@ internal fun vorausgefuelltFarben(an: Boolean): TextFieldColors {
     )
 }
 
-/** Funkeln am Ende eines vorausgefüllten Felds. Ohne Beschreibung: TalkBack liest den Zustand des Felds. */
+/**
+ * Funkeln am Ende eines vorausgefüllten Felds. [beschreibung] ist dort die Herkunft: TalkBack liest sie mit dem Feld,
+ * das Symbol ist kein eigener Halt. In der Legende `null`, der Text daneben sagt es schon.
+ */
 @Composable
-internal fun VorausgefuelltSymbol(modifier: Modifier = Modifier) {
-    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = modifier.size(18.dp), tint = FoodyTheme.farben.primaer)
+internal fun VorausgefuelltSymbol(modifier: Modifier = Modifier, beschreibung: String? = null) {
+    Icon(Icons.Outlined.AutoAwesome, contentDescription = beschreibung, modifier = modifier.size(18.dp), tint = FoodyTheme.farben.primaer)
 }
 
-/** Zeile über vorausgefüllten Feldern („Werte aus dem Foto – bitte prüfen“) mit dem Symbol, das diese Felder tragen. */
+/**
+ * Zeile über vorausgefüllten Feldern („Werte aus dem Foto – bitte prüfen“) mit dem Symbol, das diese Felder tragen; nur
+ * zeigen, solange es eines gibt. [angesagt]: TalkBack liest sie von selbst vor, sobald sie erscheint ([meldung]).
+ */
 @Composable
-fun VorausgefuelltHinweis(text: String, modifier: Modifier = Modifier) {
+fun VorausgefuelltHinweis(text: String, modifier: Modifier = Modifier, angesagt: Boolean = false) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
         VorausgefuelltSymbol()
-        Text(text, style = MaterialTheme.typography.labelLarge, color = FoodyTheme.farben.primaer)
+        // Die Meldung gehört an den Text: Von dort kommt das Ereignis, wenn er sich ändert
+        Text(
+            text, if (angesagt) Modifier.meldung() else Modifier,
+            style = MaterialTheme.typography.labelLarge, color = FoodyTheme.farben.primaer,
+        )
     }
 }
