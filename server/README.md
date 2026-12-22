@@ -96,7 +96,8 @@ Der Server kennt nur ein Konto je Person, Push/Pull, Fotos und das KI-Gerüst (A
 trägt alle Nährwerte und gemerkte Produkte (`off_produkt`), Protokoll 5 (ADR 0027) die Mahlzeit-Vorlagen
 (`mahlzeit_vorlage`), Protokoll 6 (ADR 0029) das Profil für die Referenzwerte (`profil`, genau ein Datensatz mit der
 ID `profil`). Eine App mit älterem Protokoll bekommt „App zu alt“: erst den Server, dann beide Apps
-aktualisieren (für Protokoll 6: Server neu bauen, `git pull && docker compose up -d --build`, danach die Apps). Die Server-Datenbank ändert sich dafür nicht (Datensätze sind typunabhängig gespeichert).
+aktualisieren (für Protokoll 6: Server neu bauen, `git pull && docker compose up -d --build`, danach die Apps). Die
+Server-Datenbank ändert sich dafür nicht (Datensätze sind typunabhängig gespeichert).
 Haushalte, Einladungen, Registrierung, Geräteliste und Web-Oberfläche gibt es nicht mehr. Der Umstieg von der v1 lief
 am 2026-10-28; der Rückweg dorthin ist seit dem 2026-10-31 geschlossen (Stand davor: Tag `v1-final`).
 
@@ -114,8 +115,9 @@ am 2026-10-28; der Rückweg dorthin ist seit dem 2026-10-31 geschlossen (Stand d
   `docker compose run --rm --no-deps foody-server admin backup /data/vor-neustart.db`. `foody-admin` migriert nie:
   Solange eine Migration aussteht, geht nur `backup`; die übrigen Befehle brechen mit „Datenbank auf Version …“ ab.
   Für den Test-Server dieselben Befehle mit `-p foody-test -f docker-compose.yml -f docker-compose.test.yml`.
-- Anfragen mit `X-Foody-Protocol` unter 3 beantwortet der Server mit `409 protocol_too_old` (die App zeigt „Bitte App
-  aktualisieren“); unter `/api/v1/…` antwortet nichts mehr (`404`).
+- Anfragen mit einem älteren `X-Foody-Protocol` als `Protocol.MIN_VERSION` (derzeit gleich `Protocol.VERSION`, beide in
+  `:api-protocol`) beantwortet der Server mit `409 protocol_too_old` (die App zeigt „Bitte App aktualisieren“);
+  unter `/api/v1/…` antwortet nichts mehr (`404`).
 
 ## Fotos
 
@@ -134,7 +136,8 @@ java -cp "lib/*" de.foody.server.MainKt
 ```
 
 oder Docker verwenden. Manuelle API-Aufrufe (z. B. mit `curl`) gehen an `/api/v3/…` und brauchen den Header
-`X-Foody-Protocol: 3` (aktuelle `Protocol.VERSION`), sonst antwortet der Server mit `protocol_too_old`.
+`X-Foody-Protocol` mit der aktuellen `Protocol.VERSION` (`:api-protocol`); mit einer älteren oder ohne den Header
+antwortet der Server mit `protocol_too_old`.
 
 ## Hinweis zu Traefik (wichtig)
 

@@ -16,18 +16,22 @@ import de.foody.domain.Geschlecht
 import de.foody.domain.Profil
 
 /** Texte des Abschnitts „Für die Referenzwerte (DGE)“ (ADR 0029). */
-internal object Referenzwerte {
+internal object ReferenzwerteTexte {
     const val TITEL = "Für die Referenzwerte (DGE)"
     const val GESCHLECHT = "Geschlecht"
     const val ALTER = "Alter"
     const val KEINE_ANGABE = "Keine Angabe"
-    const val HINWEIS = "Wird mit dem anderen Gerät abgeglichen. Ohne Angabe zeigt der Wochenüberblick nur Mengen."
+    const val HINWEIS = "Mit Server auf beiden Geräten gleich. Nur mit Geschlecht und Alter vergleicht der Wochenüberblick mit den " +
+        "Referenzwerten, sonst zeigt er nur Mengen."
 
     /** Geschlecht zur Wahl, „Keine Angabe“ zuerst. */
     val geschlechter: List<Pair<Geschlecht?, String>> = listOf(null to KEINE_ANGABE, Geschlecht.MANN to "Mann", Geschlecht.FRAU to "Frau")
 
-    /** Die Altersgruppen der DGE für Erwachsene. */
-    fun text(a: Altersgruppe): String = when (a) {
+    /** Altersgruppen der DGE für Erwachsene zur Wahl, „Keine Angabe“ zuerst. */
+    val altersgruppen: List<Altersgruppe?> = listOf(null) + Altersgruppe.entries
+
+    fun text(a: Altersgruppe?): String = when (a) {
+        null -> KEINE_ANGABE
         Altersgruppe.AB_19 -> "19–24"
         Altersgruppe.AB_25 -> "25–50"
         Altersgruppe.AB_51 -> "51–64"
@@ -41,28 +45,35 @@ internal object Referenzwerte {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ReferenzwerteAbschnitt(profil: Profil, onGeschlecht: (Geschlecht?) -> Unit, onAltersgruppe: (Altersgruppe) -> Unit) =
-    Abschnitt(Referenzwerte.TITEL) {
-        Text(Referenzwerte.GESCHLECHT, style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text)
+internal fun ReferenzwerteAbschnitt(profil: Profil, onGeschlecht: (Geschlecht?) -> Unit, onAltersgruppe: (Altersgruppe?) -> Unit) =
+    Abschnitt(ReferenzwerteTexte.TITEL) {
+        Text(ReferenzwerteTexte.GESCHLECHT, style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
-            Referenzwerte.geschlechter.forEach { (g, text) ->
-                FoodyChip(text, ausgewaehlt = g == profil.geschlecht, onKlick = { onGeschlecht(g) })
+            ReferenzwerteTexte.geschlechter.forEach { (g, text) ->
+                FoodyChip(text, ausgewaehlt = g == profil.geschlecht, onKlick = { onGeschlecht(g) }, beschreibung = geschlechtBeschreibung(g))
             }
         }
         Text(
-            Referenzwerte.ALTER, style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text,
+            ReferenzwerteTexte.ALTER, style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text,
             modifier = Modifier.padding(top = FoodyAbstaende.s1),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
-            Altersgruppe.entries.forEach { a ->
-                FoodyChip(Referenzwerte.text(a), ausgewaehlt = a == profil.altersgruppe, onKlick = { onAltersgruppe(a) }, beschreibung = alterBeschreibung(a))
+            ReferenzwerteTexte.altersgruppen.forEach { a ->
+                FoodyChip(
+                    ReferenzwerteTexte.text(a), ausgewaehlt = a == profil.altersgruppe, onKlick = { onAltersgruppe(a) },
+                    beschreibung = alterBeschreibung(a),
+                )
             }
         }
-        Klein(Referenzwerte.HINWEIS)
+        Klein(ReferenzwerteTexte.HINWEIS)
     }
 
+/** Für TalkBack: „Keine Angabe“ gibt es zweimal, die Beschreibung sagt, wozu; „Mann“ und „Frau“ sprechen für sich. */
+private fun geschlechtBeschreibung(g: Geschlecht?): String? = if (g == null) "Geschlecht: keine Angabe" else null
+
 /** Für TalkBack: „19 bis 24 Jahre“ statt des Gedankenstrichs. */
-private fun alterBeschreibung(a: Altersgruppe): String = when (a) {
+private fun alterBeschreibung(a: Altersgruppe?): String = when (a) {
+    null -> "Alter: keine Angabe"
     Altersgruppe.AB_19 -> "19 bis 24 Jahre"
     Altersgruppe.AB_25 -> "25 bis 50 Jahre"
     Altersgruppe.AB_51 -> "51 bis 64 Jahre"

@@ -68,7 +68,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Sicherung als ZIP: Format 5 schreiben, Formate 3 bis 5 lesen, Sicherungen der v1 ablehnen, Fotos, Sperre bei
+ * Sicherung als ZIP: Format 6 schreiben, Formate 3 bis 6 lesen, Sicherungen der v1 ablehnen, Fotos, Sperre bei
  * aktivem Sync und Schutz vor manipulierten oder beschädigten Dateien (nichts halb importiert).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -323,6 +323,15 @@ class SicherungTest {
         assertEquals(listOf(ProfilEntity(geschlecht = "FRAU", altersgruppe = null, createdAt = 5, updatedAt = 6)), db.profilDao().alle())
 
         assertIs<ImportErgebnis.Fertig>(lesen(zip("backup.json" to """{"format": 6}""".toByteArray())))
+        assertTrue(db.profilDao().alle().isEmpty())
+    }
+
+    /** Format 5 auf einem Gerät ohne Profil: Es bleibt leer, es entsteht keine Zeile. */
+    @Test
+    fun aeltereSicherungLegtKeinProfilAn() = runTest {
+        val json = """{"format": 5, "ingredients": [{"id": "z1", "name": "Tomate", "createdAt": 1, "updatedAt": 1}]}"""
+        assertIs<ImportErgebnis.Fertig>(lesen(zip("backup.json" to json.toByteArray())))
+        assertEquals(listOf("z1"), db.zutatDao().alle().map { it.id })
         assertTrue(db.profilDao().alle().isEmpty())
     }
 

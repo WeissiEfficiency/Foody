@@ -237,26 +237,37 @@ class SyncKontoTest {
         assertTrue(RecordType.RECIPE to "s1" in stand)
     }
 
+    /**
+     * Gerät B hat [Geschlecht.FRAU] und [Altersgruppe.AB_25] gewählt und auf den Server gebracht (eigenes Token, wie in
+     * [ersetzenVerwirftLokales]).
+     */
+    private suspend fun geraetBMitProfil(client: HttpClient, name: String, kontoId: String, gewaehltUm: Long): Pair<FoodyDatenbank, SyncLauf> {
+        val db = neueDb()
+        val ablage = FotoAblage(context)
+        val speicher = SyncSpeicher(db, ablage, FotoIndex(db.syncDao(), ablage))
+        var token: String? = null
+        val zugang = KtorServerZugang(TEST_BASIS, client) { token }
+        token = zugang.anmelden(LoginRequest(name, TEST_PASSWORT, "B")).token
+        ProfilRepository(db) { gewaehltUm }.run {
+            geschlechtSetzen(Geschlecht.FRAU)
+            altersgruppeSetzen(Altersgruppe.AB_25)
+        }
+        speicher.aktivieren(TEST_BASIS, kontoId, allesHochladen = true)
+        val lauf = SyncLauf(speicher) { zugang }
+        assertIs<SyncErgebnis.Fertig>(lauf.ausfuehren())
+        return db to lauf
+    }
+
     /** ADR 0029: Das Profil gleicht sich zwischen zwei Geräten ab; „Ersetzen“ verwirft das lokale und nimmt das des Servers. */
     @Test
     fun profilZwischenZweiGeraeten() = syncServerTest { server ->
         val (name, kontoId) = server.kontoAnlegen()
-        // Gerät B hat schon gewählt und bringt sein Profil auf den Server (eigenes Token, wie in ersetzenVerwirftLokales).
-        val dbB = neueDb()
-        val ablageB = FotoAblage(context)
-        val speicherB = SyncSpeicher(dbB, ablageB, FotoIndex(dbB.syncDao(), ablageB))
-        var tokenB: String? = null
-        val zugangB = KtorServerZugang(TEST_BASIS, client) { tokenB }
-        tokenB = zugangB.anmelden(LoginRequest(name, TEST_PASSWORT, "B")).token
-        ProfilRepository(dbB) { 10 }.setzen(Geschlecht.FRAU, Altersgruppe.AB_25)
-        speicherB.aktivieren(TEST_BASIS, kontoId, allesHochladen = true)
-        val laufB = SyncLauf(speicherB) { zugangB }
-        assertIs<SyncErgebnis.Fertig>(laufB.ausfuehren())
+        val (dbB, laufB) = geraetBMitProfil(client, name, kontoId, gewaehltUm = 10)
         assertTrue(RecordType.PROFIL to "profil" in serverStand(client, name))
 
         // Gerät A hatte später anders gewählt, verwirft beim Ersetzen aber sein Profil
         val a = Geraet(client)
-        ProfilRepository(a.db) { 20 }.setzen(Geschlecht.MANN, null)
+        ProfilRepository(a.db) { 20 }.geschlechtSetzen(Geschlecht.MANN)
         assertEquals(Ergebnis.Erfolg(Unit), a.konto.anmelden(TEST_BASIS, name, TEST_PASSWORT, "A"))
         a.konto.aktivieren(ErsterSync.ERSETZEN)
         assertEquals(Profil(), ProfilRepository(a.db) { 0 }.profil().first())
@@ -264,10 +275,28 @@ class SyncKontoTest {
         assertEquals(Profil(Geschlecht.FRAU, Altersgruppe.AB_25), ProfilRepository(a.db) { 0 }.profil().first())
 
         // Eine Änderung auf A kommt auf B an
-        ProfilRepository(a.db) { 30 }.setzen(Geschlecht.FRAU, Altersgruppe.AB_51)
+        ProfilRepository(a.db) { 30 }.altersgruppeSetzen(Altersgruppe.AB_51)
         assertIs<SyncErgebnis.Fertig>(a.lauf.ausfuehren())
         assertIs<SyncErgebnis.Fertig>(laufB.ausfuehren())
         assertEquals(Profil(Geschlecht.FRAU, Altersgruppe.AB_51), ProfilRepository(dbB) { 0 }.profil().first())
+    }
+
+    /** ADR 0029: Beim Zusammenführen gewinnt das jüngere Profil des Servers gegen das ältere des Geräts, auf beiden Geräten. */
+    @Test
+    fun profilZusammenfuehrenNimmtDasJuengereDesServers() = syncServerTest { server ->
+        val (name, kontoId) = server.kontoAnlegen()
+        val (dbB, laufB) = geraetBMitProfil(client, name, kontoId, gewaehltUm = 20)
+        val a = Geraet(client)
+        ProfilRepository(a.db) { 10 }.geschlechtSetzen(Geschlecht.MANN)
+        assertEquals(Ergebnis.Erfolg(Unit), a.konto.anmelden(TEST_BASIS, name, TEST_PASSWORT, "A"))
+        a.konto.aktivieren(ErsterSync.ZUSAMMENFUEHREN)
+        assertTrue(a.dao.outbox().any { it.type == RecordType.PROFIL.wire }, "das eigene Profil geht mit hinaus")
+
+        assertIs<SyncErgebnis.Fertig>(a.lauf.ausfuehren())
+        assertEquals(Profil(Geschlecht.FRAU, Altersgruppe.AB_25), ProfilRepository(a.db) { 0 }.profil().first())
+        assertTrue(a.dao.outbox().isEmpty())
+        assertIs<SyncErgebnis.Fertig>(laufB.ausfuehren())
+        assertEquals(Profil(Geschlecht.FRAU, Altersgruppe.AB_25), ProfilRepository(dbB) { 0 }.profil().first())
     }
 
     @Test

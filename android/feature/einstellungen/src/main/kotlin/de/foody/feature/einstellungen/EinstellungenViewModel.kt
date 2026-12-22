@@ -49,7 +49,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -250,12 +249,12 @@ class EinstellungenViewModel @Inject constructor(
 
     /** Geschlecht für die Referenzwerte (`null` = „Keine Angabe“); die Altersgruppe bleibt, wie sie ist. */
     fun geschlechtSetzen(g: Geschlecht?) {
-        viewModelScope.launch { profile.setzen(g, profile.profil().first().altersgruppe) }
+        viewModelScope.launch { profile.geschlechtSetzen(g) }
     }
 
-    /** Altersgruppe für die Referenzwerte; das Geschlecht bleibt, wie es ist. */
-    fun altersgruppeSetzen(a: Altersgruppe) {
-        viewModelScope.launch { profile.setzen(profile.profil().first().geschlecht, a) }
+    /** Altersgruppe für die Referenzwerte (`null` = „Keine Angabe“); das Geschlecht bleibt, wie es ist. */
+    fun altersgruppeSetzen(a: Altersgruppe?) {
+        viewModelScope.launch { profile.altersgruppeSetzen(a) }
     }
 
     /** Speichert bei „Fertig“ oder beim Verlassen der Seite; `false` = ungültig, nichts gespeichert. */

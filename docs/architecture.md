@@ -69,8 +69,8 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   Typwandler in `Converters`). 13 → 14 (ADR 0028): Tabelle `hc_offen(datum)` (Tage für Health Connect, nur lokal,
   weder Sync noch Sicherung; „Alle Daten löschen“ lässt sie stehen, damit Health Connect die Löschung mitbekommt) mit
   den Triggern `hc_tagebuch_eintrag_ai/au/ad`. 14 → 15 (ADR 0029): Tabelle `profil` (eine Zeile mit der ID
-  `profil`: Geschlecht und Altersgruppe als Enum-Namen, Sync-Wurzel). `SyncTrigger` führt die Trigger je Fassung (`anlegenFassung10` für die Migration
-  9 → 10). Migrationstests laufen auf dem Emulator
+  `profil`: Geschlecht und Altersgruppe als Enum-Namen, Sync-Wurzel). `SyncTrigger` führt die Trigger je Fassung
+  (`anlegenFassung10` für die Migration 9 → 10). Migrationstests laufen auf dem Emulator
   (`:core:data:connectedCheck`).
 - **Sync-Trigger** (`SyncTrigger`): Jede lokale Änderung an `ingredient`, `recipe`, `meal_slot`, `shopping_list`,
   `shopping_item`, `tagebuch_eintrag`, `off_produkt`, `mahlzeit_vorlage`, `profil` und ihren Kindtabellen landet in derselben Transaktion in `sync_outbox`, nur bei
@@ -89,7 +89,8 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   Rechenbares als freie Position), umbenennen, löschen und in einer Transaktion eintragen (Zutaten und Rezepte über
   `TagebuchRepository.ausZutat`/`ausRezept`; `nurInLeere` für die Mahlzeitkarte). „Rückgängig“ danach über
   `TagebuchRepository.entfernen`. `ProfilRepository` (Paket `profil`, Regel 54): das Profil als `Flow<Profil>` und
-  `setzen` (Upsert; dieselbe Wahl schreibt nichts).
+  `geschlechtSetzen`/`altersgruppeSetzen` (je in einer Transaktion, die andere Angabe bleibt; dieselbe Wahl schreibt
+  nichts).
 - **Fotos** (`FotoAblage`, `FotoIndex`): `filesDir/recipe_images`, höchstens 1.600 px und 600 KB, JPEG 85.
   Kamerafotos über `KameraDatei` und den FileProvider `KameraFotoProvider` (`cache/kamera/`, `cache/scan/`,
   `cache/mahlzeit/`).
@@ -116,7 +117,7 @@ Sync-Client (ADR 0006, 0011), abhängig von `:core:data` und `:api-protocol`.
   Paketen senden (≤ 500 Datensätze, ≤ 5 MB, `413` → halbieren), Ergebnisse verbuchen (abgelehnt → `sync_problem`), alle
   Pull-Seiten holen und dann anwenden (`applyingRemote = 1`, Cursor zuletzt; lokale Änderungen mit offenem
   Outbox-Eintrag gewinnen), `410` → Voll-Abgleich, zuletzt gewünschte Fotos laden. `KtorServerZugang` über OkHttp,
-  `/api/v3`, Header `X-Foody-Protocol: 3`, Antworten begrenzt gelesen.
+  `/api/v3`, Header `X-Foody-Protocol` (`Protocol.VERSION`), Antworten begrenzt gelesen.
 - **Auslöser** (`SyncAusloeser`, `SyncAuftrag`): einmaliger WorkManager-Auftrag mit Netz-Bedingung, sofort beim Öffnen
   und bei „Jetzt synchronisieren“, nach lokalen Änderungen entprellt um 5 s. Kein periodischer Sync; beim Schließen
   geht eine wartende Änderung einmal hinaus.

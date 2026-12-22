@@ -15,9 +15,13 @@ bisher weder das eine noch das andere. Einstellungen wie das Tagesziel liegen nu
 2. **Synchronisiert:** Entscheidung des Nutzers vom 22.12.2026. Tabelle `profil` (Datenbank 15) mit genau einer Zeile
    (`id` fest `profil`, `geschlecht`, `altersgruppe` als Enum-Namen oder `null`, `createdAt`, `updatedAt`), Migration
    14 → 15 mit Migrationstest, Sync-Trigger wie bei jeder Wurzeltabelle. Neue Datensatz-Art `profil`
-   (`ProfilPayload`); der `PayloadValidator` lässt nur die feste ID und bekannte Namen zu. Konflikte löst der
-   generische Abgleich: Beim ersten Senden ohne Server-Stand gewinnt der jüngere (wie bei den Startzutaten), danach
-   die letzte Änderung. **Protokoll 6 ist zugleich das Minimum:** Eine App mit Protokoll 5 kennt die Art nicht und
+   (`ProfilPayload`); der `PayloadValidator` lässt nur die feste ID und bekannte Namen zu. Neue Werte für Geschlecht
+   oder Altersgruppe brauchen deshalb ein neues Protokoll. Konflikte löst der generische Abgleich: `updatedAt` zählt
+   nur, wenn ein Gerät das Profil zum ersten Mal sendet (ohne `baseRev`) und der Server schon eines hat; dann gewinnt
+   das jüngere, bei Gleichstand das des Servers (wie bei den Startzutaten). Danach gewinnt, wer zuletzt sendet, auch
+   mit veraltetem `baseRev` und älterem `updatedAt`, und zwar mit dem ganzen Datensatz: Ändert ein Gerät offline das
+   Geschlecht und das andere inzwischen das Alter, gilt am Ende das Profil des Geräts, das später abgleicht, mit
+   beiden Angaben. **Protokoll 6 ist zugleich das Minimum:** Eine App mit Protokoll 5 kennt die Art nicht und
    scheiterte sonst am Pull; sie bekommt „App zu alt“.
 3. **Sicherung Format 6** mit dem Profil; Format 5, 4 und 3 werden weiter gelesen. Ältere Formate lassen ein
    vorhandenes Profil stehen: Anders als bei den Vorlagen (Format 4 ersetzt alles, auch die Vorlagen) ist das Profil

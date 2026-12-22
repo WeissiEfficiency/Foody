@@ -418,7 +418,7 @@ internal fun SicherungAbschnitt(z: EinstellungenZustand, onErstellen: () -> Unit
     "Sicherung",
     sage = "Abschrift des Lagers",
 ) {
-    Klein("Rezepte, Zutaten, Plan, Einkauf, Tagebuch und Fotos als ZIP-Datei.")
+    Klein("Rezepte, Zutaten, Plan, Einkauf, Tagebuch, Fotos und die Angaben für die Referenzwerte als ZIP-Datei.")
     FoodyKnopf(
         if (z.laeuft == Aktion.ERSTELLEN) "Läuft …" else "Sicherung erstellen", onErstellen, Modifier.fillMaxWidth(),
         aktiv = z.laeuft == null,

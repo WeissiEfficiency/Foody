@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -49,23 +50,27 @@ class ReferenzwerteAbschnittTest {
     private fun zeigen(): EinstellungenViewModel {
         val vm = u.vm()
         compose.setContent { FoodyTheme { EinstellungenRoute({}, {}, {}, vm = vm, dateiwahl = keineDateien) } }
-        compose.warteAufText(Referenzwerte.HINWEIS)
+        compose.warteAufText(ReferenzwerteTexte.HINWEIS)
         return vm
     }
 
     private fun chip(text: String) = compose.onNodeWithText(text).performScrollTo()
+
+    /** „Keine Angabe“ gibt es zweimal; eindeutig ist nur die Beschreibung für den Bildschirmleser. */
+    private fun ohneAngabe(beschreibung: String) = compose.onNodeWithContentDescription(beschreibung).performScrollTo()
 
     private fun gespeichert() = runBlocking { u.db.profilDao().nachId(ProfilPayload.ID) }
 
     @Test
     fun ohneProfilKeineAngabeUndHinweis() {
         zeigen()
-        compose.onNodeWithText(Referenzwerte.TITEL, ignoreCase = true).performScrollTo()
-        chip(Referenzwerte.KEINE_ANGABE).assertIsSelected()
+        compose.onNodeWithText(ReferenzwerteTexte.TITEL, ignoreCase = true).performScrollTo()
+        ohneAngabe(GESCHLECHT_OHNE).assertIsSelected()
+        ohneAngabe(ALTER_OHNE).assertIsSelected()
         chip("Mann").assertIsNotSelected()
         chip("Frau").assertIsNotSelected()
-        for (a in Altersgruppe.entries) chip(Referenzwerte.text(a)).assertIsNotSelected()
-        chip(Referenzwerte.HINWEIS)
+        for (a in Altersgruppe.entries) chip(ReferenzwerteTexte.text(a)).assertIsNotSelected()
+        chip(ReferenzwerteTexte.HINWEIS)
         assertNull(gespeichert())
     }
 
@@ -79,16 +84,32 @@ class ReferenzwerteAbschnittTest {
         compose.waitForIdle()
         chip("Frau").assertIsSelected()
         chip("25–50").assertIsSelected()
-        chip(Referenzwerte.KEINE_ANGABE).assertIsNotSelected()
+        ohneAngabe(GESCHLECHT_OHNE).assertIsNotSelected()
+        ohneAngabe(ALTER_OHNE).assertIsNotSelected()
         assertEquals(Profil(Geschlecht.FRAU, Altersgruppe.AB_25), vm.zustand.value.profil)
 
         // „Keine Angabe“ nimmt nur das Geschlecht zurück; die Altersgruppe bleibt
-        chip(Referenzwerte.KEINE_ANGABE).performClick()
+        ohneAngabe(GESCHLECHT_OHNE).performClick()
         compose.waitUntil(5_000) { gespeichert()?.geschlecht == null }
         assertEquals("AB_25", gespeichert()?.altersgruppe)
         compose.waitForIdle()
-        chip(Referenzwerte.KEINE_ANGABE).assertIsSelected()
+        ohneAngabe(GESCHLECHT_OHNE).assertIsSelected()
         chip("25–50").assertIsSelected()
+    }
+
+    /** Auch das Alter lässt sich zurücknehmen; das Geschlecht bleibt. */
+    @Test
+    fun alterZuruecksetzen() {
+        runBlocking { u.db.profilDao().upsert(ProfilEntity(geschlecht = "FRAU", altersgruppe = "AB_25", createdAt = 1, updatedAt = 1)) }
+        zeigen()
+        compose.waitUntil(5_000) { runCatching { chip("25–50").assertIsSelected() }.isSuccess }
+        ohneAngabe(ALTER_OHNE).assertIsNotSelected().performClick()
+        compose.waitUntil(5_000) { gespeichert()?.altersgruppe == null }
+        assertEquals("FRAU", gespeichert()?.geschlecht)
+        compose.waitForIdle()
+        ohneAngabe(ALTER_OHNE).assertIsSelected()
+        chip("25–50").assertIsNotSelected()
+        chip("Frau").assertIsSelected()
     }
 
     /** Was das andere Gerät gewählt hat (per Sync in der Datenbank), zeigt der Abschnitt sofort. */
@@ -98,6 +119,12 @@ class ReferenzwerteAbschnittTest {
         runBlocking { u.db.profilDao().upsert(ProfilEntity(geschlecht = "MANN", altersgruppe = "AB_65", createdAt = 1, updatedAt = 1)) }
         compose.waitUntil(5_000) { runCatching { chip("Mann").assertIsSelected() }.isSuccess }
         chip("ab 65").assertIsSelected()
-        chip(Referenzwerte.KEINE_ANGABE).assertIsNotSelected()
+        ohneAngabe(GESCHLECHT_OHNE).assertIsNotSelected()
+        ohneAngabe(ALTER_OHNE).assertIsNotSelected()
+    }
+
+    private companion object {
+        const val GESCHLECHT_OHNE = "Geschlecht: keine Angabe"
+        const val ALTER_OHNE = "Alter: keine Angabe"
     }
 }

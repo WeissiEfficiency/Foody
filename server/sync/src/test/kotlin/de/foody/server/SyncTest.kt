@@ -305,8 +305,9 @@ class SyncTest {
     }
 
     /**
-     * Protokoll 6: Das Profil hat eine feste ID. Zwei Geräte legen es unabhängig an; beim ersten Senden ohne `baseRev`
-     * gewinnt der jüngere Stand (wie bei den Startzutaten), danach die letzte Änderung.
+     * Protokoll 6: Das Profil hat eine feste ID. Zwei Geräte legen es unabhängig an; nur beim ersten Senden ohne
+     * `baseRev` zählt `updatedAt`, und der jüngere Stand gewinnt (wie bei den Startzutaten). Danach gewinnt, wer zuletzt
+     * sendet, siehe [profilMitVeraltetemBaseRevErsetztDenGanzenDatensatz].
      */
     @Test
     fun profilMitFesterIdNachLetzterAenderung() = testServer { env ->
@@ -332,6 +333,27 @@ class SyncTest {
         val andereId = profil(mann, updatedAt = 30).copy(id = "abababab-abab-4bab-8bab-abababababab")
         val unbekannt = profil(ProfilPayload(geschlecht = "DIVERS"), updatedAt = 30)
         assertEquals(listOf(PushStatus.REJECTED, PushStatus.REJECTED), client.pushOk(token, listOf(andereId, unbekannt)).results.map { it.status })
+    }
+
+    /**
+     * Zwei Geräte ändern das Profil auf demselben Stand, eines Geschlecht, das andere Alter: Wer zuletzt sendet, gewinnt
+     * mit dem ganzen Datensatz, auch mit veraltetem `baseRev` und älterem `updatedAt`. Zusammengeführt wird nichts.
+     */
+    @Test
+    fun profilMitVeraltetemBaseRevErsetztDenGanzenDatensatz() = testServer { env ->
+        val (token, _) = env.setupKonto()
+        fun profil(p: ProfilPayload, updatedAt: Long, baseRev: Long?) =
+            SyncRecord(id = ProfilPayload.ID, type = RecordType.PROFIL, updatedAt = updatedAt, baseRev = baseRev, payload = obj(p))
+        val start = client.pushOk(token, listOf(profil(ProfilPayload(geschlecht = "FRAU", altersgruppe = "AB_25"), 10, null))).results.single()
+        val alter = profil(ProfilPayload(geschlecht = "FRAU", altersgruppe = "AB_51"), updatedAt = 30, baseRev = start.rev)
+        assertEquals(PushStatus.ACCEPTED, client.pushOk(token, listOf(alter)).results.single().status)
+
+        // Das andere Gerät hatte früher geändert (offline) und sendet später; es kennt nur den ersten Stand
+        val geschlecht = ProfilPayload(geschlecht = "MANN", altersgruppe = "AB_25")
+        assertEquals(PushStatus.ACCEPTED, client.pushOk(token, listOf(profil(geschlecht, updatedAt = 20, baseRev = start.rev))).results.single().status)
+        val stand = client.pull(token, 0).records.single()
+        assertEquals(geschlecht, Protocol.json.decodeFromJsonElement<ProfilPayload>(stand.payload!!))
+        assertEquals(20, stand.updatedAt)
     }
 
     /** Eine App mit Protokoll 5 kennt profil nicht und bekommt „bitte aktualisieren“ statt eines Dekodierfehlers. */

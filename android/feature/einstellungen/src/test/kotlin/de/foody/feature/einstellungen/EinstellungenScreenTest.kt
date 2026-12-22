@@ -328,7 +328,8 @@ class EinstellungenScreenTest {
         compose.warteAufText("Alle Daten löschen")
         knopf("Alle Daten löschen").performClick()
         compose.warteAufText(
-            "Alle Rezepte, Pläne, Einkaufslisten, Tagebuch und Fotos auf diesem Gerät löschen? Der Startkatalog wird neu eingespielt.",
+            "Alle Rezepte, Pläne, Einkaufslisten, Tagebuch, Fotos und die Angaben für die Referenzwerte auf diesem Gerät löschen? " +
+                "Der Startkatalog wird neu eingespielt.",
         )
         compose.onNodeWithText("Löschen").performClick()
         compose.warteAufText("Alle Daten gelöscht")

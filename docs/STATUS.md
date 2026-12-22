@@ -1,6 +1,6 @@
 # Status Foody V4
 
-Stand: 21.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Planung` (bewusst außerhalb des Repos).
+Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Planung` (bewusst außerhalb des Repos).
 
 ## Erledigt
 

@@ -171,7 +171,8 @@ fun EinstellungenRoute(
     if (loeschen) {
         FoodyFrage(
             "Alle Daten löschen?",
-            "Alle Rezepte, Pläne, Einkaufslisten, Tagebuch und Fotos auf diesem Gerät löschen? Der Startkatalog wird neu eingespielt.",
+            "Alle Rezepte, Pläne, Einkaufslisten, Tagebuch, Fotos und die Angaben für die Referenzwerte auf diesem Gerät löschen? " +
+                "Der Startkatalog wird neu eingespielt.",
             "Löschen",
             onJa = { loeschen = false; vm.allesLoeschen() }, onNein = { loeschen = false },
         )

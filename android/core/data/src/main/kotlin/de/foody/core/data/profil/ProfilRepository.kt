@@ -18,24 +18,26 @@ import kotlinx.coroutines.flow.map
 class ProfilRepository(private val db: FoodyDatenbank, private val uhr: () -> Long) {
     private val dao get() = db.profilDao()
 
-    /** Das Profil, laufend aktuell; ein unbekannter Name (etwa von einer neueren App) gilt als „Keine Angabe“. */
+    /** Das Profil, laufend aktuell; ein unbekannter Name gilt als „Keine Angabe“. */
     fun profil(): Flow<Profil> = dao.beobachten(ProfilPayload.ID).map { it.alsProfil() }.distinctUntilChanged()
 
+    /** Setzt das Geschlecht (`null` = „Keine Angabe“); die Altersgruppe bleibt, wie sie in der Zeile steht. */
+    suspend fun geschlechtSetzen(g: Geschlecht?) = aendern { it.copy(geschlecht = g?.name) }
+
+    /** Setzt die Altersgruppe (`null` = „Keine Angabe“); das Geschlecht bleibt, wie es in der Zeile steht. */
+    suspend fun altersgruppeSetzen(a: Altersgruppe?) = aendern { it.copy(altersgruppe = a?.name) }
+
     /**
-     * Setzt Geschlecht und Altersgruppe (`null` = „Keine Angabe“) per Upsert mit neuem `updatedAt`. Dieselbe Wahl noch
-     * einmal schreibt nichts, damit kein Abgleich ohne Änderung entsteht.
+     * Liest und schreibt in einer Transaktion, damit zwei Änderungen kurz nacheinander sich nicht überschreiben; Upsert
+     * mit neuem `updatedAt`. Dieselbe Wahl noch einmal schreibt nichts, damit kein Abgleich ohne Änderung entsteht; ohne
+     * Zeile gilt das auch für „Keine Angabe“.
      */
-    suspend fun setzen(geschlecht: Geschlecht?, altersgruppe: Altersgruppe?) {
+    private suspend fun aendern(aenderung: (ProfilEntity) -> ProfilEntity) {
         db.withTransaction {
-            val alt = dao.nachId(ProfilPayload.ID)
-            // Ohne Zeile und ohne Angabe ist ebenfalls nichts zu tun
-            if (alt?.geschlecht == geschlecht?.name && alt?.altersgruppe == altersgruppe?.name) return@withTransaction
             val jetzt = uhr()
-            dao.upsert(
-                ProfilEntity(
-                    geschlecht = geschlecht?.name, altersgruppe = altersgruppe?.name, createdAt = alt?.createdAt ?: jetzt, updatedAt = jetzt,
-                ),
-            )
+            val alt = dao.nachId(ProfilPayload.ID) ?: ProfilEntity(createdAt = jetzt, updatedAt = jetzt)
+            val neu = aenderung(alt)
+            if (neu != alt) dao.upsert(neu.copy(updatedAt = jetzt))
         }
     }
 

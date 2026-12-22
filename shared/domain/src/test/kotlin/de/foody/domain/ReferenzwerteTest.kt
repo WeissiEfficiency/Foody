@@ -12,11 +12,6 @@ class ReferenzwerteTest {
     private fun wert(geschlecht: Geschlecht, gruppe: Altersgruppe, n: Nutrient): Referenzwert =
         Referenzwerte.fuer(Profil(geschlecht, gruppe))!!.getValue(n)
 
-    private fun menge(geschlecht: Geschlecht, gruppe: Altersgruppe, n: Nutrient): BigDecimal = wert(geschlecht, gruppe, n).menge
-
-    private fun assertMenge(erwartet: String, geschlecht: Geschlecht, gruppe: Altersgruppe, n: Nutrient) =
-        assertEquals(0, BigDecimal(erwartet).compareTo(menge(geschlecht, gruppe, n)), "$n $geschlecht $gruppe")
-
     @Test
     fun ohneGeschlechtOderAltersgruppeKeineWerte() {
         assertNull(Referenzwerte.fuer(Profil()))
@@ -26,81 +21,47 @@ class ReferenzwerteTest {
         assertTrue(Profil(Geschlecht.MANN, Altersgruppe.AB_65).vollstaendig)
     }
 
+    /**
+     * Die ganze Tabelle als eigene Abschrift der DGE-Werte, nicht aus dem Code erzeugt: je Nährstoff vier Werte für Männer
+     * und vier für Frauen, jeweils ab 19, 25, 51 und 65.
+     */
+    private val erwartet: Map<Nutrient, Pair<String, String>> = mapOf(
+        Nutrient.VITAMIN_A_UG to ("850 850 850 800" to "700 700 700 700"),
+        Nutrient.VITAMIN_D_UG to ("20 20 20 20" to "20 20 20 20"),
+        Nutrient.VITAMIN_E_MG to ("8 8 8 8" to "8 8 8 8"),
+        Nutrient.VITAMIN_K_UG to ("70 70 80 80" to "60 60 65 65"),
+        Nutrient.THIAMIN_MG to ("1.3 1.2 1.2 1.1" to "1.0 1.0 1.0 1.0"),
+        Nutrient.RIBOFLAVIN_MG to ("1.4 1.4 1.3 1.3" to "1.1 1.1 1.0 1.0"),
+        Nutrient.NIACIN_MG to ("16 15 15 14" to "13 12 11 11"),
+        Nutrient.VITAMIN_B6_MG to ("1.6 1.6 1.6 1.6" to "1.4 1.4 1.4 1.4"),
+        Nutrient.FOLATE_UG to ("300 300 300 300" to "300 300 300 300"),
+        Nutrient.VITAMIN_B12_UG to ("4 4 4 4" to "4 4 4 4"),
+        Nutrient.VITAMIN_C_MG to ("110 110 110 110" to "95 95 95 95"),
+        Nutrient.POTASSIUM_MG to ("4000 4000 4000 4000" to "4000 4000 4000 4000"),
+        Nutrient.CALCIUM_MG to ("1000 1000 1000 1000" to "1000 1000 1000 1000"),
+        Nutrient.MAGNESIUM_MG to ("350 350 350 350" to "300 300 300 300"),
+        Nutrient.PHOSPHORUS_MG to ("550 550 550 550" to "550 550 550 550"),
+        // Frauen bis 64 prämenopausal 16 mg, ab 65 nur noch 14
+        Nutrient.IRON_MG to ("11 11 11 11" to "16 16 16 14"),
+        Nutrient.ZINC_MG to ("14 14 14 14" to "8 8 8 8"),
+        Nutrient.IODINE_UG to ("150 150 150 150" to "150 150 150 150"),
+        Nutrient.FIBER_G to ("30 30 30 30" to "30 30 30 30"),
+        Nutrient.SALT_G to ("6 6 6 6" to "6 6 6 6"),
+    )
+
+    /** Alle 20 Nährstoffe in allen acht Spalten, und keiner mehr. */
     @Test
-    fun jedeSpalteHatAlleNaehrstoffe() {
-        val erwartet = setOf(
-            Nutrient.VITAMIN_A_UG, Nutrient.VITAMIN_D_UG, Nutrient.VITAMIN_E_MG, Nutrient.VITAMIN_K_UG, Nutrient.THIAMIN_MG,
-            Nutrient.RIBOFLAVIN_MG, Nutrient.NIACIN_MG, Nutrient.VITAMIN_B6_MG, Nutrient.FOLATE_UG, Nutrient.VITAMIN_B12_UG,
-            Nutrient.VITAMIN_C_MG, Nutrient.POTASSIUM_MG, Nutrient.CALCIUM_MG, Nutrient.MAGNESIUM_MG, Nutrient.PHOSPHORUS_MG,
-            Nutrient.IRON_MG, Nutrient.ZINC_MG, Nutrient.IODINE_UG, Nutrient.FIBER_G, Nutrient.SALT_G,
-        )
+    fun ganzeTabelle() {
+        fun text(menge: BigDecimal) = menge.stripTrailingZeros().toPlainString()
+        assertEquals(20, erwartet.size)
         for (g in Geschlecht.entries) {
-            for (a in Altersgruppe.entries) {
-                val werte = Referenzwerte.fuer(Profil(g, a))!!
-                assertEquals(erwartet, werte.keys, "$g $a")
-                werte.forEach { (n, w) ->
-                    assertEquals(n, w.naehrstoff)
-                    assertTrue(w.menge.signum() > 0, "$n $g $a")
+            for ((spalte, a) in listOf(Altersgruppe.AB_19, Altersgruppe.AB_25, Altersgruppe.AB_51, Altersgruppe.AB_65).withIndex()) {
+                val soll = erwartet.mapValues { (_, zeile) ->
+                    text(BigDecimal((if (g == Geschlecht.MANN) zeile.first else zeile.second).split(" ")[spalte]))
                 }
-            }
-        }
-    }
-
-    @Test
-    fun maennerStichprobenJeSpalte() {
-        assertMenge("850", Geschlecht.MANN, Altersgruppe.AB_19, Nutrient.VITAMIN_A_UG)
-        assertMenge("800", Geschlecht.MANN, Altersgruppe.AB_65, Nutrient.VITAMIN_A_UG)
-        assertMenge("1.3", Geschlecht.MANN, Altersgruppe.AB_19, Nutrient.THIAMIN_MG)
-        assertMenge("1.2", Geschlecht.MANN, Altersgruppe.AB_25, Nutrient.THIAMIN_MG)
-        assertMenge("1.2", Geschlecht.MANN, Altersgruppe.AB_51, Nutrient.THIAMIN_MG)
-        assertMenge("1.1", Geschlecht.MANN, Altersgruppe.AB_65, Nutrient.THIAMIN_MG)
-        assertMenge("16", Geschlecht.MANN, Altersgruppe.AB_19, Nutrient.NIACIN_MG)
-        assertMenge("15", Geschlecht.MANN, Altersgruppe.AB_51, Nutrient.NIACIN_MG)
-        assertMenge("14", Geschlecht.MANN, Altersgruppe.AB_65, Nutrient.NIACIN_MG)
-        assertMenge("70", Geschlecht.MANN, Altersgruppe.AB_25, Nutrient.VITAMIN_K_UG)
-        assertMenge("80", Geschlecht.MANN, Altersgruppe.AB_51, Nutrient.VITAMIN_K_UG)
-        assertMenge("1.3", Geschlecht.MANN, Altersgruppe.AB_51, Nutrient.RIBOFLAVIN_MG)
-        assertMenge("11", Geschlecht.MANN, Altersgruppe.AB_25, Nutrient.IRON_MG)
-        assertMenge("14", Geschlecht.MANN, Altersgruppe.AB_65, Nutrient.ZINC_MG)
-        assertMenge("350", Geschlecht.MANN, Altersgruppe.AB_19, Nutrient.MAGNESIUM_MG)
-        assertMenge("110", Geschlecht.MANN, Altersgruppe.AB_51, Nutrient.VITAMIN_C_MG)
-        assertMenge("1.6", Geschlecht.MANN, Altersgruppe.AB_65, Nutrient.VITAMIN_B6_MG)
-    }
-
-    @Test
-    fun frauenStichprobenJeSpalte() {
-        assertMenge("700", Geschlecht.FRAU, Altersgruppe.AB_65, Nutrient.VITAMIN_A_UG)
-        assertMenge("1.0", Geschlecht.FRAU, Altersgruppe.AB_19, Nutrient.THIAMIN_MG)
-        assertMenge("1.1", Geschlecht.FRAU, Altersgruppe.AB_25, Nutrient.RIBOFLAVIN_MG)
-        assertMenge("1.0", Geschlecht.FRAU, Altersgruppe.AB_51, Nutrient.RIBOFLAVIN_MG)
-        assertMenge("13", Geschlecht.FRAU, Altersgruppe.AB_19, Nutrient.NIACIN_MG)
-        assertMenge("12", Geschlecht.FRAU, Altersgruppe.AB_25, Nutrient.NIACIN_MG)
-        assertMenge("11", Geschlecht.FRAU, Altersgruppe.AB_65, Nutrient.NIACIN_MG)
-        assertMenge("60", Geschlecht.FRAU, Altersgruppe.AB_25, Nutrient.VITAMIN_K_UG)
-        assertMenge("65", Geschlecht.FRAU, Altersgruppe.AB_65, Nutrient.VITAMIN_K_UG)
-        // Eisen: prämenopausal 16 bis 64 (Foody nimmt 16), ab 65 nur noch 14
-        assertMenge("16", Geschlecht.FRAU, Altersgruppe.AB_19, Nutrient.IRON_MG)
-        assertMenge("16", Geschlecht.FRAU, Altersgruppe.AB_51, Nutrient.IRON_MG)
-        assertMenge("14", Geschlecht.FRAU, Altersgruppe.AB_65, Nutrient.IRON_MG)
-        assertMenge("8", Geschlecht.FRAU, Altersgruppe.AB_25, Nutrient.ZINC_MG)
-        assertMenge("300", Geschlecht.FRAU, Altersgruppe.AB_51, Nutrient.MAGNESIUM_MG)
-        assertMenge("95", Geschlecht.FRAU, Altersgruppe.AB_19, Nutrient.VITAMIN_C_MG)
-        assertMenge("1.4", Geschlecht.FRAU, Altersgruppe.AB_25, Nutrient.VITAMIN_B6_MG)
-    }
-
-    @Test
-    fun gleicheWerteFuerAlle() {
-        for (g in Geschlecht.entries) {
-            for (a in Altersgruppe.entries) {
-                assertMenge("20", g, a, Nutrient.VITAMIN_D_UG)
-                assertMenge("8", g, a, Nutrient.VITAMIN_E_MG)
-                assertMenge("300", g, a, Nutrient.FOLATE_UG)
-                assertMenge("4", g, a, Nutrient.VITAMIN_B12_UG)
-                assertMenge("4000", g, a, Nutrient.POTASSIUM_MG)
-                assertMenge("1000", g, a, Nutrient.CALCIUM_MG)
-                assertMenge("550", g, a, Nutrient.PHOSPHORUS_MG)
-                assertMenge("150", g, a, Nutrient.IODINE_UG)
-                assertMenge("30", g, a, Nutrient.FIBER_G)
+                val werte = Referenzwerte.fuer(Profil(g, a))!!
+                assertEquals(soll, werte.mapValues { text(it.value.menge) }, "$g $a")
+                werte.forEach { (n, w) -> assertEquals(n, w.naehrstoff) }
             }
         }
     }

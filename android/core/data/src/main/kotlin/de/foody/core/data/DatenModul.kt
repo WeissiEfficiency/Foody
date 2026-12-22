@@ -40,8 +40,9 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * Baut die Datenbank `foody.db`: Migrationen 9 → 10 (v1 → V3), 10 → 11 (Zucker), 11 → 12 (Nährwerte von V4),
- * 12 → 13 (Mahlzeit-Vorlagen), 13 → 14 (Health Connect) und 14 → 15 (Profil für die Referenzwerte), Callback für neue Datenbanken, **nie** ein
- * destruktiver Fallback – ohne Migrationspfad (z. B. Version 8) scheitert das Öffnen, die Daten bleiben unberührt.
+ * 12 → 13 (Mahlzeit-Vorlagen), 13 → 14 (Health Connect) und 14 → 15 (Profil für die Referenzwerte), Callback für neue
+ * Datenbanken, **nie** ein destruktiver Fallback – ohne Migrationspfad (z. B. Version 8) scheitert das Öffnen, die Daten
+ * bleiben unberührt.
  * [name] nur für Tests abweichend.
  */
 fun baueDatenbank(context: Context, name: String = FoodyDatenbank.NAME): FoodyDatenbank =
