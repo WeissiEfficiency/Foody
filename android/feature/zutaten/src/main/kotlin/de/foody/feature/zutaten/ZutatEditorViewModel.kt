@@ -4,12 +4,15 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.zutaten.Packungswerte
+import de.foody.core.data.zutaten.ZutatAngaben
 import de.foody.core.data.zutaten.ZutatEntwurf
 import de.foody.core.data.zutaten.ZutatErgebnis
 import de.foody.core.data.zutaten.ZutatFeld
 import de.foody.core.data.zutaten.ZutatKurz
 import de.foody.core.data.zutaten.ZutatenRepository
+import de.foody.core.data.zutaten.angabenNach
 import de.foody.core.data.zutaten.mitPackung
 import de.foody.core.data.zutaten.pruefen
 import de.foody.core.data.zutaten.werteHinweise
@@ -52,6 +55,8 @@ data class EditorZustand(
     val imKatalogSelbst: String? = null,
     /** Werte, die nicht zusammenpassen (Regel 40, [werteHinweise]); stehen unter den Nährwerten, Speichern fragt nach. */
     val hinweise: List<String> = emptyList(),
+    /** Art, Marke und Herkunft, wie „Speichern“ sie mit den jetzigen Eingaben ablegt (Regel 42). */
+    val angaben: ZutatAngaben? = null,
 ) {
     val geaendert: Boolean get() = entwurf != vorher
 }
@@ -112,6 +117,9 @@ class ZutatEditorViewModel @Inject constructor(
     /** Gesättigte Fettsäuren, Alkohol und Natrium der Zutat beim Öffnen: Die Werteprüfung rechnet damit. */
     private var gespeicherteZusatz = emptyMap<Nutrient, BigDecimal>()
 
+    /** Die Zutat, wie sie gerade gespeichert ist (auch nach einem Sync): Grundlage für [EditorZustand.angaben]. */
+    private var gespeicherteZutat: ZutatEntity? = null
+
     /** Ein Scan-Ergebnis, das vor dem Laden der Zutat kam (nach einem Prozessende); wird danach übernommen. */
     private var wartend: Packungswerte? = null
 
@@ -126,6 +134,7 @@ class ZutatEditorViewModel @Inject constructor(
         this.id = id
         viewModelScope.launch {
             repo.zutat(id).collect { z ->
+                if (z != null) gespeicherteZutat = z
                 when {
                     z == null -> if (stand.value.laeuft) weg = true else verschwunden()
                     !stand.value.geladen -> {
@@ -155,6 +164,7 @@ class ZutatEditorViewModel @Inject constructor(
                             meldung?.let { kanal.send(EditorEreignis.Meldung(it)) }
                         }
                     }
+                    else -> fehlerZeigen()
                 }
             }
         }
@@ -282,7 +292,8 @@ class ZutatEditorViewModel @Inject constructor(
         val s = stand.value
         val geprueft = if (s.vorher != null && s.entwurf != null) pruefen(s.vorher, s.entwurf).filterKeys { it in sichtbar } else emptyMap()
         val hinweise = if (s.vorher != null && s.entwurf != null) werteHinweise(s.vorher, s.entwurf, packung, gespeicherteZusatz) else emptyList()
-        stand.update { it.copy(fehler = geprueft + zusatz, hinweise = hinweise) }
+        val angaben = if (s.vorher != null && s.entwurf != null) gespeicherteZutat?.angabenNach(s.vorher, s.entwurf, packung) else null
+        stand.update { it.copy(fehler = geprueft + zusatz, hinweise = hinweise, angaben = angaben) }
     }
 
     private fun strichcodeVergeben(name: String) {

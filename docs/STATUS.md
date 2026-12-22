@@ -58,8 +58,7 @@ Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 
 ## Offen
 
-- **Etappe 4 – Schritt 4 · Ideen:** V13 (gemeinsame Bausteine für die Sport-App), Art und Herkunft im Katalog; danach
-  V16 (Abnahme V4) und der Rollout.
+- **Etappe 4 – Schritt 4 · Ideen:** V16 (Abnahme V4) und der Rollout.
 - **Startdaten 12 mit Mikros** (ADR 0026 Punkt 8, 21.12., Zuordnung vom Nutzer geprüft): 305 von 386 Startzutaten
   nehmen alle Werte ihres BLS-Eintrags, Lammkeule und Hähnchenkeule kommen mit Mikros aus der Schweizer
   Nährwertdatenbank bzw. USDA, 79 Ausnahmen ohne Mikros (Gewürze, Mischungen, Sammelnamen). Unveränderte Start- und
@@ -77,8 +76,9 @@ Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 - **V12 Teil B gebaut (22.12.):** Wochenüberblick im Tagebuch (Regel 55), Knopf unter der Tagesleiste: Tage, Durchschnitt,
   Vitamine und Mineralstoffe gegen die Referenzwerte, mit „mind.“, Abdeckung und „zu wenig Daten“. Kein neues Schema,
   kein weiterer Server-Rebuild. Nicht im Alltag erprobt.
-- **Katalog zeigt Art und Herkunft noch nicht** (ADR 0026 Punkte 3 und 7); in Eintragen steht die Herkunft in der
-  Zeile.
+- **V13 gebaut (22.12., ADR 0030):** gemeinsame Bausteine für die Sport-App: allgemeiner Zugang zu Health Connect in
+  `:core:healthconnect`, `:core:gesundheit` baut darauf auf. Kein Server-Rebuild.
+- **Art und Herkunft im Zutatenkatalog gebaut (22.12., Regel 42):** in Liste und Editor. Kein Server-Rebuild.
 - **V15 gebaut (22.12.):** eigenes Fehlerrot je Farbwelt (mindestens 4,5:1), Symbol und Ansage der Herkunft an
   vorausgefüllten Feldern (geprüft am `AccessibilityNodeInfo`), Auswahlgruppen als Optionsfelder, Lücken für den
   Bildschirmleser auf Eintragen. Kein Server-Rebuild. Offen: einmal mit TalkBack auf einem Gerät durchgehen.
@@ -93,4 +93,3 @@ Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 ## Nächste Session startet mit
 
 1. Etappe 4 mit dem Prompt aus `C:\Dev\Ernährung und Fitness Planung\prompt-etappe-4.md` beginnen.
-2. Art und Herkunft im Katalog zeigen (ADR 0026 Punkte 3 und 7).

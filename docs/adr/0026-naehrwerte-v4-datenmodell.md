@@ -105,7 +105,3 @@ Aminosäuren.
 - Die Werte der Startdaten ändern sich in Richtung BLS; die zehn Testlebensmittel werden nach V14 neu gemessen.
 - Die Markensuche schickt den Suchtext an Open Food Facts (wie bisher der Strichcode, derselbe Schalter); README und
   `security.md` sagen das.
-
-**Noch offen (Stand 18.12.2026, Abnahme Schritt 3):**
-- Punkte 3 und 7: Der Katalog zeigt Art (Zutat/Produkt) und Herkunft noch nicht; in Eintragen steht die Herkunft in
-  der Zeile.

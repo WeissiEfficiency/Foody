@@ -2,9 +2,11 @@ package de.foody.core.data.zutaten
 
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.IngredientCatalog
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.NutritionResult
+import de.foody.domain.ZutatArt
 
-/** Eine Zeile des Zutatenkatalogs; [kcal] je 100 g/ml, `null` ohne Nährwerte; [eigen] = keine Startzutat. */
+/** Eine Zeile des Zutatenkatalogs; [kcal] je 100 g/ml, `null` ohne Nährwerte; [eigen] = keine Startzutat; [herkunft] der Nährwerte. */
 data class ZutatKurz(
     val id: String,
     val name: String,
@@ -13,6 +15,9 @@ data class ZutatKurz(
     val rezepte: Int,
     val strichcode: String?,
     val eigen: Boolean,
+    val art: ZutatArt = ZutatArt.ZUTAT,
+    val marke: String? = null,
+    val herkunft: NaehrwertHerkunft? = null,
 )
 
 /** Filterchips des Katalogs; mehrere gelten zusammen. */
@@ -49,4 +54,7 @@ internal fun ZutatEntity.kurz(rezepte: Int): ZutatKurz = ZutatKurz(
     rezepte = rezepte,
     strichcode = barcode,
     eigen = !id.startsWith(START_PRAEFIX),
+    art = art,
+    marke = marke,
+    herkunft = naehrwertHerkunft,
 )

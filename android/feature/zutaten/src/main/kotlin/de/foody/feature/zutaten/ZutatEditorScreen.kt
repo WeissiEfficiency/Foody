@@ -36,10 +36,12 @@ import de.foody.core.designsystem.komponenten.FoodyMenuePunkt
 import de.foody.core.designsystem.komponenten.RunderKnopf
 import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.komponenten.VerwerfenFrage
+import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.core.scan.PackungScanKnopf
+import de.foody.domain.ZutatArt
 import kotlinx.coroutines.launch
 
 /** Offene Rückfrage des Editors. */
@@ -88,7 +90,10 @@ fun ZutatEditorRoute(id: String, onFertig: () -> Unit, vm: ZutatEditorViewModel 
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxSize().safeDrawingPadding()) {
-            Kopf(z.vorher?.name.orEmpty(), zurueck, onZusammenfuehren = { zielwahl = true }, onLoeschen = { frage = Frage.Loeschen })
+            Kopf(
+                z.vorher?.name.orEmpty(), z.angaben?.art ?: ZutatArt.ZUTAT, zurueck,
+                onZusammenfuehren = { zielwahl = true }, onLoeschen = { frage = Frage.Loeschen },
+            )
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(FoodyAbstaende.s4),
                 verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s4),
@@ -99,6 +104,7 @@ fun ZutatEditorRoute(id: String, onFertig: () -> Unit, vm: ZutatEditorViewModel 
                         markiert = z.markiert, scanQuelle = z.scanQuelle,
                         onOnlineAbrufen = if (z.imKatalogSelbst != null && !z.laeuft) vm::onlineAbrufen else null,
                         scanKnopf = { PackungScanKnopf(vm.scanLauf) }, hinweise = z.hinweise,
+                        angaben = z.angaben,
                     )
                 }
             }
@@ -143,12 +149,12 @@ fun ZutatEditorRoute(id: String, onFertig: () -> Unit, vm: ZutatEditorViewModel 
 }
 
 @Composable
-private fun Kopf(titel: String, onZurueck: () -> Unit, onZusammenfuehren: () -> Unit, onLoeschen: () -> Unit) {
+private fun Kopf(titel: String, art: ZutatArt, onZurueck: () -> Unit, onZusammenfuehren: () -> Unit, onLoeschen: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Seitenkopf(
         titel,
         Modifier.padding(start = FoodyAbstaende.s3, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2),
-        ueberzeile = stilText("Zutat", sage = "Verzeichnis"),
+        ueberzeile = stilText(art.anzeigename(), sage = "Verzeichnis"),
         onZurueck = onZurueck,
     ) {
         Box {

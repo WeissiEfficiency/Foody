@@ -34,8 +34,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -185,6 +189,26 @@ private fun ZutatZeile(z: ZutatKurz, onKlick: () -> Unit) {
             Text(z.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
             Text(kcalText(z.kcal), style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.text)
         }
-        Text(verwendungText(z.rezepte), style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext)
+        Nebenzeile(katalogZeile(z))
+    }
+}
+
+/** [zeile] in einer Zeile: Wird es eng, kürzt nur die Marke; vorgelesen wird immer der ganze Text. */
+@Composable
+private fun Nebenzeile(zeile: KatalogZeile) {
+    @Composable
+    fun teil(text: String, modifier: Modifier = Modifier) = Text(
+        text, modifier, style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext, maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    Row(Modifier.fillMaxWidth().clearAndSetSemantics { text = AnnotatedString(zeile.text) }) {
+        val marke = zeile.marke
+        if (marke == null) {
+            teil(zeile.text)
+        } else {
+            teil(zeile.art + TRENNER)
+            teil(marke, Modifier.weight(1f, fill = false))
+            teil(TRENNER + zeile.rest)
+        }
     }
 }

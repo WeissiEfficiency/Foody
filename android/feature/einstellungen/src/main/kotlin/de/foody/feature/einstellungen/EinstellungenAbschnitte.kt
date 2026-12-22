@@ -50,6 +50,7 @@ import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.FoodyTextfeld
 import de.foody.core.designsystem.komponenten.KnopfArt
+import de.foody.core.designsystem.komponenten.OPEN_FOOD_FACTS_LIZENZ
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilAkzent
@@ -372,7 +373,7 @@ internal fun ZutatenAbschnitt(anzahl: Int?, onlineSuche: Boolean, onZutaten: () 
     Schalter("Online-Produktsuche", "Open Food Facts; gesendet werden Produktnummer und Suchtext", onlineSuche, onOnlineSuche)
     // CC BY 4.0 verlangt die Nennung des Herausgebers (ADR 0018), die ODbL die Quelle der Produktdaten (ADR 0026)
     Klein("Nährwerte zum Nachschlagen: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS) 4.0, Lizenz CC BY 4.0")
-    Klein("Produkte: Open Food Facts (openfoodfacts.org), Lizenz ODbL")
+    Klein("Produkte: $OPEN_FOOD_FACTS_LIZENZ")
 }
 
 /**

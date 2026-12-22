@@ -3,6 +3,10 @@ package de.foody.feature.heute.tagebuch
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.heute.RezeptKurz
 import de.foody.core.data.zutaten.Packungswerte
+import de.foody.core.designsystem.komponenten.OHNE_NAEHRWERTE
+import de.foody.core.designsystem.komponenten.anzeigename
+import de.foody.core.designsystem.komponenten.markeNebenName
+import de.foody.core.designsystem.komponenten.markeZurArt
 import de.foody.core.scan.ProduktSuche
 import de.foody.domain.BlsTreffer
 import de.foody.domain.IngredientCatalog
@@ -11,7 +15,6 @@ import de.foody.domain.NutritionResult
 import de.foody.domain.Suchkandidat
 import de.foody.domain.Suchrang
 import de.foody.domain.Trefferart
-import de.foody.domain.ZutatArt
 
 /**
  * Eine Zeile unter „Lebensmittel“ in Erfassen: aus dem Katalog ([zutatId]), dem BLS ([bls]) oder Open Food Facts
@@ -137,7 +140,7 @@ private fun gerankt(
     }
     val namen = k.zutaten.mapTo(HashSet()) { it.name.lowercase() }
     val ausBls = bls.filterNot { it.wert.vorschlagName.lowercase() in namen }.map { c ->
-        val treffer = Lebensmitteltreffer(c.wert.vorschlagName, "BLS · " + (blsInfo(c.wert) ?: "ohne Nährwerte"), bls = c.wert)
+        val treffer = Lebensmitteltreffer(c.wert.vorschlagName, "BLS · " + (blsInfo(c.wert) ?: OHNE_NAEHRWERTE), bls = c.wert)
         Suchkandidat(treffer, c.art, 0, false, c.name, c.vorrang)
     }
     val ausOff = off.mapNotNull { p ->
@@ -150,18 +153,14 @@ private fun gerankt(
 }
 
 /**
- * Nebenzeile eines Produkts aus Open Food Facts: Quelle (Lizenz ODbL), Marke (nicht, wenn der Name sie schon nennt:
- * „Kellogg's Cornflakes“ mit Marke „Kellogg S“), kcal je 100 g bzw. 100 ml.
+ * Nebenzeile eines Produkts aus Open Food Facts: Quelle (Lizenz ODbL), Marke (nicht, wenn der Name sie schon nennt,
+ * [markeNebenName]), kcal je 100 g bzw. 100 ml.
  */
 internal fun offInfo(p: Packungswerte): String {
     val basis = if (p.basis == NutrientBasis.PER_100_ML) "100 ml" else "100 g"
-    val kcal = p.kcal?.let { "$it kcal je $basis" } ?: "ohne Nährwerte"
-    val marke = p.marke?.takeUnless { m -> buchstaben(m).let { it.isEmpty() || it in buchstaben(p.name.orEmpty()) } }
-    return listOfNotNull(Packungswerte.QUELLE_OFF, marke, kcal).joinToString(" · ")
+    val kcal = p.kcal?.let { "$it kcal je $basis" } ?: OHNE_NAEHRWERTE
+    return listOfNotNull(Packungswerte.QUELLE_OFF, markeNebenName(p.marke, p.name.orEmpty()), kcal).joinToString(" · ")
 }
-
-/** Nur Buchstaben und Ziffern, klein (für „steht die Marke schon im Namen?“). */
-private fun buchstaben(text: String) = text.lowercase().filter(Char::isLetterOrDigit)
 
 /** Rezepte zur Suche, nach [Suchrang] geordnet; ohne Suchtext alle Vorschläge, wie sie kommen. */
 internal fun rezepteZu(suche: String, rezepte: List<RezeptKurz>): List<RezeptKurz> = if (suche.isBlank()) {
@@ -181,11 +180,10 @@ internal fun ersatz(suche: String, k: KatalogSicht, bls: BlsSuchergebnis): Pair<
         echte.takeIf { it.isNotEmpty() }?.let { w to it.map { c -> c.wert } }
     }
 
-/** Nebenzeile eines Katalogtreffers: Zutat oder Produkt (mit Marke) und kcal je 100 g bzw. 100 ml. */
+/** Nebenzeile eines Katalogtreffers: Zutat oder Produkt (mit Marke wie [offInfo]) und kcal je 100 g bzw. 100 ml. */
 internal fun katalogInfo(z: ZutatEntity?): String? {
     z ?: return null
-    val art = if (z.art == ZutatArt.PRODUKT) listOfNotNull("Produkt", z.marke?.takeIf { it.isNotBlank() }) else listOf("Zutat")
     val basis = if (z.nutrientBasis == NutrientBasis.PER_100_ML) "100 ml" else "100 g"
-    val kcal = z.energyKj?.let { "${NutritionResult.kcal(it)} kcal je $basis" } ?: "ohne Nährwerte"
-    return (art + kcal).joinToString(" · ")
+    val kcal = z.energyKj?.let { "${NutritionResult.kcal(it)} kcal je $basis" } ?: OHNE_NAEHRWERTE
+    return listOfNotNull(z.art.anzeigename(), markeNebenName(markeZurArt(z.art, z.marke), z.canonicalName), kcal).joinToString(" · ")
 }

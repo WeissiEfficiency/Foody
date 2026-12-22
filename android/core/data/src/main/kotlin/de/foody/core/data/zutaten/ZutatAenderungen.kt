@@ -2,9 +2,11 @@ package de.foody.core.data.zutaten
 
 import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.NutritionResult
+import de.foody.domain.ZutatArt
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -60,8 +62,7 @@ internal fun ZutatEntity.mitAenderungen(
         z = z.copy(zusatz = ZusatzNaehrwerte(), herkunftCode = null)
     }
     if (!naehrwerteGeaendert) return z
-    val hatWerte = listOf(z.energyKj, z.protein, z.carbs, z.sugar, z.fat, z.fiber, z.salt).any { it != null }
-    z = if (hatWerte) {
+    z = if (z.hatNaehrwerte()) {
         z.copy(
             nutrientBasis = z.nutrientBasis ?: NutrientBasis.PER_100_G,
             nutrientSource = if (nachher.quelle == vorher.quelle && nachher.quelle != scan?.quelle) EIGENE_ANGABE else z.nutrientSource,
@@ -72,6 +73,36 @@ internal fun ZutatEntity.mitAenderungen(
     }
     return z
 }
+
+/**
+ * Art, Marke und Herkunft einer Zutat, wie sie nach dem Speichern dastehen; [bisher] ist die gespeicherte Herkunft,
+ * [mitWerten], ob sie dann Nährwerte hat.
+ */
+data class ZutatAngaben(
+    val art: ZutatArt,
+    val marke: String?,
+    val herkunft: NaehrwertHerkunft?,
+    val bisher: NaehrwertHerkunft?,
+    val mitWerten: Boolean,
+)
+
+/**
+ * Was [ZutatenRepository.speichern] mit denselben Angaben aus Art, Marke und Herkunft macht: Der Editor zeigt damit
+ * schon vor dem Speichern, was gespeichert wird (von Hand geänderte Werte werden [EIGENE_ANGABE]). Art und Herkunft
+ * folgen wie in `ZutatDao.upsert` aus Strichcode und Quelle (Regel 42).
+ */
+fun ZutatEntity.angabenNach(vorher: ZutatEntwurf, nachher: ZutatEntwurf, scan: Packungswerte? = null): ZutatAngaben {
+    val neu = mitAenderungen(vorher, nachher, scan = scan)
+    return ZutatAngaben(
+        art = if (neu.barcode.isNullOrBlank()) neu.art else ZutatArt.PRODUKT,
+        marke = neu.marke,
+        herkunft = NaehrwertHerkunft.ausQuelle(neu.nutrientSource),
+        bisher = naehrwertHerkunft,
+        mitWerten = neu.hatNaehrwerte(),
+    )
+}
+
+private fun ZutatEntity.hatNaehrwerte() = listOf(energyKj, protein, carbs, sugar, fat, fiber, salt).any { it != null }
 
 /** kcal → kJ; ×4,184 hängt drei Nachkommastellen an, die Sync-Grenze erlaubt höchstens [KJ_STELLEN]. */
 internal fun kjAusKcal(kcal: BigDecimal): BigDecimal =

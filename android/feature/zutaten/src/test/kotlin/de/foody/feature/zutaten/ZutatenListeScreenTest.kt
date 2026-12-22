@@ -1,6 +1,7 @@
 package de.foody.feature.zutaten
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -11,9 +12,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.designsystem.FoodyTheme
+import de.foody.core.testing.ansage
 import de.foody.domain.IngredientCatalog
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -67,10 +71,48 @@ class ZutatenListeScreenTest {
         zeigen()
         compose.warteAufText("Reis")
         compose.onNodeWithText("359 kcal").assertExists()
-        compose.onNodeWithText("in 2 Rezepten").assertExists()
+        compose.onNodeWithText("in 2 Rezepten", substring = true).assertExists()
         compose.onNodeWithText("– kcal").assertExists()
-        compose.onNodeWithText("unbenutzt").assertExists()
+        compose.onNodeWithText("unbenutzt", substring = true).assertExists()
         compose.onNodeWithText("2 Zutaten · 1 ohne Nährwerte").assertExists()
+    }
+
+    /** ADR 0026, Punkte 3, 4 und 7: Jede Zeile nennt Art und Herkunft, auch dem Bildschirmleser. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun zeileNenntArtUndHerkunft() {
+        u.herkunftsBeispiele()
+        u.rezept("r1", "Reispfanne", "seed-reis")
+        zeigen()
+        compose.warteAufText("Reis")
+        fun ansage(name: String) = compose.onNodeWithText(name).fetchSemanticsNode().ansage()
+        assertEquals(listOf("Trockenwaren", "Reis", "359 kcal", "Zutat · Startdaten · in 1 Rezept"), ansage("Reis"))
+        assertEquals(listOf("Lauch", "28 kcal", "Zutat · BLS · unbenutzt"), ansage("Lauch"))
+        assertEquals(listOf("Nuss-Nougat-Creme", "539 kcal", "Produkt · Ferrero · Open Food Facts · unbenutzt"), ansage("Nuss-Nougat-Creme"))
+        assertEquals(listOf("Omas Kekse", "450 kcal", "Zutat · Eigene Angabe · unbenutzt"), ansage("Omas Kekse"))
+        assertEquals(listOf("Altes Öl", "884 kcal", "Zutat · unbenutzt"), ansage("Altes Öl"))
+        assertEquals(listOf("Meine Würze", "– kcal", "Zutat · ohne Nährwerte · unbenutzt"), ansage("Meine Würze"))
+    }
+
+    /** Eine lange Marke wird gekürzt, Herkunft und Verwendung bleiben ganz; vorgelesen wird alles. */
+    @Test
+    @Config(qualifiers = "w320dp-h891dp")
+    fun langeMarkeVerdraengtNichts() {
+        u.zutat("seed-reis", "Reis")
+        u.zutat("p", LANGER_NAME) {
+            it.copy(energyKj = BigDecimal("2255"), barcode = TEST_CODE, marke = LANGE_MARKE, nutrientSource = "Open Food Facts")
+        }
+        zeigen()
+        compose.warteAufText(LANGER_NAME)
+        val zeile = "Produkt · $LANGE_MARKE · Open Food Facts · unbenutzt"
+        assertEquals(listOf(LANGER_NAME, "539 kcal", zeile), compose.onNodeWithText(LANGER_NAME).fetchSemanticsNode().ansage())
+        fun gekuerzt(teil: String): Boolean {
+            val ergebnis = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(teil, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(ergebnis) }
+            assertEquals(1, ergebnis.single().lineCount, teil)
+            return ergebnis.single().isLineEllipsized(0)
+        }
+        assertEquals(listOf(false, true, false), listOf("Produkt · ", LANGE_MARKE, " · Open Food Facts · unbenutzt").map(::gekuerzt))
     }
 
     @Test
