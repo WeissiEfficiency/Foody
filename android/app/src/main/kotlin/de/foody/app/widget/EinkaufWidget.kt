@@ -22,7 +22,8 @@ private val ZEILEN = intArrayOf(R.id.widget_zeile1, R.id.widget_zeile2, R.id.wid
 class EinkaufWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = imHintergrund {
         val einkauf = context.widgetDaten().einkaufJetzt()
-        manager.frischZeigen(ids, einkaufAnsicht(context, einkauf, DarstellungSpeicher(context).stilAktuell()))
+        val wahl = DarstellungSpeicher(context).stilAktuell()
+        manager.frischZeigen(context, ids) { einkaufAnsicht(it, einkauf, wahl) }
         context.widgetsBeobachten()
     }
 }
@@ -67,7 +68,7 @@ fun einkaufAnsicht(context: Context, einkauf: OffenerEinkauf?, wahl: StilWahl): 
     val a = kartenAussehen(context, wahl, zettel = true)
     val anzahl = einkauf?.anzahl ?: 0
     val t = einkaufTexte(a.stil, a.immersiv, anzahl)
-    if (a.stil != FoodyStil.MILCHGLAS) flaecheAnwenden(a.flaeche)
+    flaecheAnwenden(a.flaeche)
     setTextViewText(R.id.widget_titel, schrift(t.titel, a.titelSchrift, fett = true))
     setTextColor(R.id.widget_titel, a.text)
     setTextViewText(R.id.widget_zahl, t.zahl.orEmpty())

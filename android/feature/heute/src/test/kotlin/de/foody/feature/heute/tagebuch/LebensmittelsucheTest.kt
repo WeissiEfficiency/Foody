@@ -55,17 +55,18 @@ class LebensmittelsucheTest {
         val off = OffSicht(listOf(produkt("1", "Kellogg's Cornflakes", "Kellogg S"), produkt("2", "Goldbären", "Haribo")), OffSuchergebnis.LEER)
         assertEquals(listOf("Goldbären"), suchtreffer("Haribo Goldbären", emptyList(), leer, BlsSuchergebnis.LEER, off).lebensmittel.map { it.name })
         val zeilen = suchtreffer("Cornflakes", emptyList(), leer, BlsSuchergebnis.LEER, off).lebensmittel
-        assertEquals(listOf("Open Food Facts · 478 kcal je 100 g"), zeilen.map { it.info })
-        assertEquals("Open Food Facts · Haribo · 478 kcal je 100 g", offInfo(produkt("2", "Goldbären", "Haribo")))
+        assertEquals(listOf("Open Food Facts · je 100 g" to 478), zeilen.map { it.info to it.kcal })
+        assertEquals("Open Food Facts · Haribo · je 100 g", offInfo(produkt("2", "Goldbären", "Haribo")))
     }
 
     /** Katalogtreffer nennen die Marke wie der Zutatenkatalog: nur, wenn sie nicht schon im Namen steht. */
     @Test fun katalogtrefferNenntArtUndMarke() {
         val z = ZutatEntity(id = "z", canonicalName = "Goldbären", energyKj = BigDecimal(2000), createdAt = 1, updatedAt = 1)
-        assertEquals("Zutat · 478 kcal je 100 g", katalogInfo(z))
+        assertEquals("Zutat · je 100 g" to 478, katalogInfo(z) to katalogKcal(z))
+        assertEquals("Zutat · je 100 ml", katalogInfo(z.copy(nutrientBasis = NutrientBasis.PER_100_ML)))
         val p = z.copy(art = ZutatArt.PRODUKT, marke = "Haribo")
-        assertEquals("Produkt · Haribo · 478 kcal je 100 g", katalogInfo(p))
-        assertEquals("Produkt · 478 kcal je 100 g", katalogInfo(p.copy(canonicalName = "Haribo Goldbären")))
+        assertEquals("Produkt · Haribo · je 100 g", katalogInfo(p))
+        assertEquals("Produkt · je 100 g", katalogInfo(p.copy(canonicalName = "Haribo Goldbären")))
         assertEquals("Produkt · Haribo · ohne Nährwerte", katalogInfo(p.copy(energyKj = null)))
         assertEquals("Produkt · Haribo · ohne kcal", katalogInfo(p.copy(energyKj = null, fat = BigDecimal.ONE)))
     }
@@ -76,8 +77,8 @@ class LebensmittelsucheTest {
             id = "z", canonicalName = "Goldbären", energyKj = BigDecimal(2000), art = ZutatArt.PRODUKT, marke = "Haribo",
             nutrientSource = "Open Food Facts", naehrwertHerkunft = NaehrwertHerkunft.OPEN_FOOD_FACTS, createdAt = 1, updatedAt = 1,
         )
-        assertEquals("Produkt · Haribo · Open Food Facts · 478 kcal je 100 g", katalogInfo(p))
-        assertEquals("Produkt · Haribo · Open Food Facts, geändert · 478 kcal je 100 g", katalogInfo(p.copy(nutrientSource = "Open Food Facts, von Hand geändert")))
-        assertEquals("Produkt · Haribo · 478 kcal je 100 g", katalogInfo(p.copy(naehrwertHerkunft = NaehrwertHerkunft.NAEHRWERTTABELLE, nutrientSource = "Packung (Foto)")))
+        assertEquals("Produkt · Haribo · Open Food Facts · je 100 g", katalogInfo(p))
+        assertEquals("Produkt · Haribo · Open Food Facts, geändert · je 100 g", katalogInfo(p.copy(nutrientSource = "Open Food Facts, von Hand geändert")))
+        assertEquals("Produkt · Haribo · je 100 g", katalogInfo(p.copy(naehrwertHerkunft = NaehrwertHerkunft.NAEHRWERTTABELLE, nutrientSource = "Packung (Foto)")))
     }
 }

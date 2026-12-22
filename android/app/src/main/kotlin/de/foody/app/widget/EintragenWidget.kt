@@ -17,7 +17,8 @@ import de.foody.core.designsystem.stil.FoodyStil
 /** Widget „Schnell eintragen“ (2×2): großes „+“, der Tipp öffnet Eintragen mit Erfassen ([EINTRAGEN_LINK]). */
 class EintragenWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        manager.frischZeigen(ids, eintragenAnsicht(context, DarstellungSpeicher(context).stilAktuell()))
+        val wahl = DarstellungSpeicher(context).stilAktuell()
+        manager.frischZeigen(context, ids) { eintragenAnsicht(it, wahl) }
     }
 }
 
@@ -26,7 +27,7 @@ class EintragenWidget : AppWidgetProvider() {
  * mit Rand ([kreisRand] `null` = keiner) und Füllung, das „+“, [eckig] beim Kreuzer. [titel] in Immersiv mit Stilwort.
  */
 internal data class EintragenAussehen(
-    val flaeche: Flaeche?,
+    val flaeche: Flaeche,
     @ColorInt val text: Int,
     @ColorInt val neben: Int,
     @ColorInt val kreisRand: Int?,
@@ -47,7 +48,7 @@ internal fun eintragenAussehen(context: Context, wahl: StilWahl): EintragenAusse
     val eintragen = context.getString(R.string.widget_eintragen_titel)
     fun titel(wort: String) = if (imm) wort else eintragen
     return when (k.stil) {
-        FoodyStil.MILCHGLAS -> EintragenAussehen(null, k.text, k.neben, null, 0f, k.text, k.flaeche.farbe, false, eintragen, fuss, null)
+        FoodyStil.MILCHGLAS -> EintragenAussehen(k.flaeche, k.text, k.neben, null, 0f, k.akzent, k.flaeche.farbe, false, eintragen, fuss, null)
         FoodyStil.SAGE -> EintragenAussehen(
             k.flaeche, k.text, k.neben, k.akzent, 1.5f, k.flaeche.farbe, k.akzent, false, titel("EINTRAGEN"), fuss, "serif",
         )
@@ -76,7 +77,7 @@ internal fun eintragenAussehen(context: Context, wahl: StilWahl): EintragenAusse
 /** Ansicht von „Schnell eintragen“ im Stil [wahl]. */
 fun eintragenAnsicht(context: Context, wahl: StilWahl): RemoteViews = RemoteViews(context.packageName, R.layout.widget_eintragen).apply {
     val a = eintragenAussehen(context, wahl)
-    a.flaeche?.let { flaecheAnwenden(it) }
+    flaecheAnwenden(a.flaeche)
     setTextViewText(R.id.widget_titel, schrift(a.titel, a.schrift, fett = true))
     setTextColor(R.id.widget_titel, a.text)
     setTextViewText(R.id.widget_fuss, schrift(a.fuss, a.schrift))

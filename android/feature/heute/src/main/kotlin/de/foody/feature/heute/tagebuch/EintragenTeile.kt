@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,6 +28,8 @@ import de.foody.core.data.zutaten.zahlText
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.FoodyChip
 import de.foody.core.designsystem.komponenten.FoodyTextfeld
+import de.foody.core.designsystem.komponenten.OHNE_NAEHRWERTE
+import de.foody.core.designsystem.komponenten.Suchfeld
 import de.foody.core.designsystem.komponenten.VorausgefuelltHinweis
 import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
@@ -45,11 +46,10 @@ import de.foody.domain.StueckWort
 @Composable
 internal fun eintragenTitel() = stilText("Eintragen", sage = "Mahl eintragen", anime = "Eintragen!", bayrisch = "Eitragn", grauen = "Notieren")
 
-/** Die eine Suche in Erfassen über Rezepte, Zutaten und den BLS. */
+/** Die eine Suche in Erfassen über Rezepte, Zutaten und den BLS, im selben Feld wie im Zutatenkatalog. */
 @Composable
 internal fun Suche(text: String, onText: (String) -> Unit, fokus: FocusRequester? = null) {
-    val breit = Modifier.fillMaxWidth()
-    FoodyTextfeld("Rezept oder Zutat suchen", text, if (fokus != null) breit.focusRequester(fokus) else breit, onWert = onText)
+    Suchfeld(text, onText, "Rezept oder Zutat suchen", if (fokus != null) Modifier.focusRequester(fokus) else Modifier)
 }
 
 /** Portionen des gewählten Rezepts: − / Feld / + in Schritten von 0,5. */
@@ -125,15 +125,16 @@ internal fun MeasureUnit.gesprochen(): String? = when (this) {
     else -> null
 }
 
-/** Nebenzeile eines BLS-Treffers: voller Name (wenn anders), kcal je 100 g, Stückgewicht. */
-internal fun blsInfo(t: BlsTreffer): String? {
-    val kcal = t.lebensmittel.werte[Nutrient.ENERGY_KJ]?.let(NutritionResult::kcal)
-    return listOfNotNull(
-        t.lebensmittel.name.takeIf { it != t.vorschlagName },
-        kcal?.let { "$it kcal je 100 g" },
-        t.stueckG?.let { "Stück ≈ ${it.toPlainString()} g" },
-    ).joinToString(" · ").ifEmpty { null }
-}
+/** Nebenzeile eines BLS-Treffers: Quelle, voller Name (wenn anders), „je 100 g“ zur kcal-Zahl rechts, Stückgewicht. */
+internal fun blsInfo(t: BlsTreffer): String = listOfNotNull(
+    "BLS",
+    t.lebensmittel.name.takeIf { it != t.vorschlagName },
+    if (blsKcal(t) != null) "je 100 g" else OHNE_NAEHRWERTE,
+    t.stueckG?.let { "Stück ≈ ${it.toPlainString()} g" },
+).joinToString(" · ")
+
+/** kcal eines BLS-Treffers je 100 g. */
+internal fun blsKcal(t: BlsTreffer): Int? = t.lebensmittel.werte[Nutrient.ENERGY_KJ]?.let(NutritionResult::kcal)
 
 /**
  * Die freien Felder: Name, Menge (nach einem Foto „geschätzt“, außer sie ist vom letzten Mal gemerkt; eine neue Menge

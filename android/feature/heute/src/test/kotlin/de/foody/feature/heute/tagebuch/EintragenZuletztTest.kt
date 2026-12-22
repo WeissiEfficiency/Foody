@@ -7,6 +7,7 @@ import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.VorlagePosition
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
+import de.foody.core.data.tagebuch.naehrwerte
 import de.foody.core.data.vorlagen.VorlagenRepository
 import de.foody.core.data.zutaten.Packungswerte
 import de.foody.core.data.zutaten.ZutatenRepository
@@ -156,7 +157,7 @@ class EintragenZuletztTest {
         vm.oeffnen(heute, Mahlzeit.SNACK)
         val z = vm.zustand.value.zuletzt
         assertEquals(listOf("Kaffee", "Reis", "Reispfanne"), z.map { it.name })
-        assertEquals(listOf("5 kcal", "250 g · 896 kcal", "2 Portionen · 1434 kcal"), z.map(::zuletztInfo))
+        assertEquals(listOf(null to 5, "250 g" to 896, "2 Portionen" to 1434), z.map { mengeText(it) to it.naehrwerte().kcal })
         vm.suche("Rei")
         assertEquals(listOf("Reis", "Reispfanne"), vm.zustand.value.zuletzt.map { it.name }, "beim Tippen nur Passendes")
         vm.suche("")
@@ -201,7 +202,7 @@ class EintragenZuletztTest {
         val vm = vm()
         vm.oeffnen(heute, Mahlzeit.SNACK)
         val kuchen = vm.zustand.value.zuletzt.first()
-        assertEquals("120 g · 300 kcal", zuletztInfo(kuchen))
+        assertEquals("120 g" to 300, mengeText(kuchen) to kuchen.naehrwerte().kcal)
         vm.zuletztWaehlen(kuchen.id)
         assertEquals(listOf("Kuchen", "120", "300"), listOf(vm.e.freiName, vm.e.freiMenge, vm.e.freiKcal))
         val neu = assertNotNull(db.tagebuchDao().nachId(assertNotNull(vm.speichern())))

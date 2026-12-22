@@ -1,5 +1,6 @@
 package de.foody.app.widget
 
+import android.content.Context
 import android.graphics.Color
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.toArgb
@@ -34,16 +35,18 @@ data class KnopfAussehen(
 internal const val SCHATTEN_VERSATZ = 4f
 
 /**
- * Aussehen für [wahl]; `null` bei Milchglas – dann bleibt der Knopf in den Farben des Hintergrundbilds. Die Wörter der
- * Stile gelten nur in Immersiv; Ruhig behält Farben und Form, aber ohne Schatten.
+ * Aussehen für [wahl]; Milchglas wie die Daten-Karten ([kartenAussehen]), das Symbol in der Farbe der Farbwelt. Die
+ * Wörter der Stile gelten nur in Immersiv; Ruhig behält Farben und Form, aber ohne Schatten.
  */
-fun knopfAussehen(wahl: StilWahl, art: KnopfArt): KnopfAussehen? {
+fun knopfAussehen(context: Context, wahl: StilWahl, art: KnopfArt): KnopfAussehen {
     val stil = FoodyStil.ausName(wahl.stil)
     val immersiv = StilVariante.ausName(wahl.variante).inszeniertFuer(stil)
-    val akzent = stil.akzent(wahl.akzent)?.farbe?.toArgb() ?: return null
+    val akzent = stil.akzent(wahl.akzent)?.farbe?.toArgb()
+    if (stil == FoodyStil.MILCHGLAS || akzent == null) {
+        return kartenAussehen(context, wahl).let { KnopfAussehen(it.flaeche.farbe, it.text, it.akzent, null, 0f, it.flaeche.radius, false, null) }
+    }
     val scan = art == KnopfArt.SCAN
     return when (stil) {
-        FoodyStil.MILCHGLAS -> null
         // Q: dunkle Fläche mit feinem Goldrand, Cinzel-Wörter des Entwurfs
         FoodyStil.SAGE -> KnopfAussehen(
             Entwuerfe.sage.oben, Entwuerfe.sage.text, akzent, Entwuerfe.sage.kante, 1f, 4f, false,

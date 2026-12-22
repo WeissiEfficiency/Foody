@@ -294,14 +294,7 @@ internal fun alsPackung(e: TagebuchEintragEntity): Packungswerte? {
     return Packungswerte(e.name, basis, werte, e.herkunftCode, quelle)
 }
 
-/**
- * Nebenzeile eines Eintrags unter „Zuletzt“: Menge vom letzten Mal und ihre kcal, etwa „2 Portionen · 640 kcal“,
- * „250 g · 180 kcal“; frei mit Menge ebenso (Regel 39), sonst nur „420 kcal“.
- */
-internal fun zuletztInfo(e: TagebuchEintragEntity): String =
-    listOfNotNull(mengeText(e), e.naehrwerte().kcal?.let { "$it kcal" }).joinToString(" · ")
-
-/** Menge eines Eintrags: Portionen beim Rezept („2 Portionen“), sonst Menge mit Einheit („250 g“, „2 Scheiben“); `null` ohne. */
+/** Menge eines Eintrags, auch unter „Zuletzt & oft“: „2 Portionen“ beim Rezept, sonst mit Einheit („250 g“, „2 Scheiben“); `null` ohne. */
 internal fun mengeText(e: TagebuchEintragEntity): String? = when (e.art) {
     TagebuchArt.REZEPT -> e.portionen?.let { p -> zahlText(p) + if (p.compareTo(BigDecimal.ONE) == 0) " Portion" else " Portionen" }
     TagebuchArt.ZUTAT, TagebuchArt.FREI -> e.menge?.let { m ->

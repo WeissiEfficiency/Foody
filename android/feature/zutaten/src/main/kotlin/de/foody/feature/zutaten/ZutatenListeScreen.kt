@@ -1,14 +1,11 @@
 package de.foody.feature.zutaten
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -18,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -37,7 +33,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,6 +53,8 @@ import de.foody.core.designsystem.komponenten.FoodyMenuePunkt
 import de.foody.core.designsystem.komponenten.RunderKnopf
 import de.foody.core.designsystem.komponenten.Seitenkopf
 import de.foody.core.designsystem.komponenten.Suchfeld
+import de.foody.core.designsystem.komponenten.TrefferLinie
+import de.foody.core.designsystem.komponenten.TrefferZeile
 import de.foody.core.designsystem.komponenten.WahlZeile
 import de.foody.core.designsystem.komponenten.kcalText
 import de.foody.core.designsystem.komponenten.zeilenImStil
@@ -130,7 +127,7 @@ fun ZutatenListeRoute(onZutat: (String) -> Unit, onZurueck: () -> Unit, vm: Zuta
             LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = RAND_UNTEN + 72.dp)) {
                 items(z.treffer, key = { it.id }) { zutat ->
                     ZutatZeile(zutat) { onZutat(zutat.id) }
-                    HorizontalDivider(Modifier.padding(horizontal = FoodyAbstaende.s4), color = FoodyTheme.farben.nebentext.copy(alpha = 0.2f))
+                    TrefferLinie(rand = FoodyAbstaende.s4)
                 }
             }
         }
@@ -185,17 +182,7 @@ private fun ZutatZeile(z: ZutatKurz, onKlick: () -> Unit) {
         )
         return
     }
-    Column(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onKlick)
-            .padding(horizontal = FoodyAbstaende.s4, vertical = 10.dp),
-    ) {
-        z.kategorie?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = FoodyTheme.farben.nebentext) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(z.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
-            Text(kcalText(z.kcal), style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.text)
-        }
-        Nebenzeile(katalogZeile(z))
-    }
+    TrefferZeile(z.name, kcalText(z.kcal), onKlick, ueber = z.kategorie, rand = FoodyAbstaende.s4) { Nebenzeile(katalogZeile(z)) }
 }
 
 /** Weniger Platz lohnt für eine gekürzte Marke nicht: Es bliebe nur „Fe…“. */

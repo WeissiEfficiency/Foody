@@ -27,7 +27,9 @@ import java.util.Locale
 /** Widget „Woche“ (4×1): sieben Tage ab Montag mit dem Hauptgericht je Tag; der Tipp öffnet „Woche“. */
 class WocheWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = imHintergrund {
-        manager.frischZeigen(ids, wocheAnsicht(context, context.widgetDaten().wocheJetzt(), DarstellungSpeicher(context).stilAktuell()))
+        val daten = context.widgetDaten().wocheJetzt()
+        val wahl = DarstellungSpeicher(context).stilAktuell()
+        manager.frischZeigen(context, ids) { wocheAnsicht(it, daten, wahl) }
         context.widgetsBeobachten()
     }
 }
@@ -94,8 +96,8 @@ private fun marke(k: KartenAussehen, lage: TagLage, kuerzel: String): Marke {
     val (heute, geplant, vorbei, i) = lage
     return when (k.stil) {
         FoodyStil.MILCHGLAS -> Marke(
-            MarkenForm.KREIS, 12f, 12f, if (heute) k.text else if (geplant) ColorUtils.setAlphaComponent(k.text, 0x8C) else null,
-            ColorUtils.setAlphaComponent(k.text, 0x66), 1.5f,
+            MarkenForm.KREIS, 12f, 12f, if (heute) k.akzent else if (geplant) ColorUtils.setAlphaComponent(k.akzent, 0x8C) else null,
+            ColorUtils.setAlphaComponent(k.akzent, 0x66), 1.5f,
         )
         FoodyStil.SAGE -> Marke(
             MarkenForm.RAUTE, 12f, 12f, if (geplant || heute) k.akzent else null, k.akzent, 1.2f, schein = if (heute) k.akzent else null, scheinPlatz = true,
@@ -190,7 +192,7 @@ internal fun markenBild(context: Context, m: Marke): Bitmap {
 /** Ansicht des Widgets „Woche“ für [d] im Stil [wahl]. */
 fun wocheAnsicht(context: Context, d: WocheDaten, wahl: StilWahl): RemoteViews = RemoteViews(context.packageName, R.layout.widget_woche).apply {
     val k = kartenAussehen(context, wahl)
-    if (k.stil != FoodyStil.MILCHGLAS) flaecheAnwenden(k.flaeche)
+    flaecheAnwenden(k.flaeche)
     // Anime und Bayrisch tragen das Kürzel in der Marke, Sage und Anime zeigen keine Gerichte (wie im Entwurf)
     val kuerzelInMarke = k.stil == FoodyStil.ANIME || k.stil == FoodyStil.BAYRISCH
     val ohneGericht = k.stil == FoodyStil.SAGE || k.stil == FoodyStil.ANIME
@@ -202,7 +204,7 @@ fun wocheAnsicht(context: Context, d: WocheDaten, wahl: StilWahl): RemoteViews =
             setViewVisibility(TAGE[i], View.GONE)
         } else {
             val tagFarbe = when {
-                heute && k.stil != FoodyStil.MILCHGLAS -> k.akzent
+                heute -> k.akzent
                 k.stil == FoodyStil.SAGE || k.stil == FoodyStil.KREUZER -> k.neben
                 else -> k.text
             }

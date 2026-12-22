@@ -21,7 +21,7 @@
     <string name="widget_woche_beschreibung">Die geplanten Gerichte dieser Woche</string>
     <!-- Ring im Heute-Widget (Edo, Bayrisch, Grauen); der Code zeichnet ihn in derselben Größe -->
     <dimen name="widget_ring">104dp</dimen>
-    <!-- Farben aller Widgets aus dem Hintergrundbild (Material You); dunkel siehe values-night -->
-    <color name="widget_flaeche">@android:color/system_accent1_100</color>
-    <color name="widget_inhalt">@android:color/system_accent1_900</color>
+    <!-- Farben, bis ein Widget sein erstes Bild bekommt: Farbwelt Mango (Farbwelt.kt); dunkel siehe values-night -->
+    <color name="widget_flaeche">#FCF3EA</color>
+    <color name="widget_inhalt">#2B1D10</color>
 </resources>

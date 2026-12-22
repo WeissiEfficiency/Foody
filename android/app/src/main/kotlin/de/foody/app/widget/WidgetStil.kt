@@ -3,6 +3,7 @@ package de.foody.app.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.text.SpannableString
@@ -17,9 +18,11 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import de.foody.app.R
+import de.foody.core.data.DarstellungSpeicher
 import de.foody.core.data.StilWahl
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
+import de.foody.core.designsystem.token.Farbwelt
 import de.foody.core.designsystem.R as DesignR
 
 /**
@@ -93,7 +96,7 @@ data class KartenAussehen(
     val buch: Boolean = false,
 )
 
-/** Akzent des gewählten Stils als ARGB; Milchglas hat keinen. */
+/** Akzent des gewählten Stils als ARGB; Milchglas hat keinen, dort gilt die Farbwelt. */
 internal fun akzentVon(wahl: StilWahl): Int? = FoodyStil.ausName(wahl.stil).akzent(wahl.akzent)?.farbe?.toArgb()
 
 /**
@@ -114,19 +117,22 @@ internal fun lesbarAuf(@ColorInt farbe: Int, @ColorInt flaeche: Int): Int {
 private const val TEXT_KONTRAST = 4.55
 
 /**
- * Karte im Stil [wahl]. Milchglas nimmt die Farben des Hintergrundbilds (Material You, hell oder dunkel) und die
- * Rundung des Systems. [zettel]: Grauen zeigt den Einkauf auf vergilbtem Papier statt auf der dunklen Tafel.
+ * Karte im Stil [wahl]. Milchglas nimmt die Farbwelt aus den Einstellungen, hell oder dunkel wie das System, auf der
+ * Glasfläche der App und mit der Rundung des Systems. [zettel]: Grauen zeigt den Einkauf auf vergilbtem Papier statt auf der
+ * dunklen Tafel.
  */
 fun kartenAussehen(context: Context, wahl: StilWahl, zettel: Boolean = false): KartenAussehen {
     val stil = FoodyStil.ausName(wahl.stil)
     val immersiv = StilVariante.ausName(wahl.variante).inszeniertFuer(stil)
     val akzent = akzentVon(wahl)
     if (stil == FoodyStil.MILCHGLAS || akzent == null) {
-        val text = context.getColor(R.color.widget_inhalt)
+        val welt = Farbwelt.ausName(DarstellungSpeicher(context).farbweltAktuell()).werte(context.resources.configuration.isNightModeActive)
+        val flaeche = welt.glas.toArgb()
         val radius = context.resources.getDimension(android.R.dimen.system_app_widget_background_radius) / context.resources.displayMetrics.density
         return KartenAussehen(
-            FoodyStil.MILCHGLAS, false, Flaeche(context.getColor(R.color.widget_flaeche), null, 0f, radius, false),
-            text, ColorUtils.setAlphaComponent(text, 0xC0), text, ColorUtils.setAlphaComponent(text, 0x40), Linie.KEINE, null, null,
+            FoodyStil.MILCHGLAS, false, Flaeche(flaeche, null, 0f, radius, false), lesbarAuf(welt.farben.text.toArgb(), flaeche),
+            lesbarAuf(welt.farben.nebentext.toArgb(), flaeche), lesbarAuf(welt.farben.primaer.toArgb(), flaeche),
+            ColorUtils.setAlphaComponent(welt.farben.text.toArgb(), 0x40), Linie.KEINE, null, null,
         )
     }
     val e = Entwurf(stil)
@@ -178,12 +184,28 @@ fun kartenAussehen(context: Context, wahl: StilWahl, zettel: Boolean = false): K
  * eingesetzt. Bei gleichem Layout wendet der Launcher sonst nur die neuen Aufrufe auf die alten Views an, und was die
  * neue Ansicht nicht setzt (Stempel, Band, Zeilen, Farben), bliebe aus dem vorigen Stil oder den vorigen Daten stehen.
  */
-internal fun AppWidgetManager.frischZeigen(ids: IntArray, ansicht: RemoteViews) = updateAppWidget(ids, frischeHuelle(ansicht))
+internal fun AppWidgetManager.frischZeigen(context: Context, ids: IntArray, ansicht: (Context) -> RemoteViews) =
+    updateAppWidget(ids, frischeHuelle(context, ansicht))
 
-/** [ansicht] in der Hülle `widget_huelle`, die ihren Inhalt bei jedem Anwenden leert und neu einsetzt. */
-internal fun frischeHuelle(ansicht: RemoteViews): RemoteViews = RemoteViews(ansicht.`package`, R.layout.widget_huelle).apply {
-    removeAllViews(R.id.widget_huelle)
-    addView(R.id.widget_huelle, ansicht)
+/**
+ * [ansicht] in der Hülle, einmal hell und einmal dunkel gezeichnet. Das Layout der Hülle hat bei Nacht einen anderen
+ * Platz (`layout-night`), der Launcher setzt nur das passende Bild ein: So folgt das Widget dem System, auch wenn die
+ * App nicht läuft.
+ */
+internal fun frischeHuelle(context: Context, ansicht: (Context) -> RemoteViews): RemoteViews =
+    RemoteViews(context.packageName, R.layout.widget_huelle).apply {
+        for ((platz, dunkel) in listOf(R.id.widget_huelle_hell to false, R.id.widget_huelle_dunkel to true)) {
+            removeAllViews(platz)
+            addView(platz, ansicht(context.mitNacht(dunkel)))
+        }
+    }
+
+/** Derselbe Kontext mit hellen bzw. dunklen Ressourcen, unabhängig vom System. */
+private fun Context.mitNacht(dunkel: Boolean): Context {
+    val nacht = if (dunkel) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+    val c = Configuration(resources.configuration)
+    c.uiMode = (c.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or nacht
+    return createConfigurationContext(c)
 }
 
 /** [text] in der Schriftfamilie [familie] (`null` = Standard), wahlweise fett – `RemoteViews` nehmen Spans mit. */
