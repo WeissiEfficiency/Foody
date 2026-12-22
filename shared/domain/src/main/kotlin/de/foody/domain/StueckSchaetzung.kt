@@ -4,155 +4,185 @@ import java.math.BigDecimal
 import java.util.Locale
 
 /**
- * Geschätztes Gewicht eines Stücks nach dem Namen, wenn die Zutat selbst keines kennt (BLS-Treffer wie „Döner Kebab, …“).
- * Grundlage: die Stückgewichte der Startdaten, die Zutaten mit Stückangabe aus dem Rezeptkorpus und übliche Portionen von
- * Fertiggerichten. Eine Näherung zum Anpassen – beim Eintragen änderbar, die Zutat merkt sich den Wert.
+ * Geschätztes Gewicht eines Stücks nach dem Namen, wenn die Zutat selbst keines kennt (BLS-Treffer wie „Döner Kebab, …“),
+ * und das Wort dafür ([StueckWort], Regel 57). Grundlage: die Stückgewichte der Startdaten, die Zutaten mit Stückangabe aus
+ * dem Rezeptkorpus und übliche Portionen von Fertiggerichten. Eine Näherung zum Anpassen – beim Eintragen änderbar, die
+ * Zutat merkt sich den Wert.
  *
- * Verglichen wird nur der Teil vor dem ersten Komma (im BLS folgt danach die Zubereitung), Wort für Wort ohne Groß/klein.
- * Ein Stichwort trifft ein gleiches Wort; ab [MIN_ENDUNG] Zeichen auch das Ende eines zusammengesetzten Worts
- * („Gemüsezwiebel“ → „zwiebel“). Das längste treffende Stichwort gewinnt („frühlingszwiebel“ vor „zwiebel“).
+ * Verglichen wird nur der Kopf des Namens: ohne Klammern und bis zum ersten Komma (im BLS folgt danach die Zubereitung)
+ * oder Wort wie „mit“, „in“, „und“ („Eintopf mit Speck“ ist kein Speck); vor einem Bindestrich steht nur ein Zusatz
+ * („Quark-Plunder“). Wort für Wort, ohne Groß/klein: Ein Stichwort
+ * trifft ein gleiches Wort; ab [MIN_ENDUNG] Zeichen auch das Ende eines zusammengesetzten Worts („Gemüsezwiebel“ →
+ * „zwiebel“). Treffen mehrere, gilt das Gericht vor seinem Belag („Pizza Salami“) und der Belag vor Gemüse und Obst
+ * („Joghurt Erdbeere“), bei gleichem [Rang] das längste („frühlingszwiebel“ vor „zwiebel“).
  */
 object StueckSchaetzung {
     /** Kürzere Stichwörter („ei“) treffen nur als ganzes Wort, sonst wäre „Brei“ ein Ei. */
     private const val MIN_ENDUNG = 4
 
-    private val gewichte: Map<String, BigDecimal> = buildMap {
-        fun eintrag(gramm: String, vararg woerter: String) = woerter.forEach { put(it, BigDecimal(gramm)) }
+    /** Wer gewinnt, wenn ein Name mehrere Stichwörter enthält; der erste zuerst. */
+    private enum class Rang { GERICHT, SONST, PFLANZE }
+
+    private class Eintrag(val gramm: BigDecimal, val rang: Rang, val wort: StueckWort)
+
+    private val eintraege: Map<String, Eintrag> = buildMap {
+        fun eintrag(gramm: String, rang: Rang, wort: StueckWort, woerter: Array<out String>) =
+            Eintrag(BigDecimal(gramm), rang, wort).let { e -> woerter.forEach { put(it, e) } }
+        fun gericht(gramm: String, vararg woerter: String) = eintrag(gramm, Rang.GERICHT, StueckWort.STUECK, woerter)
+        fun scheibe(gramm: String, vararg woerter: String) = eintrag(gramm, Rang.SONST, StueckWort.SCHEIBE, woerter)
+        fun becher(gramm: String, vararg woerter: String) = eintrag(gramm, Rang.SONST, StueckWort.BECHER, woerter)
+        fun pflanze(gramm: String, vararg woerter: String) = eintrag(gramm, Rang.PFLANZE, StueckWort.STUECK, woerter)
+        fun sonst(gramm: String, vararg woerter: String) = eintrag(gramm, Rang.SONST, StueckWort.STUECK, woerter)
         // Fertiggerichte und Imbiss
-        eintrag("350", "döner", "doener", "dürüm", "dürum", "kebab", "pizza")
-        eintrag("250", "burger", "hamburger", "cheeseburger", "wrap")
-        eintrag("150", "hotdog", "currywurst", "frühlingsrolle")
-        eintrag("200", "leberkässemmel", "fischbrötchen", "sandwich")
-        eintrag("120", "muffin", "berliner", "krapfen", "donut")
-        eintrag("60", "brezelstange")
-        eintrag("50", "schokoriegel")
-        eintrag("25", "riegel", "müsliriegel")
+        gericht("350", "döner", "doener", "dürüm", "dürum", "kebab", "pizza")
+        gericht("250", "burger", "hamburger", "cheeseburger", "wrap")
+        gericht("150", "hotdog", "currywurst", "frühlingsrolle")
+        gericht("200", "leberkässemmel", "fischbrötchen", "sandwich")
+        gericht("120", "muffin", "berliner", "krapfen", "donut")
+        gericht("60", "brezelstange")
+        gericht("50", "schokoriegel")
+        gericht("25", "riegel", "müsliriegel")
         // Eier
-        eintrag("52", "ei", "eier", "hühnerei", "hühnereier", "vollei") // ohne Schale (V14)
-        eintrag("18", "eigelb")
-        eintrag("33", "eiweiß", "eiklar")
+        gericht("52", "ei", "eier", "hühnerei", "hühnereier", "vollei") // ohne Schale (V14)
+        gericht("18", "eigelb")
+        gericht("33", "eiweiß", "eiklar")
         // Gemüse
-        eintrag("80", "zwiebel", "zwiebeln", "karotte", "karotten", "möhre", "möhren", "gelbe rübe", "gelbrübe")
-        eintrag("250", "gemüsezwiebel", "gemüsezwiebeln")
-        eintrag("15", "frühlingszwiebel", "frühlingszwiebeln", "lauchzwiebel", "lauchzwiebeln")
-        eintrag("25", "schalotte", "schalotten")
-        eintrag("4", "knoblauch", "knoblauchzehe", "knoblauchzehen", "zehe")
-        eintrag("50", "knoblauchknolle")
-        eintrag("100", "tomate", "tomaten", "petersilienwurzel", "rübe", "weiße rübe")
-        eintrag("15", "cherrytomate", "cherrytomaten", "kirschtomate", "kirschtomaten")
-        eintrag("150", "kartoffel", "kartoffeln", "pellkartoffel", "paprika", "paprikaschote", "paprikaschoten", "rote bete",
+        pflanze("80", "zwiebel", "zwiebeln", "karotte", "karotten", "möhre", "möhren", "gelbe rübe", "gelbrübe")
+        pflanze("250", "gemüsezwiebel", "gemüsezwiebeln")
+        pflanze("15", "frühlingszwiebel", "frühlingszwiebeln", "lauchzwiebel", "lauchzwiebeln")
+        pflanze("25", "schalotte", "schalotten")
+        pflanze("4", "knoblauch", "knoblauchzehe", "knoblauchzehen", "zehe")
+        pflanze("50", "knoblauchknolle")
+        pflanze("100", "tomate", "tomaten", "petersilienwurzel", "rübe", "weiße rübe")
+        pflanze("15", "cherrytomate", "cherrytomaten", "kirschtomate", "kirschtomaten")
+        pflanze("150", "kartoffel", "kartoffeln", "pellkartoffel", "paprika", "paprikaschote", "paprikaschoten", "rote bete",
             "pastinake", "chicorée", "pak choi", "avocado")
-        eintrag("300", "aubergine", "kohlrabi")
-        eintrag("200", "zucchini", "lauch", "porree", "lauchstange", "porreestange")
-        eintrag("25", "schnittlauch")
-        eintrag("50", "bärlauch")
-        eintrag("400", "gurke", "salatgurke", "brokkoli", "suppengrün")
-        eintrag("40", "gewürzgurke", "gewürzgurken", "staudensellerie")
-        eintrag("600", "knollensellerie", "sellerie", "sellerieknolle")
-        eintrag("800", "wirsing", "chinakohl")
-        eintrag("1000", "weißkohl", "rotkohl", "blaukraut")
-        eintrag("500", "eisbergsalat")
-        eintrag("300", "blattsalat", "kopfsalat")
-        eintrag("250", "fenchel")
-        eintrag("1200", "hokkaido", "hokkaidokürbis", "kürbis")
-        eintrag("20", "champignon", "champignons", "spargel", "spargelstange")
-        eintrag("100", "portobello", "portobellopilz", "portobellopilze")
-        eintrag("12", "chili", "chilischote", "chilischoten", "peperoni")
-        eintrag("10", "radieschen", "maiskölbchen", "okraschote")
-        eintrag("250", "maiskolben")
-        eintrag("30", "ingwer", "ingwerwurzel")
-        eintrag("15", "zitronengras")
+        pflanze("300", "aubergine", "kohlrabi")
+        pflanze("200", "zucchini", "lauch", "porree", "lauchstange", "porreestange")
+        pflanze("25", "schnittlauch")
+        pflanze("50", "bärlauch")
+        pflanze("400", "gurke", "salatgurke", "brokkoli", "suppengrün")
+        pflanze("40", "gewürzgurke", "gewürzgurken", "staudensellerie")
+        pflanze("600", "knollensellerie", "sellerie", "sellerieknolle")
+        pflanze("800", "wirsing", "chinakohl")
+        pflanze("1000", "weißkohl", "rotkohl", "blaukraut")
+        pflanze("500", "eisbergsalat")
+        pflanze("300", "blattsalat", "kopfsalat")
+        pflanze("250", "fenchel")
+        pflanze("1200", "hokkaido", "hokkaidokürbis", "kürbis")
+        pflanze("20", "champignon", "champignons", "spargel", "spargelstange")
+        pflanze("100", "portobello", "portobellopilz", "portobellopilze")
+        pflanze("12", "chili", "chilischote", "chilischoten", "peperoni")
+        pflanze("10", "radieschen", "maiskölbchen", "okraschote")
+        pflanze("250", "maiskolben")
+        pflanze("30", "ingwer", "ingwerwurzel")
+        pflanze("15", "zitronengras")
         // Obst
-        eintrag("150", "apfel", "äpfel", "pfirsich", "nektarine")
-        eintrag("120", "banane", "bananen", "zitrone", "zitronen")
-        eintrag("170", "birne", "birnen")
-        eintrag("200", "orange", "orangen")
-        eintrag("350", "grapefruit")
-        eintrag("70", "mandarine", "mandarinen", "clementine", "clementinen")
-        eintrag("60", "limette", "limetten")
-        eintrag("75", "kiwi")
-        eintrag("400", "mango")
-        eintrag("600", "ananas")
-        eintrag("1500", "melone", "honigmelone")
-        eintrag("35", "pflaume", "pflaumen", "zwetschge", "zwetschgen", "aprikose", "aprikosen")
-        eintrag("15", "erdbeere", "erdbeeren")
-        eintrag("6", "kirsche", "kirschen")
-        eintrag("5", "traube", "trauben", "weintraube", "weintrauben")
+        pflanze("150", "apfel", "äpfel", "pfirsich", "nektarine")
+        pflanze("120", "banane", "bananen", "zitrone", "zitronen")
+        pflanze("170", "birne", "birnen")
+        pflanze("200", "orange", "orangen")
+        pflanze("350", "grapefruit")
+        pflanze("70", "mandarine", "mandarinen", "clementine", "clementinen")
+        pflanze("60", "limette", "limetten")
+        pflanze("75", "kiwi")
+        pflanze("400", "mango")
+        pflanze("600", "ananas")
+        pflanze("1500", "melone", "honigmelone")
+        pflanze("35", "pflaume", "pflaumen", "zwetschge", "zwetschgen", "aprikose", "aprikosen")
+        pflanze("15", "erdbeere", "erdbeeren")
+        pflanze("6", "kirsche", "kirschen")
+        pflanze("5", "traube", "trauben", "weintraube", "weintrauben")
         // Brot und Gebäck
-        eintrag("60", "brötchen", "semmel", "semmeln", "burgerbrötchen", "croissant", "tortilla")
-        eintrag("70", "laugenbrötchen", "pitabrot", "pita")
-        eintrag("80", "brezel", "breze", "brezn")
-        eintrag("65", "vollkornbrötchen")
-        eintrag("50", "scheibe brot", "brotscheibe", "vollkornbrot", "brot")
-        eintrag("25", "toast", "toastbrot", "toastscheibe")
-        eintrag("90", "bagel", "naan", "naanbrot")
-        eintrag("250", "baguette")
-        eintrag("300", "ciabatta")
-        eintrag("400", "fladenbrot")
-        eintrag("10", "knäckebrot", "zwieback")
-        eintrag("12", "keks", "kekse")
-        eintrag("6", "butterkeks", "löffelbiskuit", "löffelbiskuits")
-        eintrag("25", "lebkuchen")
-        eintrag("20", "schokokuss", "schokoküsse")
+        gericht("60", "brötchen", "semmel", "semmeln", "burgerbrötchen", "croissant", "tortilla")
+        gericht("70", "laugenbrötchen", "pitabrot", "pita")
+        gericht("80", "brezel", "breze", "brezn")
+        gericht("65", "vollkornbrötchen")
+        scheibe("50", "scheibe brot", "brotscheibe", "vollkornbrot", "brot")
+        scheibe("25", "toast", "toastbrot", "toastscheibe")
+        gericht("90", "bagel", "naan", "naanbrot")
+        gericht("250", "baguette")
+        gericht("300", "ciabatta")
+        gericht("400", "fladenbrot")
+        scheibe("10", "knäckebrot")
+        gericht("10", "zwieback")
+        gericht("12", "keks", "kekse")
+        gericht("6", "butterkeks", "löffelbiskuit", "löffelbiskuits")
+        gericht("25", "lebkuchen")
+        gericht("20", "schokokuss", "schokoküsse")
         // Fleisch, Wurst, Fisch
-        eintrag("150", "hähnchenbrust", "hühnerbrust", "putenbrust", "schnitzel", "schweineschnitzel", "putenschnitzel",
+        gericht("150", "hähnchenbrust", "hühnerbrust", "putenbrust", "schnitzel", "schweineschnitzel", "putenschnitzel",
             "kalbsschnitzel", "rinderroulade", "roulade", "kasseler", "kotelett")
-        eintrag("200", "hähnchenkeule", "hühnerkeule", "rindersteak", "steak")
-        eintrag("300", "entenkeule", "entenbrust")
-        eintrag("100", "bratwurst", "bratwürste", "frikadelle", "frikadellen", "leberkäse")
-        eintrag("50", "wiener", "wiener würstchen", "würstchen", "frankfurter", "wienerle")
-        eintrag("70", "weißwurst", "weißwürste")
-        eintrag("125", "lachsfilet", "kabeljaufilet", "fischfilet", "seelachsfilet")
-        eintrag("500", "schweinefilet")
-        eintrag("200", "rinderbäckchen")
-        eintrag("1200", "schweinshaxe", "haxe")
-        eintrag("1500", "suppenhuhn", "kaninchen")
-        eintrag("2000", "lammkeule")
-        eintrag("80", "lammkotelett")
-        eintrag("15", "garnele", "garnelen")
-        eintrag("25", "scheibe schinken", "kochschinken", "schinkenscheibe", "schinken")
-        eintrag("10", "speckscheibe", "bacon", "speck")
-        eintrag("6", "salamischeibe", "salami")
+        gericht("200", "hähnchenkeule", "hühnerkeule", "rindersteak", "steak")
+        gericht("300", "entenkeule", "entenbrust")
+        gericht("100", "bratwurst", "bratwürste", "frikadelle", "frikadellen", "leberkäse")
+        gericht("50", "wiener", "wiener würstchen", "würstchen", "frankfurter", "wienerle")
+        gericht("70", "weißwurst", "weißwürste")
+        gericht("125", "lachsfilet", "kabeljaufilet", "fischfilet", "seelachsfilet")
+        gericht("500", "schweinefilet")
+        gericht("200", "rinderbäckchen")
+        gericht("1200", "schweinshaxe", "haxe")
+        gericht("1500", "suppenhuhn", "kaninchen")
+        gericht("2000", "lammkeule")
+        gericht("80", "lammkotelett")
+        gericht("15", "garnele", "garnelen")
+        scheibe("25", "scheibe schinken", "kochschinken", "schinkenscheibe", "schinken")
+        scheibe("10", "speckscheibe", "bacon", "speck")
+        scheibe("6", "salamischeibe", "salami")
         // Milchprodukte
-        eintrag("125", "mozzarella", "camembert", "brie")
-        eintrag("20", "mini-mozzarella", "minimozzarella")
-        eintrag("25", "käsescheibe", "scheibe käse", "gouda", "emmentaler", "edamer", "tilsiter", "butterkäse", "bergkäse")
-        eintrag("150", "joghurt", "skyr", "fruchtjoghurt", "vanillejoghurt")
-        eintrag("200", "feta", "schafskäse", "frischkäse", "schmelzkäse", "hüttenkäse", "becher sahne", "sahne", "schmand")
-        eintrag("250", "quark")
-        eintrag("100", "ziegenkäse")
+        sonst("125", "mozzarella", "camembert", "brie")
+        sonst("20", "mini-mozzarella", "minimozzarella")
+        scheibe("25", "käsescheibe", "scheibe käse", "gouda", "emmentaler", "edamer", "tilsiter", "butterkäse", "bergkäse")
+        becher("150", "joghurt", "jogurt", "skyr", "fruchtjoghurt", "vanillejoghurt")
+        becher("200", "becher sahne", "sahne", "schmand")
+        sonst("200", "feta", "schafskäse", "frischkäse", "schmelzkäse", "hüttenkäse")
+        becher("250", "quark")
+        sonst("100", "ziegenkäse")
         // Sonstiges
-        eintrag("3", "vanilleschote", "zimtstange")
-        eintrag("0.2", "lorbeerblatt", "lorbeerblätter", "kardamomkapsel")
-        eintrag("0.1", "nelke", "gewürznelke", "wacholderbeere", "pimentkorn")
-        eintrag("0.3", "sternanis")
-        eintrag("1", "zweig", "thymianzweig", "rosmarinzweig")
-        eintrag("4", "olive", "oliven", "sardellenfilet")
-        eintrag("8", "vanillezucker", "backpulver")
-        eintrag("42", "hefewürfel", "würfel hefe")
-        eintrag("200", "tofu")
-        eintrag("100", "tafel schokolade", "schokolade")
-        eintrag("50", "kugel eis")
+        sonst("3", "vanilleschote", "zimtstange")
+        sonst("0.2", "lorbeerblatt", "lorbeerblätter", "kardamomkapsel")
+        sonst("0.1", "nelke", "gewürznelke", "wacholderbeere", "pimentkorn")
+        sonst("0.3", "sternanis")
+        sonst("1", "zweig", "thymianzweig", "rosmarinzweig")
+        sonst("4", "olive", "oliven", "sardellenfilet")
+        sonst("8", "vanillezucker", "backpulver")
+        sonst("42", "hefewürfel", "würfel hefe")
+        sonst("200", "tofu")
+        sonst("100", "tafel schokolade", "schokolade")
+        sonst("50", "kugel eis")
     }
 
+    private val TRENNER = Regex("""[^\p{L}]+""")
+
+    /** Vorn in einem Wort mit Bindestrich: „Quark-Plunder“ ist kein Quark. */
+    private val ERSTGLIED = Regex("""\p{L}+-(?=\p{L})""")
+    private val KLAMMERN = Regex("""\([^)]*\)?""")
+
+    /** Ab hier folgt eine Beilage oder Zubereitung, nicht mehr das Lebensmittel selbst. */
+    private val BEILAGE = Regex("""\s(?:mit|ohne|in|im|und|von|vom|aus|für|auf|an|am|nach|zu|zum|&|\+)\s.*""")
+
     /** Alle Stichwörter mit ihrem Gewicht (für Tests). */
-    fun alle(): Map<String, BigDecimal> = gewichte
+    fun alle(): Map<String, BigDecimal> = eintraege.mapValues { it.value.gramm }
 
     /** Geschätzte Gramm je Stück für [name]; `null`, wenn kein Stichwort passt. */
-    fun gramm(name: String): BigDecimal? {
-        val kern = name.substringBefore(',').lowercase(Locale.GERMAN).trim()
-        if (kern.isEmpty()) return null
-        val woerter = kern.split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
-        return gewichte.entries
-            .filter { (stichwort, _) -> passt(stichwort, kern, woerter) }
-            .maxByOrNull { it.key.length }
+    fun gramm(name: String): BigDecimal? = treffer(name)?.gramm
+
+    /** Wie ein Stück von [name] heißt; ohne Treffer „Stück“. Vom selben Stichwort wie [gramm], damit beides zusammenpasst. */
+    internal fun wort(name: String): StueckWort = treffer(name)?.wort ?: StueckWort.STUECK
+
+    private fun treffer(name: String): Eintrag? {
+        val kern = name.lowercase(Locale.GERMAN).replace(KLAMMERN, " ").substringBefore(',').trim().replace(BEILAGE, "")
+        val folge = kern.split(TRENNER).joinToString(" ", " ", " ")
+        val woerter = kern.replace(ERSTGLIED, "").split(TRENNER).filter { it.isNotEmpty() }
+        return eintraege.entries
+            .filter { (stichwort, _) -> passt(stichwort, kern, folge, woerter) }
+            .minWithOrNull(compareBy({ it.value.rang }, { -it.key.length }))
             ?.value
     }
 
-    private fun passt(stichwort: String, kern: String, woerter: List<String>): Boolean = when {
+    private fun passt(stichwort: String, kern: String, folge: String, woerter: List<String>): Boolean = when {
         // Mehrere Wörter („wiener würstchen“): als Wortfolge im Namen
-        stichwort.contains(' ') || stichwort.contains('-') -> " ${woerter.joinToString(" ")} ".contains(" ${stichwort.replace('-', ' ')} ") ||
-            kern.contains(stichwort)
+        stichwort.contains(' ') || stichwort.contains('-') -> " ${stichwort.replace('-', ' ')} " in folge || stichwort in kern
         else -> woerter.any { it == stichwort || (stichwort.length >= MIN_ENDUNG && it.endsWith(stichwort)) }
     }
 }

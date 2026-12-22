@@ -43,6 +43,7 @@ import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
+import de.foody.domain.Packungsgroesse
 import de.foody.domain.StueckSchaetzung
 import de.foody.domain.Suchrang
 import de.foody.domain.TagebuchArt
@@ -202,15 +203,23 @@ class EintragenViewModel @Inject constructor(
     /** Der ganze Katalog, auch für den Stückgewicht-Vorschlag. */
     private val katalog = db.zutatDao().alleFlow().stateIn(viewModelScope, SolangeAppOffen, emptyList())
 
+    /** Gemerkte Produkte von Open Food Facts, einmal gelesen für Suche und Packungsgrößen. */
+    private val gemerkteProdukte = offProdukte.alle().shareIn(viewModelScope, SolangeAppOffen, replay = 1)
+
+    /** Packungsgrößen nach Strichcode; ein neu gemerktes Produkt ohne Größe rechnet den Katalog nicht neu. */
+    private val packungsgroessen = gemerkteProdukte
+        .map { off -> off.mapNotNull { p -> p.packungsgroesse?.let { p.id to it } }.toMap() }
+        .distinctUntilChanged()
+
     /** Katalog für die Suche: alle Zutaten, gescannte Produkte (mit Strichcode) eingeschlossen. */
-    private val katalogSicht = combine(katalog, tagebuch.anzahlJeZutat(), offProdukte.alle()) { z, oft, off ->
+    private val katalogSicht = combine(katalog, tagebuch.anzahlJeZutat(), packungsgroessen) { z, oft, groessen ->
         KatalogSicht(
             zutaten = z.sortedBy { it.canonicalName.lowercase() }.map { ZutatKurz(it.id, it.canonicalName) },
             nachId = z.associateBy { it.id },
             oft = oft,
-            packungsgroessen = off.mapNotNull { p -> p.packungsgroesse?.let { p.id to it } }.toMap(),
+            packungsgroessen = groessen,
         )
-    }
+    }.shareIn(viewModelScope, SolangeAppOffen, replay = 1)
 
     /** Menge und Einheit vom letzten Mal (Regel 47); lebt mit [zustand] (über [planUndZuletzt]). */
     private val letzteMengen = tagebuch.letzteMengen().stateIn(viewModelScope, SolangeAppOffen, LetzteMengen())
@@ -250,7 +259,7 @@ class EintragenViewModel @Inject constructor(
      * Treffer.
      */
     private val offSicht = combine(
-        offProdukte.alle().map { l -> l.map(OffProduktEntity::packung) },
+        gemerkteProdukte.map { l -> l.map(OffProduktEntity::packung) },
         eingaben.map { if (it.schritt == EintragenSchritt.ERFASSEN) it.suche.trim() else "" }
             .distinctUntilChanged()
             .transformLatest { s ->
@@ -392,7 +401,9 @@ class EintragenViewModel @Inject constructor(
             strichcodeNehmen = packung?.strichcode?.takeIf { it.isNotBlank() }, strichcodeFuer = id,
         )
         if (getippt && zahlAus(menge).positiv() && einheit in einheiten(zutat)) {
-            gewaehlt.copy(menge = menge.trim(), mengeGetippt = true, einheit = einheit)
+            // Eine angetippte Packungsgröße zählt auch hier als vorbelegt (Regel 57)
+            val angetippt = packungsMengen(Packungsgroesse.lesen(packung?.packungsgroesse)).any { zahlText(it.menge) == menge.trim() }
+            gewaehlt.copy(menge = menge.trim(), mengeGetippt = !angetippt, einheit = einheit)
         } else {
             gewaehlt
         }

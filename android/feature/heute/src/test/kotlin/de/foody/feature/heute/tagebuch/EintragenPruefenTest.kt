@@ -230,6 +230,21 @@ class EintragenPruefenTest {
         assertNull(vm.zustand.value.dublette)
     }
 
+    /** Regel 57: Eine angetippte Packungsgröße bleibt vorbelegt; aus 450 g werden beim Wechsel auf Stück nicht 450 Stück. */
+    @Test
+    fun dubletteNehmenMitAngetippterPackung() = runTest {
+        imKatalog("skyr", "Skyr natur")
+        vm.packungUebernehmen(
+            Packungswerte("Skyr Natur", NutrientBasis.PER_100_G, emptyMap(), "4001234567899", Packungswerte.QUELLE_OFF, packungsgroesse = "450 g"),
+        )
+        vm.packungsMenge(vm.zustand.value.packungsMengen.last())
+        wiederholenBis("skyr", { vm.zustand.value.dublette?.id }) {}
+        vm.dubletteNehmen("skyr")
+        assertEquals("450", e.menge)
+        vm.einheit(MeasureUnit.PIECE)
+        assertEquals("1", e.menge)
+    }
+
     /** „Nehmen“ hängt den Strichcode der Packung an die Zutat: Der nächste Scan findet sie im Katalog. */
     @Test
     fun dubletteNehmenHaengtStrichcodeAn() = runTest {

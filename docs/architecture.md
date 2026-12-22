@@ -47,7 +47,8 @@ Reines Kotlin ohne Android, nur von der App genutzt, mit JVM-Tests (`:domain:tes
   `KuechenmassNachtrag`.
 - Zutaten: `IngredientCatalog` (Synonyme, „nie einkaufen“, Abteilung), `BlsSuche` (regionale Namen, Regel 32),
   `Suchrang` (Rang und Reihenfolge der Suche, Tippfehler, Ersatzwort, Regel 44; Begriff erfolgloser Suchen, Regel 45),
-  `BlsDichte` (Regel 33), `StueckSchaetzung` (Regel 34).
+  `BlsDichte` (Regel 33), `StueckSchaetzung` und `StueckWort` (Gewicht und Wort eines Stücks, Regel 34, 57),
+  `Packungsgroesse` (Regel 57).
 - Kochen: `StepIngredientMatcher`, `StepTimerParser`. Heute: `DailyPicks`. Tagebuch: `Tagebuch` (Summen, `skaliert`).
 - Referenzwerte: `Referenzwerte.kt` mit `Profil` (`Geschlecht`, `Altersgruppe`) und der festen Tabelle der
   DGE/ÖGE-Referenzwerte für Erwachsene je Geschlecht und Altersgruppe (`Referenzwerte.fuer`, Regel 54, ADR 0029).

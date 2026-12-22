@@ -216,4 +216,12 @@ class NaehrwertScanTest {
         assertEquals("1500", energie("Brennwert 1500 kJ / 35 kcal"))
         assertEquals("1506.24", energie("Brennwert 1520 kJ / 360 kcal"))
     }
+
+    /** Regel 56: Viele Packungen drucken die kcal in die Zeile unter den kJ. */
+    @Test fun kcalInDerZeileDarunter() {
+        fun energie(vararg zeilen: String) = NaehrwertScan.auswerten(zeilen.map(::zeile)).werte.wert(Nutrient.ENERGY_KJ)
+        assertEquals("1485.32", energie("Energie 1507 kJ /", "355 kcal", "Fett 7,0 g"), "355 kcal, nicht 360 aus den kJ")
+        assertEquals("1507", energie("Energie 1507 kJ", "Fett 7,0 g (63 kcal)"), "die Zeile gehört dem Fett")
+        assertEquals("1507", energie("Energie 1507 kJ", "je Portion 603 kJ / 142 kcal"), "eine andere Spalte")
+    }
 }

@@ -220,7 +220,7 @@ internal fun packungsMengen(inhalt: Packungsinhalt?): List<PackungsMenge> {
  * eigene; bei einer Zutat die ihres Strichcodes, sonst die übliche Packung und Dose aus dem Katalog.
  */
 internal fun packungsMengen(e: Eingaben, k: KatalogSicht): List<PackungsMenge> = when {
-    e.weg == EintragenWeg.FREI -> packungsMengen(Packungsgroesse.lesen(e.packung?.packungsgroesse)).filter { it.einheit == packungsEinheit(e.pBasis) }
+    e.weg == EintragenWeg.FREI -> gescannteMengen(e.packung, k.packungsgroessen).filter { it.einheit == packungsEinheit(e.pBasis) }
     e.weg == EintragenWeg.ZUTAT -> e.zutatId?.let(k.nachId::get)?.let { z ->
         val gescannt = packungsMengen(Packungsgroesse.lesen(z.barcode?.let(k.packungsgroessen::get)))
         val ueblich = z.alsIngredient().conversion.let { c ->
@@ -229,10 +229,14 @@ internal fun packungsMengen(e: Eingaben, k: KatalogSicht): List<PackungsMenge> =
             )
         }
         val rechenbar = einheiten(z)
-        gescannt.ifEmpty { ueblich }.filter { it.einheit in rechenbar }
+        listOf(gescannt, ueblich).map { l -> l.filter { it.einheit in rechenbar } }.firstOrNull { it.isNotEmpty() }
     }.orEmpty()
     else -> emptyList()
 }
+
+/** Packungsgrößen von [packung]; kennt sie ihre selbst nicht (aus „Zuletzt“), nach ihrem Strichcode in [gemerkt]. */
+internal fun gescannteMengen(packung: Packungswerte?, gemerkt: Map<String, String>): List<PackungsMenge> =
+    packungsMengen(Packungsgroesse.lesen(packung?.packungsgroesse ?: packung?.strichcode?.let(gemerkt::get)))
 
 /** Die Basis der Packung bestimmt die Einheit der Menge. */
 internal fun packungsEinheit(b: NutrientBasis): MeasureUnit = if (b == NutrientBasis.PER_100_ML) MeasureUnit.MILLILITER else MeasureUnit.GRAM
@@ -304,6 +308,8 @@ internal fun mengeText(e: TagebuchEintragEntity): String? = when (e.art) {
         when (val u = e.einheit) {
             null -> null
             MeasureUnit.PIECE -> "${zahlText(m.setScale(2, RoundingMode.HALF_UP))} ${StueckWort.fuer(e.name).fuer(m)}"
+            // Drei Stellen: 0,125 kg sind nicht 0,13 kg
+            MeasureUnit.KILOGRAM, MeasureUnit.LITER -> "${zahlText(m.setScale(3, RoundingMode.HALF_UP))} ${u.symbol}"
             else -> QuantityFormatter.format(Quantity.of(m, u), u)
         }
     }

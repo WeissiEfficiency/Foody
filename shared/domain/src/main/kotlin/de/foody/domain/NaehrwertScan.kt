@@ -68,14 +68,24 @@ object NaehrwertScan {
             else -> null
         }
         val werte = mutableMapOf<Nutrient, BigDecimal>()
-        for (zeile in zeilen) {
+        for ((i, zeile) in zeilen.withIndex()) {
             val klein = zeile.lowercase()
-            val treffer = regeln.firstOrNull { r -> r.stichwoerter.any { it in klein } } ?: continue
+            val treffer = regel(klein) ?: continue
             if (treffer.ausschluss.any { it in klein } || treffer.naehrwert in werte) continue
             val ab = treffer.stichwoerter.mapNotNull { s -> klein.indexOf(s).takeIf { it >= 0 } }.min()
-            wert(zeile.substring(ab), treffer.naehrwert)?.let { werte[treffer.naehrwert] = it }
+            val folge = if (treffer.naehrwert == Nutrient.ENERGY_KJ) kcalZeile(klein, zeilen.getOrNull(i + 1)) else ""
+            wert(zeile.substring(ab) + folge, treffer.naehrwert)?.let { werte[treffer.naehrwert] = it }
         }
         return ScanErgebnis(basis, plausibel(werte))
+    }
+
+    private fun regel(klein: String): Regel? = regeln.firstOrNull { r -> r.stichwoerter.any { it in klein } }
+
+    /** Viele Packungen drucken die kcal unter die kJ: die [naechste] Zeile, wenn die Energiezeile [klein] nur kJ nennt; sonst leer. */
+    private fun kcalZeile(klein: String, naechste: String?): String {
+        val folge = naechste?.lowercase() ?: return ""
+        val gehoertDazu = "kj" in klein && "kcal" !in klein && "kcal" in folge && "kj" !in folge && regel(folge) == null
+        return if (gehoertDazu) " $folge" else ""
     }
 
     /** Verwirft Unsinniges: Energie über 4000 kJ, mehr als 100 g (Natrium: 100.000 mg), Zucker über Kohlenhydraten. */
