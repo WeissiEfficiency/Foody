@@ -10,8 +10,9 @@ import dagger.assisted.AssistedInject
 /**
  * Schreibt die offenen Tage nach Health Connect, im Hintergrund (eingeplant vom [GesundheitPlaner]). Ein Fehler wird
  * mit Backoff wiederholt, höchstens [VERSUCHE]-mal; nach dem letzten plant er einen späten Lauf in 6 Stunden
- * ([GesundheitPlaner.spaeter]), die Statuszeile („Foody versucht es wieder“) stimmt also weiter. Ausgeschaltet, nicht
- * verfügbar oder ohne Erlaubnis: `success`, ein Wiederholen änderte nichts.
+ * ([GesundheitPlaner.spaeter]), die Statuszeile („Foody versucht es wieder“) stimmt also weiter. Warten Einträge auf
+ * ihre feste Uhrzeit, plant er dafür den nächsten ([GesundheitPlaner.warten]). Ausgeschaltet, nicht verfügbar oder ohne
+ * Erlaubnis: `success`, ein Wiederholen änderte nichts.
  */
 @HiltWorker
 class GesundheitAuftrag @AssistedInject constructor(
@@ -28,7 +29,8 @@ class GesundheitAuftrag @AssistedInject constructor(
             Result.success()
         }
         is Lauf.Fertig -> {
-            if (lauf.nochOffen) planer.nachLauf()
+            val bis = lauf.wartetBis
+            if (lauf.nochOffen) planer.nachLauf() else if (bis != null) planer.warten(bis)
             Result.success()
         }
         Lauf.Gesperrt -> Result.success()

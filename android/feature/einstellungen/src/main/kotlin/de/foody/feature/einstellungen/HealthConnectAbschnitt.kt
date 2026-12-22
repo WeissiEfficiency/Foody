@@ -96,7 +96,10 @@ internal fun HealthConnectAbschnitt(
             "30 Tage. Änderungen an Tagen, die älter als 30 Tage sind, zieht Foody dort nicht mehr nach. „mind.“ und " +
             "„geschätzt“ kann Health Connect nicht zeigen, sie gehen dort verloren.",
     )
-    Klein("Als Uhrzeit stehen feste Mahlzeitzeiten: Frühstück 8:00, Mittagessen 12:30, Snack 15:30, Abendessen 19:00.")
+    Klein(
+        "Als Uhrzeit stehen feste Mahlzeitzeiten: Frühstück 8:00, Mittagessen 12:30, Snack 15:30, Abendessen 19:00. " +
+            "Was du früher einträgst, erscheint dort erst nach dieser Uhrzeit.",
+    )
     Klein("Foody liest nichts aus Health Connect.")
     FoodyKnopf(HealthConnect.LOESCHEN, { loeschen = true }, Modifier.fillMaxWidth(), art = KnopfArt.UMRISS)
     if (loeschen) {

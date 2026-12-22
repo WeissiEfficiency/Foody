@@ -43,6 +43,8 @@ Gerät. Handy und Tablet bekommen dieselben Einträge über den Foody-Sync.
 
    Jeder Eintrag dauert eine Minute, die Einträge einer Mahlzeit folgen in ihrer Reihenfolge Minute für Minute.
    Rechenlogik (Uhrzeit, Werte, Natrium aus Salz) liegt in `:domain`, Regel 53 mit Tests.
+   Health Connect lehnt Zeiten in der Zukunft ab. Wer vor der festen Uhrzeit einträgt (Abendessen um 18 Uhr) oder für
+   morgen, dessen Eintrag wartet: Der Tag bleibt offen, ein Lauf direkt nach dieser Uhrzeit schreibt ihn.
 4. **Wann geschrieben wird.**
    - SQLite-Trigger auf `tagebuch_eintrag` merken jeden geänderten Tag in einer neuen Tabelle `hc_offen(datum)`. Das gilt
      für neue, geänderte und gelöschte Einträge, auch solche, die der Sync bringt.

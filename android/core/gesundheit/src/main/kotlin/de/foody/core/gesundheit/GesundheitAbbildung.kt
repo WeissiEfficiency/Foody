@@ -19,6 +19,7 @@ import de.foody.domain.Mahlzeit
 import de.foody.domain.NaehrstoffEinheit
 import de.foody.domain.Nutrient
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -43,16 +44,21 @@ fun mahlzeitTyp(m: Mahlzeit): Int = when (m) {
     Mahlzeit.SNACK -> MealType.MEAL_TYPE_SNACK
 }
 
+/** Ein Tag für Health Connect: was sich jetzt schreiben lässt; [wartetBis] = wann der nächste Eintrag so weit ist. */
+data class Tagesdaten(val datensaetze: List<NutritionRecord>, val wartetBis: Instant?)
+
 /**
  * Die Datensätze von [datum] für Health Connect (Regel 53): je Eintrag mit bekannten Werten ein [NutritionRecord] mit
  * Name, Mahlzeit, fester Uhrzeit im Offset von [zone] an diesem Tag (Sommer- oder Winterzeit) und
  * `Metadata.manualEntry(clientRecordId = Tagebuch-ID, clientRecordVersion = updatedAt, device = [geraet])`. Energie in
  * kJ, Massen in der Einheit des Nährstoffs (g, mg, µg). Ein Datensatz, den Health Connect trotzdem ablehnte, fällt weg,
- * statt den ganzen Tag scheitern zu lassen.
+ * statt den ganzen Tag scheitern zu lassen. Was erst nach [jetzt] endet, wartet ([Gesundheitsdaten.schreibbarAb]).
  */
-fun datensaetze(datum: LocalDate, eintraege: List<TagebuchEintragEntity>, zone: ZoneId, geraet: Device): List<NutritionRecord> {
+fun tagesdaten(datum: LocalDate, eintraege: List<TagebuchEintragEntity>, zone: ZoneId, geraet: Device, jetzt: Instant): Tagesdaten {
     val nachId = eintraege.associateBy { it.id }
-    return Gesundheitsdaten.tag(eintraege.map { GesundheitsEintrag(it.id, it.mahlzeit, it.createdAt, it.naehrwerte()) }).mapNotNull { d ->
+    val (faellig, wartend) = Gesundheitsdaten.tag(eintraege.map { GesundheitsEintrag(it.id, it.mahlzeit, it.createdAt, it.naehrwerte()) })
+        .partition { Gesundheitsdaten.schreibbarAb(datum, it, zone) <= jetzt }
+    val datensaetze = faellig.mapNotNull { d ->
         val eintrag = nachId.getValue(d.id)
         try {
             datensatz(datum, d, eintrag, zone, geraet)
@@ -61,6 +67,7 @@ fun datensaetze(datum: LocalDate, eintraege: List<TagebuchEintragEntity>, zone: 
             null
         }
     }
+    return Tagesdaten(datensaetze, wartend.minOfOrNull { Gesundheitsdaten.schreibbarAb(datum, it, zone) })
 }
 
 private fun datensatz(datum: LocalDate, d: GesundheitsDatensatz, e: TagebuchEintragEntity, zone: ZoneId, geraet: Device): NutritionRecord {
@@ -112,12 +119,13 @@ private fun masse(n: Nutrient, wert: BigDecimal): Mass = when (n.einheit) {
     NaehrstoffEinheit.KJ -> error("Energie ist keine Masse")
 }
 
-/** [datensaetze] mit der Systemzone zum Zeitpunkt des Schreibens und diesem Gerät. */
+/** [tagesdaten] mit der Systemzone zum Zeitpunkt des Schreibens und diesem Gerät. */
 class GesundheitAbbildung internal constructor(private val zone: () -> ZoneId, private val geraet: () -> Device) {
     @Inject constructor(@ApplicationContext context: Context) : this(
         ZoneId::systemDefault,
         { geraet(context.resources.configuration.smallestScreenWidthDp, Build.MANUFACTURER, Build.MODEL) },
     )
 
-    fun datensaetze(datum: LocalDate, eintraege: List<TagebuchEintragEntity>): List<NutritionRecord> = datensaetze(datum, eintraege, zone(), geraet())
+    fun tagesdaten(datum: LocalDate, eintraege: List<TagebuchEintragEntity>, jetzt: Instant): Tagesdaten =
+        tagesdaten(datum, eintraege, zone(), geraet(), jetzt)
 }

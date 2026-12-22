@@ -54,7 +54,7 @@ class GesundheitPlanerTest {
     private lateinit var schreiber: GesundheitSchreiber
     private lateinit var dienst: GesundheitDienst
     private val zugang = ErsatzZugang()
-    private val uhr = Clock.fixed(Instant.parse("2026-12-21T12:00:00Z"), ZoneOffset.UTC)
+    private val uhr = Clock.fixed(Instant.parse("2026-12-21T20:00:00Z"), ZoneOffset.UTC)
     private val heute = LocalDate.of(2026, 12, 21)
     private val workManager get() = WorkManager.getInstance(context)
 
@@ -70,7 +70,7 @@ class GesundheitPlanerTest {
         bereich = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         einstellung = GesundheitEinstellung(context.getSharedPreferences("gesundheit-planer", Context.MODE_PRIVATE).apply { edit().clear().commit() })
         val offen = OffeneTage(db)
-        planer = GesundheitPlaner(context, einstellung, offen, bereich)
+        planer = GesundheitPlaner(context, einstellung, offen, uhr, bereich)
         schreiber = GesundheitSchreiber(einstellung, zugang, offen, GesundheitAbbildung({ ZoneOffset.UTC }, { geraet(411, null, null) }), uhr)
         dienst = GesundheitDienst(einstellung, zugang, offen, planer, uhr)
     }
@@ -203,6 +203,22 @@ class GesundheitPlanerTest {
         assertEquals(GesundheitStatus.Fehler("Health Connect war nicht erreichbar"), dienst.status.first())
         // Aufgegeben: ein später Lauf in 6 Stunden, damit der Tag nicht liegen bleibt
         assertEquals(TimeUnit.HOURS.toMillis(6), wartend().single().initialDelayMillis)
+    }
+
+    @Test
+    fun eintragVorSeinerUhrzeitPlantDenLaufDanach() = runBlocking {
+        einstellung.setzen(true)
+        // Es ist 20:00; der Snack von morgen ist um 15:31 so weit: in 19:31 h, eine Sekunde danach
+        eintrag("morgen", heute.plusDays(1))
+        val lauf = TestListenableWorkerBuilder<GesundheitAuftrag>(context).setWorkerFactory(fabrik).build()
+        assertEquals(ListenableWorker.Result.success(), lauf.doWork())
+        assertEquals(TimeUnit.MINUTES.toMillis(19 * 60 + 31) + 1000, wartend().single().initialDelayMillis)
+        assertEquals(listOf(heute.plusDays(1)), db.hcOffenDao().alle())
+        // Wartet schon einer, kommt keiner dazu; eine Änderung ersetzt ihn durch einen baldigen
+        lauf.doWork()
+        assertEquals(1, auftraege().size)
+        planer.anstossen(60)
+        assertEquals(TimeUnit.SECONDS.toMillis(60), wartend().single().initialDelayMillis)
     }
 
     @Test
