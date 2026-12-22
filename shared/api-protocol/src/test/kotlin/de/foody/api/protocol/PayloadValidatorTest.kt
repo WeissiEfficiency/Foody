@@ -247,4 +247,26 @@ class PayloadValidatorTest {
         // Lose Verweise wie im Tagebuch: Zutat und Rezept dürfen fehlen
         assertEquals(emptyList(), PayloadValidator.references(rec(RecordType.MAHLZEIT_VORLAGE, ok)))
     }
+
+    @Test
+    fun profilGueltigUndUngueltig() {
+        fun pruefen(p: ProfilPayload, id: String = ProfilPayload.ID) = PayloadValidator.validate(rec(RecordType.PROFIL, p, id = id))
+        assertNull(pruefen(ProfilPayload(geschlecht = "MANN", altersgruppe = "AB_19")))
+        assertNull(pruefen(ProfilPayload(geschlecht = "FRAU", altersgruppe = "AB_65")))
+        // Ohne Angabe ist gültig: Keine Angabe ist eine Wahl
+        assertNull(pruefen(ProfilPayload()))
+        assertNull(pruefen(ProfilPayload(geschlecht = "FRAU")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, pruefen(ProfilPayload(geschlecht = "DIVERS")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, pruefen(ProfilPayload(geschlecht = "mann")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, pruefen(ProfilPayload(altersgruppe = "AB_18")))
+        assertEquals(ErrorCode.INVALID_PAYLOAD, pruefen(ProfilPayload(altersgruppe = "")))
+        // Es gibt genau ein Profil: jede andere ID wird abgelehnt, auch beim Löschen
+        assertEquals(ErrorCode.INVALID_PAYLOAD, pruefen(ProfilPayload(geschlecht = "MANN"), id = c))
+        assertEquals(
+            ErrorCode.INVALID_PAYLOAD,
+            PayloadValidator.validate(SyncRecord(id = c, type = RecordType.PROFIL, deleted = true, updatedAt = 1)),
+        )
+        assertNull(PayloadValidator.validate(SyncRecord(id = ProfilPayload.ID, type = RecordType.PROFIL, deleted = true, updatedAt = 1)))
+        assertEquals(emptyList(), PayloadValidator.references(rec(RecordType.PROFIL, ProfilPayload(), id = ProfilPayload.ID)))
+    }
 }

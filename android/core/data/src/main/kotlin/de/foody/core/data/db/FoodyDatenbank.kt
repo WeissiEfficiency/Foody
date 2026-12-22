@@ -5,7 +5,8 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 /**
- * Lokale Datenbank (`foody.db`), Version 14: offene Tage für Health Connect ([MIGRATION_13_14], ADR 0028). Version 13:
+ * Lokale Datenbank (`foody.db`), Version 15: Profil für die Referenzwerte ([MIGRATION_14_15], ADR 0029). Version 14:
+ * offene Tage für Health Connect ([MIGRATION_13_14], ADR 0028). Version 13:
  * Mahlzeit-Vorlagen ([MIGRATION_12_13], ADR 0027). Version 12: Nährwerte
  * von V4, Herkunft, Produkte, Open Food Facts und erfolglose Suchen ([MIGRATION_11_12], ADR 0026). Version 11: Zucker
  * im Tagebuch ([MIGRATION_10_11]). Davor Version 10 = Schema 9 der v1 ohne `pantry_item` und mit `sync_state.kontoId`
@@ -33,8 +34,9 @@ import androidx.room.TypeConverters
         SucheOhneTrefferEntity::class,
         MahlzeitVorlageEntity::class,
         HcOffenEntity::class,
+        ProfilEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -66,6 +68,8 @@ abstract class FoodyDatenbank : RoomDatabase() {
     abstract fun mahlzeitVorlageDao(): MahlzeitVorlageDao
 
     abstract fun hcOffenDao(): HcOffenDao
+
+    abstract fun profilDao(): ProfilDao
 
     companion object {
         const val NAME = "foody.db"

@@ -15,6 +15,7 @@ import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.PlanEintragEntity
+import de.foody.core.data.db.ProfilEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.TagebuchEintragEntity
@@ -198,7 +199,7 @@ class SicherungTest {
     // --- Tests ---
 
     @Test
-    fun rundreiseFormatFuenf() = runTest {
+    fun rundreiseFormatSechs() = runTest {
         db.zutatDao().upsert(
             ZutatEntity(
                 id = "z1", canonicalName = "Joghurt", category = "Milch", densityGPerMl = BigDecimal("1.03"),
@@ -266,10 +267,12 @@ class SicherungTest {
         )
         db.openHelper.writableDatabase.execSQL("INSERT INTO suche_ohne_treffer (begriff, anzahl, zuletzt) VALUES ('müsli', 2, 9)")
 
+        db.profilDao().upsert(ProfilEntity(geschlecht = "FRAU", altersgruppe = "AB_25", createdAt = 9, updatedAt = 10))
+
         val bytes = schreiben()
         val text = eintraege(bytes).getValue("backup.json").decodeToString()
-        assertTrue(Regex(""""format"\s*:\s*5""").containsMatchIn(text), text)
-        assertFalse("pantry" in text, "Format 5 enthält keinen Vorrat")
+        assertTrue(Regex(""""format"\s*:\s*6""").containsMatchIn(text), text)
+        assertFalse("pantry" in text, "Format 6 enthält keinen Vorrat")
         assertFalse("müsli" in text, "Erfolglose Suchen bleiben auf dem Gerät")
 
         val ziel = neueDatenbank()
@@ -291,8 +294,50 @@ class SicherungTest {
         assertEquals(db.einkaufsartikelQuelleDao().alle(), ziel.einkaufsartikelQuelleDao().alle())
         assertEquals(db.tagebuchDao().alle(), ziel.tagebuchDao().alle())
         assertEquals(db.mahlzeitVorlageDao().alle(), ziel.mahlzeitVorlageDao().alle())
+        assertEquals(db.profilDao().alle(), ziel.profilDao().alle())
+        assertEquals(1, ziel.profilDao().alle().size)
         // Inaktiver Sync: die Trigger merken beim Import nichts vor, später geht nichts Falsches hinaus
         assertTrue(ziel.syncDao().outbox().isEmpty())
+    }
+
+    /**
+     * Format 5 (Datenbank 13 und 14) kennt kein Profil: Das vorhandene bleibt stehen, alles andere wird ersetzt. Ab Format
+     * 6 gilt das Profil der Sicherung, auch wenn sie keins hat.
+     */
+    @Test
+    fun profilBleibtBeiAeltererSicherungStehen() = runTest {
+        val profil = ProfilEntity(geschlecht = "MANN", altersgruppe = "AB_65", createdAt = 1, updatedAt = 2)
+        db.profilDao().upsert(profil)
+        db.mahlzeitVorlageDao().upsert(
+            MahlzeitVorlageEntity(id = "v1", name = "Alt", mahlzeit = "SNACK", positionen = emptyList(), createdAt = 1, updatedAt = 1),
+        )
+        for (format in listOf(3, 4, 5)) {
+            val json = """{"format": $format, "ingredients": [{"id": "z1", "name": "Tomate", "createdAt": 1, "updatedAt": 1}]}"""
+            assertIs<ImportErgebnis.Fertig>(lesen(zip("backup.json" to json.toByteArray())), "Format $format")
+            assertEquals(listOf(profil), db.profilDao().alle(), "Format $format")
+        }
+        assertTrue(db.mahlzeitVorlageDao().alle().isEmpty())
+
+        val mitProfil = """{"format": 6, "profil": {"geschlecht": "FRAU", "createdAt": 5, "updatedAt": 6}}"""
+        assertIs<ImportErgebnis.Fertig>(lesen(zip("backup.json" to mitProfil.toByteArray())))
+        assertEquals(listOf(ProfilEntity(geschlecht = "FRAU", altersgruppe = null, createdAt = 5, updatedAt = 6)), db.profilDao().alle())
+
+        assertIs<ImportErgebnis.Fertig>(lesen(zip("backup.json" to """{"format": 6}""".toByteArray())))
+        assertTrue(db.profilDao().alle().isEmpty())
+    }
+
+    /** Das Profil wird mit dem PayloadValidator geprüft wie im Sync: Unbekannte Namen lassen den Import scheitern. */
+    @Test
+    fun profilAusDerSicherungWirdGeprueft() = runTest {
+        kleinerBestand()
+        val profil = ProfilEntity(geschlecht = "MANN", createdAt = 1, updatedAt = 2)
+        db.profilDao().upsert(profil)
+        for (falsch in listOf("""{"geschlecht": "DIVERS", "createdAt": 1, "updatedAt": 1}""", """{"altersgruppe": "AB_18", "createdAt": 1, "updatedAt": 1}""")) {
+            val ergebnis = lesen(zip("backup.json" to """{"format": 6, "profil": $falsch}""".toByteArray()))
+            assertEquals(ImportErgebnis.Fehler("Ungültiges Profil in der Sicherung"), ergebnis, falsch)
+            assertEquals(listOf("z1"), db.zutatDao().alle().map { it.id })
+            assertEquals(listOf(profil), db.profilDao().alle())
+        }
     }
 
     /** Format 4 (Datenbank 12) kennt keine Vorlagen: Es wird gelesen und ersetzt wie jede Sicherung alles, auch die Vorlagen. */

@@ -9,6 +9,7 @@ import de.foody.core.data.db.EinkaufsartikelQuelleEntity
 import de.foody.core.data.db.EinkaufslisteEntity
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.PlanEintragEntity
+import de.foody.core.data.db.ProfilEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.SyncFotoLokalEntity
@@ -103,6 +104,14 @@ class SicherungLoeschenTest {
         }
         assertNull(db.zutatDao().nachId("eigen"))
         assertNotNull(db.zutatDao().nachId("seed-reis"))
+    }
+
+    /** ADR 0029: „Alle Daten löschen“ löscht auch das Profil für die Referenzwerte. */
+    @Test
+    fun profilGeloescht() = runTest {
+        db.profilDao().upsert(ProfilEntity(geschlecht = "FRAU", altersgruppe = "AB_25", createdAt = 1, updatedAt = 1))
+        assertEquals(LoeschErgebnis.Fertig, sicherung.allesLoeschen())
+        assertEquals(0, anzahl("profil"))
     }
 
     /** K8: „Alle Daten löschen“ leert auch die gezählten erfolglosen Suchen (V10). */

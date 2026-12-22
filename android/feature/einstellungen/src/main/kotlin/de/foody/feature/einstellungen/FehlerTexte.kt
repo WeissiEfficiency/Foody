@@ -36,6 +36,7 @@ private val ARTEN = mapOf(
     "tagebuch_eintrag" to "Tagebuch-Eintrag",
     "off_produkt" to "Produkt (Open Food Facts)",
     "mahlzeit_vorlage" to "Vorlage",
+    "profil" to "Profil",
 )
 
 /** Überschrift über den nicht übertragenen Einträgen unter „Konto“. */

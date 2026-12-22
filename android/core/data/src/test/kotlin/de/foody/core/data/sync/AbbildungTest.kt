@@ -14,6 +14,7 @@ import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.PlanEintragEntity
+import de.foody.core.data.db.ProfilEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.SyncRevisionEntity
@@ -162,6 +163,7 @@ class AbbildungTest {
         db.tagebuchDao().upsert(tagebuch)
         db.offProduktDao().upsert(offProdukt)
         db.mahlzeitVorlageDao().upsert(vorlage)
+        db.profilDao().upsert(ProfilEntity(geschlecht = "MANN", altersgruppe = "AB_51", createdAt = 90, updatedAt = 90))
     }
 
     /** Wie der Sync-Speicher (Task 7): beim Anwenden ruhen Outbox- und Pflege-Trigger. */
@@ -190,6 +192,7 @@ class AbbildungTest {
         db.tagebuchDao().alle(),
         db.offProduktDao().alle(),
         db.mahlzeitVorlageDao().alle(),
+        db.profilDao().alle(),
     )
 
     @Test
@@ -199,6 +202,7 @@ class AbbildungTest {
             RecordType.INGREDIENT to "z1", RecordType.INGREDIENT to "z2", RecordType.RECIPE to "r1",
             RecordType.MEAL_SLOT to "p1", RecordType.SHOPPING_LIST to "l1", RecordType.SHOPPING_ITEM to "a1",
             RecordType.TAGEBUCH_EINTRAG to "t1", RecordType.OFF_PRODUKT to "4000540000108", RecordType.MAHLZEIT_VORLAGE to "v1",
+            RecordType.PROFIL to "profil",
         )
         assertEquals(RecordType.entries.toSet(), ids.map { it.first }.toSet())
         val records = ids.map { (typ, id) -> record(quelle, typ, id) }
@@ -374,12 +378,13 @@ class AbbildungTest {
 
         val weg = listOf(
             RecordType.SHOPPING_LIST to "l1", RecordType.TAGEBUCH_EINTRAG to "t1", RecordType.INGREDIENT to "z1",
-            RecordType.MAHLZEIT_VORLAGE to "v1",
+            RecordType.MAHLZEIT_VORLAGE to "v1", RecordType.PROFIL to "profil",
         )
         for ((typ, id) in weg) anwendenWieSync(ziel, SyncRecord(id = id, type = typ, deleted = true, updatedAt = 100))
         assertEquals(emptyList(), ziel.einkaufslisteDao().alle())
         assertEquals(emptyList(), ziel.tagebuchDao().alle())
         assertEquals(emptyList(), ziel.mahlzeitVorlageDao().alle())
+        assertEquals(emptyList(), ziel.profilDao().alle())
         assertEquals(listOf("z2"), ziel.zutatDao().alle().map { it.id })
         // Löschen eines unbekannten Datensatzes ist kein Fehler.
         anwendenWieSync(ziel, SyncRecord(id = "gibtsnicht", type = RecordType.MEAL_SLOT, deleted = true, updatedAt = 100))

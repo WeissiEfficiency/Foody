@@ -4,7 +4,8 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * SQLite-Trigger (Fassung von Version 10, seit Version 12 mit `off_produkt`, seit 13 mit `mahlzeit_vorlage`): Sie
+ * SQLite-Trigger (Fassung von Version 10, seit Version 12 mit `off_produkt`, seit 13 mit `mahlzeit_vorlage`, seit 15
+ * mit `profil`): Sie
  * merken jede lokale Änderung der Wurzeltabellen und ihrer Kindtabellen in `sync_outbox` vor – in derselben
  * Transaktion wie die Änderung, sodass keine Schreibstelle den Sync vergessen kann.
  * Outbox-Trigger wirken nur bei `sync_state.active = 1` und `applyingRemote = 0`; fehlt die Zeile, bleibt der Sync aus.
@@ -38,6 +39,9 @@ object SyncTrigger {
 
     /** Wurzeltabellen seit Version 13 (ADR 0027). */
     private val wurzelnAb13 = listOf("mahlzeit_vorlage")
+
+    /** Wurzeltabellen seit Version 15 (ADR 0029). */
+    private val wurzelnAb15 = listOf("profil")
 
     private data class Kind(val tabelle: String, val eltern: String, val fremdschluessel: String)
 
@@ -129,8 +133,11 @@ object SyncTrigger {
     /** Die Trigger der Version 14 (Migration 13 → 14): Fassung 13 und die für Health Connect. Nie nachträglich ändern. */
     val anweisungenFassung14: List<String> = anweisungenFassung13 + hcTrigger
 
+    /** Die Trigger der Version 15 (Migration 14 → 15): Fassung 14 und `profil`. Nie nachträglich ändern. */
+    val anweisungenFassung15: List<String> = anweisungenFassung14 + wurzelnAb15.flatMap(::wurzelTrigger)
+
     /** Alle `CREATE TRIGGER`-Anweisungen der aktuellen Version (für `onCreate`). */
-    val anweisungen: List<String> = anweisungenFassung14
+    val anweisungen: List<String> = anweisungenFassung15
 
     private val namensMuster = Regex("""^CREATE TRIGGER IF NOT EXISTS (\w+) """)
 
@@ -146,6 +153,9 @@ object SyncTrigger {
     /** Namen der Trigger aus [anweisungenFassung13]. */
     val namenFassung13: List<String> = anweisungenFassung13.map { namensMuster.find(it)!!.groupValues[1] }
 
+    /** Namen der Trigger aus [anweisungenFassung14]. */
+    val namenFassung14: List<String> = anweisungenFassung14.map { namensMuster.find(it)!!.groupValues[1] }
+
     /** Legt alle Trigger an (idempotent). */
     fun anlegen(db: SupportSQLiteDatabase) = anweisungen.forEach(db::execSQL)
 
@@ -158,8 +168,11 @@ object SyncTrigger {
     /** Legt die Trigger der Fassung von Version 13 an (idempotent); spätere Tabellen gibt es dann noch nicht. */
     fun anlegenFassung13(db: SupportSQLiteDatabase) = anweisungenFassung13.forEach(db::execSQL)
 
-    /** Legt die Trigger der Fassung von Version 14 an (idempotent). */
+    /** Legt die Trigger der Fassung von Version 14 an (idempotent); spätere Tabellen gibt es dann noch nicht. */
     fun anlegenFassung14(db: SupportSQLiteDatabase) = anweisungenFassung14.forEach(db::execSQL)
+
+    /** Legt die Trigger der Fassung von Version 15 an (idempotent). */
+    fun anlegenFassung15(db: SupportSQLiteDatabase) = anweisungenFassung15.forEach(db::execSQL)
 
     /** Entfernt alle Trigger dieser Fassung. */
     fun entfernen(db: SupportSQLiteDatabase) = namen.forEach { db.execSQL("DROP TRIGGER IF EXISTS $it") }

@@ -215,6 +215,7 @@ class EchteDatenSyncTest {
                 RecordType.TAGEBUCH_EINTRAG -> dao.tagebuchIds()
                 RecordType.OFF_PRODUKT -> dao.offProduktIds()
                 RecordType.MAHLZEIT_VORLAGE -> dao.mahlzeitVorlageIds()
+                RecordType.PROFIL -> dao.profilIds()
             }.map { typ to it }
         }
     }

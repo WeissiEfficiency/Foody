@@ -35,7 +35,8 @@ interface SyncDao {
            UNION ALL SELECT 'shopping_item', id, 0, :jetzt FROM shopping_item
            UNION ALL SELECT 'tagebuch_eintrag', id, 0, :jetzt FROM tagebuch_eintrag
            UNION ALL SELECT 'off_produkt', id, 0, :jetzt FROM off_produkt
-           UNION ALL SELECT 'mahlzeit_vorlage', id, 0, :jetzt FROM mahlzeit_vorlage""",
+           UNION ALL SELECT 'mahlzeit_vorlage', id, 0, :jetzt FROM mahlzeit_vorlage
+           UNION ALL SELECT 'profil', id, 0, :jetzt FROM profil""",
     )
     suspend fun allesVormerken(jetzt: Long)
 
@@ -84,12 +85,14 @@ interface SyncDao {
 
     /**
      * Probleme mit dem Namen des lokalen Datensatzes für die Anzeige, neueste zuerst; ein Plan-Eintrag heißt wie sein
-     * Rezept. `name` ist `null`, wenn es den Datensatz lokal nicht gibt (etwa eine gescheiterte Abholung).
+     * Rezept, das Profil „Referenzwerte (DGE)“. `name` ist `null`, wenn es den Datensatz lokal nicht gibt (etwa eine
+     * gescheiterte Abholung).
      */
     @Query(
         """
         SELECT p.type AS typ, p.recordId AS id, p.code AS code, p.at AS seit,
-            COALESCE(z.canonicalName, r.name, pr.name, l.name, a.name, t.name, o.name, v.name) AS name
+            COALESCE(z.canonicalName, r.name, pr.name, l.name, a.name, t.name, o.name, v.name,
+                CASE WHEN pf.id IS NOT NULL THEN 'Referenzwerte (DGE)' END) AS name
         FROM sync_problem p
         LEFT JOIN ingredient z ON p.type = 'ingredient' AND z.id = p.recordId
         LEFT JOIN recipe r ON p.type = 'recipe' AND r.id = p.recordId
@@ -100,6 +103,7 @@ interface SyncDao {
         LEFT JOIN tagebuch_eintrag t ON p.type = 'tagebuch_eintrag' AND t.id = p.recordId
         LEFT JOIN off_produkt o ON p.type = 'off_produkt' AND o.id = p.recordId
         LEFT JOIN mahlzeit_vorlage v ON p.type = 'mahlzeit_vorlage' AND v.id = p.recordId
+        LEFT JOIN profil pf ON p.type = 'profil' AND pf.id = p.recordId
         ORDER BY p.at DESC, p.type, p.recordId
         """,
     )
@@ -203,4 +207,6 @@ interface SyncDao {
     @Query("SELECT id FROM off_produkt") suspend fun offProduktIds(): List<String>
 
     @Query("SELECT id FROM mahlzeit_vorlage") suspend fun mahlzeitVorlageIds(): List<String>
+
+    @Query("SELECT id FROM profil") suspend fun profilIds(): List<String>
 }

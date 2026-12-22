@@ -8,7 +8,7 @@ Sicherheit in `docs/security.md`. Der Verlauf der Phasen liegt im Git-Verlauf (S
 | Gruppe | Module |
 |---|---|
 | App unter `android/` | `:app` (Hülle), `:feature:{heute, rezepte, kochen, woche, einkauf, einstellungen, zutaten}`, `:core:{data, sync, scan, erkennung, gesundheit, designsystem, testing}`, `:katalog`, `:baselineprofile` |
-| Gemeinsam unter `shared/` | `:domain` (reines Kotlin), `:api-protocol` (Protokoll 5) |
+| Gemeinsam unter `shared/` | `:domain` (reines Kotlin), `:api-protocol` (Protokoll 6) |
 | Server unter `server/` | `:server-sync` (Ktor + SQLite), `:server` (nur `main`, Docker-Image) |
 | Build | `build-logic/` (Convention-Plugins) |
 
@@ -48,6 +48,8 @@ Reines Kotlin ohne Android, nur von der App genutzt, mit JVM-Tests (`:domain:tes
   `Suchrang` (Rang und Reihenfolge der Suche, Tippfehler, Ersatzwort, Regel 44; Begriff erfolgloser Suchen, Regel 45),
   `BlsDichte` (Regel 33), `StueckSchaetzung` (Regel 34).
 - Kochen: `StepIngredientMatcher`, `StepTimerParser`. Heute: `DailyPicks`. Tagebuch: `Tagebuch` (Summen, `skaliert`).
+- Referenzwerte: `Referenzwerte.kt` mit `Profil` (`Geschlecht`, `Altersgruppe`) und der festen Tabelle der
+  DGE/ÖGE-Referenzwerte für Erwachsene je Geschlecht und Altersgruppe (`Referenzwerte.fuer`, Regel 54, ADR 0029).
 - Fotoerkennung: `FotoAnweisung`, `ModellJson`, `FotoErkennung` (Antwort → freier Eintrag, Regel 29), `FotoVorschlag`.
 
 ## `:core:data`
@@ -55,8 +57,8 @@ Reines Kotlin ohne Android, nur von der App genutzt, mit JVM-Tests (`:domain:tes
 Room als einzige Quelle; Repositories bilden Zeilen auf `:domain`-Modelle ab, Schreiben über mehrere Tabellen in
 Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeigen deren Typen).
 
-- **Datenbank `foody.db`, Version 14** (`FoodyDatenbank`, Schemata 9–14 unter `android/core/data/schemas`).
-  `baueDatenbank` registriert `MIGRATION_9_10` bis `MIGRATION_13_14` und den Callback für neue Datenbanken, nie einen
+- **Datenbank `foody.db`, Version 15** (`FoodyDatenbank`, Schemata 9–15 unter `android/core/data/schemas`).
+  `baueDatenbank` registriert `MIGRATION_9_10` bis `MIGRATION_14_15` und den Callback für neue Datenbanken, nie einen
   destruktiven Fallback. 9 → 10 (Umstieg von der v1): Vorrat entfernt, `sync_state.kontoId` statt `householdId`, alle
   Trigger neu. 10 → 11: `tagebuch_eintrag.zucker` und `zuckerVollstaendig`. 11 → 12 (ADR 0026): die übrigen 21
   Nährstoffe als Spalten (`ZusatzNaehrwerte`, eingebettet) in `ingredient` und `tagebuch_eintrag`; im Katalog Art
@@ -66,11 +68,12 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   `mahlzeit_vorlage` (Mahlzeit-Vorlagen, Sync-Wurzel; die Positionen als JSON-Liste `VorlagePosition` in einer Spalte,
   Typwandler in `Converters`). 13 → 14 (ADR 0028): Tabelle `hc_offen(datum)` (Tage für Health Connect, nur lokal,
   weder Sync noch Sicherung; „Alle Daten löschen“ lässt sie stehen, damit Health Connect die Löschung mitbekommt) mit
-  den Triggern `hc_tagebuch_eintrag_ai/au/ad`. `SyncTrigger` führt die Trigger je Fassung (`anlegenFassung10` für die Migration
+  den Triggern `hc_tagebuch_eintrag_ai/au/ad`. 14 → 15 (ADR 0029): Tabelle `profil` (eine Zeile mit der ID
+  `profil`: Geschlecht und Altersgruppe als Enum-Namen, Sync-Wurzel). `SyncTrigger` führt die Trigger je Fassung (`anlegenFassung10` für die Migration
   9 → 10). Migrationstests laufen auf dem Emulator
   (`:core:data:connectedCheck`).
 - **Sync-Trigger** (`SyncTrigger`): Jede lokale Änderung an `ingredient`, `recipe`, `meal_slot`, `shopping_list`,
-  `shopping_item`, `tagebuch_eintrag`, `off_produkt`, `mahlzeit_vorlage` und ihren Kindtabellen landet in derselben Transaktion in `sync_outbox`, nur bei
+  `shopping_item`, `tagebuch_eintrag`, `off_produkt`, `mahlzeit_vorlage`, `profil` und ihren Kindtabellen landet in derselben Transaktion in `sync_outbox`, nur bei
   `active = 1` und `applyingRemote = 0`. Room setzt `recursive_triggers = 1`: Jeder Trigger-Rumpf macht seine eigene
   WHEN-Bedingung falsch (`MAX(jetzt, alt + 1)`). Auf Wurzeltabellen `@Upsert` statt `REPLACE`, das sonst die
   Lösch-Trigger auslöst. Die Trigger `hc_tagebuch_eintrag_*` merken ohne Bedingung jeden Tag eines neuen,
@@ -85,13 +88,14 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   (Regel 45). `VorlagenRepository` (Paket `vorlagen`, Regel 52): Vorlage aus einer Mahlzeit anlegen (nicht
   Rechenbares als freie Position), umbenennen, löschen und in einer Transaktion eintragen (Zutaten und Rezepte über
   `TagebuchRepository.ausZutat`/`ausRezept`; `nurInLeere` für die Mahlzeitkarte). „Rückgängig“ danach über
-  `TagebuchRepository.entfernen`.
+  `TagebuchRepository.entfernen`. `ProfilRepository` (Paket `profil`, Regel 54): das Profil als `Flow<Profil>` und
+  `setzen` (Upsert; dieselbe Wahl schreibt nichts).
 - **Fotos** (`FotoAblage`, `FotoIndex`): `filesDir/recipe_images`, höchstens 1.600 px und 600 KB, JPEG 85.
   Kamerafotos über `KameraDatei` und den FileProvider `KameraFotoProvider` (`cache/kamera/`, `cache/scan/`,
   `cache/mahlzeit/`).
-- **Sicherung** (`Sicherung`): ZIP mit `backup.json` (Format 5, liest auch 4 und 3; übrige Nährwerte als Map nach
-  `Nutrient.schluessel`, dazu `offProdukte` und seit 5 `vorlagen`) und `photos/`; Import ersetzt alles atomar und ist bei
-  aktivem Sync gesperrt; `allesLoeschen()` leert die Fachtabellen und spielt den Startkatalog neu ein. Prüfungen beim
+- **Sicherung** (`Sicherung`): ZIP mit `backup.json` (Format 6, liest auch 5, 4 und 3; übrige Nährwerte als Map nach
+  `Nutrient.schluessel`, dazu `offProdukte`, seit 5 `vorlagen` und seit 6 `profil`) und `photos/`; Import ersetzt alles
+  atomar (eine Sicherung vor Format 6 lässt das Profil stehen) und ist bei aktivem Sync gesperrt; `allesLoeschen()` leert die Fachtabellen und spielt den Startkatalog neu ein. Prüfungen beim
   Wiederherstellen: `docs/security.md`.
 - **Startdaten und Nachträge** beim App-Start (`FoodyApp`): `StartdatenLader` (Startkatalog `Startdaten`, versioniert;
   Werte der BLS-Zeilen aus `StartdatenBls`, einem geprüften Abzug des Auszugs; überschreibt bearbeitete Felder nicht und
@@ -272,7 +276,8 @@ Heute, Tagebuch und Eintragen.
   Details; Vorschau beim Anlegen aus dem Plan (höchstens 28 Tage), „Mit Plan abgleichen“ (ADR 0004, Regel 10),
   frühere Listen. Abgewählte Plan-Artikel merkt `IgnorierteSchluessel` je Liste lokal.
 - **`:feature:einstellungen`:** Konto und Sync („Server verbinden“, ab Android 17 vorher die Erlaubnis fürs Heimnetz,
-  `Heimnetz.kt`), Darstellung (Modus, Farbwelt), Tagesziel mit Zucker-Richtwert, Zutaten (Katalog, Online-Produktsuche,
+  `Heimnetz.kt`), Darstellung (Modus, Farbwelt), Tagesziel mit Zucker-Richtwert, „Für die Referenzwerte (DGE)“
+  (Geschlecht und Altersgruppe als Chips, synchronisiert; `ReferenzwerteAbschnitt`, ADR 0029), Zutaten (Katalog, Online-Produktsuche,
   BLS-Quellenangabe), Fotoerkennung (Modell importieren), Health Connect (Schalter mit Erlaubnis-Anfrage, Status,
   Erklärung, Foody-Daten löschen; ADR 0028), Rezepte (Markdown importieren), Mahlzeit-Vorlagen
   (umbenennen, löschen; Regel 52), Sicherung, Daten
@@ -285,7 +290,7 @@ Heute, Tagebuch und Eintragen.
 
 ## Server (`:server-sync`, `:server`)
 
-Ktor + SQLite, Routen unter `/api/v3` (nur `GET /health` liegt außerhalb), Header `X-Foody-Protocol` (`Protocol.VERSION = 5` in `:api-protocol`, auch das Minimum; 5 bringt `mahlzeit_vorlage`, ADR 0027); ein
+Ktor + SQLite, Routen unter `/api/v3` (nur `GET /health` liegt außerhalb), Header `X-Foody-Protocol` (`Protocol.VERSION = 6` in `:api-protocol`, auch das Minimum; 5 bringt `mahlzeit_vorlage`, ADR 0027, 6 das `profil`, ADR 0029); ein
 älterer Header ergibt `409 protocol_too_old`, ein neuerer `409 server_too_old`. Betrieb und Update: `server/README.md`.
 
 - **Konten:** ein Konto je Person (ADR 0011), angelegt nur mit `foody-admin konto-anlegen` oder beim ersten Start aus

@@ -6,6 +6,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import de.foody.api.protocol.ProfilPayload
 import de.foody.domain.MeasureUnit
 import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.Nutrient
@@ -16,11 +17,12 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 /*
- * Fachtabellen von foody.db, Version 13. Tabellen-, Spalten- und Indexnamen, Typen, NOT NULL, Standardwerte und
+ * Fachtabellen von foody.db, Version 15. Tabellen-, Spalten- und Indexnamen, Typen, NOT NULL, Standardwerte und
  * Fremdschlüssel entsprechen Schema 9 der v1 (SchemaVergleichTest), damit die Datenbank auf dem Handy per
  * Migration 9 → 10 übernommen werden konnte; Version 11 ergänzt den Zucker im Tagebuch, Version 12 die Nährwerte von
  * V4, Herkunft, Produkte, Open Food Facts und erfolglose Suchen (ADR 0026), Version 13 die Mahlzeit-Vorlagen
- * (ADR 0027). Die Eigenschaften heißen wie die Spalten.
+ * (ADR 0027), Version 14 die offenen Tage für Health Connect (ADR 0028), Version 15 das Profil für die
+ * Referenzwerte (ADR 0029). Die Eigenschaften heißen wie die Spalten.
  */
 
 /** Zutat mit Nährwerten (`ingredient`). */
@@ -310,3 +312,17 @@ data class SucheOhneTrefferEntity(
  */
 @Entity(tableName = "hc_offen")
 data class HcOffenEntity(@PrimaryKey val datum: LocalDate)
+
+/**
+ * Profil für die Referenzwerte (`profil`, seit Version 15, ADR 0029): genau eine Zeile mit der ID [ProfilPayload.ID].
+ * Geschlecht und Altersgruppe als Enum-Namen (`Geschlecht`, `Altersgruppe`) oder `null` für „Keine Angabe“; ein
+ * unbekannter Name gilt beim Lesen als `null`. Synchronisiert wie eine Wurzeltabelle.
+ */
+@Entity(tableName = "profil")
+data class ProfilEntity(
+    @PrimaryKey val id: String = ProfilPayload.ID,
+    val geschlecht: String? = null,
+    val altersgruppe: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long,
+)

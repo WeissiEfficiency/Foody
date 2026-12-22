@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.room.withTransaction
 import de.foody.api.protocol.PayloadValidator
+import de.foody.api.protocol.ProfilPayload
 import de.foody.api.protocol.ZahlGrenzen
 import de.foody.core.data.Einstellungsschluessel
 import de.foody.core.data.db.ArbeitsschrittEntity
@@ -18,6 +19,7 @@ import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.PlanEintragEntity
+import de.foody.core.data.db.ProfilEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.TagebuchEintragEntity
@@ -87,8 +89,8 @@ sealed interface LoeschErgebnis {
 
 /**
  * Sicherung aller Daten als ZIP – wie in der v1 mit `backup.json` und den Rezeptfotos unter `photos/<n>.jpg`
- * (Aufbau in [SicherungDaten]). Geschrieben wird Format 5, gelesen auch Format 4 (ohne Vorlagen) und 3 (danach laufen
- * die Nachträge alter Tagebuchwerte erneut, [nachtragenNachImport]); Sicherungen der v1 (mit Vorrat, auch die
+ * (Aufbau in [SicherungDaten]). Geschrieben wird Format 6, gelesen auch Format 5 (ohne Profil), 4 (auch ohne Vorlagen)
+ * und 3 (danach laufen die Nachträge alter Tagebuchwerte erneut, [nachtragenNachImport]); Sicherungen der v1 (mit Vorrat, auch die
  * älteren reinen JSON-Dateien) lehnt der Import mit [V1_SICHERUNG] ab (C8).
  *
  * Der Import **ersetzt** alle Daten (wie v1) und ist nur bei getrenntem Sync erlaubt. Er ist atomar: Fotos werden
@@ -216,6 +218,7 @@ class Sicherung(
         vorlagen = db.mahlzeitVorlageDao().alle().map {
             SicherungDaten.Vorlage(it.id, it.name, it.mahlzeit, it.positionen, it.createdAt, it.updatedAt)
         },
+        profil = db.profilDao().nachId(ProfilPayload.ID)?.let { SicherungDaten.Profil(it.geschlecht, it.altersgruppe, it.createdAt, it.updatedAt) },
     )
 
     // ---- Lesen -----------------------------------------------------------------------------------------------
@@ -378,6 +381,10 @@ class Sicherung(
         val tagebuch: List<TagebuchEintragEntity>,
         val offProdukte: List<OffProduktEntity>,
         val vorlagen: List<MahlzeitVorlageEntity>,
+        /** Nur wenn [profilErsetzen]: das Profil der Sicherung, `null` = keins. */
+        val profil: ProfilEntity?,
+        /** Ab Format 6 ersetzt die Sicherung das Profil; ältere Formate kennen keins und lassen das vorhandene stehen. */
+        val profilErsetzen: Boolean,
     )
 
     private fun abbilden(d: SicherungDaten, abgelegt: Map<String, String>) = Eintraege(
@@ -458,7 +465,19 @@ class Sicherung(
             ).mitNaehrwerten(it.basis?.let(NutrientBasis::valueOf), it.naehrwerte.alsNaehrwerte(::zahl))
         },
         vorlagen = d.vorlagen.map(::vorlage),
+        profil = d.profil?.let(::profil),
+        profilErsetzen = (d.format ?: 0) >= SicherungDaten.FORMAT_MIT_PROFIL,
     )
+
+    /**
+     * Profil aus der Sicherung, geprüft wie im Sync ([PayloadValidator]): Ein unbekanntes Geschlecht oder eine
+     * unbekannte Altersgruppe lässt den Import scheitern ([UNGUELTIGES_PROFIL]), sonst lehnte der Server es dauerhaft ab.
+     */
+    private fun profil(p: SicherungDaten.Profil): ProfilEntity {
+        val e = ProfilEntity(geschlecht = p.geschlecht, altersgruppe = p.altersgruppe, createdAt = p.createdAt, updatedAt = p.updatedAt)
+        if (PayloadValidator.validate(Abbildung.profilAlsSyncRecord(e)) != null) throw SicherungsFehler(UNGUELTIGES_PROFIL)
+        return e
+    }
 
     /**
      * Vorlage aus der Sicherung, geprüft wie im Sync: Der [PayloadValidator] prüft den Datensatz, den die Abbildung
@@ -535,9 +554,15 @@ class Sicherung(
         }
     }
 
-    /** Leert alle Fachtabellen und schreibt die Sicherung hinein; nur in einer Transaktion aufrufen. */
+    /**
+     * Leert alle Fachtabellen und schreibt die Sicherung hinein; nur in einer Transaktion aufrufen. Eine Sicherung vor
+     * Format 6 kennt kein Profil: Das vorhandene bleibt dann stehen (es ist eine Einstellung, keine Datensammlung, und
+     * eine alte Sicherung hat dazu nichts zu sagen). Ab Format 6 gilt das Profil der Sicherung, auch „keins“.
+     */
     private suspend fun ersetzen(e: Eintraege) {
+        val profil = if (e.profilErsetzen) e.profil else db.profilDao().nachId(ProfilPayload.ID)
         db.fachdatenLeeren(mitZutaten = true)
+        profil?.let { db.profilDao().upsert(it) }
         e.zutaten.forEach { db.zutatDao().upsert(it) }
         e.rezepte.forEach { db.rezeptDao().upsert(it) }
         e.rezeptZutaten.forEach { db.rezeptZutatDao().upsert(it) }
@@ -567,6 +592,7 @@ class Sicherung(
         const val BESCHAEDIGT = "Die Sicherung ist beschädigt oder unvollständig"
         const val ZU_GROSS = "Sicherung zu groß"
         const val UNSICHERER_PFAD = "Die Sicherung enthält unzulässige Dateipfade"
+        const val UNGUELTIGES_PROFIL = "Ungültiges Profil in der Sicherung"
         const val UNGUELTIGE_VORLAGE = "Ungültige Mahlzeit-Vorlage in der Sicherung"
         const val V1_SICHERUNG = "Sicherung der v1 – die App liest nur noch Sicherungen, die sie selbst erstellt hat"
 

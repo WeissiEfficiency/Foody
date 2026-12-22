@@ -114,10 +114,11 @@ class SyncTriggerTest {
                 createdAt = 1, updatedAt = 2,
             ),
         )
+        db.profilDao().upsert(ProfilEntity(geschlecht = "FRAU", createdAt = 1, updatedAt = 2))
         assertEquals(
             setOf(
                 "ingredient" to "z1", "recipe" to "r1", "meal_slot" to "p1", "shopping_list" to "l1", "shopping_item" to "a1",
-                "tagebuch_eintrag" to "t1", "off_produkt" to "4000540000108", "mahlzeit_vorlage" to "v1",
+                "tagebuch_eintrag" to "t1", "off_produkt" to "4000540000108", "mahlzeit_vorlage" to "v1", "profil" to "profil",
             ),
             outbox().map { it.first to it.second }.toSet(),
         )
@@ -142,6 +143,18 @@ class SyncTriggerTest {
         assertEquals(listOf(Triple("mahlzeit_vorlage", "v1", false)), outbox())
         db.mahlzeitVorlageDao().loeschen("v1")
         assertEquals(listOf(Triple("mahlzeit_vorlage", "v1", true)), outbox())
+    }
+
+    /** Seit Version 15: Das Profil ist eine Wurzeltabelle mit einer Zeile. */
+    @Test
+    fun profilAendernUndLoeschenMerktVor() = runTest {
+        val p = ProfilEntity(createdAt = 1, updatedAt = 1)
+        db.profilDao().upsert(p)
+        syncAktiv()
+        db.profilDao().upsert(p.copy(altersgruppe = "AB_25", updatedAt = 2))
+        assertEquals(listOf(Triple("profil", "profil", false)), outbox())
+        db.profilDao().loeschen("profil")
+        assertEquals(listOf(Triple("profil", "profil", true)), outbox())
     }
 
     private fun eintrag(id: String, datum: LocalDate = tag, updatedAt: Long = 2) = TagebuchEintragEntity(
@@ -292,6 +305,7 @@ class SyncTriggerTest {
         val tabellen = listOf(
             "ingredient", "recipe", "meal_slot", "shopping_list", "shopping_item", "tagebuch_eintrag",
             "recipe_ingredient", "instruction_step", "shopping_item_source", "off_produkt", "mahlzeit_vorlage",
+            "profil",
         )
         for (t in tabellen) for (e in listOf("ai", "au", "ad")) assertTrue("sync_${t}_$e" in SyncTrigger.namen, "sync_${t}_$e fehlt")
         for (e in listOf("ai", "au", "ad")) assertTrue("hc_tagebuch_eintrag_$e" in SyncTrigger.namen, "hc_tagebuch_eintrag_$e fehlt")

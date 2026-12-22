@@ -4,6 +4,7 @@ import de.foody.api.protocol.ErrorCode
 import de.foody.api.protocol.IngredientPayload
 import de.foody.api.protocol.MahlzeitVorlagePayload
 import de.foody.api.protocol.OffProduktPayload
+import de.foody.api.protocol.ProfilPayload
 import de.foody.api.protocol.Protocol
 import de.foody.api.protocol.PullResponse
 import de.foody.api.protocol.PushStatus
@@ -303,6 +304,45 @@ class SyncTest {
         assertEquals(ErrorCode.PROTOCOL_TOO_OLD, alt.errorCode())
     }
 
+    /**
+     * Protokoll 6: Das Profil hat eine feste ID. Zwei Geräte legen es unabhängig an; beim ersten Senden ohne `baseRev`
+     * gewinnt der jüngere Stand (wie bei den Startzutaten), danach die letzte Änderung.
+     */
+    @Test
+    fun profilMitFesterIdNachLetzterAenderung() = testServer { env ->
+        val (token, _) = env.setupKonto()
+        fun profil(p: ProfilPayload, updatedAt: Long, baseRev: Long? = null) =
+            SyncRecord(id = ProfilPayload.ID, type = RecordType.PROFIL, updatedAt = updatedAt, baseRev = baseRev, payload = obj(p))
+        val frau = ProfilPayload(geschlecht = "FRAU", altersgruppe = "AB_25")
+        val erstes = client.pushOk(token, listOf(profil(frau, updatedAt = 10))).results.single()
+        assertEquals(PushStatus.ACCEPTED, erstes.status)
+
+        // Das andere Gerät hatte früher gewählt und kannte den Server-Stand nicht: Der Stand des Servers bleibt.
+        val aelter = client.pushOk(token, listOf(profil(ProfilPayload(geschlecht = "MANN"), updatedAt = 5))).results.single()
+        assertEquals(PushStatus.MERGED, aelter.status)
+        assertEquals(frau, Protocol.json.decodeFromJsonElement<ProfilPayload>(aelter.current!!.payload!!))
+
+        // Eine spätere Änderung mit bekanntem Stand gewinnt.
+        val mann = ProfilPayload(geschlecht = "MANN", altersgruppe = "AB_51")
+        assertEquals(PushStatus.ACCEPTED, client.pushOk(token, listOf(profil(mann, updatedAt = 20, baseRev = erstes.rev))).results.single().status)
+        val pulled = client.pull(token, 0).records.single()
+        assertEquals(RecordType.PROFIL, pulled.type)
+        assertEquals(mann, Protocol.json.decodeFromJsonElement<ProfilPayload>(pulled.payload!!))
+
+        val andereId = profil(mann, updatedAt = 30).copy(id = "abababab-abab-4bab-8bab-abababababab")
+        val unbekannt = profil(ProfilPayload(geschlecht = "DIVERS"), updatedAt = 30)
+        assertEquals(listOf(PushStatus.REJECTED, PushStatus.REJECTED), client.pushOk(token, listOf(andereId, unbekannt)).results.map { it.status })
+    }
+
+    /** Eine App mit Protokoll 5 kennt profil nicht und bekommt „bitte aktualisieren“ statt eines Dekodierfehlers. */
+    @Test
+    fun appMitProtokollFuenfMussAktualisieren() = testServer { env ->
+        val (token, _) = env.setupKonto()
+        val alt = client.get("/api/v3/sync/pull?since=0") { protocol(5); bearerAuth(token) }
+        assertEquals(io.ktor.http.HttpStatusCode.Conflict, alt.status)
+        assertEquals(ErrorCode.PROTOCOL_TOO_OLD, alt.errorCode())
+    }
+
     /** Eine App ohne Tagebuch-Typ (Protokoll 1) bekommt „bitte aktualisieren“ statt eines Dekodierfehlers. */
     @Test
     fun appOhneTagebuchMussAktualisieren() = testServer { env ->
@@ -310,6 +350,6 @@ class SyncTest {
         val alt = client.get("/api/v3/sync/pull?since=0") { protocol(1); bearerAuth(token) }
         assertEquals(io.ktor.http.HttpStatusCode.Conflict, alt.status)
         assertEquals(ErrorCode.PROTOCOL_TOO_OLD, alt.errorCode())
-        assertEquals(5, Protocol.MIN_VERSION)
+        assertEquals(6, Protocol.MIN_VERSION)
     }
 }

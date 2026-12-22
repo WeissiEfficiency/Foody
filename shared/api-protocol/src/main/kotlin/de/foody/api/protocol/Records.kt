@@ -25,6 +25,9 @@ enum class RecordType(val wire: String) {
 
     /** Mahlzeit-Vorlage mit ihren Positionen als ein Datensatz (Protokoll 5, ADR 0027). */
     @SerialName("mahlzeit_vorlage") MAHLZEIT_VORLAGE("mahlzeit_vorlage"),
+
+    /** Profil für die Referenzwerte (Protokoll 6, ADR 0029); genau ein Datensatz mit der ID [ProfilPayload.ID]. */
+    @SerialName("profil") PROFIL("profil"),
 }
 
 /**

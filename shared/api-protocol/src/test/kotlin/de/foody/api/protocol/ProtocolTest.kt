@@ -28,7 +28,7 @@ class ProtocolTest {
         assertEquals(
             listOf(
                 "ingredient", "recipe", "meal_slot", "shopping_list", "shopping_item", "tagebuch_eintrag", "off_produkt",
-                "mahlzeit_vorlage",
+                "mahlzeit_vorlage", "profil",
             ),
             RecordType.entries.map { it.wire },
         )
@@ -88,6 +88,7 @@ class ProtocolTest {
                     ),
                 ),
             ),
+            RecordType.PROFIL to ProfilPayload(geschlecht = "FRAU", altersgruppe = "AB_25"),
         )
         assertEquals(RecordType.entries.toSet(), samples.keys)
         for ((type, expected) in samples) {
@@ -100,6 +101,7 @@ class ProtocolTest {
                 is TagebuchPayload -> obj(expected)
                 is OffProduktPayload -> obj(expected)
                 is MahlzeitVorlagePayload -> obj(expected)
+                is ProfilPayload -> obj(expected)
                 else -> error("unerwartet")
             }
             assertEquals(expected, type.decode(encoded), type.name)
@@ -116,10 +118,10 @@ class ProtocolTest {
     }
 
     @Test
-    fun version5() {
-        assertEquals(5, Protocol.VERSION)
-        // Eine App mit Protokoll 4 kennt mahlzeit_vorlage nicht: Sie muss aktualisiert werden, statt am Pull zu scheitern.
-        assertEquals(5, Protocol.MIN_VERSION)
+    fun version6() {
+        assertEquals(6, Protocol.VERSION)
+        // Eine App mit Protokoll 5 kennt profil nicht: Sie muss aktualisiert werden, statt am Pull zu scheitern.
+        assertEquals(6, Protocol.MIN_VERSION)
     }
 
     @Test

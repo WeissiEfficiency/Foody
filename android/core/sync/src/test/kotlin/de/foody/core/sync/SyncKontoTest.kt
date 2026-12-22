@@ -21,14 +21,19 @@ import de.foody.core.data.db.SyncZustandEntity
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.fotos.FotoAblage
 import de.foody.core.data.fotos.FotoIndex
+import de.foody.core.data.profil.ProfilRepository
 import de.foody.core.data.sync.SyncSpeicher
+import de.foody.domain.Altersgruppe
+import de.foody.domain.Geschlecht
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
+import de.foody.domain.Profil
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -230,6 +235,39 @@ class SyncKontoTest {
         assertFalse(RecordType.RECIPE to "r1" in stand, "Verworfenes geht nie zum Server")
         assertFalse(RecordType.INGREDIENT to "pfeffer" in stand)
         assertTrue(RecordType.RECIPE to "s1" in stand)
+    }
+
+    /** ADR 0029: Das Profil gleicht sich zwischen zwei Geräten ab; „Ersetzen“ verwirft das lokale und nimmt das des Servers. */
+    @Test
+    fun profilZwischenZweiGeraeten() = syncServerTest { server ->
+        val (name, kontoId) = server.kontoAnlegen()
+        // Gerät B hat schon gewählt und bringt sein Profil auf den Server (eigenes Token, wie in ersetzenVerwirftLokales).
+        val dbB = neueDb()
+        val ablageB = FotoAblage(context)
+        val speicherB = SyncSpeicher(dbB, ablageB, FotoIndex(dbB.syncDao(), ablageB))
+        var tokenB: String? = null
+        val zugangB = KtorServerZugang(TEST_BASIS, client) { tokenB }
+        tokenB = zugangB.anmelden(LoginRequest(name, TEST_PASSWORT, "B")).token
+        ProfilRepository(dbB) { 10 }.setzen(Geschlecht.FRAU, Altersgruppe.AB_25)
+        speicherB.aktivieren(TEST_BASIS, kontoId, allesHochladen = true)
+        val laufB = SyncLauf(speicherB) { zugangB }
+        assertIs<SyncErgebnis.Fertig>(laufB.ausfuehren())
+        assertTrue(RecordType.PROFIL to "profil" in serverStand(client, name))
+
+        // Gerät A hatte später anders gewählt, verwirft beim Ersetzen aber sein Profil
+        val a = Geraet(client)
+        ProfilRepository(a.db) { 20 }.setzen(Geschlecht.MANN, null)
+        assertEquals(Ergebnis.Erfolg(Unit), a.konto.anmelden(TEST_BASIS, name, TEST_PASSWORT, "A"))
+        a.konto.aktivieren(ErsterSync.ERSETZEN)
+        assertEquals(Profil(), ProfilRepository(a.db) { 0 }.profil().first())
+        assertIs<SyncErgebnis.Fertig>(a.lauf.ausfuehren())
+        assertEquals(Profil(Geschlecht.FRAU, Altersgruppe.AB_25), ProfilRepository(a.db) { 0 }.profil().first())
+
+        // Eine Änderung auf A kommt auf B an
+        ProfilRepository(a.db) { 30 }.setzen(Geschlecht.FRAU, Altersgruppe.AB_51)
+        assertIs<SyncErgebnis.Fertig>(a.lauf.ausfuehren())
+        assertIs<SyncErgebnis.Fertig>(laufB.ausfuehren())
+        assertEquals(Profil(Geschlecht.FRAU, Altersgruppe.AB_51), ProfilRepository(dbB) { 0 }.profil().first())
     }
 
     @Test

@@ -71,7 +71,7 @@ class ServerZugangTest {
     }
 
     @Test
-    fun headerFuenfWirdGesendet() {
+    fun headerSechsWirdGesendet() {
         var protokoll: String? = null
         var anmeldung: String? = null
         var loginAnmeldung: String? = "nicht aufgerufen"
@@ -94,7 +94,7 @@ class ServerZugangTest {
             val zugang = zugang { "mein-token" }
             assertEquals(7, zugang.pull(since = 7, limit = 50).nextCursor)
             assertEquals(Protocol.VERSION.toString(), protokoll)
-            assertEquals("5", protokoll)
+            assertEquals("6", protokoll)
             assertEquals("Bearer mein-token", anmeldung)
             zugang.anmelden(LoginRequest("a", "b", "c"))
             // Die Anmeldung schickt nie ein (altes) Token mit.

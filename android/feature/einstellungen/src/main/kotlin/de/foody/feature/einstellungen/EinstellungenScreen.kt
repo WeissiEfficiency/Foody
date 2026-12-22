@@ -141,6 +141,7 @@ fun EinstellungenRoute(
                     zielUngueltig = !vm.tageszielEingabe(neu)
                     if (!zielUngueltig) zielFehler = false
                 }
+                ReferenzwerteAbschnitt(z.profil, vm::geschlechtSetzen, vm::altersgruppeSetzen)
                 ZutatenAbschnitt(z.zutaten, z.onlineSuche, onZutaten, vm::onlineSucheSetzen)
                 FotoErkennungAbschnitt(z, vm::fotoErkennungSetzen, onInstallieren = modellDialog, onEntfernen = { modellEntfernen = true })
                 HealthConnectAbschnitt(z, erlaubnisAnfragen, vm::gesundheitAusschalten, rechteOeffnen, vm::gesundheitLoeschen)

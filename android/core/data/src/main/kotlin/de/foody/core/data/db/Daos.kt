@@ -438,3 +438,20 @@ interface HcOffenDao {
      */
     @Query("DELETE FROM hc_offen WHERE datum < :ab") suspend fun vorVergessen(ab: LocalDate)
 }
+
+/** Profil für die Referenzwerte (`profil`, seit Version 15): höchstens eine Zeile mit der ID `profil`. */
+@Dao
+interface ProfilDao {
+    @Query("SELECT * FROM profil ORDER BY id") suspend fun alle(): List<ProfilEntity>
+
+    @Query("SELECT * FROM profil WHERE id = :id") suspend fun nachId(id: String): ProfilEntity?
+
+    /** Die eine Zeile, laufend aktuell; `null`, solange nie etwas gewählt wurde. */
+    @Query("SELECT * FROM profil WHERE id = :id") fun beobachten(id: String): Flow<ProfilEntity?>
+
+    @Upsert suspend fun upsert(e: ProfilEntity)
+
+    @Query("DELETE FROM profil WHERE id = :id") suspend fun loeschen(id: String)
+
+    @Query("DELETE FROM profil") suspend fun alleLoeschen()
+}
