@@ -26,11 +26,15 @@ Bestandsaufnahme für Foody V4 (Konzept 1, Schritt 1). Geprüft am 15.12.2026, S
 - **Die Doku ist zu viel und teils falsch.** Sie bremst jede neue Claude-Session. Dazu kommt Code für große Schrift, den
   du nicht brauchst.
 
-| Ampel | Anzahl Funktionen |
-|---|---|
-| 🟢 grün | 32 |
-| 🟡 gelb | 29 |
-| 🔴 rot | 11 |
+| Ampel | 15.12. (V3) | 22.12. (V4) |
+|---|---|---|
+| 🟢 grün | 32 | 60 |
+| 🟡 gelb | 29 | 9 |
+| 🔴 rot | 11 | 0 |
+| – gestrichen oder nicht bewertet | – | 4 |
+
+**Die Tabellen der Funktionen zeigen den Stand der Abnahme V4 (22.12.2026).** Kurzfassung oben, Messwerte und
+„Konzept und Wirklichkeit“ beschreiben die V3 vom 15.12.
 
 ## So wurde geprüft
 
@@ -65,7 +69,7 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | Sicherung (ZIP) | 🟢 | Importe sind gegen manipulierte Dateien geschützt | `Sicherung.kt` |
 | Aufbau in Module | 🟢 | Bereiche kennen sich nicht, Abhängigkeiten nur nach unten | alle `build.gradle.kts` |
 | Platz für eine zweite App (Sport-App) | 🟢 | Bausteine sind vorbereitet; die Katalog-App zeigt schon, dass es geht | `settings.gradle.kts` |
-| Sicherheitswarnungen (Dependabot) | 🟡 | 12 offen (1 kritisch, 5 hoch, 3 mittel, 3 niedrig), alle nur in Werkzeugen zum Bauen und Prüfen; nichts davon steckt in der App auf dem Handy oder im Server | Tabelle unter „Messwerte“ |
+| Sicherheitswarnungen (Dependabot) | 🟡 | Die 12 vom 15.12. stecken nur in Werkzeugen zum Bauen und Prüfen (Tabelle unter „Messwerte“); A20–A23 (Kann). Zwei weitere kamen mit Health Connect (altes Guava in der App), behoben mit Guava 33.7.2 | GitHub |
 | Test-Hilfen | 🟡 | Dieselben Hilfsfunktionen 5–7-mal kopiert statt an einer Stelle | `*/TestHilfen.kt` |
 | Ruhende Stile | – | Nicht bewertet (ADR 0024); bauen und testen fehlerfrei, sind aber gut ein Drittel des App-Codes | Technik-Bericht |
 
@@ -73,29 +77,29 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 
 | Funktion | Ampel | Warum | Beleg |
 |---|---|---|---|
-| „Zuletzt gegessen“ | 🟡 | Ein Eintrag in 3 Tipps, aber nur die letzten 6, kein „oft gegessen“, verschwindet beim Tippen | `Zuletzt.kt:7` |
-| Suche nach Grundlebensmitteln | 🟡 | 29 von 30 richtig unter den ersten drei, aber nur dank der Startdaten. Treffer stehen alphabetisch statt nach Güte („Ei“ zeigt zuerst Blätterteig), keine Tippfehler-Toleranz | Suchmessung |
-| Suche nach Marken | 🔴 | 0 von 20; keine Markendaten, Open Food Facts nur per Strichcode | Suchmessung |
+| „Zuletzt gegessen“ | 🟢 | „Zuletzt & oft“: 8 Einträge, jüngste und häufigste gemischt, filtert beim Tippen mit, Menge vom letzten Mal | Regeln 38, 47 |
+| Suche nach Grundlebensmitteln | 🟢 | 30 von 30 unter den ersten drei; beste Treffer zuerst, Tippfehler erlaubt | Abnahme 22.12. |
+| Suche nach Marken | 🟢 | 18 von 20 mit Open Food Facts (online, abschaltbar); gefundene Produkte sind danach offline da | Abnahme 22.12. |
 | Bundeslebensmittelschlüssel (BLS) | 🟢 | 7.140 Lebensmittel offline, 99,3 % mit allen Makros | Datenlücken |
-| BLS-Suche allein | 🟡 | Findet zusammengesetzte Wörter schlecht („Haferflocken“ → nur Plätzchen), BLS-Treffer stehen ganz unten | Suchmessung |
+| BLS-Suche allein | 🟢 | Katalog und BLS stehen in einer Liste nach Rang | Abnahme 22.12. |
 | Barcode | 🟢 | Erst im eigenen Katalog, sonst Open Food Facts (nur die Nummer wird gesendet, abschaltbar) | `OffProduktSuche.kt` |
-| Foto der Nährwerttabelle | 🟡 | Liest die Zahlen, aber 7 Tipps und 2 Eingaben: Name ist Pflicht, Menge leer; bekannte Fehlleser | Tipp-Zählung |
-| Foto vom Teller (KI auf dem Handy) | 🟡 | Läuft auf dem Gerät, aber 2,95 GB Modell, bis zu 90 s, Abnahme „passt einigermaßen“ | `foto-erkennung-plan.md` |
-| Eigener Eintrag | 🟡 | Funktioniert mit Prüfung, aber versteckt unten und 5–10 Tipps | Tipp-Zählung |
-| Plausibilitätsprüfung | 🟡 | Nur ein Hinweis, nur beim freien Eintrag, viel lockerer als die V4-Regel (35 % statt 15 %); gesättigte Fette und Natrium fehlen als Felder | `Plausibilitaet.kt` |
-| Dubletten erkennen | 🟡 | Nur bei gleichem Namen oder Strichcode, nicht bei ähnlichem Namen | Rechen-Bericht |
-| Open-Food-Facts-Daten getrennt speichern | 🟡 | Keine eigene Tabelle; ein Treffer wird eine normale Zutat. Das Konzept verlangt eine eigene Tabelle (Lizenz) | `Entities.kt` |
+| Foto der Nährwerttabelle | 🟢 | Name und Menge sind vorgeschlagen, nichts muss getippt werden; Werteprüfung fragt nach | Regeln 40, 47, 48 |
+| Foto vom Teller (KI auf dem Handy) | 🟡 | Unverändert: läuft auf dem Gerät, aber 2,95 GB Modell, bis zu 90 s, Abnahme „passt einigermaßen“; V28 (Kann) | `foto-erkennung-plan.md` |
+| Eigener Eintrag | 🟡 | Funktioniert mit Werteprüfung; mit Fotoerkennung steht „Frei eintragen“ weiter unten unter den Treffern, die Werte tippt man selbst | `Erfassen.kt` |
+| Plausibilitätsprüfung | 🟢 | V4-Regeln (15 %, Teil im Ganzen, Salz/Natrium …) mit Rückfrage auf allen Wegen | Regel 40 |
+| Dubletten erkennen | 🟢 | „Gibt es schon“ auch bei ähnlichem Namen | Regel 49 |
+| Open-Food-Facts-Daten getrennt speichern | 🟢 | Eigene Tabelle `off_produkt`, Quelle genannt | ADR 0026 |
 
 ### Nährwerte
 
 | Funktion | Ampel | Warum | Beleg |
 |---|---|---|---|
-| Umfang der Nährwerte | 🔴 | Nur 7 Werte (Energie, Eiweiß, KH, Fett, Ballaststoffe, Zucker, Salz). Keine Vitamine, Mineralstoffe, gesättigten Fette, kein Alkohol. V4-Ziel „≥ 80 % Mikros“ steht bei 0 % | `Model.kt:8` |
-| Was das Tagebuch festhält | 🔴 | Nur Energie, Eiweiß, KH, Fett, Zucker; **Ballaststoffe und Salz gehen beim Eintragen verloren** | `Entities.kt:183–205` |
-| Herkunft und „geschätzt“ im Tagebuch | 🔴 | Nur beim Bestätigen sichtbar, danach weg: Foto-Schätzung und Packungswert sehen gleich aus | `Entities.kt:183–207` |
-| Werte der Startdaten (379 Zutaten) | 🟡 | Makros zu 100 % da; 8 von 10 Testlebensmitteln innerhalb ±7 %, Banane +15 % kcal, Haferflocken +7 %; 12 BLS-Quellenangaben nicht nachvollziehbar | 10-Lebensmittel-Tabelle |
-| Stückgewichte | 🟡 | Banane, Apfel, Brotscheibe passen; Ei 60 g ist mit Schale (≈ +15–20 % kcal je Ei); 1 EL Öl eher hoch | Rechen-Bericht |
-| Fehlende Makros in Tagessummen | 🟡 | Unbekanntes Eiweiß/KH/Fett zählt still als 0; nur kcal und Zucker zeigen „mind.“ | `Tagebuch.kt:115–121` |
+| Umfang der Nährwerte | 🟢 | 28 Werte mit gesättigten Fettsäuren, Natrium, Alkohol, 18 Vitaminen und Mineralstoffen; je Mikronährstoff im Mittel BLS 97,9 %, Startdaten 75,1 % gefüllt (Ziel 80 %; der Rest sind Gewürze, Mischungen und Sammelnamen ohne amtlichen Wert) | ADR 0026, Abnahme 22.12. |
+| Was das Tagebuch festhält | 🟢 | Alle Nährwerte des Eintrags | ADR 0026 |
+| Herkunft und „geschätzt“ im Tagebuch | 🟢 | Gespeichert und in der Zeile des Eintrags zu sehen | ADR 0026 |
+| Werte der Startdaten (379 Zutaten) | 🟢 | Jetzt 386; 305 nehmen alle Werte ihres BLS-Eintrags, Banane und Haferflocken stimmen | Regel 50 |
+| Stückgewichte | 🟢 | Ei 52 g ohne Schale | Regel 50 |
+| Fehlende Makros in Tagessummen | 🟢 | Auch Eiweiß, Kohlenhydrate und Fett zeigen „mind.“ | Regel 43 |
 
 ### Rechnen
 
@@ -105,13 +109,13 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | Rezept: Werte je Portion, skalieren | 🟢 | Gleich bei 1–7 Portionen, keine Rundungsfehler | Prüf-Test `einheitenUndUmrechnung` |
 | Rezeptportion ins Tagebuch | 🟢 | Stimmt, Wochenplan zeigt dieselben 405 kcal | Beispieltag |
 | kJ ↔ kcal | 🟢 | Ein Faktor, einmal gerundet, ohne Verlust hin und zurück | Prüf-Test `rundungUndKjKcal` |
-| Energie aus Packungsangaben | 🟡 | Foody rechnet kcal aus kJ; die Packung rechnet anders → bis ±2 % gegenüber der aufgedruckten kcal | Bertolli, Ben's, Kölln |
-| Tagessumme kcal | 🟡 | Summe gerundeter Zeilen: Beispieltag 2.060 statt 2.061; Mahlzeiten-Eiweiß 125 g, Tag 126 g | Beispieltag |
-| Wochenplan-Tag gegen Tagebuch-Tag | 🟡 | Gleiche Gerichte, ±1 kcal (unterschiedlich gerundet) | Prüf-Test |
+| Energie aus Packungsangaben | 🟡 | Unverändert: Foody rechnet kcal aus kJ, die Packung rechnet anders → bis ±2 % gegenüber der aufgedruckten kcal; V18 (Kann) | Bertolli, Ben's, Kölln |
+| Tagessumme kcal | 🟢 | Bewusst so (Entscheidung 4): Summe gerundeter Zeilen, wenige kcal Unterschied | Entscheidung 4 |
+| Wochenplan-Tag gegen Tagebuch-Tag | 🟢 | Bewusst so (Entscheidung 4): gleiche Gerichte, ±1 kcal durch Runden | Entscheidung 4 |
 | Tagesziel und Rest | 🟢 | Richtig; es gibt aber nur ein kcal-Ziel, keine Ziele für Eiweiß oder Mikros | Beispieltag |
-| Zucker-Richtwert | 🟡 | Rechnung stimmt, misst aber allen Zucker, auch aus Obst und Milch: ein Tag mit Banane, Apfel, Milch, Quark ist „drüber“ | Beispieltag |
-| Wochenüberblick fürs Tagebuch | 🔴 | Gibt es nicht; nur der Wochenplan hat einen Durchschnitt | `PlanDurchschnitt.kt` |
-| Einheiten (g, ml, Stück, EL, TL) | 🟡 | Keine falsche Umrechnung; aber kein kg, l, Scheibe, Becher, Packung beim Eintragen; „Stück“ heißt je Zutat etwas anderes | Rechen-Bericht |
+| Zucker-Richtwert | 🟢 | Bewusst so (Entscheidung 5): zählt allen Zucker, auch aus Obst und Milch; V20 (Kann) | Entscheidung 5 |
+| Wochenüberblick fürs Tagebuch | 🟢 | Kalenderwoche mit Durchschnitt, Vitaminen und Mineralstoffen gegen die DGE-Referenzwerte | Regeln 54, 55 |
+| Einheiten (g, ml, Stück, EL, TL) | 🟡 | Keine falsche Umrechnung; aber kein kg, l, Scheibe, Becher, Packung beim Eintragen; V19 (Kann) | Rechen-Bericht |
 | ml ↔ g (Dichte) | 🟢 | Nur mit Dichte, sonst „nicht rechenbar“ statt einer falschen 0 | Prüf-Test |
 | Produkt anlegen, Menge ändern | 🟢 | Rückrechnung exakt, auch nach mehrfachem Ändern | Prüf-Test |
 | Widget-Zahlen | 🟢 | Rechnen mit derselben Funktion wie Heute und Tagebuch | `WidgetDaten.kt` |
@@ -127,25 +131,25 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | Kochen, Woche, Einkauf, Einstellungen | 🟢 | Wie geplant, nur Kleinigkeiten | Vergleichsbilder |
 | Tablet-Ansichten | 🟢 | Zweispaltig, wo es passt | Vergleichsbilder |
 | Packung scannen, Foto bestätigen | 🟢 | Herkunft und „geschätzt“ sind beim Bestätigen sichtbar | `PackungEingabe.kt` |
-| Tipps pro Eintrag (Ziel ≤ 3) | 🔴 | Nur „Zuletzt“, Rezept und geplante Mahlzeit schaffen es; Suche 5, Barcode 4, Nährwerttabelle 7, „wie gestern“ ≥ 9 | Tipp-Tabelle unten |
-| Eintragen: Suchseite | 🟡 | Kein Autofokus, Menge nicht vorbelegt, Treffer ohne kcal, sieht anders aus als die übrigen Suchen | `Erfassen.kt` |
-| „Eintragen“, „Scannen“, „Foto“ auf Heute | 🟡 | Eintragen ist nur ein kleines ⊕-Symbol; Scannen und Foto gibt es nur über die Widgets | `Kapitelmarke.kt:88` |
-| Mahlzeit-Vorlagen / „wie gestern“ | 🔴 | Gibt es nicht | `Zuletzt.kt` |
-| Zutatenkatalog | 🟡 | Kategorien heißen anders als die Einkaufsabteilungen; Art und Herkunft stehen in Liste und Editor (vorher nur Freitext „Quelle“) | `Startdaten.kt` |
-| Widgets | 🟡 | Funktionieren, aber in Systemfarben statt Farbwelt; „Schnell eintragen“ verspricht mehr, als es tut | Vergleichsbilder |
+| Tipps pro Eintrag (Ziel ≤ 3) | 🟢 | Alle häufigen Wege in höchstens 3 Tipps; nur Nährwerttabelle (4–5, zwei davon in der Kamera) und freier Eintrag brauchen mehr | Tipp-Tabelle unten |
+| Eintragen: Suchseite | 🟡 | Fokus, vorbelegte Menge und kcal je Treffer sind da; sieht noch anders aus als die übrigen Suchen, V22 (Kann) | `Erfassen.kt` |
+| „Eintragen“, „Scannen“, „Foto“ auf Heute | 🟢 | Drei gleich große Knöpfe | Vergleichsbilder |
+| Mahlzeit-Vorlagen / „wie gestern“ | 🟢 | Beides da, Vorlagen mit Sync | Regeln 51, 52 |
+| Zutatenkatalog | 🟡 | Art und Herkunft stehen in Liste und Editor; Kategorien heißen noch anders als die Einkaufsabteilungen, V23 (Kann) | `Startdaten.kt` |
+| Widgets | 🟡 | Unverändert: funktionieren, aber in Systemfarben statt Farbwelt; V21 (Kann) | Vergleichsbilder |
 | Kontraste der Farbwelten | 🟢 | Alle zugesagten Paare halten den Mindestkontrast | Kontrast-Rechnung |
 | Kontrast der Fehlertexte | 🟢 | Eigenes Rot je Farbwelt, überall mindestens 4,5 (vorher 2,7–4,1 in 7 von 8) | `KontrastTest.fehlerAlsText` |
 | Markierung nur durch Farbe | 🟢 | Vorausgefüllte und geschätzte Felder tragen ein Symbol, der Bildschirmleser nennt die Herkunft | `Vorausgefuellt.kt` |
 | Bildschirmleser | 🟢 | Gut beschriftet; Lücken auf der Eintragen-Seite geschlossen (V15) | Design-Bericht |
 | Größe der Tippflächen | 🟢 | Überall mindestens 48 dp | Design-Bericht |
-| Baustein „Initiale“ | 🔴 | Wird nirgends benutzt (streichen) | `Tagesleiste.kt:87` |
+| Baustein „Initiale“ | – | Gestrichen (A9, #438) | – |
 | Katalog-App (Designsystem zum Ansehen) | 🟢 | Zeigt alle Milchglas-Bausteine; zeigt aber überwiegend ruhende Stile | Technik-Bericht |
 
 ### Neue V4-Bausteine
 
 | Funktion | Ampel | Warum | Beleg |
 |---|---|---|---|
-| Health Connect | 🔴 | Fehlt ganz | Suche im Code: 0 Treffer |
+| Health Connect | 🟢 | Schreibt Energie und alle bekannten Nährstoffe; auf dem Emulator Energie, Makros, Zucker, Vitamin C und Calcium zurückgelesen und verglichen | Regel 53, Abnahme 22.12. |
 | Rezepte mit automatischer Nährwertberechnung | 🟢 | Gibt es schon (Konzept-Idee „Muss“), bekommt mit V4 die Mikros | Rezept-Detail |
 | Einkaufsliste aus dem Wochenplan | 🟢 | Gibt es schon (Konzept-Idee „Kann“) | Einkauf |
 | Widget mit Kalorien | 🟢 | Gibt es schon; ob Eiweiß dazukommt, ist offen (Konzept-Idee „Kann“) | `HeuteWidget.kt` |
@@ -154,12 +158,12 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 
 | Funktion | Ampel | Warum | Beleg |
 |---|---|---|---|
-| README, Architektur-Doku, Sicherheits-Doku | 🟡 | Falsche Fakten (Version 3.11.0, Datenbank v10, „vier Tabs“, unvollständiger Datenschutz-Abschnitt) und 909 Zeilen Architektur-Verlauf statt Ist-Stand | Technik-Bericht, 31 Widersprüche |
-| Alte Pläne, Specs, Reviews | 🔴 | 18 Pläne, 19 Specs, Aufräumplan, Review vom 15.11. und Roadmap vom 4.11. beschreiben alte Stände; über 570 Verweise ins Leere | `STRUKTUR-CHECK.md` |
-| CLAUDE.md | 🟡 | Kurz genug (72 Zeilen), aber auf V3 ausgerichtet, mit der Regel „bis 130 % Schrift“ und Doku-Pflichten, die das Wachstum erzeugen | `CLAUDE.md` |
-| ADRs (Entscheidungen) | 🟡 | Mehrere abgelöst oder mit veralteten Details (Leiste 39 dp, Mahlzeit-Menü, drei Einheiten-Arten) | Design- und Rechen-Bericht |
-| Code und Tests für große Schrift | 🔴 | Gestrichen (deine Entscheidung vom 15.12.): 5 Code-Weichen im Milchglas-Code, weitere in den ruhenden Stilen, 18 Testdateien, 2 Bilder, Regeln in CLAUDE.md und Doku | Löschliste in beiden Berichten |
-| Arbeitskopien und Branches | 🟡 | 2 alte Arbeitskopien (Worktrees), 20 übernommene Branches, 25 veraltete Verweise auf gelöschte GitHub-Branches | `git worktree list` |
+| README, Architektur-Doku, Sicherheits-Doku | 🟢 | Auf dem Ist-Stand | #447, Abnahme 22.12. |
+| Alte Pläne, Specs, Reviews | – | Gelöscht (A4, #436) | – |
+| CLAUDE.md | 🟢 | Kurz und für V4 | `CLAUDE.md` |
+| ADRs (Entscheidungen) | 🟢 | Gegen den Code geprüft, zwei abgelöste gelöscht | #446 |
+| Code und Tests für große Schrift | – | Gestrichen (A2, #437) | – |
+| Arbeitskopien und Branches | 🟢 | Aufgeräumt (A10); drei neuere Arbeitskopien unter `.claude/worktrees/` liegen noch da | `git worktree list` |
 
 ## Messwerte
 
@@ -200,17 +204,17 @@ Ballaststoffe (25,8 g) und Salz (1,7 g) des Tages zeigt die App nicht, weil das 
 
 ### Tipps pro Eintrag (Ziel: höchstens 3)
 
-| Weg | Tipps | Eingaben | Ampel |
-|---|---|---|---|
-| Geplante Mahlzeit („Gegessen?“) | 2 | – | 🟢 |
-| Zuletzt gegessen | 3 | – | 🟢 |
-| Rezeptportion | 3 | – | 🟢 |
-| Barcode | 4 | 1 | 🟡 |
-| Grundlebensmittel aus dem BLS | 4 | 1–2 | 🟡 |
-| Bekanntes Lebensmittel per Suche | 5 | 2 | 🔴 |
-| Eigener Eintrag | 5–10 | 2–7 | 🔴 |
-| Foto der Nährwerttabelle | 7 | 2 | 🔴 |
-| Gleiche Mahlzeit wie gestern | ≥ 9 | – | 🔴 |
+| Weg | V3: Tipps | V3: Eingaben | V4: Tipps | Ampel V4 |
+|---|---|---|---|---|
+| Geplante Mahlzeit („Gegessen?“) | 2 | – | 2 | 🟢 |
+| Zuletzt gegessen | 3 | – | 3 | 🟢 |
+| Rezeptportion | 3 | – | 3 | 🟢 |
+| Barcode | 4 | 1 | 2 | 🟢 |
+| Grundlebensmittel aus dem BLS | 4 | 1–2 | 3 und Suchtext | 🟢 |
+| Bekanntes Lebensmittel per Suche | 5 | 2 | 3 und Suchtext | 🟢 |
+| Eigener Eintrag | 5–10 | 2–7 | 3 und die Werte | 🟡 |
+| Foto der Nährwerttabelle | 7 | 2 | 4–5 | 🟡 |
+| Gleiche Mahlzeit wie gestern | ≥ 9 | – | 2 | 🟢 |
 
 Gezählt aus dem Code; die Tipps in der Kamera-App und im Barcode-Scanner sind geschätzt.
 
@@ -347,28 +351,36 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 
 **Muss**
 
-| Nr | Aufgabe | Ampel heute |
+| Nr | Aufgabe | Stand 22.12.2026 |
 |---|---|---|
-| V1 | Datenmodell erweitern (eigene ADR): gesättigte Fette, Natrium, Alkohol und die wichtigsten Vitamine und Mineralstoffe; BLS-Auszug mit diesen Werten neu erzeugen; Open-Food-Facts-Daten in eigener Tabelle (Lizenz). Mit Migration und Migrationstest; Server-Rebuild klären | 🔴 |
-| V2 | Tagebuch speichert alle Nährwerte, die Herkunft und „geschätzt“ und zeigt sie an | 🔴 |
-| V3 | Fehlende Makros in Summen als „mind.“ kennzeichnen wie bei kcal | 🟡 |
-| V4 | Neue Suche: beste Treffer zuerst (genau gleich, Wortanfang, oft gegessen), Katalog und BLS gemeinsam sortiert, zusammengesetzte Wörter, Tippfehler-Toleranz, Ersatzvorschlag bei mehreren Wörtern, kcal in jeder Trefferzeile | 🟡 |
-| V5 | Markensuche: Namenssuche bei Open Food Facts (online, abschaltbar, Quelle genannt), gefundene Produkte werden gemerkt | 🔴 |
-| V6 | Eintragen in höchstens 3 Tipps: Suche mit Fokus, Menge vorbelegt, „Zuletzt & oft“ filtert beim Tippen mit, Scannen und Foto direkt auf Heute | 🔴 |
+| V1 | Datenmodell erweitern (eigene ADR): gesättigte Fette, Natrium, Alkohol und die wichtigsten Vitamine und Mineralstoffe; BLS-Auszug mit diesen Werten neu erzeugen; Open-Food-Facts-Daten in eigener Tabelle (Lizenz). Mit Migration und Migrationstest; Server-Rebuild klären | 🟢 (#449–#452) |
+| V2 | Tagebuch speichert alle Nährwerte, die Herkunft und „geschätzt“ und zeigt sie an | 🟢 (#453) |
+| V3 | Fehlende Makros in Summen als „mind.“ kennzeichnen wie bei kcal | 🟢 (#453) |
+| V4 | Neue Suche: beste Treffer zuerst (genau gleich, Wortanfang, oft gegessen), Katalog und BLS gemeinsam sortiert, zusammengesetzte Wörter, Tippfehler-Toleranz, Ersatzvorschlag bei mehreren Wörtern, kcal in jeder Trefferzeile | 🟢 (#454) |
+| V5 | Markensuche: Namenssuche bei Open Food Facts (online, abschaltbar, Quelle genannt), gefundene Produkte werden gemerkt | 🟢 (#455) |
+| V6 | Eintragen in höchstens 3 Tipps: Suche mit Fokus, Menge vorbelegt, „Zuletzt & oft“ filtert beim Tippen mit, Scannen und Foto direkt auf Heute | 🟢 (#456, #457) |
 | V7 | Mahlzeit-Vorlagen und „wie gestern übernehmen“ | 🟢 (Regeln 51, 52; ADR 0027) |
-| V8 | Foto der Nährwerttabelle schneller: Name und Menge vorschlagen statt Pflichtfelder | 🟡 |
-| V9 | Plausibilitätsprüfung nach den V4-Regeln auf allen Wegen (15 %, Ballaststoffe, Alkohol, Teil im Ganzen, Salz/Natrium, ähnliche Namen) | 🟡 |
-| V10 | Lücken-Liste: erfolglose Suchen lokal mitzählen | – |
-| V11 | Ernährung nach Health Connect schreiben, mit Vitaminen und Mineralstoffen | 🔴 |
+| V8 | Foto der Nährwerttabelle schneller: Name und Menge vorschlagen statt Pflichtfelder | 🟢 (#457) |
+| V9 | Plausibilitätsprüfung nach den V4-Regeln auf allen Wegen (15 %, Ballaststoffe, Alkohol, Teil im Ganzen, Salz/Natrium, ähnliche Namen) | 🟢 (#458) |
+| V10 | Lücken-Liste: erfolglose Suchen lokal mitzählen | 🟢 (#454) |
+| V11 | Ernährung nach Health Connect schreiben, mit Vitaminen und Mineralstoffen | 🟢 (#466, Korrektur #472) |
 | V12 | Wochenüberblick im Tagebuch, mit Mikronährstoffen | 🟢 (Regeln 54, 55; ADR 0029) |
 | V13 | Gemeinsame Bausteine für die Sport-App in eigene Module (Designsystem, Rechenkern, Health Connect) | 🟢 vorbereitet: Zugang zu Health Connect in `:core:healthconnect`; Designsystem und Rechenkern waren schon frei von Foodys Daten (ADR 0030) |
-| V14 | Datenkorrekturen: Ei-Stückgewicht ohne Schale, Startdaten gegen BLS abgleichen (Banane, Haferflocken), 12 unklare BLS-Quellen | 🟡 |
+| V14 | Datenkorrekturen: Ei-Stückgewicht ohne Schale, Startdaten gegen BLS abgleichen (Banane, Haferflocken), 12 unklare BLS-Quellen | 🟢 (#458, #463) |
 | V15 | Fehlertexte mit ausreichendem Kontrast; markierte Felder nicht nur über Farbe (auch für den Bildschirmleser) | 🟢 |
-| V16 | Abnahme: Prüf-Tests aus `C:\Dev\Foody-Pruefung\` erneut, Suche ≥ 90 %, alle 10 Lebensmittel und der Beispieltag stimmen | – |
+| V16 | Abnahme: Prüf-Tests aus `C:\Dev\Foody-Pruefung\` erneut, Suche ≥ 90 %, alle 10 Lebensmittel und der Beispieltag stimmen | 🟢 (bestanden bis auf den Vergleich mit den echten V3-Daten, siehe unten) |
 
-**Stand 18.12.2026:** erledigt V1 (#449–#452), V2 und V3 (#453), V4 und V10 (#454), V5 (#455), V6 und V8 (#456,
-#457), V9 und V14 (#458), Korrekturen aus dem Review (#459). Abnahme von Schritt 3 bestanden: Suche 96 % unter den ersten drei, alle 10 Lebensmittel und
-der Beispieltag stimmen. Offen für Schritt 4: zuerst die Mikros der Startdaten (ADR 0026 Punkt 8), dann V7, V11, V12, V15; V13 bleibt vorbereitet; V16 am Ende von V4.
+**Abnahme V4 (22.12.2026):**
+
+| Kriterium aus dem Konzept | Ergebnis |
+|---|---|
+| Alle Funktionen grün oder bewusst gestrichen | Nichts mehr rot. Gelb bleiben die Zeilen oben; außer dem freien Eintrag gehört zu jeder eine Kann-Aufgabe |
+| 10 Testlebensmittel und Beispieltag stimmen | Ja (Beispieltag 2.031 kcal) |
+| Suche ≥ 90 % unter den ersten drei | 96 % (48 von 50) |
+| Barcode, Nährwerttabelle, eigener Eintrag, Werteprüfung | Ja, durch Tests abgedeckt; im Alltag noch nicht erprobt |
+| Ernährung landet in Health Connect | Ja, auf dem Emulator 92 Einträge zurückgelesen (Energie, Makros, Zucker, Vitamin C, Calcium). Dabei gefunden und behoben: Einträge vor ihrer festen Uhrzeit gingen verloren |
+| Alte V3-Daten vollständig da | Mit Testdaten ja: Update von 3.14.1 und Sicherung im Format 3, alle Felder verglichen. Mit den **echten** V3-Daten nicht verglichen (Entscheidung 22.12.) |
+| README und `CLAUDE.md` beschreiben den echten Stand | Ja |
 
 **Kann**
 

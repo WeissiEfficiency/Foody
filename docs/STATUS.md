@@ -56,42 +56,53 @@ Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
     Barcode, Markenname, Nährwerttabelle und eigener Eintrag sind über Tests abgedeckt, die Werteprüfung greift dort.
     Bericht: `C:\Dev\Foody-Pruefung\ergebnisse\abnahme-schritt3-2026-12-18.md`.
 
+- **Etappe 4 – Ideen und Abnahme** (21.–22.12.2026) – damit ist V4 gebaut:
+  - **Startdaten 12 mit Mikros** (ADR 0026 Punkt 8, 21.12., Zuordnung vom Nutzer geprüft): 305 von 386 Startzutaten
+    nehmen alle Werte ihres BLS-Eintrags, Lammkeule und Hähnchenkeule kommen mit Mikros aus der Schweizer
+    Nährwertdatenbank bzw. USDA, 79 Ausnahmen ohne Mikros (Gewürze, Mischungen, Sammelnamen). Unveränderte Start- und
+    BLS-Zutaten werden nachgezogen, alte Tagebucheinträge ergänzt (neuer Merker `mikrosNachgetragen`).
+  - **V7 gebaut (21.12.):** „Wie gestern“ (Regel 51) und Mahlzeit-Vorlagen mit Sync (Regel 52, ADR 0027;
+    Datenbank 13, Protokoll 5, Sicherung Format 5). Server muss vor den Apps auf Protokoll 5, beide Geräte danach.
+  - **V11 gebaut (21.12., ADR 0028):** Ernährung nach Health Connect (Regel 53, Modul `:core:gesundheit`, Datenbank 14
+    mit `hc_offen`, Einstellungen › Health Connect). Kein Server-Rebuild. Der Migrationstest 13 → 14 ist
+    auf dem Emulator gelaufen; am echten Health Connect geprüft: Ablehnen, Erlauben, Schreiben, Löschen und die
+    Datenschutz-Seite.
+  - **V12 Teil A gebaut (22.12., ADR 0029):** Profil für die DGE-Referenzwerte (Regel 54; Geschlecht und Altersgruppe
+    in Einstellungen › „Für die Referenzwerte (DGE)“), synchronisiert: Datenbank 15, Protokoll 6, Sicherung Format 6.
+    **Server muss vor den Apps auf Protokoll 6** (Rebuild), beide Geräte danach. Der Migrationstest 14 → 15
+    ist auf dem Emulator gelaufen.
+  - **V12 Teil B gebaut (22.12.):** Wochenüberblick im Tagebuch (Regel 55), Knopf unter der Tagesleiste: Tage, Durchschnitt,
+    Vitamine und Mineralstoffe gegen die Referenzwerte, mit „mind.“, Abdeckung und „zu wenig Daten“. Kein neues Schema,
+    kein weiterer Server-Rebuild. Nicht im Alltag erprobt.
+  - **V13 gebaut (22.12., ADR 0030):** gemeinsame Bausteine für die Sport-App: allgemeiner Zugang zu Health Connect in
+    `:core:healthconnect`, `:core:gesundheit` baut darauf auf. Kein Server-Rebuild.
+  - **Art und Herkunft im Zutatenkatalog gebaut (22.12., Regel 42):** in Liste und Editor; „Als Produkt anlegen“
+    speichert immer ein Produkt, von Hand geänderte Werte aus Open Food Facts heißen „Open Food Facts, geändert“. Kein
+    Server-Rebuild.
+  - **V15 gebaut (22.12.):** eigenes Fehlerrot je Farbwelt (mindestens 4,5:1), Symbol und Ansage der Herkunft an
+    vorausgefüllten Feldern (geprüft am `AccessibilityNodeInfo`), Auswahlgruppen als Optionsfelder, Lücken für den
+    Bildschirmleser auf Eintragen. Kein Server-Rebuild. Offen: einmal mit TalkBack auf einem Gerät durchgehen.
+  - **V16 Abnahme (22.12.):** bestanden, Tabelle in `docs/PRUEFBERICHT-V3.md` (Abschnitt „Foody V4“). Rechnen und Suche wie
+    gefordert (Suche 96 %). Update von 3.14.1 und Sicherung im Format 3 mit einem Testbestand (404 Zutaten, 40 Rezepte,
+    360 Tagebucheinträge) Feld für Feld verglichen: Nichts fehlt; geändert sind nur die gewollten Nachträge der Startdaten.
+    Health Connect zurückgelesen und verglichen (92 Einträge: Energie, Makros, Zucker, Vitamin C, Calcium). Dabei behoben: Einträge vor ihrer festen Uhrzeit (Abendessen
+    um 18 Uhr) kamen dort nie an (#472).
+  - Version 4.0.0 (4000).
+
 ## Offen
 
-- **Etappe 4 – Schritt 4 · Ideen:** V16 (Abnahme V4) und der Rollout.
-- **Startdaten 12 mit Mikros** (ADR 0026 Punkt 8, 21.12., Zuordnung vom Nutzer geprüft): 305 von 386 Startzutaten
-  nehmen alle Werte ihres BLS-Eintrags, Lammkeule und Hähnchenkeule kommen mit Mikros aus der Schweizer
-  Nährwertdatenbank bzw. USDA, 79 Ausnahmen ohne Mikros (Gewürze, Mischungen, Sammelnamen). Unveränderte Start- und
-  BLS-Zutaten werden nachgezogen, alte Tagebucheinträge ergänzt (neuer Merker `mikrosNachgetragen`).
-- **V7 gebaut (21.12.):** „Wie gestern“ (Regel 51) und Mahlzeit-Vorlagen mit Sync (Regel 52, ADR 0027;
-  Datenbank 13, Protokoll 5, Sicherung Format 5). Server muss vor den Apps auf Protokoll 5, beide Geräte danach.
-- **V11 gebaut (21.12., ADR 0028):** Ernährung nach Health Connect (Regel 53, Modul `:core:gesundheit`, Datenbank 14
-  mit `hc_offen`, Einstellungen › Health Connect). Kein Server-Rebuild. Der Migrationstest 13 → 14 ist
-  auf dem Emulator gelaufen; am echten Health Connect geprüft: Ablehnen, Erlauben, Schreiben, Löschen und die
-  Datenschutz-Seite. Nicht geprüft: „Foody-Daten aus Health Connect löschen“.
-- **V12 Teil A gebaut (22.12., ADR 0029):** Profil für die DGE-Referenzwerte (Regel 54; Geschlecht und Altersgruppe
-  in Einstellungen › „Für die Referenzwerte (DGE)“), synchronisiert: Datenbank 15, Protokoll 6, Sicherung Format 6.
-  **Server muss vor den Apps auf Protokoll 6** (Rebuild), beide Geräte danach. Der Migrationstest 14 → 15
-  ist auf dem Emulator gelaufen.
-- **V12 Teil B gebaut (22.12.):** Wochenüberblick im Tagebuch (Regel 55), Knopf unter der Tagesleiste: Tage, Durchschnitt,
-  Vitamine und Mineralstoffe gegen die Referenzwerte, mit „mind.“, Abdeckung und „zu wenig Daten“. Kein neues Schema,
-  kein weiterer Server-Rebuild. Nicht im Alltag erprobt.
-- **V13 gebaut (22.12., ADR 0030):** gemeinsame Bausteine für die Sport-App: allgemeiner Zugang zu Health Connect in
-  `:core:healthconnect`, `:core:gesundheit` baut darauf auf. Kein Server-Rebuild.
-- **Art und Herkunft im Zutatenkatalog gebaut (22.12., Regel 42):** in Liste und Editor; „Als Produkt anlegen“
-  speichert immer ein Produkt, von Hand geänderte Werte aus Open Food Facts heißen „Open Food Facts, geändert“. Kein
-  Server-Rebuild.
-- **V15 gebaut (22.12.):** eigenes Fehlerrot je Farbwelt (mindestens 4,5:1), Symbol und Ansage der Herkunft an
-  vorausgefüllten Feldern (geprüft am `AccessibilityNodeInfo`), Auswahlgruppen als Optionsfelder, Lücken für den
-  Bildschirmleser auf Eintragen. Kein Server-Rebuild. Offen: einmal mit TalkBack auf einem Gerät durchgehen.
-- **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Eine
-  Vorschau-APK für das Handy steht aus (Installation macht der Nutzer).
+- **Umstieg (macht der Nutzer):** in der alten App eine Sicherung machen, Server neu bauen (Protokoll 6), dann beide
+  Geräte aktualisieren. Eine alte App synchronisiert mit dem neuen Server nicht mehr. Danach zwei Wochen Alltag, dann V3
+  abschließen.
+- **Mit den echten V3-Daten nicht verglichen** (Entscheidung 22.12.).
+- **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Dazu
+  ein Durchgang mit TalkBack auf einem Gerät.
 - **Kann-Aufgaben** (V18–V28, A12, A14–A23) nur auf Wunsch; A12 ist der einzige orange Punkt im Struktur-Check.
 - **12 Sicherheitswarnungen von GitHub (Dependabot)** stecken nur in Werkzeugen zum Bauen und Prüfen; behoben mit
-  A20–A23 (Kann).
-- **Nicht geprüft:** Release-Build, Docker-Image, Genauigkeit der Teller-Fotoerkennung, Verhalten am echten Gerät,
+  A20–A23 (Kann). Health Connect hatte dazu ein altes Guava in die App gebracht; seit der Abnahme gilt dort 33.7.2.
+- **Nicht geprüft:** Docker-Image, Genauigkeit der Teller-Fotoerkennung, Verhalten am echten Gerät,
   Android 17.
 
 ## Nächste Session startet mit
 
-1. V16: Abnahme V4, danach der Rollout (Server zuerst, dann beide Geräte).
+1. Rückmeldung aus dem Alltag mit V4; danach die Kann-Aufgaben, die du willst, oder die Sport-App.
