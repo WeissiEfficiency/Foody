@@ -11,6 +11,7 @@ android {
 dependencies {
     // api: Datensätze, Zeiträume und der Vertrag der Erlaubnis-Anfrage stehen in der Schnittstelle
     api(libs.health.connect.client)
+    constraints { implementation(libs.guava) { because("connect-client bringt eine Version mit bekannten Lücken mit") } }
 
     testImplementation(libs.junit4)
     testImplementation(libs.kotlin.test.junit)

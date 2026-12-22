@@ -185,6 +185,8 @@ Ernährung nach Health Connect (ADR 0028), aufgebaut auf `:core:healthconnect`. 
   alle schreiben, je Tag erledigen), `GesundheitAuftrag` (`@HiltWorker`, bis 5 Versuche, danach ein später Lauf in
   6 h) und `GesundheitPlaner` (eindeutiger Auftrag `foody-health-connect` etwa 60 s nach jedem Schreiben im Tagebuch,
   beim Start beobachtet; ein wartender wird ersetzt, hinter einen laufenden kommt einer mit `APPEND_OR_REPLACE`).
+  Einträge, deren feste Uhrzeit noch bevorsteht, warten: Ihr Tag bleibt offen, der nächste Lauf ist direkt danach
+  geplant.
 - `GesundheitEinstellung`: Schalter, letzter Lauf und Fehler in den Prefs `gesundheit` (nur dieses Gerät, nicht in
   Sync und Sicherung). `GesundheitSteuerung`/`GesundheitDienst` für die Einstellungen: Status, Einschalten (die letzten
   30 Tage vormerken), Ausschalten (ein laufender Auftrag läuft zu Ende), Foody-Daten löschen.

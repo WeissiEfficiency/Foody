@@ -20,6 +20,9 @@ work = "2.12.0"
 # Health Connect (V11, ADR 0028): Ernährung schreiben. connect-testing (FakeHealthConnectClient) zieht connect-client 1.2 alpha
 # nach, deshalb testen :core:healthconnect und :core:gesundheit mit eigenem Ersatz.
 healthConnect = "1.1.0"
+# connect-client 1.1.0 zieht Guava 31.1 bzw. 32.0.0 mit bekannten Lücken in die App (u. a. CVE-2026-102554, behoben ab
+# 33.7.2); hier steht die Mindestversion
+guava = "33.7.2-android"
 playServicesBase = "18.11.1"
 playServicesTextErkennung = "19.0.2"
 playServicesCodeScanner = "16.1.0"
@@ -70,6 +73,7 @@ androidx-hilt-compiler = { module = "androidx.hilt:hilt-compiler", version.ref =
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 health-connect-client = { module = "androidx.health.connect:connect-client", version.ref = "healthConnect" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
