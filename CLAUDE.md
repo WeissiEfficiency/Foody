@@ -6,7 +6,8 @@ Modul: `docs/architecture.md`.
 
 ## Wo neue Arbeit hingehört
 
-- **V4** ist in Arbeit. Stand und nächste Schritte: `docs/STATUS.md`; Befund und Aufgabenliste: `docs/PRUEFBERICHT-V3.md`.
+- **V4** ist gebaut und abgenommen (22.12.2026), der Umstieg auf den Geräten steht an. Stand und nächste Schritte:
+  `docs/STATUS.md`; Befund, Abnahme und Aufgabenliste: `docs/PRUEFBERICHT-V3.md`.
   Konzepte und Abhaklisten liegen bewusst außerhalb des Repos (`C:\Dev\Ernährung und Fitness Planung`), die Prüf-Tests
   lokal in `C:\Dev\Foody-Pruefung\`. Beides nicht ins Repo holen.
 - **Design: nur Milchglas** (ADR 0024). Die sechs übrigen Stile (Anime, Bayrisch, Edo, Grauen, Kreuzer, Sage) ruhen

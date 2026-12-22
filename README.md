@@ -6,7 +6,7 @@ eigenem Sync-Server. Ein Nutzer, zwei Geräte (Handy und Tablet).
 `Rezept → Portionen → Wochenplan → Zutaten zusammenfassen → Einkaufsliste`, dazu `Eintragen → Tagebuch → Tagesbilanz`.
 
 **Stand:** Foody V3 ist seit dem 2026-10-28 im Alltag (Umfang: [ADR 0011](docs/adr/0011-v3-umfang-ein-nutzer.md),
-letzter Stand der V3: Tag `v3-final`); V4 ist in Arbeit (`docs/STATUS.md`). Die aktuelle Version steht in
+letzter Stand der V3: Tag `v3-final`); V4 ist gebaut und abgenommen, der Umstieg auf den Geräten steht an (`docs/STATUS.md`). Die aktuelle Version steht in
 `android/app/build.gradle.kts` (`versionName`). Installieren und aktualisieren: [`docs/installation.md`](docs/installation.md),
 kurz: [`docs/installation-kurz.md`](docs/installation-kurz.md).
 
@@ -23,6 +23,8 @@ gleich, ab 840 dp mit zwei Spalten.
   „Gegessen?“, Tagesbilanz gegen das Tagesziel, Zucker gegen einen Richtwert (10 % des kcal-Ziels, Regel 36), offener
   Einkauf. Darunter „Eintragen · Scannen · Foto“ (ohne Fotoerkennung „Nährwerte“ für das Foto der Nährwerttabelle): mit Scanner oder Kamera gleich
   los.
+- **Tagebuch:** Tage mit allen Mahlzeiten. Eine leere Mahlzeit übernimmt „Wie gestern“ (Regel 51) oder eine eigene
+  **Vorlage** (Regel 52).
 - **Wochenüberblick** (aus dem Tagebuch, Regel 55): kcal je Tag und der Durchschnitt über die Tage mit Einträgen, Vitamine
   und Mineralstoffe gegen die DGE-Referenzwerte (mit Geschlecht und Alter aus den Einstellungen). Lücken stehen als
   „mind.“, „zu wenig Daten“ oder „unbekannt“ da, nie als 0.
@@ -38,6 +40,8 @@ gleich, ab 840 dp mit zwei Spalten.
   Foto der Nährwerttabelle. Werte werden nur vorausgefüllt.
 - **Markensuche** (ADR 0026): Die Suche beim Eintragen fragt nach einer Tipp-Pause auch Open Food Facts (derselbe
   Schalter). Gescannte und gewählte Produkte merkt sich Foody; sie sind danach offline auffindbar, auf beiden Geräten.
+- **Health Connect** (ADR 0028, abschaltbar, anfangs aus): schreibt das Tagebuch mit allen bekannten Nährstoffen nach
+  Health Connect, zu festen Uhrzeiten je Mahlzeit. Foody liest dort nichts.
 - **Rezepte:** Liste mit Suche und Filtern, Detail mit Portionen und Nährwerten, Editor, **Import aus Markdown**
   (einzelne Dateien oder ein Ordner; schon importierte Quellen werden übersprungen).
 - **Kochen:** ein Schritt je Seite mit den Teilmengen, Zeitangaben als Timer (auch im Hintergrund), danach
@@ -46,7 +50,8 @@ gleich, ab 840 dp mit zwei Spalten.
 - **Einkauf:** Liste aus dem Plan mit Vorschau, gruppiert nach Abteilung, „Mit Plan abgleichen“ nach Planänderungen
   (ADR 0004), Rezepte auch direkt auf die Liste.
 - **Einstellungen:** Sync-Server, Sicherung als ZIP, Darstellung (Hell/Dunkel/System, acht Farbwelten), Tagesziel,
-  **Zutatenkatalog**, Fotoerkennung, Online-Produktsuche.
+  **Zutatenkatalog**, Fotoerkennung, Online-Produktsuche, Health Connect, Mahlzeit-Vorlagen, Angaben für die
+  Referenzwerte.
 - **Widgets:** „Heute“, „Kalorien“, „Einkauf“, „Woche“, „Schnell eintragen“, „Scannen“ und „KI-Foto“.
 
 **Design:** nur **Milchglas** mit wählbarer Farbwelt (ADR 0015, 0024). Sechs weitere Stile ruhen; ihre Szenen liegen in
@@ -120,6 +125,8 @@ Kein Konto bei Dritten, keine Werbung, keine Analyse. Alle Daten liegen lokal in
 - die **Google Play-Dienste** beim Scannen: Strichcode-Scanner und Texterkennung laufen auf dem Gerät, die Dienste
   laden ihre Module nach und melden Nutzungsdaten an Google.
 
+Nach **Health Connect** (auf dem Gerät) schreibt Foody nur, wenn du es einschaltest und erlaubst.
+
 Die Fotoerkennung läuft ganz auf dem Gerät. Fotos aus der Kamera kommen über die System-Kamera, Bilder über den Photo
 Picker, Dateien über den Dateidialog – dafür braucht die App keine Berechtigung.
 
@@ -129,6 +136,7 @@ Picker, Dateien über den Dateidialog – dafür braucht die App keine Berechtig
 |---|---|
 | `INTERNET` | Sync, Online-Produktsuche |
 | `ACCESS_LOCAL_NETWORK` | Sync mit einem Server im Heimnetz (Android 17); erst beim Anmelden abgefragt |
+| `android.permission.health.WRITE_NUTRITION` | Ernährung nach Health Connect schreiben; erst beim Einschalten abgefragt |
 | `ACCESS_NETWORK_STATE` | WorkManager: Sync erst, wenn Netz da ist |
 | `RECEIVE_BOOT_COMPLETED` | WorkManager: geplante Aufträge nach einem Neustart |
 | `POST_NOTIFICATIONS` | Meldung der Kochtimer (abgefragt, ablehnbar) |

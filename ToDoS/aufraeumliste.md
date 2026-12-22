@@ -17,7 +17,8 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 | neu | Profil für Referenzwerte (V12 Teil A, ADR 0029): `Referenzwerte.kt` (Regel 54), Tabelle `profil` (Datenbank 15), `ProfilRepository`, Datensatz-Art `profil` (Protokoll 6), Sicherung Format 6, `ReferenzwerteAbschnitt` in den Einstellungen | `:domain`, `:core:data`, `:api-protocol`, `:feature:einstellungen` | – | V12 |
 | bedenken | Die Referenzwerte stehen fest im Code (DGE/ÖGE, 3. Auflage 2025, gelesen 22.12.2026); ändert die DGE einen Wert, zieht Foody ihn nicht nach | `Referenzwerte.kt` | Bei einer neuen Auflage | V12 |
 | neu | Health Connect (V11, ADR 0028): `:core:gesundheit`, `hc_offen` mit Triggern `hc_tagebuch_eintrag_*`, `OffeneTage`, `Gesundheitsdaten` (Regel 53), Abschnitt und Datenschutz-Seite in `:feature:einstellungen`, Alias im Manifest | `:core:gesundheit`, `:core:data`, `:domain`, `:feature:einstellungen`, `:app` | – | V11 |
-| bedenken | Nicht gegen das echte Health Connect geprüft: „Foody-Daten aus Health Connect löschen“ (Ablehnen, Erlauben, Schreiben, Löschen und die Datenschutz-Seite sind geprüft, der Migrationstest 13 → 14 ist gelaufen) | Emulator mit Health Connect | Vor dem Einschalten auf dem Handy | V11 |
+| bedenken | Health Connect lehnt Zeiten in der Zukunft ab; Tage mit künftigen Einträgen bleiben in `hc_offen`, bis die feste Uhrzeit vorbei ist (`GesundheitPlaner.warten`). Bei jeder neuen Datenart für die Sport-App mitdenken | `:core:gesundheit` | – | V16 |
+| bedenken | Mit den echten V3-Daten nicht verglichen (Entscheidung 22.12.): Update und Sicherung im Format 3 sind nur mit einem Testbestand geprüft | Handy, Tablet | Beim Umstieg: vorher Sicherung machen, danach Rezepte, Tagebuch und Plan ansehen | V16 |
 | neu | Fehlerfarbe je Farbwelt (`StilWerte.fehler`), vorausgefüllte Felder (`FoodyTextfeld.vorausgefuellt`, `VorausgefuelltHinweis`), `Modifier.meldung()`, `FoodyChip.rolle`, `SemanticsNode.ansage()` für Tests | `:core:designsystem`, `:core:testing`, `:feature:heute`, `:feature:zutaten` | – | V15 |
 | bedenken | Weitere Chips, aus denen genau einer gilt, sind für TalkBack noch keine Gruppe aus Optionsfeldern: Darstellung (System/Hell/Dunkel), Abteilung im Einkauf, Tag und Mahlzeit im Wochenplan | `EinstellungenAbschnitte.kt`, `DetailBlatt.kt`, `FuellenBlatt.kt`, `PlanenSeite.kt` | Beim nächsten Anfassen `rolle` und `selectableGroup` setzen | V15 |
 | bedenken | Der Gerätewechsel von Android nimmt die Prefs `gesundheit` mit (Schalter an), nicht aber die Erlaubnis: Das neue Gerät zeigt „Erlaubnis fehlt“, bis man sie erteilt | `data_extraction_rules.xml` | Wenn es stört: `gesundheit.xml` beim Gerätewechsel ausnehmen | V11 |
@@ -65,6 +66,7 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 
 | Datum | Was | PR |
 |---|---|---|
+| 2026-12-22 | „Foody-Daten aus Health Connect löschen“ am echten Health Connect geprüft: löscht nur Foodys Einträge, die einer anderen App bleiben | – |
 | 2026-12-16 | Etappe 2 abgeschlossen: ADRs gegen den Code geprüft, 0005 und 0010 gelöscht (A7); README, `security.md`, `architecture.md` (911 → 259 Zeilen) auf den Ist-Stand (A3, A5); `CLAUDE.md` für V4, Struktur-Check ohne Rot (A6, A11) | #446–#448 |
 | 2026-12-16 | Ruhende Stile hinter den Schalter `-Pfoody.stile` (ADR 0025): Kochen, Woche, Einkauf, Rezepte, Heute, Einstellungen, Blättern in der App | #439–#444 |
 | 2026-12-16 | Dependabot-PR #400 (Actions) gemergt | #400 |
