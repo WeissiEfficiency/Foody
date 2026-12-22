@@ -45,13 +45,16 @@ Aminosäuren.
    die 21 in `tagebuch_eintrag`. Eine Abbildung `Nutrient` ↔ Spalte steht an einer Stelle im Code; Repositories,
    Sicherung und Sync gehen über sie, nicht Feld für Feld.
 3. **Zutat und Produkt im Katalog:** `ingredient` bekommt `art` (`ZUTAT` = Grundlebensmittel, `PRODUKT` = Packung oder
-   Marke) und `marke`. Die Migration macht alles mit Strichcode zum Produkt, den Rest zur Zutat. Eintragen, Suche und
-   Katalog zeigen den Unterschied; Rezepte bleiben, wie sie sind.
+   Marke) und `marke`. Die Migration macht alles mit Strichcode zum Produkt, den Rest zur Zutat. „Als Produkt anlegen“
+   speichert immer ein Produkt, auch ohne Strichcode (Entscheidung vom 22.12.; vorher Gespeichertes bleibt, wie es
+   ist). Eintragen, Suche und Katalog zeigen den Unterschied; Rezepte bleiben, wie sie sind.
 4. **Herkunft als feste Liste** statt nur Freitext, in Katalog und Tagebuch: `EIGENE_ANGABE`, `STARTDATEN`, `BLS`,
    `OPEN_FOOD_FACTS`, `NAEHRWERTTABELLE` (Foto der Packung), `KI_SCHAETZUNG` (Teller-Foto), `REZEPT` (aus mehreren
    Zutaten). Dazu `herkunftCode` (BLS-Code oder Strichcode). Der Freitext `nutrientSource` bleibt als Detail. Die
    Migration ordnet vorhandene Freitexte zu („BLS 4.0 (MRI): …“ → `BLS`, „Näherungswert (Startdaten)“ →
-   `STARTDATEN`, Open Food Facts → `OPEN_FOOD_FACTS`, sonst `EIGENE_ANGABE`).
+   `STARTDATEN`, Open Food Facts → `OPEN_FOOD_FACTS`, sonst `EIGENE_ANGABE`). Von Hand geänderte Werte werden
+   `EIGENE_ANGABE`; nur `OPEN_FOOD_FACTS` bleibt, mit dem Zusatz „, von Hand geändert“ im Freitext statt in einer
+   eigenen Spalte (Entscheidung vom 22.12.).
 5. **Tagebuch hält alles fest:** alle 28 Nährwerte, Herkunft, `herkunftCode` und `geschaetzt` (Teller-Foto, geschätztes
    Stückgewicht nach Regel 34). Was nur für einen Teil eines Eintrags bekannt ist, steht in `unvollstaendig` (Liste
    der Nährstoffe); Summen zeigen dafür „mind.“ (V3). `vollstaendig` und `zuckerVollstaendig` bleiben und werden aus
@@ -62,9 +65,10 @@ Aminosäuren.
    leer („vor V4“).
 7. **Open Food Facts in eigener Tabelle `off_produkt`:** Strichcode als Schlüssel, Name, Marke, Packungsgröße, Basis,
    dieselben Nährwerte, Abrufzeit. Jeder Treffer aus Barcode- oder Namenssuche wird dort gemerkt und ist danach
-   offline in der Suche. Wer ein Produkt ändern will, übernimmt es als eigenes Produkt in den Katalog (Herkunft
-   `OPEN_FOOD_FACTS` bleibt sichtbar). Quelle und Lizenz (ODbL) nennt die App bei jedem Treffer und in den
-   Einstellungen.
+   offline in der Suche. Wer ein Produkt ändern will, übernimmt es als eigenes Produkt in den Katalog. Die Herkunft
+   `OPEN_FOOD_FACTS` bleibt sichtbar, nach einer Änderung von Hand als „Open Food Facts, geändert“. Die Quelle nennt
+   jede Zeile: Treffer der Suche (auch eigene Produkte aus dem Katalog), Zutatenkatalog und Tagebuch (dort ohne
+   „geändert“). Die Lizenz (ODbL) steht im Zutat-Editor und in den Einstellungen.
 8. **Startdaten bekommen BLS-Codes:** Jede der 379 Startzutaten wird einem BLS-Lebensmittel zugeordnet und nimmt
    dessen Werte (Makros und Mikros); Stückgewichte werden geprüft (Ei ohne Schale). Ausnahmen ohne passenden BLS-Eintrag
    behalten ihre Werte und sind im Code begründet. Auf dem Handy werden nur Zutaten nachgezogen, die noch die alten

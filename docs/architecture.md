@@ -277,7 +277,7 @@ Heute, Tagebuch und Eintragen.
     Erfolglose Suchen zählt `SuchLuecken` (Regel 45).
   - Bestätigen: je nach Quelle Portionen, Menge mit Einheit, Packung (`PackungEingabe`), Foto oder freie Felder mit
     Hinweisen bei unplausiblen Werten (Regel 40, Texte in `:core:data` `WerteHinweise`); darunter die Mahlzeit als
-    Pillen (`MahlzeitZeile`), auf den freien Wegen „Als Produkt anlegen“ (Regel 37, legt eine Zutat an) mit „Gibt es
+    Pillen (`MahlzeitZeile`), auf den freien Wegen „Als Produkt anlegen“ (Regel 37, legt ein Produkt im Katalog an) mit „Gibt es
     schon“ (Regel 49), fest unten „Eintragen“. Fallen Werte auf, fragen beide Knöpfe erst nach (`wertePruefung`).
   - Sofort-Start (`SofortStart.FOTO`, `SCANNEN`, `TABELLE`) aus Heute und Widgets: Kamera, Scanner bzw. Kamera für
     die Nährwerttabelle gleich beim Öffnen (Scanner und Tabelle nur mit Play-Diensten); während das Tabellenfoto

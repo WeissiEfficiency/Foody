@@ -260,6 +260,18 @@ class SyncTest {
         assertEquals(listOf(PushStatus.REJECTED), client.pushOk(token, listOf(falsch)).results.map { it.status })
     }
 
+    /** „Als Produkt anlegen“ ohne Strichcode (Regel 37): Der Server nimmt das Produkt an und gibt es unverändert zurück. */
+    @Test
+    fun produktOhneStrichcodeRoundTrip() = testServer { env ->
+        val (token, _) = env.setupKonto()
+        val zutat = IngredientPayload(
+            name = "Riegel", basis = "PER_100_G", energyKj = "1882.8", art = "PRODUKT", marke = "Ferrero", source = "Open Food Facts, von Hand geändert",
+        )
+        val record = SyncRecord(id = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", type = RecordType.INGREDIENT, updatedAt = 1, payload = obj(zutat))
+        assertEquals(listOf(PushStatus.ACCEPTED), client.pushOk(token, listOf(record)).results.map { it.status })
+        assertEquals(zutat, Protocol.json.decodeFromJsonElement<IngredientPayload>(client.pull(token, 0).records.single().payload!!))
+    }
+
     /** Eine App mit Protokoll 3 kennt off_produkt nicht und bekommt „bitte aktualisieren“ statt eines Dekodierfehlers. */
     @Test
     fun appMitProtokollDreiMussAktualisieren() = testServer { env ->

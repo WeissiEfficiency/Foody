@@ -114,10 +114,18 @@ class ZutatenScreenshotTest {
         bild("liste_dunkel_handy")
     }
 
-    /** Art und Herkunft (ADR 0026): je ein Beispiel, dazu ein langer Name mit langer Marke. */
+    /**
+     * Art und Herkunft (ADR 0026): je ein Beispiel, dazu ein langer Name mit langer Marke, ein Produkt mit von Hand
+     * geänderten Werten in zwölf Rezepten (schmal ohne Marke) und eine Zutat, der nur die kcal fehlen.
+     */
     private fun herkunft() {
         u.herkunftsBeispiele()
         langeMarke()
+        u.zutat("geaendert", "Müsliriegel") {
+            it.copy(energyKj = BigDecimal("1883"), barcode = "4001234567892", marke = "Kölln", nutrientSource = "Open Food Facts, von Hand geändert")
+        }
+        repeat(12) { u.rezept("m$it", "Riegel $it", "geaendert") }
+        u.zutat("ohne-kcal", "Brühe") { it.copy(salt = BigDecimal("1"), nutrientSource = "Eigene Angabe") }
         liste()
     }
 
@@ -132,7 +140,7 @@ class ZutatenScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "w320dp-h891dp")
+    @Config(qualifiers = "w320dp-h1100dp")
     fun listeHerkunftSchmal() {
         herkunft()
         bild("liste_herkunft_hell_schmal")
@@ -146,6 +154,18 @@ class ZutatenScreenshotTest {
         u.rezept("r4", "Pfannkuchen", "lang")
         editor("lang")
         bild("editor_produkt_hell_handy")
+    }
+
+    /** Produkt aus Open Food Facts, von Hand geändert: Quelle, Lizenz und der Zusatz bleiben sichtbar. */
+    @Test
+    @Config(qualifiers = "w411dp-h1600dp")
+    fun editorProduktVonHand() {
+        langeMarke()
+        u.rezept("r4", "Pfannkuchen", "lang")
+        editor("lang")
+        compose.onNode(hasSetTextAction() and hasText("kcal")).performTextReplacement("530")
+        compose.warteAufTeil("Herkunft nach dem Speichern")
+        bild("editor_produkt_vonhand_hell_handy")
     }
 
     /** Werte von Hand geändert: Der Editor nennt die Herkunft nach dem Speichern. */

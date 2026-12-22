@@ -3,13 +3,16 @@ package de.foody.feature.heute.tagebuch
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.heute.RezeptKurz
 import de.foody.core.data.zutaten.Packungswerte
+import de.foody.core.data.zutaten.hatNaehrwerte
 import de.foody.core.designsystem.komponenten.OHNE_NAEHRWERTE
 import de.foody.core.designsystem.komponenten.anzeigename
+import de.foody.core.designsystem.komponenten.fehlendeWerte
 import de.foody.core.designsystem.komponenten.markeNebenName
 import de.foody.core.designsystem.komponenten.markeZurArt
 import de.foody.core.scan.ProduktSuche
 import de.foody.domain.BlsTreffer
 import de.foody.domain.IngredientCatalog
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.NutrientBasis
 import de.foody.domain.NutritionResult
 import de.foody.domain.Suchkandidat
@@ -180,10 +183,14 @@ internal fun ersatz(suche: String, k: KatalogSicht, bls: BlsSuchergebnis): Pair<
         echte.takeIf { it.isNotEmpty() }?.let { w to it.map { c -> c.wert } }
     }
 
-/** Nebenzeile eines Katalogtreffers: Zutat oder Produkt (mit Marke wie [offInfo]) und kcal je 100 g bzw. 100 ml. */
+/**
+ * Nebenzeile eines Katalogtreffers: Zutat oder Produkt (mit Marke wie [offInfo]), bei Werten aus Open Food Facts die
+ * Quelle (ADR 0026, Punkt 7; auch „…, geändert“) und kcal je 100 g bzw. 100 ml.
+ */
 internal fun katalogInfo(z: ZutatEntity?): String? {
     z ?: return null
     val basis = if (z.nutrientBasis == NutrientBasis.PER_100_ML) "100 ml" else "100 g"
-    val kcal = z.energyKj?.let { "${NutritionResult.kcal(it)} kcal je $basis" } ?: OHNE_NAEHRWERTE
-    return listOfNotNull(z.art.anzeigename(), markeNebenName(markeZurArt(z.art, z.marke), z.canonicalName), kcal).joinToString(" · ")
+    val kcal = z.energyKj?.let { "${NutritionResult.kcal(it)} kcal je $basis" } ?: fehlendeWerte(mitKcal = false, mitWerten = z.hatNaehrwerte())
+    val quelle = z.naehrwertHerkunft?.takeIf { it == NaehrwertHerkunft.OPEN_FOOD_FACTS }?.anzeigename(NaehrwertHerkunft.vonHandGeaendert(z.nutrientSource))
+    return listOfNotNull(z.art.anzeigename(), markeNebenName(markeZurArt(z.art, z.marke), z.canonicalName), quelle, kcal).joinToString(" · ")
 }

@@ -205,6 +205,24 @@ class ZutatEditorScreenTest {
         assertEquals(NaehrwertHerkunft.EIGENE_ANGABE, runBlocking { u.db.zutatDao().nachId("bls") }?.naehrwertHerkunft)
     }
 
+    /** Regel 42: Ein Produkt aus Open Food Facts nennt nach einer Änderung von Hand weiter Quelle und Lizenz. */
+    @Test
+    fun openFoodFactsVonHandGeaendert() {
+        u.herkunftsBeispiele()
+        zeigen("off")
+        feld("kcal").performTextReplacement("530")
+        compose.warteAufText(
+            "Herkunft nach dem Speichern: Open Food Facts (openfoodfacts.org), Lizenz ODbL, von Hand geändert (bisher Open Food Facts)",
+        )
+        feld("kcal").performTextReplacement("539")
+        compose.warteAufText("Herkunft: Open Food Facts (openfoodfacts.org), Lizenz ODbL")
+        feld("kcal").performTextReplacement("530")
+        compose.onNodeWithText("Speichern").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Speichern").fetchSemanticsNodes().isNotEmpty() && fertig == 1 }
+        val z = runBlocking { u.db.zutatDao().nachId("off") }
+        assertEquals("Open Food Facts, von Hand geändert" to NaehrwertHerkunft.OPEN_FOOD_FACTS, z?.nutrientSource to z?.naehrwertHerkunft)
+    }
+
     /** V15: Kategorie und Bezugsmenge sind je eine Gruppe, aus der genau eins gilt. */
     @Test
     fun auswahlgruppen() {

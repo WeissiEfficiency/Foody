@@ -198,6 +198,22 @@ class SicherungTest {
 
     // --- Tests ---
 
+    /** Regel 37 und 42: Ein Produkt ohne Strichcode bleibt eins, der Zusatz „von Hand geändert“ geht mit. */
+    @Test
+    fun produktOhneStrichcodeRundreise() = runTest {
+        db.zutatDao().upsert(
+            zutat("p", "Riegel").copy(
+                art = ZutatArt.PRODUKT, marke = "Ferrero", nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("1800"),
+                nutrientSource = "Open Food Facts, von Hand geändert",
+            ),
+        )
+        val ziel = neueDatenbank()
+        lesen(schreiben(), sicherungFuer(ziel))
+        val p = ziel.zutatDao().alle().single()
+        assertEquals(db.zutatDao().alle().single(), p)
+        assertEquals(ZutatArt.PRODUKT to NaehrwertHerkunft.OPEN_FOOD_FACTS, p.art to p.naehrwertHerkunft)
+    }
+
     @Test
     fun rundreiseFormatSechs() = runTest {
         db.zutatDao().upsert(

@@ -128,7 +128,8 @@
     dastand: kcal ganz, Makros und Zucker aufs Zehntel. Energie: erst kcal je 100 (0,01), dann × 4,184 in kJ. Ohne
     Menge über 0 wird nichts umgerechnet. Zum Anlegen nötig sind Name, Menge, kcal, Eiweiß, Kohlenhydrate, Fett und
     Zucker; „1 Stück = … g“ ist optional. Der Name bleibt, wie getippt; heißt schon eine Zutat so (ohne Groß/klein),
-    wird sie aktualisiert. Angelegt, trägt „Eintragen“ die Zutat in der Menge ein, sonst entsteht ein freier Eintrag.
+    wird sie aktualisiert. Gespeichert wird immer ein Produkt (`ZutatArt.PRODUKT`), auch ohne Strichcode oder wenn ihn
+    schon eine andere Zutat trägt; die Marke der Packung bleibt dabei erhalten. Früher Gespeichertes bleibt, wie es ist. Angelegt, trägt „Eintragen“ die Zutat in der Menge ein, sonst entsteht ein freier Eintrag.
     Kennt eine Zutat ihr Stückgewicht (und lässt sich in Stück rechnen), startet sie beim Eintragen mit „1 Stück“,
     ebenso ein BLS-Treffer mit Stückgewicht, wenn es kein letztes Mal gibt (Regel 47).
 38. „Zuletzt & oft“ beim Eintragen (V6; `zuletztKandidaten`, `zuletztUndOft`): je Rezept, Zutat bzw. freiem Namen
@@ -177,7 +178,8 @@
     (`NaehrwertHerkunft.ausQuelle`): „BLS 4.0 (MRI): …“ → BLS; „Näherungswert (Startdaten)“ und die übrigen
     mitgelieferten Quellen der Startdaten („USDA FoodData Central …“, „berechnet aus BLS 4.0 (MRI): …“) → Startdaten;
     „Open Food Facts…“ → Open Food Facts, „Packung (Foto)“ → Nährwerttabelle, jede andere Quelle → eigene Angabe,
-    keine Quelle → keine Herkunft. Eine Zutat mit Strichcode ist ein Produkt, sonst bleibt ihre Art. Beides leitet das
+    keine Quelle → keine Herkunft. Eine Zutat mit Strichcode ist ein Produkt, sonst bleibt ihre Art
+    („Als Produkt anlegen“ setzt sie selbst, Regel 37). Beides leitet das
     Speichern ab (`ZutatDao.upsert`) und einmalig die Migration 11 → 12; Werte von außen zählen nicht. Übernimmt eine
     Zutat Packungswerte einer anderen Herkunft – beim Anlegen, aus Eintragen oder im Zutat-Editor gescannt –, fallen
     ihre übrigen Nährwerte weg (sie gehörten zu einem anderen Lebensmittel), die der Packung (gesättigte Fettsäuren,
@@ -185,9 +187,19 @@
     Herkunfts-Code (Strichcode bzw. BLS-Code) und Marke kommen von der Packung, sonst bleiben sie nur bei derselben
     Herkunft. Ohne Makros (alle geleert) gibt es auch keine übrigen Werte. Werden im Zutat-Editor nur kcal oder Makros
     geändert, bleiben die übrigen Werte; wechselt dort die Basis ohne Packung, fallen übrige Werte und Code weg.
-    Der Zutatenkatalog nennt beides: je Zeile Art, Marke (nur beim Produkt und nicht, wenn der Name sie schon nennt) und
-    Herkunft bzw. „ohne Nährwerte“; im Editor so, wie „Speichern“ es ablegt (`angabenNach`): Von Hand geänderte Werte
-    werden eigene Angabe, bei Open Food Facts steht die Lizenz (ODbL) dabei.
+    Von Hand geänderte Nährwerte oder Basis: Die Quelle wird „Eigene Angabe“. Nur Open Food Facts bleibt Herkunft und
+    bekommt im Quellentext einmal den Zusatz „, von Hand geändert“ (`NaehrwertHerkunft.mitVonHand`, keine eigene
+    Spalte). Das gilt auch, wenn die Packung erst in derselben Bearbeitung gescannt wurde und danach ein Wert von ihr
+    abweicht (auch einer, den sie nicht hat), und für in Bestätigen geänderte Werte bei „Als Produkt anlegen“. Ein neuer
+    Scan setzt den Zusatz zurück; Werte, die beim Speichern wieder die alten sind („7,0“ = „7“), zählen nicht als
+    geändert. Nach dem Foto einer Nährwerttabelle bleibt in derselben Bearbeitung „Packung (Foto)“, ohne Zusatz.
+    Schreibt jemand selbst eine andere Quelle, gilt sie.
+    Der Zutatenkatalog nennt beides: je Zeile Art, Marke (nur beim Produkt und nicht, wenn der Name sie schon nennt),
+    Herkunft („Open Food Facts, geändert“) und „ohne Nährwerte“ bzw. „ohne kcal“, wenn nur die fehlen. Wird es eng,
+    kürzt oder entfällt die Marke, dann kürzt die Herkunft; die Verwendung („in 12 Rezepten“) steht immer ganz da. Der
+    Filter „Ohne Nährwerte“ findet auch, wo nur die kcal fehlen. Der Editor nennt Art und Herkunft so, wie „Speichern“
+    sie ablegt (`angabenNach`), bei Open Food Facts mit Lizenz (ODbL); ist der Strichcode oder ein Nährwert gerade
+    ungültig, bleibt der letzte gültige Stand stehen.
 43. Tagebuch mit allen Nährwerten (V2, V3, ADR 0026): Ein Eintrag hält beim Eintragen alle 28 Nährstoffe fest
     (`Naehrwerte.weitere` für alles außer Energie, Makros und Zucker), dazu die Nährstoffe, die nur für einen Teil
     bekannt waren (`luecken`, Spalte `unvollstaendig`). Ändern skaliert alle Werte im Verhältnis (ADR 0007). Herkunft:
@@ -222,7 +234,8 @@
     eingetragen wurde, dann Katalog vor BLS, dann der bevorzugte Eintrag eines regionalen Namens, dann kürzer.
     Mehrere Wörter müssen alle passen; finden sie zusammen weder Rezept noch Lebensmittel, zeigt die Liste die Treffer
     des ersten einzelnen Worts von hinten, das ohne Tippfehler etwas findet („Barilla Spaghetti“ → „Spaghetti“), mit
-    Hinweis. Jede Zeile nennt Quelle (Zutat, Produkt mit Marke, BLS) und kcal je 100 g bzw. 100 ml.
+    Hinweis. Jede Zeile nennt Quelle (Zutat, Produkt mit Marke, BLS; bei Katalog-Zutaten mit Werten aus Open Food Facts
+    auch die) und kcal je 100 g bzw. 100 ml.
 45. Erfolglose Suchen (V10, Lücken-Liste): Eine Suche zählt als erfolglos, wenn danach kein Treffer gewählt und
     frei, über Packung oder Foto eingetragen oder die Seite ohne Eintrag geschlossen wurde. Gezählt wird der getippte
     Text, nie der Name eines gewählten Treffers; nach einer Wahl zählt erst neu Getipptes. Gezählt wird
@@ -391,12 +404,12 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 34 | `StueckSchaetzungTest`, `EintragenViewModelTest.stueckOhneGewichtWirdGeschaetzt`, `EintragenViewModelTest.stueckgewichtAenderbar`, `EintragenViewModelTest.stueckOhneGewichtNichtSpeicherbar`, `EintragenViewModelTest.nurRechenbareEinheiten` |
 | 35 | `EintragsUhrzeitTest`, `UhrzeitTexteTest`, `HeuteScreenTest.uhrzeitAmEintrag`, `TagebuchTagScreenTest.uhrzeitMilchglas`, `TagebuchTagScreenTest.uhrzeitSage`, `TagebuchTagScreenTest.uhrzeitEdo`, `TagebuchTagScreenTest.uhrzeitKreuzer` |
 | 36 | `TagebuchTest.zuckerAusRezeptJePortion`, `TagebuchTest.zuckerTeilweiseBekannt`, `TagebuchTest.zuckerSkaliertMit`, `TagebuchTest.freiMitUndOhneZucker`, `TagebuchTest.zuckerSummeMitLuecken`, `TagebuchTest.zuckerRichtwertZehnProzentVomKcalZiel`, `TagebuchRepositoryTest.zuckerWirdFestgehaltenUndSkaliert`, `TagebuchRepositoryTest.zuckerUnbekanntBleibtUnbekannt`, `TagebuchRepositoryTest.freiMitUndOhneZucker`, `SicherungTest.formatDreiWirdGelesen`, `ZuckerNachtragenTest`, `ZuckerTest`, `HeuteZuckerTest`, `EinstellungenScreenTest.tageszielNenntDenZuckerRichtwert`, `TagebuchZuckerTest` |
-| 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren`, `EintragenProduktTest`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `ProduktKnopfStileTest` |
+| 37 | `ProduktwerteTest`, `ProduktAnlegenTest`, `EintragenPackungTest.anlegenBrauchtAllePflichtfelder`, `EintragenPackungTest.anlegenUndEintragen`, `SyncTest.produktOhneStrichcodeRoundTrip`, `AbbildungTest.produktOhneStrichcodeRundreise`, `SicherungTest.produktOhneStrichcodeRundreise`, `EintragenPackungTest.aendernNachAnlegenZeigtAktualisieren`, `EintragenProduktTest`, `EintragenViewModelTest.zutatMitStueckgewichtStartetMitEinemStueck`, `ProduktKnopfStileTest` |
 | 38 | `ZuletztTest`, `TagebuchRepositoryTest.juengsteNachAnlegen`, `EintragenZuletztTest`, `EintragenViewModelTest.zuletztFiltertBeimTippen`, `EintragenViewModelTest.oftGegessenesZuerst`, `EintragenZuletztTest.packungBleibtPackung`, `EintragenZuletztTest.schaetzungBleibtGeschaetzt` |
 | 39 | `TagebuchRepositoryTest.packungBehaeltMengeUndEinheit`, `TagebuchRepositoryTest.freiMitMengeInGramm`, `TagebuchRepositoryTest.aendernFreiMitMenge`, `FreiWerteTextTest`, `EintragenZuletztTest.freiMitMenge`, `TagebuchTagScreenTest.freiMitMengeAendern` |
 | 40 | `PlausibilitaetTest`, `EintragenPruefenTest`, `EintragenSeiteTest.packungZeigtWerteHinweisUndWasFehlt`, `EintragenSeiteTest.auffaelligeWerteFragenVorDemEintragen`, `EintragenSeiteTest.auffaelligeWerteFragenVorDemAnlegen`, `ZutatEditorViewModelTest.auffaelligeWerteFragenNach`, `ZutatEditorViewModelTest.unveraenderteWerteFragenNicht`, `ZutatEditorViewModelTest.hinweiseBeimTippen`, `ZutatEditorViewModelTest.gespeicherteWerteUndNurGeaendertes`, `EintragenSeiteTest.rueckfrageUeberstehtProzessende`, `EintragenPruefenTest.je100mlOhneGewicht`, `OpenFoodFactsTest.alkoholGesaettigteUndNatrium`, `NaehrwertScanTest.natriumInMilligramm` |
 | 41 | `NaehrstoffeTest`, `BlsNachschlagTest.liestDieNeuenNaehrstoffeAusDemEchtenAuszug`, `BlsNachschlagTest.dieKopfzeileBestimmtDieSpalten`, `BlsNachschlagTest.ohneKopfzeileGiltDieReihenfolgeDesAuszugs` |
-| 42 | `HerkunftTest`, `DaoTest.speichernLeitetHerkunftUndArtAb`, `MigrationTest.elfAufZwoelf`, `PackungswerteTest.mitPackungswertenAusAndererHerkunftVerwirftUebrigeWerte`, `PackungswerteTest.alleMakrosLeerenLeertAuchUebrigeWerte`, `PackungswerteTest.makrosAendernBehaeltUebrigeWerte`, `PackungswerteTest.codeUndMarkeKommenVonDerPackung`, `ZutatenRepositoryTest.scanImEditorErsetztUebrigeWerte`, `ZutatenRepositoryTest.basiswechselImEditorLeertUebrigeWerte`, `ZutatenRepositoryTest.angabenVorDemSpeichernStimmen`, `HerkunftsnamenTest`, `ZutatenTexteTest.nebenzeileImKatalog`, `ZutatenTexteTest.herkunftImEditor`, `ZutatenListeScreenTest.zeileNenntArtUndHerkunft`, `ZutatEditorScreenTest.werteVonHandZeigenWasGespeichertWird` |
+| 42 | `HerkunftTest`, `DaoTest.speichernLeitetHerkunftUndArtAb`, `MigrationTest.elfAufZwoelf`, `PackungswerteTest.mitPackungswertenAusAndererHerkunftVerwirftUebrigeWerte`, `PackungswerteTest.alleMakrosLeerenLeertAuchUebrigeWerte`, `PackungswerteTest.makrosAendernBehaeltUebrigeWerte`, `PackungswerteTest.codeUndMarkeKommenVonDerPackung`, `ZutatenRepositoryTest.scanImEditorErsetztUebrigeWerte`, `ZutatenRepositoryTest.basiswechselImEditorLeertUebrigeWerte`, `ZutatenRepositoryTest.angabenVorDemSpeichernStimmen`, `HerkunftsnamenTest`, `ZutatenTexteTest.nebenzeileImKatalog`, `ZutatenTexteTest.herkunftImEditor`, `ZutatenListeScreenTest.zeileNenntArtUndHerkunft`, `ZutatEditorScreenTest.werteVonHandZeigenWasGespeichertWird`, `ZutatEditorScreenTest.openFoodFactsVonHandGeaendert`, `ZutatEditorViewModelTest.ungueltigeEingabenLassenDieAngabenStehen`, `ZutatenRepositoryTest.erneuterScanBehaeltQuelleMitZusatz`, `EintragenPackungTest.anlegenUnveraendertOhneZusatz`, `ZutatenListeScreenTest.markeOhnePlatzEntfaellt`, `ZutatenListeScreenTest.verwendungStehtImmerGanzDa`, `LebensmittelsucheTest.katalogtrefferNenntOpenFoodFacts` |
 | 43 | `TagebuchTest.eintragHaeltAlleNaehrwerteUndLuecken`, `TagebuchTest.skaliertAuchDieUebrigenWerte`, `TagebuchTest.freiOhneGetippteWerteBehaeltDieUebrigenWerte`, `TagebuchTest.freiOhneGetippteWerteBleibtUnvollstaendig`, `TagebuchTest.freiMitGetipptenWertenVerwirftDieUebrigenWerte`, `TagebuchTest.makroSummeMitLuecken`, `TagebuchRepositoryTest.ausZutatHaeltAlleWerteUndDieHerkunft`, `TagebuchRepositoryTest.aendernSkaliertAuchDieUebrigenWerte`, `TagebuchRepositoryTest.stueckMitNeuemGewichtIstGeschaetzt`, `TagebuchRepositoryTest.herkunftJeWeg`, `TagebuchRepositoryTest.freiAendernBehaeltUebrigeWerteBisJemandTippt`, `TagebuchRepositoryTest.rezeptMitTeilweiseBekanntenWertenMerktLuecken`, `TagebuchRepositoryTest.alterRezepteintragOhneLueckenHatMakrosNurTeilweise`, `TagebuchRepositoryTest.neuerRezepteintragMitUnvollstaendigerEnergieMerktSie`, `NaehrwerteNachtragenTest`, `WeitereErgaenztTest`, `SicherungTest.formatDreiTraegtWerteNach`, `HerkunftZeileTest`, `NaehrwertbalkenTest.makrosAlsUntergrenze`, `TagebuchTagScreenTest.packungAendernBehaeltUebrigeWerteBisZumTippen` |
 | 44 | `SuchrangTest`, `BlsSucheTest.ganzesWortSchlaegtAngefangenenRegionalnamen`, `BlsSucheTest.tippfehlerFindetNochWasDaIst`, `EintragenViewModelTest.sucheOrdnetKatalogUndBlsGemeinsam`, `EintragenViewModelTest.tippfehlerUndErsatzwort`, `LebensmittelsucheTest.oefterEingetragenesZuerst`, `LebensmittelsucheTest.katalogtrefferNenntArtUndMarke` |
 | 45 | `SuchrangTest.begriffEinerErfolglosenSuche`, `SuchLueckenTest`, `EintragenViewModelTest.erfolgloseSucheBeimFreienEintrag`, `EintragenViewModelTest.erfolgloseSucheBeimSchliessen`, `EintragenViewModelTest.gewaehlterTrefferZaehltNicht`, `SicherungLoeschenTest.erfolgloseSuchenGeleert`, `EinstellungenScreenTest.erfolgloseSuchenZeigenUndLeeren` |

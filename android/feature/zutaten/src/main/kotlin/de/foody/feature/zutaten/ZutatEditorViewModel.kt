@@ -55,7 +55,10 @@ data class EditorZustand(
     val imKatalogSelbst: String? = null,
     /** Werte, die nicht zusammenpassen (Regel 40, [werteHinweise]); stehen unter den Nährwerten, Speichern fragt nach. */
     val hinweise: List<String> = emptyList(),
-    /** Art, Marke und Herkunft, wie „Speichern“ sie mit den jetzigen Eingaben ablegt (Regel 42). */
+    /**
+     * Art, Marke und Herkunft, wie „Speichern“ sie mit den jetzigen Eingaben ablegt (Regel 42). Ist der Strichcode oder ein
+     * Nährwert gerade ungültig, bleibt der Stand der letzten gültigen Eingaben.
+     */
     val angaben: ZutatAngaben? = null,
 ) {
     val geaendert: Boolean get() = entwurf != vorher
@@ -290,9 +293,14 @@ class ZutatEditorViewModel @Inject constructor(
 
     private fun fehlerZeigen() {
         val s = stand.value
-        val geprueft = if (s.vorher != null && s.entwurf != null) pruefen(s.vorher, s.entwurf).filterKeys { it in sichtbar } else emptyMap()
+        val alle = if (s.vorher != null && s.entwurf != null) pruefen(s.vorher, s.entwurf) else emptyMap()
+        val geprueft = alle.filterKeys { it in sichtbar }
         val hinweise = if (s.vorher != null && s.entwurf != null) werteHinweise(s.vorher, s.entwurf, packung, gespeicherteZusatz) else emptyList()
-        val angaben = if (s.vorher != null && s.entwurf != null) gespeicherteZutat?.angabenNach(s.vorher, s.entwurf, packung) else null
+        val angaben = when {
+            s.vorher == null || s.entwurf == null -> null
+            alle.keys.none { it in ANGABEN_FELDER } -> gespeicherteZutat?.angabenNach(s.vorher, s.entwurf, packung)
+            else -> s.angaben ?: gespeicherteZutat?.angabenNach(s.vorher, s.vorher)
+        }
         stand.update { it.copy(fehler = geprueft + zusatz, hinweise = hinweise, angaben = angaben) }
     }
 
@@ -328,6 +336,9 @@ class ZutatEditorViewModel @Inject constructor(
         }
     }
 }
+
+/** Felder, aus denen Art und Herkunft folgen: ungültig lassen sie die Vorschau stehen ([EditorZustand.angaben]). */
+private val ANGABEN_FELDER = ZutatFeld.entries.toSet() - setOf(ZutatFeld.NAME, ZutatFeld.DICHTE, ZutatFeld.STUECKGEWICHT)
 
 private const val ENTWURF = "zutatEntwurf"
 private const val ENTWURF_FUER = "zutatEntwurfFuer"

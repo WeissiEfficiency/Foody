@@ -201,13 +201,23 @@ class EintragenPackungTest {
         assertEquals(0, BigDecimal("21.5").compareTo(zutat.sugar))
         assertEquals(0, BigDecimal("25").compareTo(zutat.pieceWeightG))
         assertEquals("4000000000000", zutat.barcode)
-        assertEquals("Open Food Facts", zutat.nutrientSource)
+        assertEquals("Open Food Facts, von Hand geändert", zutat.nutrientSource)
 
         val eintrag = assertNotNull(db.tagebuchDao().nachId(assertNotNull(vm.speichern())))
         assertEquals(TagebuchArt.ZUTAT, eintrag.art)
         assertEquals(zutat.id, eintrag.zutatId)
         assertEquals(MeasureUnit.GRAM, eintrag.einheit)
         assertEquals(1, db.zutatDao().alle().size)
+    }
+
+    /** Unveränderte Werte aus Open Food Facts bleiben ohne Zusatz, auch anders getippt (Regel 42). */
+    @Test
+    fun anlegenUnveraendertOhneZusatz() = runTest {
+        vm.packungUebernehmen(haferflocken(name = "MY-Müsli Riegel"))
+        vm.pMenge("50")
+        vm.pFett("7,0")
+        vm.produktAnlegen().join()
+        assertEquals("Open Food Facts", db.zutatDao().alle().single().nutrientSource)
     }
 
     @Test

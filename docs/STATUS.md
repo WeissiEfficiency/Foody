@@ -78,7 +78,9 @@ Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
   kein weiterer Server-Rebuild. Nicht im Alltag erprobt.
 - **V13 gebaut (22.12., ADR 0030):** gemeinsame Bausteine für die Sport-App: allgemeiner Zugang zu Health Connect in
   `:core:healthconnect`, `:core:gesundheit` baut darauf auf. Kein Server-Rebuild.
-- **Art und Herkunft im Zutatenkatalog gebaut (22.12., Regel 42):** in Liste und Editor. Kein Server-Rebuild.
+- **Art und Herkunft im Zutatenkatalog gebaut (22.12., Regel 42):** in Liste und Editor; „Als Produkt anlegen“
+  speichert immer ein Produkt, von Hand geänderte Werte aus Open Food Facts heißen „Open Food Facts, geändert“. Kein
+  Server-Rebuild.
 - **V15 gebaut (22.12.):** eigenes Fehlerrot je Farbwelt (mindestens 4,5:1), Symbol und Ansage der Herkunft an
   vorausgefüllten Feldern (geprüft am `AccessibilityNodeInfo`), Auswahlgruppen als Optionsfelder, Lücken für den
   Bildschirmleser auf Eintragen. Kein Server-Rebuild. Offen: einmal mit TalkBack auf einem Gerät durchgehen.
@@ -92,4 +94,4 @@ Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 
 ## Nächste Session startet mit
 
-1. Etappe 4 mit dem Prompt aus `C:\Dev\Ernährung und Fitness Planung\prompt-etappe-4.md` beginnen.
+1. V16: Abnahme V4, danach der Rollout (Server zuerst, dann beide Geräte).

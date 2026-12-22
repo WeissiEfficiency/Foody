@@ -1,5 +1,6 @@
 package de.foody.core.designsystem.komponenten
 
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.ZutatArt
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -24,6 +25,20 @@ class HerkunftsnamenTest {
         assertEquals("Ferrero", markeNebenName("Ferrero", "Nutella"))
         assertNull(markeNebenName("!", "Nutella"), "nichts Lesbares")
         assertNull(markeNebenName(null, "Nutella"))
+    }
+
+    /** Nur Open Food Facts behält nach einer Änderung von Hand seinen Namen (Regel 42). */
+    @Test
+    fun vonHandGeaendert() {
+        assertEquals("Open Food Facts, geändert", NaehrwertHerkunft.OPEN_FOOD_FACTS.anzeigename(vonHand = true))
+        assertEquals("Open Food Facts", NaehrwertHerkunft.OPEN_FOOD_FACTS.anzeigename())
+    }
+
+    @Test
+    fun fehlendeWerteNennenWasFehlt() {
+        assertNull(fehlendeWerte(mitKcal = true, mitWerten = true))
+        assertEquals("ohne kcal", fehlendeWerte(mitKcal = false, mitWerten = true))
+        assertEquals("ohne Nährwerte", fehlendeWerte(mitKcal = false, mitWerten = false))
     }
 
     /** Eine kurze Marke mitten in einem Wort zählt nicht. */

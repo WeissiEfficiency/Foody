@@ -33,8 +33,10 @@ class ZutatenTexteTest {
         assertEquals("Produkt · Haribo · Open Food Facts · unbenutzt", text(produkt))
         assertEquals("Produkt · Open Food Facts · unbenutzt", text(produkt.copy(name = "Haribo Goldbären")), "Marke steht im Namen")
         assertEquals("Produkt · Open Food Facts · unbenutzt", text(produkt.copy(marke = null)))
-        assertEquals("Produkt · Haribo · Open Food Facts · ohne Nährwerte · unbenutzt", text(produkt.copy(kcal = null)))
+        assertEquals("Produkt · Haribo · Open Food Facts · ohne Nährwerte · unbenutzt", text(produkt.copy(kcal = null, mitWerten = false)))
         assertEquals("Produkt · Haribo · Nährwerttabelle · unbenutzt", text(produkt.copy(herkunft = NaehrwertHerkunft.NAEHRWERTTABELLE)))
+        assertEquals("Produkt · Haribo · Open Food Facts, geändert · unbenutzt", text(produkt.copy(vonHand = true)))
+        assertEquals("Zutat · BLS · ohne kcal · unbenutzt", text(kurz(null).copy(herkunft = NaehrwertHerkunft.BLS, mitWerten = true)), "nur die kcal fehlen")
     }
 
     @Test
@@ -58,6 +60,16 @@ class ZutatenTexteTest {
         assertEquals("Herkunft: Eigene Angabe · ohne Nährwerte", text(eigen, mitWerten = false))
         assertEquals("Herkunft: Eigene Angabe", text(eigen, bisher = null), "bisher ohne Herkunft")
         assertEquals("Herkunft nach dem Speichern: Eigene Angabe (bisher Open Food Facts)", text(eigen, bisher = off))
+        val produkt = ZutatAngaben(ZutatArt.PRODUKT, null, off, off, mitWerten = true)
+        assertEquals(
+            "Herkunft nach dem Speichern: Open Food Facts (openfoodfacts.org), Lizenz ODbL, von Hand geändert (bisher Open Food Facts)",
+            herkunftText(produkt.copy(vonHand = true)),
+        )
+        assertEquals("Herkunft: Open Food Facts (openfoodfacts.org), Lizenz ODbL, von Hand geändert", herkunftText(produkt.copy(vonHand = true, bisherVonHand = true)))
+        assertEquals(
+            "Herkunft nach dem Speichern: Open Food Facts (openfoodfacts.org), Lizenz ODbL (bisher Open Food Facts, geändert)",
+            herkunftText(produkt.copy(bisherVonHand = true)), "neu gescannt",
+        )
         assertEquals("Herkunft nach dem Speichern: ohne Nährwerte (bisher BLS)", text(null, bisher = NaehrwertHerkunft.BLS, mitWerten = false))
     }
 
@@ -65,6 +77,7 @@ class ZutatenTexteTest {
     fun zaehlzeile() {
         assertEquals("1 Zutat", zaehlzeile(listOf(kurz(100))))
         assertEquals("3 Zutaten · 2 ohne Nährwerte", zaehlzeile(listOf(kurz(100), kurz(null), kurz(null))))
+        assertEquals("1 Zutat", zaehlzeile(listOf(kurz(null).copy(mitWerten = true))), "nur ohne kcal")
         assertEquals("0 Zutaten", zaehlzeile(emptyList()))
     }
 

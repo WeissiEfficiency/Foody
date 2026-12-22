@@ -17,6 +17,7 @@ import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
 import de.foody.domain.NutrientBasis
 import de.foody.domain.TagebuchArt
+import de.foody.domain.ZutatArt
 import de.foody.feature.heute.testBls
 import de.foody.feature.heute.testDatenbank
 import de.foody.feature.heute.testErkennung
@@ -114,6 +115,7 @@ class EintragenProduktTest {
         assertEquals(0, BigDecimal("1882.8").compareTo(z.energyKj), "180 kcal in 40 g → 450 kcal je 100 g")
         assertEquals(listOf("10", "60", "17.5", "22.5", "40"), listOf(z.protein, z.carbs, z.fat, z.sugar, z.pieceWeightG).map { it?.stripTrailingZeros()?.toPlainString() })
         assertEquals(EIGENE_ANGABE, z.nutrientSource)
+        assertEquals(ZutatArt.PRODUKT, z.art, "auch ohne Strichcode")
         assertEquals(ProduktKnopf("✓ Angelegt", aktiv = false, angelegt = true), vm.knopf)
 
         val eintrag = assertNotNull(db.tagebuchDao().nachId(assertNotNull(vm.speichern())))

@@ -181,7 +181,8 @@ internal fun packungsEinheit(b: NutrientBasis): MeasureUnit = if (b == NutrientB
 
 /**
  * Packungswerte, wie sie im Formular stehen: kJ nach der Energie-Regel ([Packungswerte.kjFuer]), Eiweiß, KH, Fett und
- * Zucker aus den Feldern (leer → keiner), alles andere (Ballaststoffe, Salz) unverändert aus der Packung.
+ * Zucker aus den Feldern (leer → keiner), alles andere (Ballaststoffe, Salz) unverändert aus der Packung. Weichen Werte
+ * oder Basis von einer Packung aus Open Food Facts ab, sagt die Quelle „von Hand geändert“ (Regel 42).
  */
 internal fun formularWerte(e: Eingaben): Packungswerte {
     val p = requireNotNull(e.packung)
@@ -194,7 +195,10 @@ internal fun formularWerte(e: Eingaben): Packungswerte {
         Nutrient.SUGAR_G to zahlAus(e.pZucker),
     )
     for ((n, wert) in felder) if (wert == null) werte.remove(n) else werte[n] = wert
-    return p.copy(basis = e.pBasis, werte = werte)
+    val vonHand = e.pBasis != (p.basis ?: NutrientBasis.PER_100_G) ||
+        felder.any { (n, wert) -> p.werte[n].let { alt -> if (alt == null || wert == null) alt != wert else alt.compareTo(wert) != 0 } }
+    val quelle = if (vonHand && p.quelle == Packungswerte.QUELLE_OFF) NaehrwertHerkunft.mitVonHand(p.quelle) else p.quelle
+    return p.copy(basis = e.pBasis, werte = werte, quelle = quelle)
 }
 
 /**

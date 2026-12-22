@@ -3,12 +3,15 @@ package de.foody.core.designsystem.komponenten
 import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.ZutatArt
 
-/** Anzeigename der Herkunft von Nährwerten („BLS“, „Open Food Facts“). Gespeichert wird der Enum-Name. */
-fun NaehrwertHerkunft.anzeigename(): String = when (this) {
+/**
+ * Anzeigename der Herkunft von Nährwerten („BLS“, „Open Food Facts“), mit [vonHand] „Open Food Facts, geändert“
+ * (Regel 42). Gespeichert wird der Enum-Name.
+ */
+fun NaehrwertHerkunft.anzeigename(vonHand: Boolean = false): String = when (this) {
     NaehrwertHerkunft.EIGENE_ANGABE -> "Eigene Angabe"
     NaehrwertHerkunft.STARTDATEN -> "Startdaten"
     NaehrwertHerkunft.BLS -> "BLS"
-    NaehrwertHerkunft.OPEN_FOOD_FACTS -> "Open Food Facts"
+    NaehrwertHerkunft.OPEN_FOOD_FACTS -> if (vonHand) "Open Food Facts, geändert" else "Open Food Facts"
     NaehrwertHerkunft.NAEHRWERTTABELLE -> "Nährwerttabelle"
     NaehrwertHerkunft.KI_SCHAETZUNG -> "Foto-Schätzung"
     NaehrwertHerkunft.REZEPT -> "Rezept"
@@ -19,6 +22,13 @@ const val OPEN_FOOD_FACTS_LIZENZ = "Open Food Facts (openfoodfacts.org), Lizenz 
 
 /** Steht in einer Zeile anstelle der kcal bzw. der Herkunft, wenn die Zutat keine Nährwerte hat. */
 const val OHNE_NAEHRWERTE = "ohne Nährwerte"
+
+/** Was einer Katalog-Zutat fehlt: „ohne Nährwerte“, „ohne kcal“, wenn nur die fehlen; sonst `null`. */
+fun fehlendeWerte(mitKcal: Boolean, mitWerten: Boolean): String? = when {
+    mitKcal -> null
+    mitWerten -> "ohne kcal"
+    else -> OHNE_NAEHRWERTE
+}
 
 /** Anzeigename der Art: „Zutat“ oder „Produkt“. */
 fun ZutatArt.anzeigename(): String = when (this) {

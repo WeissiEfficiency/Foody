@@ -236,6 +236,15 @@ class AbbildungTest {
         assertEquals(rezept.copy(createdAt = 6, version = 3, imageUri = "file:/bild.jpg"), ziel.rezeptDao().nachId("r1"))
     }
 
+    /** Regel 37 und 42: Ein Produkt ohne Strichcode bleibt eins, der Zusatz „von Hand geändert“ geht mit. */
+    @Test
+    fun produktOhneStrichcodeRundreise() = runTest {
+        val produkt = zutat.copy(barcode = null, nutrientSource = "Open Food Facts, von Hand geändert", naehrwertHerkunft = NaehrwertHerkunft.OPEN_FOOD_FACTS)
+        quelle.zutatDao().upsert(produkt)
+        anwendenWieSync(ziel, record(quelle, RecordType.INGREDIENT, "z1"))
+        assertEquals(produkt, ziel.zutatDao().nachId("z1"))
+    }
+
     /** Ein Datensatz von vor Protokoll 4 (ohne `naehrwerte`) löscht die neuen Felder nicht, solange er dazu passt. */
     @Test
     fun datensatzVonVorProtokollVierBehaeltNeueFelder() = runTest {

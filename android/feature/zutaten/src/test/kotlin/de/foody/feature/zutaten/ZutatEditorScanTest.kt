@@ -149,7 +149,7 @@ class ZutatEditorScanTest {
     }
 
     @Test
-    fun speichernBehaeltScanQuelle() {
+    fun speichernBehaeltScanQuelleMitZusatz() {
         reis(quelle = "Open Food Facts")
         val vm = editor("seed-reis")
         vm.packungUebernehmen(haferflocken())
@@ -157,7 +157,7 @@ class ZutatEditorScanTest {
         vm.speichern()
         warte { EditorEreignis.Fertig in ereignisse }
         val z = gespeichert()
-        assertEquals("Open Food Facts", z.nutrientSource)
+        assertEquals("Open Food Facts, von Hand geändert", z.nutrientSource)
         assertEquals(0, BigDecimal("14").compareTo(z.protein))
     }
 

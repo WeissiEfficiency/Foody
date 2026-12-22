@@ -33,6 +33,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -40,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -193,22 +198,46 @@ private fun ZutatZeile(z: ZutatKurz, onKlick: () -> Unit) {
     }
 }
 
-/** [zeile] in einer Zeile: Wird es eng, kürzt nur die Marke; vorgelesen wird immer der ganze Text. */
+/** Weniger Platz lohnt für eine gekürzte Marke nicht: Es bliebe nur „Fe…“. */
+private val MARKE_MIN = 72.dp
+
+private enum class Teil { ART, MARKE, HERKUNFT, VERWENDUNG }
+
+/**
+ * [zeile] in einer Zeile. Wird es eng, kürzt erst die Marke und entfällt, wenn weniger als [MARKE_MIN] bliebe; dann kürzt
+ * die Herkunft. Art und Verwendung stehen immer ganz da. Vorgelesen wird immer der ganze Text.
+ */
 @Composable
 private fun Nebenzeile(zeile: KatalogZeile) {
     @Composable
-    fun teil(text: String, modifier: Modifier = Modifier) = Text(
-        text, modifier, style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext, maxLines = 1,
+    fun teil(teil: Teil, text: String) = Text(
+        text, Modifier.layoutId(teil), style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext, maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
-    Row(Modifier.fillMaxWidth().clearAndSetSemantics { text = AnnotatedString(zeile.text) }) {
-        val marke = zeile.marke
-        if (marke == null) {
-            teil(zeile.text)
-        } else {
-            teil(zeile.art + TRENNER)
-            teil(marke, Modifier.weight(1f, fill = false))
-            teil(TRENNER + zeile.rest)
+    Layout(
+        content = {
+            teil(Teil.ART, zeile.art)
+            zeile.marke?.let { teil(Teil.MARKE, TRENNER + it) }
+            zeile.herkunft?.let { teil(Teil.HERKUNFT, TRENNER + it) }
+            teil(Teil.VERWENDUNG, TRENNER + zeile.verwendung)
+        },
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { text = AnnotatedString(zeile.text) },
+    ) { teile, grenzen ->
+        var frei = grenzen.maxWidth
+        fun messen(teil: Teil, passt: (Measurable) -> Boolean = { true }): Placeable? =
+            teile.firstOrNull { it.layoutId == teil }?.takeIf(passt)?.measure(Constraints(maxWidth = frei))?.also { frei -= it.width }
+        // Zuerst, was ganz dastehen muss; die Marke bekommt den Rest
+        val art = messen(Teil.ART)
+        val verwendung = messen(Teil.VERWENDUNG)
+        val herkunft = messen(Teil.HERKUNFT)
+        val marke = messen(Teil.MARKE) { frei >= MARKE_MIN.roundToPx() || it.maxIntrinsicWidth(Constraints.Infinity) <= frei }
+        val reihe = listOfNotNull(art, marke, herkunft, verwendung)
+        layout(grenzen.maxWidth, reihe.maxOf { it.height }) {
+            var x = 0
+            for (p in reihe) {
+                p.placeRelative(x, 0)
+                x += p.width
+            }
         }
     }
 }

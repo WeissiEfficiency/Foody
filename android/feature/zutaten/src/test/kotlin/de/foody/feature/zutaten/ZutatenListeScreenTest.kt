@@ -94,25 +94,54 @@ class ZutatenListeScreenTest {
         assertEquals(listOf("Meine Würze", "– kcal", "Zutat · ohne Nährwerte · unbenutzt"), ansage("Meine Würze"))
     }
 
-    /** Eine lange Marke wird gekürzt, Herkunft und Verwendung bleiben ganz; vorgelesen wird alles. */
-    @Test
-    @Config(qualifiers = "w320dp-h891dp")
-    fun langeMarkeVerdraengtNichts() {
-        u.zutat("seed-reis", "Reis")
+    /** Teil der Nebenzeile, wie er dasteht: ganz (`true`), gekürzt (`false`) oder weggelassen (`null`). */
+    private fun ganz(teil: String): Boolean? {
+        val knoten = compose.onAllNodesWithText(teil, useUnmergedTree = true)
+        if (knoten.fetchSemanticsNodes().none { it.layoutInfo.isPlaced }) return null
+        val ergebnis = mutableListOf<TextLayoutResult>()
+        knoten[0].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(ergebnis) }
+        assertEquals(1, ergebnis.single().lineCount, teil)
+        return !ergebnis.single().isLineEllipsized(0)
+    }
+
+    private fun produkt(quelle: String, rezepte: Int) {
         u.zutat("p", LANGER_NAME) {
-            it.copy(energyKj = BigDecimal("2255"), barcode = TEST_CODE, marke = LANGE_MARKE, nutrientSource = "Open Food Facts")
+            it.copy(energyKj = BigDecimal("2255"), barcode = TEST_CODE, marke = LANGE_MARKE, nutrientSource = quelle)
         }
+        repeat(rezepte) { u.rezept("r$it", "Rezept $it", "p") }
         zeigen()
         compose.warteAufText(LANGER_NAME)
+    }
+
+    /** Eine lange Marke wird gekürzt, Herkunft und Verwendung bleiben ganz; vorgelesen wird alles. */
+    @Test
+    @Config(qualifiers = "w360dp-h891dp")
+    fun langeMarkeVerdraengtNichts() {
+        produkt("Open Food Facts", rezepte = 0)
         val zeile = "Produkt · $LANGE_MARKE · Open Food Facts · unbenutzt"
         assertEquals(listOf(LANGER_NAME, "539 kcal", zeile), compose.onNodeWithText(LANGER_NAME).fetchSemanticsNode().ansage())
-        fun gekuerzt(teil: String): Boolean {
-            val ergebnis = mutableListOf<TextLayoutResult>()
-            compose.onNodeWithText(teil, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(ergebnis) }
-            assertEquals(1, ergebnis.single().lineCount, teil)
-            return ergebnis.single().isLineEllipsized(0)
-        }
-        assertEquals(listOf(false, true, false), listOf("Produkt · ", LANGE_MARKE, " · Open Food Facts · unbenutzt").map(::gekuerzt))
+        assertEquals(listOf(true, false, true, true), listOf("Produkt", " · $LANGE_MARKE", " · Open Food Facts", " · unbenutzt").map(::ganz))
+    }
+
+    /** Bleibt für die Marke kein sinnvoller Platz, entfällt sie ganz (kein „Fe…“); vorgelesen wird sie trotzdem. */
+    @Test
+    @Config(qualifiers = "w320dp-h891dp")
+    fun markeOhnePlatzEntfaellt() {
+        produkt("Open Food Facts", rezepte = 12)
+        val zeile = "Produkt · $LANGE_MARKE · Open Food Facts · in 12 Rezepten"
+        assertEquals(listOf(LANGER_NAME, "539 kcal", zeile), compose.onNodeWithText(LANGER_NAME).fetchSemanticsNode().ansage())
+        assertEquals(listOf(true, null, true, true), listOf("Produkt", " · $LANGE_MARKE", " · Open Food Facts", " · in 12 Rezepten").map(::ganz))
+    }
+
+    /** Reicht der Platz auch ohne Marke nicht, kürzt die Herkunft; „in 12 Rezepten“ steht immer ganz da. */
+    @Test
+    @Config(qualifiers = "w320dp-h891dp")
+    fun verwendungStehtImmerGanzDa() {
+        produkt("Open Food Facts, von Hand geändert", rezepte = 12)
+        assertEquals(
+            listOf(true, null, false, true),
+            listOf("Produkt", " · $LANGE_MARKE", " · Open Food Facts, geändert", " · in 12 Rezepten").map(::ganz),
+        )
     }
 
     @Test
