@@ -34,6 +34,7 @@ import de.foody.feature.heute.HeuteRoute
 import de.foody.feature.heute.tagebuch.EintragenRoute
 import de.foody.feature.heute.tagebuch.EintragenStart
 import de.foody.feature.heute.tagebuch.TagebuchTagRoute
+import de.foody.feature.heute.tagebuch.WochenueberblickRoute
 import de.foody.feature.kochen.KochenRoute
 import de.foody.feature.rezepte.RezepteBereich
 import de.foody.feature.rezepte.detail.RezeptDetailRoute
@@ -48,6 +49,8 @@ import java.time.LocalDate
 class Bildschirme(
     val heute: @Composable (NavHostController) -> Unit,
     val tagebuch: @Composable (LocalDate, NavHostController) -> Unit,
+    /** Wochenüberblick mit dem Montag der Woche. */
+    val tagebuchWoche: @Composable (LocalDate, NavHostController) -> Unit,
     /** Eintragen mit seinem Ziel (Datum, Mahlzeit, Sofort-Start, Auftrag); `onFertig` schließt die Seite (einmal). */
     val eintragen: @Composable (Eintragen, onFertig: () -> Unit) -> Unit,
     val einstellungen: @Composable (NavHostController) -> Unit,
@@ -81,12 +84,21 @@ class Bildschirme(
                 )
             },
             tagebuch = { datum, nav ->
-                // Blättern ersetzt den Tag, statt ihn auf den Stapel zu legen: „Zurück“ führt zu „Heute“
+                // Blättern ersetzt den Tag, statt ihn auf den Stapel zu legen: „Zurück“ führt zu „Heute“ bzw. zum Wochenüberblick
                 TagebuchTagRoute(
                     datum,
                     onDatum = { neu -> nav.navigate(TagebuchTag(neu.toString())) { popUpTo<TagebuchTag> { inclusive = true } } },
                     onZurueck = { nav.popBackStack() },
                     onEintragen = nav::eintragenOeffnen,
+                    onWochenueberblick = nav::zumWochenueberblick,
+                )
+            },
+            tagebuchWoche = { montag, nav ->
+                WochenueberblickRoute(
+                    montag,
+                    onTag = nav::zumTagebuchTag,
+                    onEinstellungen = { nav.oeffnen(Einstellungen) },
+                    onZurueck = { nav.popBackStack() },
                 )
             },
             // Speichern und Zurück aus Erfassen führen dorthin, woher man kam
@@ -248,6 +260,7 @@ fun FoodyNavHost(nav: NavHostController, bildschirme: Bildschirme, modifier: Mod
         ) {
             bildschirme.tagebuch(tagebuchDatum(it.toRoute<TagebuchTag>().datum, LocalDate.now()), nav)
         }
+        composable<TagebuchWoche> { bildschirme.tagebuchWoche(tagebuchDatum(it.toRoute<TagebuchWoche>().montag, LocalDate.now()), nav) }
         composable<Eintragen>(enterTransition = { if (targetState.istSofortZiel()) EnterTransition.None else null }) { eintrag ->
             // Nur solange diese Seite oben auf dem Stapel liegt (er ändert sich sofort): Ein zweites „fertig“ (etwa Speichern
             // und Zurück fast zugleich) räumt nicht auch noch „Heute“ ab. Nicht an RESUMED gebunden: Nach einem
@@ -308,6 +321,16 @@ fun NavHostController.oeffnen(ziel: Any, optionen: NavOptionsBuilder.() -> Unit 
     if (currentBackStackEntry?.lifecycle?.currentState != Lifecycle.State.RESUMED) return
     navigate(ziel, optionen)
 }
+
+/** Ein Tag aus dem Wochenüberblick: Der Überblick bleibt darunter, „Zurück“ führt wieder zu ihm und seiner Woche. */
+fun NavHostController.zumTagebuchTag(datum: LocalDate) = oeffnen(TagebuchTag(datum.toString()))
+
+/**
+ * Der Wochenüberblick mit der Woche ab [montag], aus dem Tagebuch. Liegt schon einer im Stapel (der Tag kam aus ihm),
+ * ersetzt der neue ihn samt dem Tag darüber: So wächst der Stapel beim Hin und Her nicht über „Tag, Überblick, Tag“.
+ */
+fun NavHostController.zumWochenueberblick(montag: LocalDate) =
+    oeffnen(TagebuchWoche(montag.toString())) { popUpTo<TagebuchWoche> { inclusive = true } }
 
 /** „Rezept anpassen“ nach dem Kochen: der Editor ersetzt den Kochmodus, „Zurück“ führt dorthin, woher man kam. */
 fun NavHostController.zuRezeptAnpassen(rezeptId: String, portionen: Int) =

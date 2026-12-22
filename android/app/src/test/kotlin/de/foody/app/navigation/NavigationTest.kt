@@ -476,6 +476,55 @@ class NavigationTest {
     }
 
     /**
+     * Wochenüberblick über dem Tagebuch: „Zurück“ führt zum Tag. Ein Tag aus der Woche liegt über dem Überblick, „Zurück“
+     * führt wieder zu demselben (mit seiner geblätterten Woche), auch nachdem man im Tagebuch weitergeblättert hat.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun wochenueberblickUndZurueckInsTagebuch() {
+        starten()
+        compose.runOnUiThread { nav.navigate(TagebuchTag("2026-10-24")) }
+        compose.waitForIdle()
+        compose.runOnUiThread { nav.zumWochenueberblick(LocalDate.of(2026, 10, 19)) }
+        compose.onNodeWithText("Woche ab 2026-10-19").assertExists()
+        compose.runOnUiThread { nav.popBackStack() }
+        compose.onNodeWithText("Tagebuch 2026-10-24").assertExists()
+
+        compose.runOnUiThread { nav.zumWochenueberblick(LocalDate.of(2026, 10, 19)) }
+        compose.waitForIdle()
+        val ueberblick = compose.runOnUiThread { nav.currentBackStackEntry!!.id }
+        compose.onNodeWithText(Platzhalter.MITTWOCH).performClick()
+        compose.onNodeWithText("Tagebuch 2026-10-21").assertExists()
+        // Blättern im Tagebuch, wie TagebuchTagRoute in Bildschirme.echt
+        compose.runOnUiThread { nav.navigate(TagebuchTag("2026-10-22")) { popUpTo<TagebuchTag> { inclusive = true } } }
+        compose.onNodeWithText("Tagebuch 2026-10-22").assertExists()
+        compose.runOnUiThread { nav.popBackStack() }
+        compose.onNodeWithText("Woche ab 2026-10-19").assertExists()
+        // Derselbe Eintrag im Stapel: ViewModel und gewählte Woche sind noch da
+        compose.runOnUiThread { assertEquals(ueberblick, nav.currentBackStackEntry!!.id) }
+    }
+
+    /** Hin und Her zwischen Tag und Überblick: Der Stapel bleibt bei „Heute, Tag, Überblick, Tag“ stehen. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun tagUndWochenueberblickLassenDenStapelNichtWachsen() {
+        starten()
+        compose.runOnUiThread { nav.navigate(TagebuchTag("2026-10-24")) }
+        compose.waitForIdle()
+        for (montag in listOf("2026-10-19", "2026-10-19", "2026-10-12", "2026-10-19")) {
+            compose.runOnUiThread { nav.zumWochenueberblick(LocalDate.parse(montag)) }
+            compose.onNodeWithText("Woche ab $montag").assertExists()
+            compose.onNodeWithText(Platzhalter.MITTWOCH).performClick()
+            compose.waitForIdle()
+            compose.runOnUiThread {
+                val stapel = nav.currentBackStack.value.map { it.destination }
+                assertEquals(1, stapel.count { it.hasRoute<TagebuchWoche>() }, "$stapel")
+                assertEquals(2, stapel.count { it.hasRoute<TagebuchTag>() }, "$stapel")
+            }
+        }
+    }
+
+    /**
      * Auch sonst öffnet ein Doppeltipp nur eine Seite: zweimal schnell auf ein Rezept, dann führt „Zurück“ gleich nach
      * Heute statt auf dasselbe Rezept.
      */

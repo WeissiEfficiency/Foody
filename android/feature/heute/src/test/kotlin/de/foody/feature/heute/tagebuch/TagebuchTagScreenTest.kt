@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -16,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.data.Einstellungsschluessel
 import de.foody.core.data.TageszielSpeicher
@@ -73,6 +76,9 @@ class TagebuchTagScreenTest {
     /** Was „Eintragen“ geöffnet hätte (in der App: die Seite Eintragen). */
     private val eintragen = mutableListOf<EintragenStart>()
 
+    /** Die Montage, mit denen der Wochenüberblick geöffnet wurde. */
+    private val wochen = mutableListOf<LocalDate>()
+
     @Before
     fun setUp() {
         db = testDatenbank()
@@ -92,7 +98,7 @@ class TagebuchTagScreenTest {
             FoodyTheme(stil = stil) {
                 var datum by remember { mutableStateOf(heute) }
                 val inhalt = @androidx.compose.runtime.Composable {
-                    TagebuchTagRoute(datum, onDatum = { datum = it; aktuell = it }, onEintragen = { eintragen += it }, vm = vm)
+                    TagebuchTagRoute(datum, onDatum = { datum = it; aktuell = it }, onEintragen = { eintragen += it }, onWochenueberblick = { wochen += it }, vm = vm)
                 }
                 inhalt()
             }
@@ -111,6 +117,14 @@ class TagebuchTagScreenTest {
     }
 
     @Test fun uhrzeitMilchglas() = uhrzeiten(FoodyStil.MILCHGLAS)
+
+    /** Der Knopf unter der Tagesleiste öffnet den Wochenüberblick mit dem Montag der gezeigten Woche (Regel 55). */
+    @Test
+    fun wochenueberblickMitDerWocheDesTags() {
+        zeigen()
+        compose.onNodeWithText("Wochenüberblick").performClick()
+        assertEquals(listOf(LocalDate.of(2026, 10, 19)), wochen)
+    }
 
     /** Regel 51: Eine leere Mahlzeit übernimmt mit einem Tipp die Einträge vom letzten Mal; „Rückgängig“ nimmt sie zurück. */
     @Test
@@ -260,11 +274,13 @@ class TagebuchTagScreenTest {
         assertNull(runBlocking { db.tagebuchDao().nachId(id) }?.ballaststoffe)
     }
 
+    /** Der Snack steht weit unten: Bis ans Ende gewischt liegt sein Papierkorb nicht unter „+ Eintragen“. */
     @Test
     fun loeschenMitRueckgaengig() {
         runBlocking { tagebuch.frei(heute, Mahlzeit.SNACK, "Apfel", 52, null, null, null) }
         zeigen()
         compose.warteAufText("Apfel")
+        repeat(3) { compose.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
         compose.onNodeWithContentDescription("Apfel löschen").performClick()
         compose.warteAufText("Eintrag gelöscht")
         compose.waitUntil(5_000) { runBlocking { db.tagebuchDao().alle().isEmpty() } }
@@ -294,7 +310,7 @@ class TagebuchTagScreenTest {
         val wiederherstellen = StateRestorationTester(compose)
         wiederherstellen.setContent { FoodyTheme { TagebuchTagRoute(heute, {}, onEintragen = {}, vm = vm) } }
         compose.warteAufText("Apfel")
-        compose.onNodeWithContentDescription("Apfel ändern").performClick()
+        compose.onNodeWithContentDescription("Apfel ändern").performScrollTo().performClick()
         compose.warteAufText("Speichern")
         wiederherstellen.emulateSavedInstanceStateRestore()
         compose.warteAufText("Speichern")

@@ -52,6 +52,9 @@ object Platzhalter {
     /** Knopf im Tagebuch-Platzhalter: öffnet Eintragen für den gezeigten Tag, wie „+ Eintragen“ im Tagebuch. */
     const val TAGEBUCH_EINTRAGEN = "Im Tagebuch eintragen"
 
+    /** Knopf im Platzhalter des Wochenüberblicks: öffnet den Mittwoch der Woche im Tagebuch. */
+    const val MITTWOCH = "Mittwoch öffnen"
+
     /** Knopf im Eintragen-Platzhalter: meldet zweimal hintereinander fertig (wie Speichern und Zurück fast zugleich). */
     const val ZWEIMAL_FERTIG = "Zweimal fertig"
 
@@ -63,7 +66,7 @@ object Platzhalter {
 
 /** Dieselben Bildschirme mit einem anderen „Heute“. */
 fun Bildschirme.mitHeute(heute: @Composable (NavHostController) -> Unit) = Bildschirme(
-    heute, tagebuch, eintragen, einstellungen, serverVerbinden, zutaten, zutat, rezepte, rezeptDetail, editor, kochen, woche, wochePlanen, einkauf,
+    heute, tagebuch, tagebuchWoche, eintragen, einstellungen, serverVerbinden, zutaten, zutat, rezepte, rezeptDetail, editor, kochen, woche, wochePlanen, einkauf,
 )
 
 /** Alle Bereiche als [Platzhalter] – für Navigationstests ohne ViewModels. */
@@ -83,6 +86,14 @@ val Bildschirme.Companion.platzhalter: Bildschirme
                 "Tagebuch", "Tagebuch $datum",
                 aktionText = Platzhalter.TAGEBUCH_EINTRAGEN,
                 onAktion = { nav.eintragenOeffnen(EintragenStart(datum)) },
+            )
+        },
+        // Wie WochenueberblickRoute in Bildschirme.echt
+        tagebuchWoche = { montag, nav ->
+            Platzhalter(
+                "Wochenüberblick", "Woche ab $montag",
+                aktionText = Platzhalter.MITTWOCH,
+                onAktion = { nav.zumTagebuchTag(montag.plusDays(2)) },
             )
         },
         eintragen = { ziel, onFertig ->

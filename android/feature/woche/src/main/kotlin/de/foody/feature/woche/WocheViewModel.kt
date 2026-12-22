@@ -13,6 +13,7 @@ import de.foody.core.designsystem.SolangeAppOffen
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.domain.LeereTageFuellen
 import de.foody.domain.Mahlzeit
+import de.foody.domain.montagVon
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -318,6 +318,10 @@ interface TagebuchDao {
     @Query("SELECT * FROM tagebuch_eintrag WHERE datum = :datum ORDER BY createdAt, id")
     suspend fun amTagEinmal(datum: LocalDate): List<TagebuchEintragEntity>
 
+    /** Einträge von [von] bis einschließlich [bis], für den Wochenüberblick (Regel 55). */
+    @Query("SELECT * FROM tagebuch_eintrag WHERE datum >= :von AND datum <= :bis ORDER BY datum, createdAt, id")
+    fun zwischen(von: LocalDate, bis: LocalDate): Flow<List<TagebuchEintragEntity>>
+
     /** Tage mit Einträgen je Mahlzeit von [ab] bis vor [bis], für „Wie gestern“ (Regel 51). */
     @Query("SELECT DISTINCT datum, mahlzeit FROM tagebuch_eintrag WHERE datum >= :ab AND datum < :bis")
     fun tageMitMahlzeit(ab: LocalDate, bis: LocalDate): Flow<List<TagMitMahlzeit>>
