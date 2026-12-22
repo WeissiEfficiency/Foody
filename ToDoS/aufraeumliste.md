@@ -26,7 +26,7 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 | neu | Erlaubnis „Lokales Netzwerk“ (Android 17): `Heimnetz.kt`, Hinweis in „Server verbinden“ | `:feature:einstellungen`, `AndroidManifest.xml` | – | Heimnetz |
 | bedenken | Ein schon verbundenes Gerät ohne Erlaubnis zeigt den Hinweis nur in „Server verbinden“; Heute meldet nur „Sync wartet“ | `Heimnetz.kt`, Sync-Anzeige auf Heute | Wenn es im Alltag stört: Hinweis auch auf Heute | Heimnetz |
 | bedenken | Kein Emulator mit Android 17 (API 37) eingerichtet; die Erlaubnis ist in Robolectric (API 36) und am 2026-12-05 auf dem Handy (Android 17, 3.12.2) geprüft | AVD | Beim nächsten SDK-Update ein API-37-Image anlegen | Heimnetz |
-| neu | „Zuletzt“ beim Erfassen: `TagebuchDao.juengste`, `zuletzt(...)`, `EintragenViewModel.zuletztWaehlen`, `zuletztInfo` | `:core:data`, `:feature:heute` | – | Zuletzt eingetragen |
+| neu | „Zuletzt“ beim Erfassen: `TagebuchDao.juengste`, `zuletzt(...)`, `EintragenViewModel.zuletztWaehlen` | `:core:data`, `:feature:heute` | – | Zuletzt eingetragen |
 | bedenken | „Zuletzt“ ohne Häufigkeit, Anheften oder Entfernen; erst ergänzen, wenn es im Alltag fehlt | `Zuletzt.kt` | Nach ein paar Wochen Nutzung fragen | Zuletzt eingetragen |
 | veraltet | Alte Gedächtnis-Einträge ohne `gramm` werden noch gelesen | `FotoGedaechtnis.kt` (Lesen von `gramm`) | Kann bleiben (eine Zeile); weg, wenn das Gedächtnis einmal neu angelegt wird | Produkt anlegen |
 | neu | Freie Einträge mit Menge (Regel 39): `ausPackung`/`frei(mengeG)` halten Menge und Einheit, Ändern rechnet um (`FreiWerteText`) | `:core:data`, `:feature:heute` | – | Eintragen prüfen |
