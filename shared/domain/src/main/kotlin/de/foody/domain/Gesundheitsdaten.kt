@@ -2,8 +2,11 @@ package de.foody.domain
 
 import java.math.BigDecimal
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /** Ein Tagebucheintrag, wie Regel 53 ihn liest: [mahlzeit] als gespeicherter Text, [angelegtUm] in Millisekunden. */
 data class GesundheitsEintrag(val id: String, val mahlzeit: String, val angelegtUm: Long, val werte: Naehrwerte)
@@ -105,6 +108,12 @@ object Gesundheitsdaten {
         val rest = Duration.between(start, SPAETESTENS).toMinutes()
         return start.plusMinutes(minOf(minuten, rest))
     }
+
+    /**
+     * Wann [d] am Tag [datum] zu Ende ist. Erst dann lässt er sich schreiben: Health Connect lehnt Zeiten in der Zukunft
+     * ab, und wer das Abendessen um 18 Uhr einträgt, liegt vor dessen fester Uhrzeit.
+     */
+    fun schreibbarAb(datum: LocalDate, d: GesundheitsDatensatz, zone: ZoneId): Instant = ZonedDateTime.of(datum, d.ende, zone).toInstant()
 
     /** Erster Tag, den Foody beim Einschalten nachschreibt: 30 Tage vor [heute]. */
     fun rueckwirkendAb(heute: LocalDate): LocalDate = heute.minusDays(RUECKWIRKEND_TAGE)

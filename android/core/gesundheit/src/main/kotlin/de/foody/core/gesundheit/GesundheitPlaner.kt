@@ -12,6 +12,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,6 +33,7 @@ class GesundheitPlaner @Inject constructor(
     @ApplicationContext private val context: Context,
     private val einstellung: GesundheitEinstellung,
     private val offen: OffeneTage,
+    private val uhr: Clock,
     @GesundheitBereich private val bereich: CoroutineScope,
 ) {
     private val workManager get() = WorkManager.getInstance(context)
@@ -72,6 +76,17 @@ class GesundheitPlaner @Inject constructor(
      */
     fun spaeter() {
         if (einstellung.an.value) einreihen(ExistingWorkPolicy.APPEND_OR_REPLACE, SPAETER_SEKUNDEN)
+    }
+
+    /**
+     * Einträge warten auf ihre feste Uhrzeit: ein Lauf bei [bis] hinter dem laufenden. Folgt schon einer, genügt der: Er
+     * schreibt den Tag auch und plant selbst weiter. Eine Änderung im Tagebuch ersetzt den wartenden.
+     */
+    suspend fun warten(bis: Instant) {
+        if (!einstellung.an.value) return
+        val folgt = workManager.getWorkInfosForUniqueWorkFlow(AUFTRAG).first()
+            .any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
+        if (!folgt) einreihen(ExistingWorkPolicy.APPEND_OR_REPLACE, Duration.between(uhr.instant(), bis).seconds.coerceAtLeast(0) + 1)
     }
 
     private fun einreihen(regel: ExistingWorkPolicy, verzoegerungSekunden: Long) {

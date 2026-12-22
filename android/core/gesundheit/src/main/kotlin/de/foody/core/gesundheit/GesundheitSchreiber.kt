@@ -1,11 +1,13 @@
 package de.foody.core.gesundheit
 
 import android.os.RemoteException
+import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.gesundheit.OffeneTage
 import de.foody.domain.Gesundheitsdaten
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -16,9 +18,10 @@ sealed interface Lauf {
 
     /**
      * Alle offenen Tage geschrieben ([tage], verworfene alte zählen nicht); [nochOffen]: Während des Laufs kam immer
-     * wieder etwas dazu.
+     * wieder etwas dazu. [wartetBis]: Einträge, deren feste Uhrzeit noch bevorsteht, sind noch nicht in Health Connect;
+     * ihre Tage bleiben offen, der erste Eintrag ist dann so weit.
      */
-    data class Fertig(val tage: Int, val nochOffen: Boolean) : Lauf
+    data class Fertig(val tage: Int, val nochOffen: Boolean, val wartetBis: Instant? = null) : Lauf
 
     /** Health Connect hat einen Aufruf abgelehnt oder nicht beantwortet; die Tage bleiben offen. */
     data object Fehler : Lauf
@@ -56,18 +59,19 @@ class GesundheitSchreiber @Inject constructor(
             einstellung.erlaubnisGesehen(erlaubt)
             if (!erlaubt) return Lauf.Gesperrt
             var geschrieben = 0
-            var tage = offeneTage()
             var durchlauf = 0
+            val wartend = mutableMapOf<LocalDate, Wartend>()
+            var tage = offeneTage(wartend)
             // Ein Tag, der sich beim Schreiben ändert, bleibt offen: noch ein Durchlauf, aber nicht endlos
             while (tage.isNotEmpty() && durchlauf < DURCHLAEUFE) {
-                runde(tage)
+                runde(tage, wartend)
                 geschrieben += tage.size
                 durchlauf++
-                tage = offeneTage()
+                tage = offeneTage(wartend)
             }
             // Auch ohne geschriebene Tage ist ein früherer Fehler vorbei
             if (geschrieben > 0) einstellung.geschrieben(uhr.millis()) else einstellung.fehlerVorbei()
-            Lauf.Fertig(geschrieben, nochOffen = tage.isNotEmpty())
+            Lauf.Fertig(geschrieben, nochOffen = tage.isNotEmpty(), wartetBis = wartend.values.minOfOrNull { it.bis })
         } catch (e: CancellationException) {
             throw e
         } catch (_: SecurityException) {
@@ -80,19 +84,37 @@ class GesundheitSchreiber @Inject constructor(
         }
     }
 
-    /** Die offenen Tage ab [Gesundheitsdaten.rueckwirkendAb]; ältere sind damit verworfen. */
-    private suspend fun offeneTage(): List<LocalDate> {
+    /** Ein in diesem Lauf geschriebener Tag, der wegen eines künftigen Eintrags bis [bis] offen bleibt. */
+    private class Wartend(val eintraege: List<TagebuchEintragEntity>, val bis: Instant)
+
+    /**
+     * Die offenen Tage ab [Gesundheitsdaten.rueckwirkendAb]; ältere sind damit verworfen. Ohne die Tage, die in diesem
+     * Lauf schon dran waren, nur noch warten und sich seitdem nicht geändert haben.
+     */
+    private suspend fun offeneTage(wartend: Map<LocalDate, Wartend>): List<LocalDate> {
         offen.vorVerwerfen(Gesundheitsdaten.rueckwirkendAb(LocalDate.now(uhr)))
-        return offen.alle()
+        return offen.alle().filter { tag -> wartend[tag]?.let { it.eintraege != offen.eintraege(tag) } ?: true }
     }
 
-    /** Eine Runde über [tage]: lesen, alle löschen, alle schreiben, je Tag erledigen. */
-    private suspend fun runde(tage: List<LocalDate>) {
+    /**
+     * Eine Runde über [tage]: lesen, alle löschen, alle schreiben, je Tag erledigen. Ein Tag mit Einträgen, deren Uhrzeit
+     * noch bevorsteht, bleibt offen und kommt nach [wartend].
+     */
+    private suspend fun runde(tage: List<LocalDate>, wartend: MutableMap<LocalDate, Wartend>) {
+        val jetzt = uhr.instant()
         val eintraege = tage.associateWith { offen.eintraege(it) }
-        val datensaetze = eintraege.flatMap { (tag, e) -> abbildung.datensaetze(tag, e) }
+        val daten = eintraege.mapValues { (tag, e) -> abbildung.tagesdaten(tag, e, jetzt) }
         for (tag in tage) zugang.tagLoeschen(tag)
-        zugang.schreiben(datensaetze)
-        for ((tag, e) in eintraege) offen.erledigen(tag, e)
+        zugang.schreiben(daten.values.flatMap { it.datensaetze })
+        for ((tag, e) in eintraege) {
+            val bis = daten.getValue(tag).wartetBis
+            if (bis == null) {
+                wartend.remove(tag)
+                offen.erledigen(tag, e)
+            } else {
+                wartend[tag] = Wartend(e, bis)
+            }
+        }
     }
 
     private companion object {

@@ -1,8 +1,10 @@
 package de.foody.domain
 
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -132,6 +134,14 @@ class GesundheitsdatenTest {
         assertEquals(LocalTime.of(23, 58), tag.last().beginn)
         assertEquals(LocalTime.of(23, 59), tag.last().ende)
         assertTrue(tag.all { it.beginn < it.ende })
+    }
+
+    @Test
+    fun schreibbarErstNachDemEndeInDerOrtszeit() {
+        val abendessen = Gesundheitsdaten.tag(listOf(eintrag("a", "ABENDESSEN", 1))).single()
+        val berlin = ZoneId.of("Europe/Berlin")
+        assertEquals(Instant.parse("2026-12-21T18:01:00Z"), Gesundheitsdaten.schreibbarAb(LocalDate.of(2026, 12, 21), abendessen, berlin))
+        assertEquals(Instant.parse("2026-07-01T17:01:00Z"), Gesundheitsdaten.schreibbarAb(LocalDate.of(2026, 7, 1), abendessen, berlin))
     }
 
     @Test

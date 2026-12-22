@@ -12,6 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -32,6 +33,22 @@ class GesundheitAbbildungTest {
             energieKj = kj?.let(::BigDecimal), eiweiss = BigDecimal("12.5"), createdAt = angelegt, updatedAt = 4711 + angelegt,
             salz = salz?.let(::BigDecimal), zusatz = zusatz,
         )
+
+    private fun datensaetze(datum: LocalDate, eintraege: List<TagebuchEintragEntity>, zone: ZoneId, geraet: Device) =
+        tagesdaten(datum, eintraege, zone, geraet, Instant.MAX).datensaetze
+
+    @Test
+    fun wasNochBevorstehtWartet() {
+        val tag = LocalDate.of(2026, 7, 1)
+        val eintraege = listOf(eintrag("a", "ABENDESSEN", 1), eintrag("s", "SNACK", 2), eintrag("f", "FRUEHSTUECK", 3))
+        // 14:00 in Berlin: Das Frühstück ist vorbei, als Nächstes ist der Snack um 15:31 so weit
+        val nachmittag = tagesdaten(tag, eintraege, berlin, handy, Instant.parse("2026-07-01T12:00:00Z"))
+        assertEquals(listOf("f"), nachmittag.datensaetze.map { it.metadata.clientRecordId })
+        assertEquals(Instant.parse("2026-07-01T13:31:00Z"), nachmittag.wartetBis)
+        val abends = tagesdaten(tag, eintraege, berlin, handy, Instant.parse("2026-07-01T17:01:00Z"))
+        assertEquals(3, abends.datensaetze.size)
+        assertEquals(null, abends.wartetBis)
+    }
 
     @Test
     fun einDatensatzJeEintragMitNameMahlzeitUndMetadaten() {

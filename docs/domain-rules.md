@@ -322,7 +322,8 @@
     scheitern zu lassen. Ein Eintrag ganz ohne bekannte Werte wird nicht geschrieben und belegt keine Minute. Uhrzeit
     je Mahlzeit fest: Frühstück 8:00, Mittagessen 12:30, Snack 15:30, Abendessen 19:00, eine unbekannte Mahlzeit gilt
     als Snack; jeder Eintrag dauert eine Minute, die Einträge einer Mahlzeit folgen Minute für Minute in der
-    Reihenfolge des Tages (angelegt, dann ID), spätestens bis 23:59. Beim Einschalten werden die Tage mit Einträgen ab
+    Reihenfolge des Tages (angelegt, dann ID), spätestens bis 23:59. Geschrieben wird ein Eintrag erst, wenn seine
+    Minute vorbei ist (Health Connect lehnt Zeiten in der Zukunft ab); bis dahin bleibt sein Tag offen. Beim Einschalten werden die Tage mit Einträgen ab
     30 Tage vor heute geschrieben. Ältere offene Tage verwirft jeder Lauf ohne Schreiben: Was von ihnen in Health
     Connect steht, bleibt, und ein Eintrag, der an einem Tag älter als 30 Tage gelöscht oder geändert wird, wird dort
     nicht nachgezogen; „Foody-Daten aus Health Connect löschen“ räumt alles.

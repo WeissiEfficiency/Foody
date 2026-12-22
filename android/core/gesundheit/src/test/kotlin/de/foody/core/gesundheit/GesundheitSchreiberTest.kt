@@ -43,9 +43,9 @@ class GesundheitSchreiberTest {
     @After
     fun tearDown() = db.close()
 
-    private suspend fun eintrag(id: String, tag: LocalDate = montag, kj: String = "1000", version: Long = 1) = db.tagebuchDao().upsert(
+    private suspend fun eintrag(id: String, tag: LocalDate = montag, kj: String = "1000", version: Long = 1, mahlzeit: String = "FRUEHSTUECK") = db.tagebuchDao().upsert(
         TagebuchEintragEntity(
-            id = id, datum = tag, mahlzeit = "FRUEHSTUECK", art = TagebuchArt.FREI, name = id, energieKj = BigDecimal(kj), createdAt = 1, updatedAt = version,
+            id = id, datum = tag, mahlzeit = mahlzeit, art = TagebuchArt.FREI, name = id, energieKj = BigDecimal(kj), createdAt = 1, updatedAt = version,
         ),
     )
 
@@ -91,6 +91,35 @@ class GesundheitSchreiberTest {
         schreiber.ausfuehren()
         assertEquals(listOf("löschen $sonntag", "schreiben []"), zugang.aufrufe.takeLast(2))
         assertFalse(sonntag in zugang.inHealthConnect)
+    }
+
+    @Test
+    fun eintragVorSeinerUhrzeitWartetUndDerTagBleibtOffen() = runTest {
+        einstellung.setzen(true)
+        eintrag("f")
+        eintrag("abend", mahlzeit = "ABENDESSEN")
+        eintrag("morgen", tag = montag.plusDays(1))
+        // Mittags: Health Connect lehnt Zeiten in der Zukunft ab; geschrieben wird nur das Frühstück, und nur einmal
+        assertEquals(Lauf.Fertig(2, nochOffen = false, wartetBis = Instant.parse("2026-12-21T19:01:00Z")), schreiber.ausfuehren())
+        assertEquals(listOf("löschen $montag", "löschen ${montag.plusDays(1)}", "schreiben [f]"), zugang.aufrufe)
+        assertEquals(listOf(montag, montag.plusDays(1)), offen.alle())
+        // Nach 19:01 folgt das Abendessen, der Tag ist fertig; der nächste wartet weiter
+        val abends = GesundheitSchreiber(einstellung, zugang, offen, abbildung, Clock.fixed(Instant.parse("2026-12-21T19:01:00Z"), ZoneOffset.UTC))
+        assertEquals(Lauf.Fertig(2, nochOffen = false, wartetBis = Instant.parse("2026-12-22T08:01:00Z")), abends.ausfuehren())
+        assertEquals("schreiben [abend, f]", zugang.aufrufe.last())
+        assertEquals(listOf(montag.plusDays(1)), offen.alle())
+    }
+
+    @Test
+    fun aenderungAnEinemWartendenTagKommtImSelbenLaufNochDran() = runTest {
+        einstellung.setzen(true)
+        eintrag("abend", mahlzeit = "ABENDESSEN")
+        zugang.waehrendDesSchreibens = {
+            eintrag("f")
+        }
+        assertEquals(Lauf.Fertig(2, nochOffen = false, wartetBis = Instant.parse("2026-12-21T19:01:00Z")), schreiber.ausfuehren())
+        assertEquals("schreiben [f]", zugang.aufrufe.last())
+        assertEquals(listOf(montag), offen.alle())
     }
 
     @Test
@@ -169,7 +198,7 @@ class GesundheitSchreiberTest {
         eintrag("alt", tag = alterTag)
         eintrag("a")
         // Der alte Tag steht schon in Health Connect (geschrieben, als er noch keine 30 Tage alt war)
-        zugang.schreiben(abbildung.datensaetze(alterTag, offen.eintraege(alterTag)))
+        zugang.schreiben(abbildung.tagesdaten(alterTag, offen.eintraege(alterTag), uhr.instant()).datensaetze)
         schreiber.ausfuehren()
         assertEquals(setOf(alterTag, montag), zugang.inHealthConnect.keys)
         // „Alle Daten löschen“: Nur die letzten 30 Tage werden in Health Connect nachgezogen
