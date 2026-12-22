@@ -17,6 +17,7 @@ kotlin {
 dependencies {
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)
+    constraints { libs.bundles.werkzeugMindest.get().forEach { compileOnly(it) } }
 }
 
 gradlePlugin {

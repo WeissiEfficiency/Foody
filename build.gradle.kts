@@ -1,3 +1,10 @@
+// Die Plugins bringen Pakete mit bekannten Lücken mit; hier gilt die Mindestversion (gradle/libs.versions.toml)
+buildscript {
+    dependencies {
+        constraints { libs.bundles.werkzeugMindest.get().forEach { classpath(it) } }
+    }
+}
+
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.test) apply false
@@ -22,7 +29,10 @@ val ktlint: Configuration by configurations.creating {
         attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
     }
 }
-dependencies { ktlint(libs.ktlint.cli) }
+dependencies {
+    ktlint(libs.ktlint.cli)
+    constraints { ktlint(libs.logback.classic) { because("ktlint bringt eine Version mit bekannten Lücken mit") } }
+}
 
 val ktlintDateien = listOf("--relative", "**/src/**/*.kt", "**.kts", "!**/build/**", "!**/.cxx/**")
 

@@ -69,7 +69,7 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | Sicherung (ZIP) | 🟢 | Importe sind gegen manipulierte Dateien geschützt | `Sicherung.kt` |
 | Aufbau in Module | 🟢 | Bereiche kennen sich nicht, Abhängigkeiten nur nach unten | alle `build.gradle.kts` |
 | Platz für eine zweite App (Sport-App) | 🟢 | Bausteine sind vorbereitet; die Katalog-App zeigt schon, dass es geht | `settings.gradle.kts` |
-| Sicherheitswarnungen (Dependabot) | 🟡 | Die 12 vom 15.12. stecken nur in Werkzeugen zum Bauen und Prüfen (Tabelle unter „Messwerte“); A20–A23 (Kann). Zwei weitere kamen mit Health Connect (altes Guava in der App), behoben mit Guava 33.7.2 | GitHub |
+| Sicherheitswarnungen (Dependabot) | 🟢 | Die Pakete stecken nur in Werkzeugen zum Bauen und Prüfen und kommen jetzt in behobenen Versionen (#477, Tabelle unter „Messwerte“); Guava in der App seit #472 | GitHub |
 | Test-Hilfen | 🟡 | Dieselben Hilfsfunktionen 5–7-mal kopiert statt an einer Stelle | `*/TestHilfen.kt` |
 | Ruhende Stile | – | Nicht bewertet (ADR 0024); bauen und testen fehlerfrei, sind aber gut ein Drittel des App-Codes | Technik-Bericht |
 
@@ -109,13 +109,13 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | Rezept: Werte je Portion, skalieren | 🟢 | Gleich bei 1–7 Portionen, keine Rundungsfehler | Prüf-Test `einheitenUndUmrechnung` |
 | Rezeptportion ins Tagebuch | 🟢 | Stimmt, Wochenplan zeigt dieselben 405 kcal | Beispieltag |
 | kJ ↔ kcal | 🟢 | Ein Faktor, einmal gerundet, ohne Verlust hin und zurück | Prüf-Test `rundungUndKjKcal` |
-| Energie aus Packungsangaben | 🟡 | Unverändert: Foody rechnet kcal aus kJ, die Packung rechnet anders → bis ±2 % gegenüber der aufgedruckten kcal; V18 (Kann) | Bertolli, Ben's, Kölln |
+| Energie aus Packungsangaben | 🟢 | Die aufgedruckten kcal gelten (Regel 56, #474); schon angelegte Produkte behalten ihren Wert, bis die Packung neu übernommen wird | Bertolli, Ben's, Kölln |
 | Tagessumme kcal | 🟢 | Bewusst so (Entscheidung 4): Summe gerundeter Zeilen, wenige kcal Unterschied | Entscheidung 4 |
 | Wochenplan-Tag gegen Tagebuch-Tag | 🟢 | Bewusst so (Entscheidung 4): gleiche Gerichte, ±1 kcal durch Runden | Entscheidung 4 |
 | Tagesziel und Rest | 🟢 | Richtig; es gibt aber nur ein kcal-Ziel, keine Ziele für Eiweiß oder Mikros | Beispieltag |
 | Zucker-Richtwert | 🟢 | Bewusst so (Entscheidung 5): zählt allen Zucker, auch aus Obst und Milch; V20 (Kann) | Entscheidung 5 |
 | Wochenüberblick fürs Tagebuch | 🟢 | Kalenderwoche mit Durchschnitt, Vitaminen und Mineralstoffen gegen die DGE-Referenzwerte | Regeln 54, 55 |
-| Einheiten (g, ml, Stück, EL, TL) | 🟡 | Keine falsche Umrechnung; aber kein kg, l, Scheibe, Becher, Packung beim Eintragen; V19 (Kann) | Rechen-Bericht |
+| Einheiten (g, kg, ml, l, Stück, EL, TL) | 🟢 | Keine falsche Umrechnung; beim Eintragen auch kg, l, Packung, „Scheibe“ und „Becher“ (Regel 57, #474) | Rechen-Bericht |
 | ml ↔ g (Dichte) | 🟢 | Nur mit Dichte, sonst „nicht rechenbar“ statt einer falschen 0 | Prüf-Test |
 | Produkt anlegen, Menge ändern | 🟢 | Rückrechnung exakt, auch nach mehrfachem Ändern | Prüf-Test |
 | Widget-Zahlen | 🟢 | Rechnen mit derselben Funktion wie Heute und Tagebuch | `WidgetDaten.kt` |
@@ -246,6 +246,9 @@ verarbeiten aber nur deinen eigenen Code und Bibliotheken von Google und Maven C
 | Wire (6.4.0) | 1 hoch (CVE-2026-63126) | Generator des Baseline-Profils (`androidx.benchmark` 1.5.0) | nur in dessen Test-App auf dem Emulator, nicht in Foody | 6.4.5 |
 | Logback (1.3.16) | 3 niedrig (CVE-2026-1225, CVE-2026-9828, CVE-2026-10532) | ktlint 1.8.0 (Kotlin-Stil) | nur beim Prüfen | 1.5.34 |
 
+**22.12.2026 behoben (#477):** Für alle neun Pakete gilt eine Mindestversion (Bundle `werkzeugMindest`, Wire und Logback
+einzeln, `gradle/libs.versions.toml`). Geprüft über alle Konfigurationen aller Module: Keine alte Version mehr dabei.
+
 Der Server nutzt Logback 1.6.8 und Bouncy Castle 1.87, ist also nicht betroffen. In der App auf dem Handy steckt keines
 der Pakete. Für die Python-Werkzeuge, die GitHub Actions und das Docker-Image gibt es keine Warnung.
 
@@ -340,10 +343,10 @@ Die Sicherheitswarnungen ergeben keine Muss-Aufgabe: Keine davon erreicht die Ap
 | A17 | Test `EinkaufNebenlaeufigTest` ohne feste Wartezeiten; veraltete Gradle-Funktionen klären |
 | A18 | Echtdaten-Tests sollen nicht still „bestanden“ melden, wenn sie nichts prüfen |
 | A19 | Fotoerkennungs-Plan abschließen; offene Verbesserungen in V28 überführen (Entscheidung 1) |
-| A20 | Android-Gradle-Plugin auf 9.6 heben, sobald es fertig ist: behebt die kritische und zwei weitere Bouncy-Castle-Warnungen und Guava (4 Warnungen) |
-| A21 | Übrige Pakete im Gradle-Plugin und in Lint auf eine Mindestversion festlegen: jose4j 0.9.6, JDOM 2.0.6.1, Commons Lang 3.18.0, HttpClient 4.5.13 (4 Warnungen) |
-| A22 | Wire im Generator des Baseline-Profils auf 6.4.5 festlegen oder `androidx.benchmark` heben (1 Warnung) |
-| A23 | Logback für ktlint auf 1.5.34 festlegen (3 Warnungen); danach prüfen, ob in Dependabot nichts mehr offen ist |
+| A20 | Erledigt über Mindestversionen (#477). Kommt das Android-Gradle-Plugin 9.6, können die für Bouncy Castle und Guava weg |
+| A21 | Erledigt (#477): jose4j 0.9.6, JDOM 2.0.6.1, Commons Lang 3.18.0, HttpClient 4.5.14 |
+| A22 | Erledigt (#477): Wire 6.4.5 |
+| A23 | Erledigt (#477): Logback 1.6.8 für ktlint |
 
 ### Foody V4
 
@@ -386,8 +389,8 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 
 | Nr | Aufgabe |
 |---|---|
-| V18 | Bei Packungen kJ und kcal speichern, damit die angezeigten kcal der Packung gleichen |
-| V19 | Einheiten Scheibe, Becher, Packung, kg und l beim Eintragen; „Stück“ sichtbar benennen |
+| V18 | Bei Packungen gelten die aufgedruckten kcal – erledigt (Regel 56, #474) |
+| V19 | Einheiten Scheibe, Becher, Packung, kg und l beim Eintragen; „Stück“ sichtbar benennen – erledigt (Regel 57, #474) |
 | V20 | Zucker-Richtwert ohne Fruchtzucker, wo die Quelle ihn getrennt ausweist (Entscheidung 5) |
 | V21 | Widgets in der Farbwelt; Widget mit Kalorien und Eiweiß |
 | V22 | Eintragen-Suche in derselben Optik wie die übrigen Suchen; Abschnitte für den Bildschirmleser als Überschriften |
