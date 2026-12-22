@@ -42,6 +42,8 @@ class ScanKnopfZustandTest {
         assertEquals("Aus der Galerie", ScanTexte.GALERIE)
         assertEquals("Werte aus Open Food Facts – bitte prüfen", ScanTexte.bittePruefen(OpenFoodFacts.QUELLE))
         assertEquals("Werte aus dem Foto – bitte prüfen", ScanTexte.bittePruefen(PackungScan.QUELLE_FOTO))
+        assertEquals("Werte aus deiner letzten Eingabe – bitte prüfen", ScanTexte.bittePruefen(PackungScan.QUELLE_HAND))
+        assertEquals("vorausgefüllt aus deiner letzten Eingabe, bitte prüfen", ScanTexte.vorausgefuellt(PackungScan.QUELLE_HAND))
         assertEquals("Werte aus Open Food Facts werden übernommen", ScanTexte.werdenUebernommen(OpenFoodFacts.QUELLE))
         assertEquals("Werte aus dem Foto werden übernommen", ScanTexte.werdenUebernommen(PackungScan.QUELLE_FOTO))
     }

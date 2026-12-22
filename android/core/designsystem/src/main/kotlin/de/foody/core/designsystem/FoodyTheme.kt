@@ -60,7 +60,7 @@ fun FoodyTheme(
     // Gegenstück für inversePrimary: bei Milchglas der andere Modus, Stile haben nur einen Grund
     val gegenstueck = if (stil == FoodyStil.MILCHGLAS) farbwelt.werte(!dunkel).farben else farben
     val formen = werte.formen
-    val schema = remember(farben, gegenstueck, werte.dunkel) { farbschema(farben, gegenstueck, werte.dunkel) }
+    val schema = remember(werte, gegenstueck) { farbschema(werte, gegenstueck) }
     // extraSmall: Material zeichnet damit die Eingabefelder; rund wie im Entwurf statt fast eckig
     val shapes = remember(formen) { Shapes(extraSmall = formen.klein, small = formen.klein, medium = formen.mittel, large = formen.gross) }
     // Einmal hier statt bei jeder Recomposition jeder Szene (S7). Neu gelesen bei jedem Wechsel des Lebenszyklus, also
@@ -139,11 +139,14 @@ fun unschaerfeErlaubt(): Boolean = animationenErlaubt()
 
 /**
  * Material-Rollen aus den Foody-Farben. Die Behälterflächen (Menü, Dialog, Sheet) staffeln sich vom Grund zur
- * Balkenspur, damit nirgends die lila Baseline von Material 3 durchscheint.
+ * Balkenspur, damit nirgends die lila Baseline von Material 3 durchscheint. `errorContainer` bleibt das von Material,
+ * nichts in der App nutzt es.
  */
-private fun farbschema(f: FoodyFarben, gegenstueck: FoodyFarben, dunkel: Boolean): ColorScheme {
-    val stufe = { anteil: Float -> lerp(f.grund, f.balkenSpur, anteil) }
-    return (if (dunkel) darkColorScheme() else lightColorScheme()).copy(
+internal fun farbschema(werte: StilWerte, gegenstueck: FoodyFarben = werte.farben): ColorScheme {
+    val f = werte.farben
+    val dunkel = werte.dunkel
+    val material = if (dunkel) darkColorScheme() else lightColorScheme()
+    return material.copy(
         primary = f.primaer, onPrimary = f.aufPrimaer,
         primaryContainer = f.primaerBehaelter, onPrimaryContainer = f.aufPrimaerBehaelter,
         inversePrimary = gegenstueck.primaer,
@@ -153,13 +156,14 @@ private fun farbschema(f: FoodyFarben, gegenstueck: FoodyFarben, dunkel: Boolean
         surfaceVariant = f.balkenSpur, onSurfaceVariant = f.nebentext,
         surfaceTint = f.primaer,
         inverseSurface = f.text, inverseOnSurface = f.grund,
+        error = werte.fehler ?: material.error,
         outline = f.nebentext, outlineVariant = f.balkenSpur,
         surfaceBright = if (dunkel) f.balkenSpur else f.grund,
         surfaceDim = if (dunkel) f.grund else f.balkenSpur,
         surfaceContainerLowest = lerp(f.grund, if (dunkel) Color.Black else Color.White, 0.4f),
-        surfaceContainerLow = stufe(0.15f),
-        surfaceContainer = stufe(0.3f),
-        surfaceContainerHigh = stufe(0.45f),
-        surfaceContainerHighest = stufe(0.6f),
+        surfaceContainerLow = f.behaelterFlaeche(0.15f),
+        surfaceContainer = f.behaelterFlaeche(0.3f),
+        surfaceContainerHigh = f.behaelterFlaeche(0.45f),
+        surfaceContainerHighest = f.behaelterFlaeche(0.6f),
     )
 }

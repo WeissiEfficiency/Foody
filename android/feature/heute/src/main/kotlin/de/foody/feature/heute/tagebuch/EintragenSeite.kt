@@ -25,10 +25,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.Seitenkopf
+import de.foody.core.designsystem.komponenten.meldung
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 import kotlinx.coroutines.launch
@@ -69,7 +72,9 @@ fun EintragenRoute(start: EintragenStart, auftrag: String, onFertig: () -> Unit,
         // Während das Foto der Nährwerttabelle ausgewertet wird, ein Fortschritt
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (!schliesst && sofort == SofortStart.TABELLE && vm.scanLauf.zustand.laeuft) {
-                CircularProgressIndicator(Modifier.testTag(EINTRAGEN_LAEUFT))
+                CircularProgressIndicator(
+                    Modifier.testTag(EINTRAGEN_LAEUFT).meldung().semantics { contentDescription = "Nährwerttabelle wird ausgewertet" },
+                )
             }
         }
         return

@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.FoodyKnopf
@@ -54,6 +56,6 @@ internal fun DubletteZeile(d: ZutatKurz, onNehmen: () -> Unit) {
             "Gibt es schon: ${d.name}", Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.text,
         )
-        FoodyKnopf("Nehmen", onNehmen, Modifier.testTag(DUBLETTE_NEHMEN), art = KnopfArt.TEXT)
+        FoodyKnopf("Nehmen", onNehmen, Modifier.testTag(DUBLETTE_NEHMEN).semantics { contentDescription = "${d.name} nehmen" }, art = KnopfArt.TEXT)
     }
 }

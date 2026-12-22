@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.FoodyChip
 import de.foody.core.designsystem.token.FoodyAbstaende
@@ -48,20 +50,29 @@ internal object ReferenzwerteTexte {
 internal fun ReferenzwerteAbschnitt(profil: Profil, onGeschlecht: (Geschlecht?) -> Unit, onAltersgruppe: (Altersgruppe?) -> Unit) =
     Abschnitt(ReferenzwerteTexte.TITEL) {
         Text(ReferenzwerteTexte.GESCHLECHT, style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+        FlowRow(
+            Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
+        ) {
             ReferenzwerteTexte.geschlechter.forEach { (g, text) ->
-                FoodyChip(text, ausgewaehlt = g == profil.geschlecht, onKlick = { onGeschlecht(g) }, beschreibung = geschlechtBeschreibung(g))
+                FoodyChip(
+                    text, ausgewaehlt = g == profil.geschlecht, onKlick = { onGeschlecht(g) },
+                    beschreibung = geschlechtBeschreibung(g), rolle = Role.RadioButton,
+                )
             }
         }
         Text(
             ReferenzwerteTexte.ALTER, style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text,
             modifier = Modifier.padding(top = FoodyAbstaende.s1),
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+        FlowRow(
+            Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
+        ) {
             ReferenzwerteTexte.altersgruppen.forEach { a ->
                 FoodyChip(
                     ReferenzwerteTexte.text(a), ausgewaehlt = a == profil.altersgruppe, onKlick = { onAltersgruppe(a) },
-                    beschreibung = alterBeschreibung(a),
+                    beschreibung = alterBeschreibung(a), rolle = Role.RadioButton,
                 )
             }
         }

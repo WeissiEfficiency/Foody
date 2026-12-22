@@ -32,6 +32,7 @@ import de.foody.core.designsystem.komponenten.Abschnittskopf
 import de.foody.core.designsystem.komponenten.Augenbraue
 import de.foody.core.designsystem.komponenten.FoodyChip
 import de.foody.core.designsystem.komponenten.FoodyKnopf
+import de.foody.core.designsystem.komponenten.FoodyTextfeld
 import de.foody.core.designsystem.komponenten.Kachel
 import de.foody.core.designsystem.komponenten.KachelEmoji
 import de.foody.core.designsystem.komponenten.Kapitel
@@ -45,6 +46,7 @@ import de.foody.core.designsystem.komponenten.RezeptkarteGross
 import de.foody.core.designsystem.komponenten.RezeptkarteRaster
 import de.foody.core.designsystem.komponenten.SyncAnzeige
 import de.foody.core.designsystem.komponenten.SyncStatus
+import de.foody.core.designsystem.komponenten.VorausgefuelltHinweis
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.GlasStufe
 import de.foody.katalog.KatalogSeite
@@ -77,6 +79,7 @@ private fun FarbenUndSchrift() {
         "Auf Primär" to f.aufPrimaer, "Primär-Behälter" to f.primaerBehaelter, "Auf Behälter" to f.aufPrimaerBehaelter,
         "Oliv" to f.oliv, "Safran" to f.safran, "Balkenspur" to f.balkenSpur,
         "Eiweiß" to f.makro.eiweiss, "Kohlenhydrate" to f.makro.kohlenhydrate, "Fett" to f.makro.fett,
+        "Fehler" to MaterialTheme.colorScheme.error,
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         rollen.forEach { (name, farbe) -> Farbfeld(name, farbe) }
@@ -179,6 +182,17 @@ private fun Leer() {
 }
 
 @Composable
+private fun Felder() {
+    VorausgefuelltHinweis("Werte aus dem Foto – bitte prüfen")
+    Row(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+        FoodyTextfeld("Menge", "250", Modifier.weight(1f), einheit = "g") {}
+        FoodyTextfeld("kcal", "480", Modifier.weight(1f), vorausgefuellt = "vorausgefüllt aus dem Foto, bitte prüfen") {}
+        FoodyTextfeld("Salz", "120", Modifier.weight(1f), einheit = "g", fehler = "0 bis 100") {}
+    }
+    Text("Name fehlt", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+}
+
+@Composable
 private fun Grundbausteine() {
     Beschriftung("Knöpfe")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -192,6 +206,11 @@ private fun Grundbausteine() {
         FoodyChip("Alle", true, {})
         FoodyChip("Favoriten", false, {})
         FoodyChip("vegetarisch", false, {})
+    }
+    Beschriftung("Felder: üblich, vorausgefüllt, mit Fehler")
+    Felder()
+    GlasFlaeche(GlasStufe.DICHT, Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(FoodyAbstaende.s4), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) { Felder() }
     }
     Beschriftung("Abschnittskopf und Augenbraue")
     Abschnittskopf("Einkauf", linkText = "6 offen", onLink = {})

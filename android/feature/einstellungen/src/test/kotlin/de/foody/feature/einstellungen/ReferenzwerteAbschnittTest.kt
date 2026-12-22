@@ -3,8 +3,13 @@ package de.foody.feature.einstellungen
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -72,6 +77,15 @@ class ReferenzwerteAbschnittTest {
         for (a in Altersgruppe.entries) chip(ReferenzwerteTexte.text(a)).assertIsNotSelected()
         chip(ReferenzwerteTexte.HINWEIS)
         assertNull(gespeichert())
+    }
+
+    /** V15: Geschlecht und Alter sind je eine Gruppe, aus der genau eins gilt. */
+    @Test
+    fun auswahlgruppen() {
+        zeigen()
+        val option = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        val gruppe = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+        for (c in listOf(ohneAngabe(GESCHLECHT_OHNE), chip("Mann"), ohneAngabe(ALTER_OHNE), chip("ab 65"))) c.assert(option).assert(gruppe)
     }
 
     @Test

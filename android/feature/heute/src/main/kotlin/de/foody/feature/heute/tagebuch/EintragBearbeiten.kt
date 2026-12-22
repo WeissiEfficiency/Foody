@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
@@ -16,7 +16,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,15 +26,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.zutaten.zahlAus
 import de.foody.core.data.zutaten.zahlText
 import de.foody.core.designsystem.komponenten.FoodyChip
 import de.foody.core.designsystem.komponenten.FoodyKnopf
+import de.foody.core.designsystem.komponenten.FoodyTextfeld
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.anzeigename
-import de.foody.core.designsystem.komponenten.vorausgefuelltFarben
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.domain.Mahlzeit
 import de.foody.domain.Naehrwerte
@@ -116,10 +116,11 @@ internal fun EintragBearbeiten(
                     }
                 }
                 FlowRow(
+                    Modifier.selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
                     verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
                 ) {
-                    MAHLZEITEN.forEach { m -> FoodyChip(m.anzeigename(), m == mahlzeit, { mahlzeit = m }) }
+                    MAHLZEITEN.forEach { m -> FoodyChip(m.anzeigename(), m == mahlzeit, { mahlzeit = m }, rolle = Role.RadioButton) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { tag = tag.minusDays(1) }) {
@@ -160,30 +161,28 @@ internal data class FreiWerteText(val kcal: String, val eiweiss: String, val kh:
 }
 
 /**
- * Eingabefeld für Zahlen mit Ziffern-Tastatur. [markiert]: vorausgefüllt aus einem Scan (Akzentfarbe); [einheit] steht
- * hinter der Zahl; [focusRequester] erlaubt, den Fokus von außen zu setzen.
+ * Eingabefeld für Zahlen mit Ziffern-Tastatur. [vorausgefuellt]: Herkunft eines Werts aus Scan oder Foto (Symbol und
+ * Akzentfarbe, [FoodyTextfeld]); [einheit] steht hinter der Zahl; [focusRequester] erlaubt, den Fokus von außen zu setzen.
  */
 @Composable
 internal fun Zahlfeld(
     beschriftung: String,
     wert: String,
     ganzzahlig: Boolean = false,
-    markiert: Boolean = false,
+    vorausgefuellt: String? = null,
     einheit: String? = null,
     focusRequester: FocusRequester? = null,
     /** Text unter dem Feld, etwa „Zum Anlegen nötig“. */
     hinweis: String? = null,
     onWert: (String) -> Unit,
 ) {
-    OutlinedTextField(
-        value = wert,
-        onValueChange = onWert,
-        label = { Text(beschriftung) },
-        supportingText = if (hinweis != null) { { Text(hinweis) } } else null,
-        suffix = if (einheit != null) { { Text(einheit) } } else null,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = if (ganzzahlig) KeyboardType.Number else KeyboardType.Decimal),
-        colors = vorausgefuelltFarben(markiert),
-        modifier = Modifier.fillMaxWidth().then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
+    FoodyTextfeld(
+        beschriftung, wert,
+        Modifier.fillMaxWidth().then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
+        tastatur = if (ganzzahlig) KeyboardType.Number else KeyboardType.Decimal,
+        einheit = einheit,
+        hinweis = hinweis,
+        vorausgefuellt = vorausgefuellt,
+        onWert = onWert,
     )
 }
