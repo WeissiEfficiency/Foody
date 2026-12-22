@@ -3,6 +3,7 @@ package de.foody.feature.einkauf
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.data.db.FoodyDatenbank
@@ -267,6 +269,24 @@ class EinkaufScreenTest {
         compose.onNodeWithText("Speichern").performClick()
         compose.warteAufText("Bio")
         assertEquals("Bio", artikel().single().note)
+    }
+
+    /** V15: Ein ungültiger Name ist nicht nur rot umrandet, darunter steht, was fehlt. */
+    @Test
+    fun detailsNameMitFehlertext() {
+        milchListe()
+        zeigen()
+        compose.warteAufText("Milch")
+        compose.onNodeWithText("Milch").performTouchInput { longClick() }
+        compose.warteAufText("Speichern")
+        val name = compose.onNode(hasSetTextAction() and hasText("Name"))
+        name.performTextReplacement(" ")
+        compose.onNodeWithText("Name fehlt", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Speichern").assertIsNotEnabled()
+        name.performTextReplacement("x".repeat(61))
+        compose.onNodeWithText("Höchstens 60 Zeichen", useUnmergedTree = true).assertExists()
+        name.performTextReplacement("Hafermilch")
+        compose.onNodeWithText("Speichern").assertIsEnabled()
     }
 
     @Test

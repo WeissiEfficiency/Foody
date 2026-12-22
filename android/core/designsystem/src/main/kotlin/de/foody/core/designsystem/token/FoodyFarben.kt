@@ -2,6 +2,7 @@ package de.foody.core.designsystem.token
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 /**
  * Farbrollen einer [Farbwelt] in einem Modus. Die Werte stehen in [Farbwelt]; der [kontrastPaare]-Test entscheidet, ob
@@ -24,6 +25,9 @@ data class FoodyFarben(
     /** Eiweiß, Kohlenhydrate, Fett in Balken und Legenden; in allen Farbwelten gleich, nur hell und dunkel verschieden. */
     val makro: MakroFarben,
 ) {
+    /** Deckende Fläche von Dialog, Menü und Blatt: vom Grund ([anteil] 0) zur Balkenspur (1). */
+    fun behaelterFlaeche(anteil: Float): Color = lerp(grund, balkenSpur, anteil)
+
     companion object {
         /** Farben der [Farbwelt.Standard], hell. */
         val Hell: FoodyFarben get() = Farbwelt.Standard.werte(dunkel = false).farben

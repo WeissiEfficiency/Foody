@@ -1,6 +1,10 @@
 package de.foody.feature.zutaten
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -17,6 +21,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.scan.ZutatTreffer
+import de.foody.core.testing.ansage
 import de.foody.domain.IngredientCatalog
 import de.foody.domain.NutrientBasis
 import org.junit.After
@@ -110,6 +115,56 @@ class ZutatEditorScreenTest {
         compose.onAllNodesWithText("0 bis 1.000").fetchSemanticsNodes().let { assertEquals(0, it.size) }
         feld("kcal").performImeAction()
         compose.warteAufText("0 bis 1.000")
+    }
+
+    /** V15: Gescannte Felder sagen TalkBack ihre Herkunft; mit einem Fehler zählt nur der. */
+    @Test
+    fun gescannteFelderSagenHerkunft() {
+        reis()
+        val vm = zeigen("seed-reis")
+        compose.runOnIdle { vm.packungUebernehmen(haferflocken()) }
+        compose.warteAufText("Werte aus Open Food Facts – bitte prüfen")
+        fun ansage(beschriftung: String) = feld(beschriftung).performScrollTo().fetchSemanticsNode().ansage()
+        val herkunft = "vorausgefüllt aus Open Food Facts, bitte prüfen"
+        assertEquals(listOf("359", "kcal", herkunft), ansage("kcal"))
+        assertEquals(listOf("13,5", "Eiweiß", herkunft), ansage("Eiweiß"))
+        assertEquals(listOf("Ballaststoffe"), ansage("Ballaststoffe"))
+        feld("kcal").performTextReplacement("5000")
+        feld("kcal").performImeAction()
+        compose.warteAufText("0 bis 1.000")
+        val mitFehler = ansage("kcal")
+        assertTrue("0 bis 1.000" in mitFehler && herkunft !in mitFehler, "$mitFehler")
+    }
+
+    /**
+     * V15: „bitte prüfen“ nur, solange ein Feld das Symbol trägt; ein Feld mit Fehler trägt es nicht. Die Quelle steht
+     * weiter im Feld „Quelle“.
+     */
+    @Test
+    fun hinweisNurMitMarkiertemFeld() {
+        reis()
+        val vm = zeigen("seed-reis")
+        // 1.195 kcal: der gescannte Wert selbst ist ungültig
+        compose.runOnIdle { vm.packungUebernehmen(haferflocken(kj = "5000")) }
+        compose.warteAufText("Werte aus Open Food Facts – bitte prüfen")
+        for (f in listOf("Eiweiß", "Kohlenhydrate", "davon Zucker", "Fett")) feld(f).performScrollTo().performTextReplacement("1")
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithText("Werte aus Open Food Facts – bitte prüfen").fetchSemanticsNodes().size, "Strichcode")
+        feld("Strichcode").performScrollTo().performTextReplacement("")
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithText("Werte aus Open Food Facts – bitte prüfen").fetchSemanticsNodes().size)
+        compose.onNode(hasSetTextAction() and hasText("Open Food Facts")).assertExists()
+    }
+
+    /** V15: Kategorie und Bezugsmenge sind je eine Gruppe, aus der genau eins gilt. */
+    @Test
+    fun auswahlgruppen() {
+        reis()
+        zeigen("seed-reis")
+        val gruppe = SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)
+        for (t in listOf("Kühlregal", "Keine", "je 100 g", "je 100 ml")) {
+            compose.onNodeWithText(t).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).assert(hasAnyAncestor(gruppe))
+        }
     }
 
     @Test

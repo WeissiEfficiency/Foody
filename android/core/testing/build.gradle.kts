@@ -12,4 +12,7 @@ dependencies {
     api(libs.androidx.lifecycle.viewmodel.compose)
     // Gemeinsame Optionen der Referenzbilder (Bildvergleich.kt)
     api(libs.roborazzi)
+    // SemanticsNode steht in der Schnittstelle (Ansage.kt)
+    api(platform(libs.compose.bom))
+    api(libs.compose.ui)
 }

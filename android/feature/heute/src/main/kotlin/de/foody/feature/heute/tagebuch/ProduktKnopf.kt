@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.KnopfArt
 
@@ -34,5 +36,7 @@ internal fun zumAnlegen(wert: String): String? = ZUM_ANLEGEN_NOETIG.takeIf { wer
 /** Volle Breite, Text mittig in einer Zeile, über „Eintragen“. */
 @Composable
 internal fun ProduktAnlegenKnopf(knopf: ProduktKnopf, onAnlegen: () -> Unit) {
-    FoodyKnopf(knopf.text, onAnlegen, Modifier.fillMaxWidth().testTag(PRODUKT_ANLEGEN), art = KnopfArt.UMRISS, aktiv = knopf.aktiv)
+    // Ohne das Häkchen, das TalkBack sonst mitliest
+    val gesprochen = Modifier.semantics { if (knopf.angelegt) contentDescription = "Angelegt" }
+    FoodyKnopf(knopf.text, onAnlegen, Modifier.fillMaxWidth().testTag(PRODUKT_ANLEGEN).then(gesprochen), art = KnopfArt.UMRISS, aktiv = knopf.aktiv)
 }

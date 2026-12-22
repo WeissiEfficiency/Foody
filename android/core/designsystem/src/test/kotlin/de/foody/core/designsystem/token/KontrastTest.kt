@@ -1,11 +1,16 @@
 package de.foody.core.designsystem.token
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import de.foody.core.designsystem.farbschema
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
+import de.foody.core.designsystem.stil.milchglasWerte
 import de.foody.core.designsystem.stil.stilWerte
 import de.foody.core.designsystem.stil.warnUntergruende
 import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -76,6 +81,43 @@ class KontrastTest {
         // Rot bzw. Orange wie im Entwurf, nicht der Akzent: Die Warnung muss sich vom Rest abheben.
         val grauenBuch = stilWerte(FoodyStil.GRAUEN, StilVariante.IMMERSIV, FoodyStil.GRAUEN.akzente.first().name)
         assertTrue(grauenBuch.warnung.red > grauenBuch.warnung.green * 2, "Necronomicon: Warnung rot")
+    }
+
+    /**
+     * Fehlertext und Rahmen fehlerhafter Felder (`colorScheme.error`): 4,5:1 auf Grund, vollem Verlauf, jeder Glasstufe
+     * darüber und den Flächen von Dialog und Menü (dem Rahmen reichten 3:1). Je Farbwelt hell und dunkel.
+     */
+    @Test
+    fun fehlerAlsText() = pruefe(
+        milchglasAlle().flatMap { (name, s) ->
+            val m = farbschema(s)
+            val flaechen = listOf(m.surfaceContainerLowest, m.surfaceContainerLow, m.surfaceContainer, m.surfaceContainerHigh, m.surfaceContainerHighest)
+            warnUntergruende(s).mapIndexed { i, u -> KontrastPaar("$name: Fehler @$i", m.error, u, 4.5) } +
+                flaechen.mapIndexed { i, u -> KontrastPaar("$name: Fehler im Dialog @$i", m.error, u, 4.5) } +
+                KontrastPaar("$name: auf Fehler", m.onError, m.error, 4.5)
+        },
+    )
+
+    /** Die Fehlerfarbe bleibt ein Rot und hebt sich in jeder Farbwelt von der Hauptfarbe ab, auch von den roten. */
+    @Test
+    fun fehlerIstRotUndNichtPrimaer() {
+        for ((name, s) in milchglasAlle()) {
+            val fehler = farbschema(s).error
+            assertTrue(fehler.red > fehler.green && fehler.red > fehler.blue, "$name: Fehlerfarbe ist kein Rot")
+            val abstand = abstand(fehler, s.farben.primaer)
+            assertTrue(abstand >= 20.0, "$name: Fehler zu nah an der Hauptfarbe (ΔE %.0f)".format(abstand))
+        }
+    }
+
+    private fun milchglasAlle() = Farbwelt.entries.flatMap { w ->
+        listOf(false, true).map { dunkel -> "${w.name}/dunkel=$dunkel" to milchglasWerte(w, dunkel) }
+    }
+
+    /** Farbabstand ΔE*ab (CIE 1976); ab etwa 10 auf einen Blick verschieden. */
+    private fun abstand(a: Color, b: Color): Double {
+        val x = a.convert(ColorSpaces.CieLab)
+        val y = b.convert(ColorSpaces.CieLab)
+        return sqrt((x.red - y.red).pow(2) + (x.green - y.green).pow(2) + (x.blue - y.blue).pow(2)).toDouble()
     }
 
     @Test

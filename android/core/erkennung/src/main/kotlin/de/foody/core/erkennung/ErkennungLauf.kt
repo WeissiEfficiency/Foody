@@ -129,6 +129,10 @@ object ErkennungTexte {
     const val BITTE_PRUEFEN = "Geschätzt aus dem Foto – bitte prüfen"
     const val WIE_LETZTES_MAL = "Wie beim letzten Mal – bitte prüfen"
 
+    /** Herkunft der Felder mit Werten aus dem Foto (für TalkBack). */
+    const val FELD_GESCHAETZT = "geschätzt aus dem Foto, bitte prüfen"
+    const val FELD_WIE_LETZTES_MAL = "vorausgefüllt wie beim letzten Mal, bitte prüfen"
+
     const val KEIN_MODELL = "Kein Modell für die Fotoerkennung installiert (Einstellungen)."
     const val ZU_WENIG_SPEICHER = "Zu wenig freier Arbeitsspeicher. Andere Apps schließen und noch einmal versuchen."
     const val ZEITLIMIT = "Die Erkennung hat zu lange gedauert. Noch einmal versuchen."

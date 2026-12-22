@@ -87,6 +87,11 @@ data class StilWerte(
      * an 4,5:1 auf allen Flächen ([warnUntergruende]). Ohne Alarm – sie zeigt nur, dass ein Wert darüber liegt.
      */
     val warnung: Color = werte.farben.primaer,
+    /**
+     * Fehlertext und Rahmen fehlerhafter Felder (`colorScheme.error`): ein reines Rot, angeglichen an 4,5:1 auf Verlauf,
+     * Glas und Dialogen ([fehlerUntergruende]); `null` = das Rot von Material (ruhende Stile).
+     */
+    val fehler: Color? = null,
 ) {
     val farben: FoodyFarben get() = werte.farben
 
@@ -125,7 +130,7 @@ fun milchglasWerte(farbwelt: Farbwelt, dunkel: Boolean): StilWerte {
         formen = FoodyFormen.Rund, typografie = FoodyTypografie, augenbraue = AugenbraueStil, flaeche = Flaechenart.GLAS,
         kante = 1.dp, schatten = null, muster = Hintergrundmuster.KEINS, zier = werte.farben.primaer,
         herz = farbwelt.werte(dunkel = false).farben.primaer, deckend = null,
-    ).mitWarnung()
+    ).mitWarnung().mitFehler()
 }
 
 /**
@@ -175,6 +180,20 @@ private fun StilWerte.mitWarnung(): StilWerte {
     }
     return copy(warnung = angleichen(roh, warnUntergruende(this), TEXT, if (dunkel) Color.White else Color.Black))
 }
+
+/**
+ * Hell ein sattes Rot statt des bräunlichen von Material, je Farbwelt so weit abgedunkelt wie nötig; dunkel das helle
+ * Rot von Material, das überall hält. In Kirsche liegt das Rot nah an der Hauptfarbe: Dort unterscheiden Fehlertext und
+ * Symbol ein fehlerhaftes von einem vorausgefüllten Feld, nicht die Farbe des Rahmens.
+ */
+private fun StilWerte.mitFehler(): StilWerte {
+    val roh = if (dunkel) Color(0xFFF2B8B5) else Color(0xFFC00000)
+    return copy(fehler = angleichen(roh, fehlerUntergruende(this), TEXT, if (dunkel) Color.White else Color.Black))
+}
+
+/** Flächen, auf denen Fehlertext steht: wie [warnUntergruende], dazu Dialog und Menü ([FoodyFarben.behaelterFlaeche]). */
+private fun fehlerUntergruende(s: StilWerte): List<Color> =
+    warnUntergruende(s) + listOf(0f, 0.6f).map { s.farben.behaelterFlaeche(it) }
 
 /** Flächen, auf denen Warntext steht: Grund und Verlauf, darauf jede Glasstufe, und die deckende Fläche des Stils. */
 fun warnUntergruende(s: StilWerte): List<Color> {
