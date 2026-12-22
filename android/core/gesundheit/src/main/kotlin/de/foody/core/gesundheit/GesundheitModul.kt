@@ -1,7 +1,6 @@
 package de.foody.core.gesundheit
 
 import android.content.Context
-import androidx.health.connect.client.HealthConnectClient
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -9,6 +8,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.foody.core.data.Rechnen
+import de.foody.core.healthconnect.HealthConnectClientZugang
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import javax.inject.Qualifier
@@ -26,8 +26,7 @@ annotation class GesundheitBereich
 object GesundheitModul {
     @Provides
     @Singleton
-    fun zugang(@ApplicationContext context: Context): GesundheitZugang =
-        HealthConnectZugang({ HealthConnectClient.getSdkStatus(context) }, { HealthConnectClient.getOrCreate(context) })
+    fun zugang(@ApplicationContext context: Context): GesundheitZugang = ErnaehrungZugang(HealthConnectClientZugang(context))
 
     @Provides
     @Singleton

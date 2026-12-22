@@ -28,6 +28,8 @@ dependencies {
     implementation(project(":core:erkennung"))
     // Abschnitt „Health Connect“: Schalter, Status, Erlaubnis und Löschen (ADR 0028)
     implementation(project(":core:gesundheit"))
+    // Erlaubnis-Anfrage und Weg zur Rechteverwaltung von Health Connect (ADR 0030)
+    implementation(project(":core:healthconnect"))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
