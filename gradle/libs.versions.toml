@@ -57,6 +57,14 @@ robolectric = "4.18.1"
 robolectricAndroidAll = "16-robolectric-13921718-2-i7"
 # Kotlin-Stil (Aufgaben ktlintPruefen/ktlintKorrigieren im Wurzel-Buildskript)
 ktlint = "1.8.0"
+# Mindestversionen für Pakete, die nur in Bauwerkzeugen stecken (Android-Gradle-Plugin, Lint, Baseline-Profil) und dort mit
+# bekannten Lücken ankommen: Bundle `werkzeugMindest`. Weg damit, sobald die Werkzeuge selbst so weit sind (AGP 9.6).
+guavaWerkzeuge = "33.7.2-jre"
+jose4j = "0.9.6"
+jdom2 = "2.0.6.1"
+commonsLang = "3.18.0"
+httpclient = "4.5.14"
+wire = "6.4.5"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -126,6 +134,15 @@ robolectric-android-all = { module = "org.robolectric:android-all-instrumented",
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
 bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+# Bundle werkzeugMindest (nur Bauwerkzeuge), siehe [versions]
+bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
+bcutil = { module = "org.bouncycastle:bcutil-jdk18on", version.ref = "bouncycastle" }
+guava-werkzeuge = { module = "com.google.guava:guava", version.ref = "guavaWerkzeuge" }
+jose4j = { module = "org.bitbucket.b_c:jose4j", version.ref = "jose4j" }
+jdom2 = { module = "org.jdom:jdom2", version.ref = "jdom2" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commonsLang" }
+httpclient = { module = "org.apache.httpcomponents:httpclient", version.ref = "httpclient" }
+wire-runtime = { module = "com.squareup.wire:wire-runtime", version.ref = "wire" }
 
 # Für die Convention-Plugins in build-logic/ (nur zum Kompilieren, die Plugins selbst kommen über [plugins])
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
@@ -139,6 +156,10 @@ roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose"
 roborazzi-junit-rule = { module = "io.github.takahirom.roborazzi:roborazzi-junit-rule", version.ref = "roborazzi" }
 # Nur als Werkzeug (Aufgaben ktlintPruefen/ktlintKorrigieren), nicht im Build der Module
 ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
+
+[bundles]
+# Als Constraints im Klassenpfad der Plugins (build.gradle.kts, build-logic) und von Lint (build-logic, FoodyAndroid.kt)
+werkzeugMindest = ["bcprov", "bcpkix", "bcutil", "guava-werkzeuge", "jose4j", "jdom2", "commons-lang3", "httpclient"]
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

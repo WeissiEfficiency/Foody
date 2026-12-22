@@ -12,6 +12,9 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 
 | Art | Was | Wo | Wann / Bedingung | Projekt |
 |---|---|---|---|---|
+| entfernbar | Mindestversionen für Bauwerkzeuge (`werkzeugMindest`, `guavaWerkzeuge`, `wire`, Regel `WerkzeugMindestversionen`) | `gradle/libs.versions.toml`, `build.gradle.kts`, `build-logic/`, `:baselineprofile` | Wenn das Android-Gradle-Plugin 9.6, ktlint und `androidx.benchmark` selbst neuere Versionen mitbringen | A20–A23 |
+| neu | Eintragen mit Packung und Einheiten (Regeln 56, 57): `Packungsgroesse`, `StueckSchaetzung.wort`; Kategorien als Einkaufsabteilungen (Regel 58): `ShoppingCatalog.kategorie`, `lebensmittel` | `:domain`, `:feature:heute`, `:feature:zutaten` | – | V18, V19, V23 |
+| bedenken | „Ritter Sport Joghurt“ heißt beim Eintragen „Becher“; die Abteilung nach Stichwort (`guessCategory`) ist grob | `StueckSchaetzung.kt`, `IngredientCatalog.kt` | Wenn es im Alltag stört | V19, V23 |
 | neu | Gemeinsame Bausteine (V13, ADR 0030): `:core:healthconnect` (`HealthConnectZugang`, `erlaubnisVertrag`, `erlaubnisseOeffnen`); `:core:gesundheit` baut mit `ErnaehrungZugang` darauf auf. Dass die Bausteine ohne `:core:data` bleiben, prüft nur das Review | `:core:healthconnect`, `:core:gesundheit`, `:feature:einstellungen` | – | V13 |
 | neu | Wochenüberblick (V12 Teil B, Regel 55): `Wochenueberblick.kt`, `Naehrwerte.wert`/`kennt`, `montagVon` (aus `:feature:woche` nach `:domain`), `TagebuchDao.zwischen`, Seite `Wochenueberblick*` mit Route `TagebuchWoche` | `:domain`, `:core:data`, `:feature:heute`, `:app` | – | V12 |
 | neu | Profil für Referenzwerte (V12 Teil A, ADR 0029): `Referenzwerte.kt` (Regel 54), Tabelle `profil` (Datenbank 15), `ProfilRepository`, Datensatz-Art `profil` (Protokoll 6), Sicherung Format 6, `ReferenzwerteAbschnitt` in den Einstellungen | `:domain`, `:core:data`, `:api-protocol`, `:feature:einstellungen` | – | V12 |

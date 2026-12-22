@@ -87,19 +87,25 @@ Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
     360 Tagebucheinträge) Feld für Feld verglichen: Nichts fehlt; geändert sind nur die gewollten Nachträge der Startdaten.
     Health Connect zurückgelesen und verglichen (92 Einträge: Energie, Makros, Zucker, Vitamin C, Calcium). Dabei behoben: Einträge vor ihrer festen Uhrzeit (Abendessen
     um 18 Uhr) kamen dort nie an (#472).
-  - Version 4.0.0 (4000).
+  - Version 4.0.0 (4000). Seit 22.12. auf dem Server (Protokoll 6) und auf dem Handy; das Tablet folgt.
+- **Kann-Aufgaben aus den gelben Punkten** (22.12.2026, nach 4.0.0, noch in keiner installierten Version; kein
+  Server-Rebuild):
+  - V18, V19: kcal wie aufgedruckt, kg, l, Packung, „Scheibe“ und „Becher“ beim Eintragen (Regeln 56, 57, #474).
+  - V21, V22: Suche beim Eintragen wie im Zutatenkatalog, Widgets in der Farbwelt der App (#475).
+  - V23: Kategorien im Zutatenkatalog wie die Abteilungen der Einkaufsliste (Regel 58, #476).
+  - A20–A23: Mindestversionen für Bauwerkzeuge mit bekannten Lücken (#477).
 
 ## Offen
 
-- **Umstieg (macht der Nutzer):** in der alten App eine Sicherung machen, Server neu bauen (Protokoll 6), dann beide
-  Geräte aktualisieren. Eine alte App synchronisiert mit dem neuen Server nicht mehr. Danach zwei Wochen Alltag, dann V3
-  abschließen.
+- **Umstieg:** Server und Handy laufen auf 4.0.0. Das Tablet aktualisiert der Nutzer; bis dahin synchronisiert es nicht.
+  Danach zwei Wochen Alltag, dann V3 abschließen.
+- **V28 Teller-Foto:** Qwen3.5-4B, Qwen3.5-9B und Gemma 4 E4B werden am PC mit denselben 122 Fotos gegen das heutige
+  Modell gemessen (`C:\Dev\foody-messung`); aufs Handy kommt nur ein klar besseres.
 - **Mit den echten V3-Daten nicht verglichen** (Entscheidung 22.12.).
 - **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Dazu
   ein Durchgang mit TalkBack auf einem Gerät.
-- **Kann-Aufgaben** (V18–V28, A12, A14–A23) nur auf Wunsch; A12 ist der einzige orange Punkt im Struktur-Check.
-- **12 Sicherheitswarnungen von GitHub (Dependabot)** stecken nur in Werkzeugen zum Bauen und Prüfen; behoben mit
-  A20–A23 (Kann). Health Connect hatte dazu ein altes Guava in die App gebracht; seit der Abnahme gilt dort 33.7.2.
+- **Übrige Kann-Aufgaben** (V20, V24–V26, A14–A19, Widget mit Kalorien und Eiweiß) nur auf Wunsch. A12 (Test-Hilfen)
+  bleibt so (Entscheidung 22.12.); es ist der einzige orange Punkt im Struktur-Check.
 - **Nicht geprüft:** Docker-Image, Genauigkeit der Teller-Fotoerkennung, Verhalten am echten Gerät,
   Android 17.
 

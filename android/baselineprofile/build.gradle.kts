@@ -58,4 +58,5 @@ dependencies {
     implementation(libs.androidx.test.ext.junit)
     implementation(libs.androidx.benchmark.macro.junit4)
     implementation(libs.androidx.uiautomator)
+    constraints { implementation(libs.wire.runtime) { because("benchmark 1.5.0 bringt eine Version mit bekannten Lücken mit") } }
 }

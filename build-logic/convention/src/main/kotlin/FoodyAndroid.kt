@@ -5,6 +5,9 @@ import com.android.build.api.variant.HasHostTestsBuilder
 import com.android.build.api.variant.HostTestBuilder
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
+import org.gradle.api.artifacts.CacheableRule
+import org.gradle.api.artifacts.ComponentMetadataContext
+import org.gradle.api.artifacts.ComponentMetadataRule
 import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.file.ConfigurableFileCollection
@@ -18,6 +21,7 @@ import org.gradle.kotlin.dsl.withType
 import org.gradle.process.CommandLineArgumentProvider
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import javax.inject.Inject
 
 /** Android-Versionen aller Module an einer Stelle. Alle Geräte im Haushalt laufen mit dem neuesten Android (ADR 0009). */
 object FoodySdk {
@@ -40,6 +44,31 @@ internal fun Project.configureAndroid(android: CommonExtension) {
     android.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
     android.compileOptions.targetCompatibility = JavaVersion.VERSION_17
     configureKotlin()
+    werkzeugeMindestversionen()
+}
+
+/**
+ * Lint, die Test-Werkzeuge des Android-Plugins und der Hilt-Compiler laden Pakete mit bekannten Lücken. Ihre Konfigurationen
+ * legen die Plugins selbst an (Lint sogar losgelöst vom Modul), deshalb hängen die Mindestversionen (Bundle `werkzeugMindest` in
+ * `gradle/libs.versions.toml`) als Metadaten-Regel an den Google-Bibliotheken, die sie mitbringen.
+ */
+private fun Project.werkzeugeMindestversionen() {
+    val mindest = libs.findBundle("werkzeugMindest").get().get().map { it.toString() }
+    for (modul in WERKZEUGE) dependencies.components.withModule(modul, WerkzeugMindestversionen::class.java) { params(mindest) }
+}
+
+private val WERKZEUGE = listOf(
+    "com.android.tools.lint:lint-gradle", "com.android.tools:common", "com.android.tools:sdk-common", "com.android.tools:sdklib",
+    "com.android.tools:repository", "com.android.tools.build:apkzlib", "com.android.tools.build:builder",
+    "com.android.tools.analytics-library:crash", "com.google.dagger:hilt-compiler",
+)
+
+/** Setzt [mindest] („gruppe:name:version“) als Constraints an ein Modul; sie greifen nur, wenn das Paket ohnehin dabei ist. */
+@CacheableRule
+internal abstract class WerkzeugMindestversionen @Inject constructor(private val mindest: List<String>) : ComponentMetadataRule {
+    override fun execute(context: ComponentMetadataContext) {
+        context.details.allVariants { withDependencyConstraints { mindest.forEach { add(it) } } }
+    }
 }
 
 /**
