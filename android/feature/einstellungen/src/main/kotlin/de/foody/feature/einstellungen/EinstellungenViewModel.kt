@@ -15,6 +15,7 @@ import de.foody.core.data.StilWahl
 import de.foody.core.data.TAGESZIEL_MAX
 import de.foody.core.data.TAGESZIEL_MIN
 import de.foody.core.data.TageszielSpeicher
+import de.foody.core.data.profil.ProfilRepository
 import de.foody.core.data.sicherung.LoeschErgebnis
 import de.foody.core.data.sicherung.Sicherung
 import de.foody.core.data.suche.SuchLuecken
@@ -34,7 +35,10 @@ import de.foody.core.gesundheit.ERLAUBNIS_ERNAEHRUNG
 import de.foody.core.gesundheit.GesundheitStatus
 import de.foody.core.gesundheit.GesundheitSteuerung
 import de.foody.core.scan.ScanEinstellung
+import de.foody.domain.Altersgruppe
+import de.foody.domain.Geschlecht
 import de.foody.domain.Mahlzeit
+import de.foody.domain.Profil
 import de.foody.domain.zuckerRichtwert
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -102,6 +106,8 @@ data class EinstellungenZustand(
     val gesundheitText: String = gesundheitStatusText(GesundheitStatus.Aus, ZoneId.of("UTC")),
     /** Die Erlaubnis wurde beim Einschalten abgelehnt; der Schalter bleibt aus. Übersteht ein Prozessende. */
     val gesundheitAbgelehnt: Boolean = false,
+    /** Profil für die Referenzwerte (ADR 0029), mit dem anderen Gerät abgeglichen. */
+    val profil: Profil = Profil(),
 ) {
     val gesperrt: Boolean get() = konto?.verbunden == true
 }
@@ -126,6 +132,7 @@ class EinstellungenViewModel @Inject constructor(
     private val erkennung: ErkennungEinstellung,
     private val luecken: SuchLuecken,
     private val vorlagen: VorlagenRepository,
+    private val profile: ProfilRepository,
     private val gesundheit: GesundheitSteuerung,
     private val clock: Clock,
     private val saved: SavedStateHandle,
@@ -152,6 +159,7 @@ class EinstellungenViewModel @Inject constructor(
             }
             .combine(gesundheit.status) { z, s -> z.copy(gesundheit = s, gesundheitText = gesundheitStatusText(s, clock.zone)) }
             .combine(abgelehnt) { z, a -> z.copy(gesundheitAbgelehnt = a) }
+            .combine(profile.profil()) { z, p -> z.copy(profil = p) }
             .stateIn(
                 viewModelScope, SolangeAppOffen,
                 // Startwerte sofort aus den Prefs: kein Umspringen, bis der Kontostand da ist
@@ -238,6 +246,16 @@ class EinstellungenViewModel @Inject constructor(
 
     /** Prüft die Eingabe beim Tippen, ohne zu speichern. Leer = kein Ziel; Tausenderpunkte und Leerzeichen erlaubt. */
     fun tageszielEingabe(text: String): Boolean = tageszielLesen(text) != null
+
+    /** Geschlecht für die Referenzwerte (`null` = „Keine Angabe“); die Altersgruppe bleibt, wie sie ist. */
+    fun geschlechtSetzen(g: Geschlecht?) {
+        viewModelScope.launch { profile.geschlechtSetzen(g) }
+    }
+
+    /** Altersgruppe für die Referenzwerte (`null` = „Keine Angabe“); das Geschlecht bleibt, wie es ist. */
+    fun altersgruppeSetzen(a: Altersgruppe?) {
+        viewModelScope.launch { profile.altersgruppeSetzen(a) }
+    }
 
     /** Speichert bei „Fertig“ oder beim Verlassen der Seite; `false` = ungültig, nichts gespeichert. */
     fun tageszielSpeichern(text: String): Boolean {

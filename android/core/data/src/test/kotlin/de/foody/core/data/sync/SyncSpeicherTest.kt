@@ -20,6 +20,7 @@ import de.foody.core.data.db.EinkaufslisteEntity
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.OffProduktEntity
+import de.foody.core.data.db.ProfilEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.SyncFotoGewuenschtEntity
@@ -171,6 +172,7 @@ class SyncSpeicherTest {
         db.mahlzeitVorlageDao().upsert(
             MahlzeitVorlageEntity(id = "v1", name = "Frühstück", mahlzeit = "FRUEHSTUECK", positionen = emptyList(), createdAt = 1, updatedAt = 1),
         )
+        db.profilDao().upsert(ProfilEntity(geschlecht = "FRAU", createdAt = 1, updatedAt = 1))
 
         aktiv(allesHochladen = true)
 
@@ -180,11 +182,11 @@ class SyncSpeicherTest {
         assertEquals("konto-1", zustand.kontoId)
         assertEquals(0L, zustand.cursor)
         assertEquals(
-            setOf("ingredient" to "z1", "recipe" to "r1", "shopping_list" to "e1", "off_produkt" to "4001", "mahlzeit_vorlage" to "v1"),
+            setOf("ingredient" to "z1", "recipe" to "r1", "shopping_list" to "e1", "off_produkt" to "4001", "mahlzeit_vorlage" to "v1", "profil" to "profil"),
             dao.outbox().map { it.type to it.recordId }.toSet(),
         )
         // Abhängigkeiten zuerst: Zutat vor Rezept vor Liste
-        assertEquals(listOf("z1", "r1", "e1", "4001", "v1"), paket().map { it.record.id })
+        assertEquals(listOf("z1", "r1", "e1", "4001", "v1", "profil"), paket().map { it.record.id })
     }
 
     @Test

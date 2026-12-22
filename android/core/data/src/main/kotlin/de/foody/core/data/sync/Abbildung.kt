@@ -5,6 +5,7 @@ import de.foody.api.protocol.MahlzeitVorlagePayload
 import de.foody.api.protocol.MealSlotPayload
 import de.foody.api.protocol.OffProduktPayload
 import de.foody.api.protocol.PayloadValidator
+import de.foody.api.protocol.ProfilPayload
 import de.foody.api.protocol.Protocol
 import de.foody.api.protocol.RecipePayload
 import de.foody.api.protocol.RecordType
@@ -21,6 +22,7 @@ import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.PlanEintragEntity
+import de.foody.core.data.db.ProfilEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.RezeptZutatEntity
 import de.foody.core.data.db.TagebuchEintragEntity
@@ -42,12 +44,12 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 /**
- * Abbildung zwischen den lokalen Zeilen von `foody.db` und den Sync-Datensätzen des Protokolls 5 – in beide Richtungen.
+ * Abbildung zwischen den lokalen Zeilen von `foody.db` und den Sync-Datensätzen des Protokolls 6 – in beide Richtungen.
  *
  * Wire-Formate wie die Sicherung: Zahlen als `toPlainString()`, Datumswerte ISO-8601, Aufzählungen über den Namen.
  * Ein Rezept ist mit seinen Zeilen (`recipe_ingredient`) und Schritten (`instruction_step`) ein Datensatz, ein
  * Einkaufsartikel mit seinen Herkunftszeilen (`shopping_item_source`). Eine Mahlzeit-Vorlage trägt ihre Positionen
- * schon als Liste (JSON-Spalte) und bildet sie Feld für Feld ab.
+ * schon als Liste (JSON-Spalte) und bildet sie Feld für Feld ab. Das Profil ist eine einzige Zeile mit fester ID.
  *
  * Rein lokale Felder ohne Payload-Gegenstück (`createdAt`, `version`, das Rezeptfoto `imageUri`) bleiben beim Anwenden
  * aus der vorhandenen Zeile erhalten; bei einer neuen Zeile gilt `createdAt = updatedAt`, `version = 1`, kein Foto.
@@ -86,6 +88,7 @@ object Abbildung {
                 db.offProduktDao().nachId(id)?.let { it.updatedAt to json(OffProduktPayload.serializer(), offProdukt(it)) }
             RecordType.MAHLZEIT_VORLAGE ->
                 db.mahlzeitVorlageDao().nachId(id)?.let { it.updatedAt to json(MahlzeitVorlagePayload.serializer(), vorlage(it)) }
+            RecordType.PROFIL -> db.profilDao().nachId(id)?.let { it.updatedAt to json(ProfilPayload.serializer(), profil(it)) }
         } ?: return null
         return SyncRecord(id = id, type = typ, deleted = false, updatedAt = updatedAt, baseRev = baseRev, payload = payload)
     }
@@ -130,6 +133,7 @@ object Abbildung {
             is TagebuchPayload -> db.tagebuchDao().upsert(tagebuch(id, p, zeit, db.tagebuchDao().nachId(id)))
             is OffProduktPayload -> db.offProduktDao().upsert(offProdukt(id, p, zeit, db.offProduktDao().nachId(id)))
             is MahlzeitVorlagePayload -> db.mahlzeitVorlageDao().upsert(vorlage(id, p, zeit, db.mahlzeitVorlageDao().nachId(id)))
+            is ProfilPayload -> db.profilDao().upsert(profil(id, p, zeit, db.profilDao().nachId(id)))
             else -> error("Unbekannter Payload-Typ ${p::class.simpleName}")
         }
     }
@@ -149,6 +153,7 @@ object Abbildung {
             RecordType.TAGEBUCH_EINTRAG -> db.tagebuchDao().loeschen(id)
             RecordType.OFF_PRODUKT -> db.offProduktDao().loeschen(id)
             RecordType.MAHLZEIT_VORLAGE -> db.mahlzeitVorlageDao().loeschen(id)
+            RecordType.PROFIL -> db.profilDao().loeschen(id)
         }
     }
 
@@ -493,6 +498,26 @@ object Abbildung {
                 geschaetzt = it.geschaetzt, luecken = it.luecken, vollstaendig = it.vollstaendig, zuckerVollstaendig = it.zuckerVollstaendig,
             )
         },
+        createdAt = vorhanden?.createdAt ?: updatedAt,
+        updatedAt = updatedAt,
+    )
+
+    // --- Profil ---
+
+    /**
+     * Das Profil [e] als lebender Sync-Datensatz ohne Revision, so wie [zuSyncRecord] ihn sendete: Die Sicherung prüft
+     * damit beim Import das Profil mit dem [PayloadValidator], damit der Server es später nicht dauerhaft ablehnt.
+     */
+    fun profilAlsSyncRecord(e: ProfilEntity): SyncRecord = SyncRecord(
+        id = e.id, type = RecordType.PROFIL, updatedAt = e.updatedAt, payload = json(ProfilPayload.serializer(), profil(e)),
+    )
+
+    private fun profil(e: ProfilEntity) = ProfilPayload(geschlecht = e.geschlecht, altersgruppe = e.altersgruppe)
+
+    private fun profil(id: String, p: ProfilPayload, updatedAt: Long, vorhanden: ProfilEntity?) = ProfilEntity(
+        id = id,
+        geschlecht = p.geschlecht,
+        altersgruppe = p.altersgruppe,
         createdAt = vorhanden?.createdAt ?: updatedAt,
         updatedAt = updatedAt,
     )

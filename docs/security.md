@@ -37,6 +37,9 @@ geschehen außerhalb der Datenbanktransaktion; kaputte Dateien zählen als „fe
 - Seit Format 5: Mahlzeit-Vorlagen, geprüft mit dem `PayloadValidator` wie im Sync (Name, bekannte Mahlzeit,
   höchstens 50 Positionen, IDs, Einheit und Herkunft nur als bekannte Namen, Mengen und Werte in derselben
   Zahlenprüfung); Positionen unbekannter Art fallen weg.
+- Seit Format 6: das Profil für die Referenzwerte, geprüft mit dem `PayloadValidator` (Geschlecht und Altersgruppe nur
+  als bekannte Namen oder leer); ein ungültiges lässt den Import scheitern. Ältere Formate lassen das vorhandene Profil
+  stehen.
 - Alles oder nichts: Fotos werden vorgemerkt, die Datenbank in einer Transaktion ersetzt; bei Fehlern bleiben
   Daten und Fotoordner unverändert.
 
@@ -82,7 +85,10 @@ Server und Protokoll (`:server`, `:server-sync`, `:api-protocol`); Fremdeingaben
   validiert (Zahlenformat, Textlängen, Enums, UUIDs); Fotos wie oben. Seit Protokoll 4: Nährwerte als Map mit höchstens
   60 Einträgen, Schlüssel `^[A-Za-z0-9]{1,40}$`, Werte nicht negativ; `off_produkt` nur mit Ziffern-ID (Strichcode).
   Seit Protokoll 5: `mahlzeit_vorlage` mit höchstens 50 Positionen, jede mit bekannter Art und Einheit, Name ≤ 200
-  Zeichen, Mengen und Werte nicht negativ.
+  Zeichen, Mengen und Werte nicht negativ. Seit Protokoll 6: `profil` nur mit der festen ID `profil`, Geschlecht
+  (`MANN`, `FRAU`) und Altersgruppe (`AB_19`, `AB_25`, `AB_51`, `AB_65`) nur als bekannte Namen oder leer. Das Profil
+  ist eine Angabe zur Person (Geschlecht, Altersspanne, kein Geburtsdatum); es liegt wie alle Daten auf den Geräten,
+  dem eigenen Server und in Sicherungen, nie bei Dritten.
 - **Löschmarkierungen:** Gelöschte Datensätze bleiben als Löschmarkierung erhalten und werden nach 90 Tagen kompaktiert (Geräte mit älterem Cursor machen dann einen Voll-Abgleich).
 - **Kein Token im Log:** Token und Passwörter stehen weder in Logs noch in `sync_state.lastError` (nur feste Kennungen),
   Ausnahmen, `SavedStateHandle` oder Backups.

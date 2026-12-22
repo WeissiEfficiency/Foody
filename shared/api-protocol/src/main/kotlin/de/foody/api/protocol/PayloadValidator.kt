@@ -19,6 +19,8 @@ object PayloadValidator {
     private val MAHLZEITEN = setOf("FRUEHSTUECK", "MITTAGESSEN", "ABENDESSEN", "SNACK")
     private val TAGEBUCH_ARTEN = setOf("REZEPT", "ZUTAT", "FREI")
     private val ZUTAT_ARTEN = setOf("ZUTAT", "PRODUKT")
+    private val GESCHLECHTER = setOf("MANN", "FRAU")
+    private val ALTERSGRUPPEN = setOf("AB_19", "AB_25", "AB_51", "AB_65")
     private val HERKUNFT = setOf(
         "EIGENE_ANGABE", "STARTDATEN", "BLS", "OPEN_FOOD_FACTS", "NAEHRWERTTABELLE", "KI_SCHAETZUNG", "REZEPT",
     )
@@ -46,6 +48,7 @@ object PayloadValidator {
     fun validate(record: SyncRecord): ErrorCode? {
         if (!isValidId(record.id)) return ErrorCode.INVALID_PAYLOAD
         if (record.type == RecordType.OFF_PRODUKT && !BARCODE.matches(record.id)) return ErrorCode.INVALID_PAYLOAD
+        if (record.type == RecordType.PROFIL && record.id != ProfilPayload.ID) return ErrorCode.INVALID_PAYLOAD
         val payload = record.payload
         if (record.deleted) return if (payload == null) null else ErrorCode.INVALID_PAYLOAD
         if (payload == null) return ErrorCode.INVALID_PAYLOAD
@@ -186,6 +189,10 @@ object PayloadValidator {
                     optText(p.herkunftCode, MAX_NAME)
                     optText(p.luecken, MAX_TAGS)
                 }
+            }
+            is ProfilPayload -> {
+                ensure(payload.geschlecht == null || payload.geschlecht in GESCHLECHTER)
+                ensure(payload.altersgruppe == null || payload.altersgruppe in ALTERSGRUPPEN)
             }
             else -> fail()
         }

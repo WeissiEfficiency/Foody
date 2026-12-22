@@ -41,6 +41,7 @@ class FehlerTexteTest {
         assertEquals("Plan-Eintrag (nicht auf diesem Gerät): verweist auf etwas, das fehlt", problemText("meal_slot", null, "missing_reference"))
         assertEquals("Rezept „Suppe“: vom Server abgelehnt", problemText("recipe", "Suppe", "name_too_long"))
         assertEquals("Vorlage „Mein Frühstück“: ungültige Daten", problemText("mahlzeit_vorlage", "Mein Frühstück", "invalid_payload"))
+        assertEquals("Profil „Referenzwerte (DGE)“: ungültige Daten", problemText("profil", "Referenzwerte (DGE)", "invalid_payload"))
     }
 
     @Test

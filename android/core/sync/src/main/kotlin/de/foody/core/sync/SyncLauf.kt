@@ -24,7 +24,7 @@ import kotlin.coroutines.cancellation.CancellationException
 private class CursorHaengt : Exception(ServerFehler.CURSOR_HAENGT)
 
 /**
- * Ein vollständiger Sync-Lauf gegen den eigenen Server (Protokoll 5), wie `SyncEngine` der v1:
+ * Ein vollständiger Sync-Lauf gegen den eigenen Server (Protokoll 6), wie `SyncEngine` der v1:
  * 1. Outbox in Paketen senden (höchstens [Protocol.MAX_PUSH_RECORDS] bzw. [Protocol.MAX_PUSH_BYTES]); fehlende Fotos
  *    vorher hochladen.
  * 2. Ergebnisse verbuchen (angenommen, zusammengeführt, abgelehnt; fehlende Verweisziele werden nachgereicht).

@@ -28,6 +28,7 @@ internal class LokaleDatensaetze(private val db: FoodyDatenbank) {
         RecordType.TAGEBUCH_EINTRAG -> db.tagebuchDao().nachId(id) != null
         RecordType.OFF_PRODUKT -> db.offProduktDao().nachId(id) != null
         RecordType.MAHLZEIT_VORLAGE -> db.mahlzeitVorlageDao().nachId(id) != null
+        RecordType.PROFIL -> db.profilDao().nachId(id) != null
     }
 
     /** Alle lokalen IDs eines Typs (Voll-Abgleich). */
@@ -40,5 +41,6 @@ internal class LokaleDatensaetze(private val db: FoodyDatenbank) {
         RecordType.TAGEBUCH_EINTRAG -> dao.tagebuchIds()
         RecordType.OFF_PRODUKT -> dao.offProduktIds()
         RecordType.MAHLZEIT_VORLAGE -> dao.mahlzeitVorlageIds()
+        RecordType.PROFIL -> dao.profilIds()
     }
 }

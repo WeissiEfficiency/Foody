@@ -192,6 +192,21 @@ data class MahlzeitVorlagePayload(
     )
 }
 
+/**
+ * Profil für die Referenzwerte (Protokoll 6, ADR 0029): [geschlecht] (`Geschlecht`-Enum-Name) und [altersgruppe]
+ * (`Altersgruppe`-Enum-Name), beide optional („Keine Angabe“). Es gibt genau einen Datensatz, seine ID ist [ID].
+ */
+@Serializable
+data class ProfilPayload(
+    val geschlecht: String? = null,
+    val altersgruppe: String? = null,
+) {
+    companion object {
+        /** Feste ID des einen Profils, auf jedem Gerät dieselbe. */
+        const val ID = "profil"
+    }
+}
+
 /** Dekodiert [payload] in den zum Typ passenden Payload-Typ; wirft [SerializationException] bei Formfehlern. */
 fun RecordType.decode(payload: JsonObject): Any {
     val json = Protocol.json
@@ -204,5 +219,6 @@ fun RecordType.decode(payload: JsonObject): Any {
         RecordType.TAGEBUCH_EINTRAG -> json.decodeFromJsonElement(TagebuchPayload.serializer(), payload)
         RecordType.OFF_PRODUKT -> json.decodeFromJsonElement(OffProduktPayload.serializer(), payload)
         RecordType.MAHLZEIT_VORLAGE -> json.decodeFromJsonElement(MahlzeitVorlagePayload.serializer(), payload)
+        RecordType.PROFIL -> json.decodeFromJsonElement(ProfilPayload.serializer(), payload)
     }
 }

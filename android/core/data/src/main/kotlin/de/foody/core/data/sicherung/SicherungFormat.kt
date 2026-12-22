@@ -4,8 +4,9 @@ import de.foody.core.data.db.VorlagePosition
 import kotlinx.serialization.Serializable
 
 /**
- * Inhalt von `backup.json` im Format 5 (`"format": 5`, seit Datenbank 13 mit den Mahlzeit-Vorlagen). Format 4 (seit
- * Datenbank 12) und 3 werden weiter gelesen: Format 4 fehlen nur die Vorlagen, Format 3 dazu die Felder von V4. Die
+ * Inhalt von `backup.json` im Format 6 (`"format": 6`, seit Datenbank 15 mit dem Profil für die Referenzwerte).
+ * Format 5 (seit Datenbank 13), 4 (seit Datenbank 12) und 3 werden weiter gelesen: Format 5 fehlt nur das Profil,
+ * Format 4 dazu die Vorlagen, Format 3 dazu die Felder von V4. Die
  * Feldnamen stammen aus der v1 (`BackupDto`); Sicherungen der
  * v1 selbst (`formatVersion`, mit Vorrat) liest die App seit dem Ende des Rückwegs nicht mehr (C8, Tag `v1-final`).
  * Zahlen stehen als Strings (verlustfrei), Datumswerte als ISO-8601, Aufzählungen über den Namen.
@@ -29,6 +30,8 @@ internal data class SicherungDaten(
     val offProdukte: List<OffProdukt> = emptyList(),
     /** Seit Format 5: Mahlzeit-Vorlagen. */
     val vorlagen: List<Vorlage> = emptyList(),
+    /** Seit Format 6: das Profil für die Referenzwerte; `null`, wenn auf dem Gerät nie etwas gewählt wurde. */
+    val profil: Profil? = null,
 ) {
     @Serializable
     data class Zutat(
@@ -114,12 +117,19 @@ internal data class SicherungDaten(
         val createdAt: Long, val updatedAt: Long,
     )
 
+    /** Profil (genau eins, ohne ID); Geschlecht und Altersgruppe als Enum-Namen oder `null` („Keine Angabe“). */
+    @Serializable
+    data class Profil(val geschlecht: String? = null, val altersgruppe: String? = null, val createdAt: Long, val updatedAt: Long)
+
     companion object {
         /** Formatnummer, die die App schreibt. */
-        const val FORMAT = 5
+        const val FORMAT = 6
+
+        /** Seit diesem Format trägt die Sicherung das Profil; ältere lassen ein vorhandenes stehen. */
+        const val FORMAT_MIT_PROFIL = 6
 
         /** Formatnummern, die die App liest. */
-        val LESBAR = setOf(3, 4, FORMAT)
+        val LESBAR = setOf(3, 4, 5, FORMAT)
 
         /** Eintrag mit den Daten in der ZIP. */
         const val DATEN_EINTRAG = "backup.json"

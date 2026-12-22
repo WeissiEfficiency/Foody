@@ -141,6 +141,7 @@ fun EinstellungenRoute(
                     zielUngueltig = !vm.tageszielEingabe(neu)
                     if (!zielUngueltig) zielFehler = false
                 }
+                ReferenzwerteAbschnitt(z.profil, vm::geschlechtSetzen, vm::altersgruppeSetzen)
                 ZutatenAbschnitt(z.zutaten, z.onlineSuche, onZutaten, vm::onlineSucheSetzen)
                 FotoErkennungAbschnitt(z, vm::fotoErkennungSetzen, onInstallieren = modellDialog, onEntfernen = { modellEntfernen = true })
                 HealthConnectAbschnitt(z, erlaubnisAnfragen, vm::gesundheitAusschalten, rechteOeffnen, vm::gesundheitLoeschen)
@@ -170,7 +171,8 @@ fun EinstellungenRoute(
     if (loeschen) {
         FoodyFrage(
             "Alle Daten löschen?",
-            "Alle Rezepte, Pläne, Einkaufslisten, Tagebuch und Fotos auf diesem Gerät löschen? Der Startkatalog wird neu eingespielt.",
+            "Alle Rezepte, Pläne, Einkaufslisten, Tagebuch, Fotos und die Angaben für die Referenzwerte auf diesem Gerät löschen? " +
+                "Der Startkatalog wird neu eingespielt.",
             "Löschen",
             onJa = { loeschen = false; vm.allesLoeschen() }, onNein = { loeschen = false },
         )
