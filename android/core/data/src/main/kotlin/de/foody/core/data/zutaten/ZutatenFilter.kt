@@ -4,6 +4,7 @@ import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.IngredientCatalog
 import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.NutritionResult
+import de.foody.domain.ShoppingCatalog
 import de.foody.domain.ZutatArt
 
 /**
@@ -54,7 +55,7 @@ internal const val START_PRAEFIX = "seed-"
 internal fun ZutatEntity.kurz(rezepte: Int): ZutatKurz = ZutatKurz(
     id = id,
     name = canonicalName,
-    kategorie = category,
+    kategorie = ShoppingCatalog.kategorie(category, canonicalName),
     kcal = energyKj?.let { NutritionResult.kcal(it) },
     rezepte = rezepte,
     strichcode = barcode,

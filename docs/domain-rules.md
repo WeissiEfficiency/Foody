@@ -380,6 +380,11 @@
       Open Food Facts (`Packungsgroesse`), bei Zutaten über ihren Strichcode, sonst aus dem Katalog (Packung, Dose).
       Ist die Angabe nicht eindeutig der Inhalt („6 Stück à 60 g“, „1/2 l“, „Abtropfgewicht 240 g“), gibt es keine Knöpfe.
     - Im Tagebuch stehen kg und l auf drei Stellen, damit 0,125 kg nicht als 0,13 kg erscheint.
+58. Kategorie einer Zutat: dieselben Abteilungen wie in der Einkaufsliste (`ShoppingCatalog.lebensmittel`, von „Obst &
+    Gemüse“ bis „Getränke“). Neue Zutaten bekommen die Abteilung, in der die Einkaufsliste sie führt, sonst eine nach
+    Stichwort (`IngredientCatalog.guessCategory`). Ältere Kategorien („Kühlregal“, „Trockenwaren“ …) bleiben gespeichert und
+    werden beim Anzeigen übersetzt (`ShoppingCatalog.kategorie`), „Trockenwaren“ je nach Name (Mehl, Zucker, Nüsse zu
+    „Zutaten & Gewürze“, der Rest zu „Getreideprodukte“); eine selbst gewählte Abteilung gilt immer.
 
 ## Tests je Regel
 
@@ -444,3 +449,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 55 | `WochenueberblickTest` (u. a. `leereWocheHatKeineNullen`, `einTag`, `kuenftigeUndFremdeEintraegeZaehlenNicht`, `montagDerWoche`, `genauFuenfzigProzentReichenFuerDenVergleich`, `knappUnterFuenfzigProzentSindZuWenigDaten`, `ausLueckenWirdNieHundertProzent`, `teilweiseBekanntZaehltInDerSummeAberNichtInDerAbdeckung`, `eintragOhneEnergie`, `ohneEnergieAberMitWertIstKeineLuecke`, `abdeckungBeiFehlenderEnergie`, `abdeckungsArten`, `kcalDurchschnittMitLueckenAbgerundet`, `nurWasser`, `ohneProfilNurMengen`, `salzMitLuecken`, `makrosUndZucker`), `TagebuchRepositoryTest.zwischenMontagUndSonntag`, `WochenueberblickTexteTest`, `WochenueberblickViewModelTest`, `WochenueberblickScreenTest`, `TagebuchTagScreenTest.wochenueberblickMitDerWocheDesTags`, `NavigationTest.wochenueberblickUndZurueckInsTagebuch`, `NavigationTest.tagUndWochenueberblickLassenDenStapelNichtWachsen` |
 | 56 | `NaehrwertScanTest.einspaltigeTabelle`, `NaehrwertScanTest.verleseneKcalZaehlenNicht`, `NaehrwertScanTest.kcalInDerZeileDarunter`, `OpenFoodFactsTest.kcalWieAufDerPackung` |
 | 57 | `PackungsgroesseTest`, `StueckWortTest`, `EintragenViewModelTest.einheitWechselnPasstNurVorbelegtesAn`, `EintragenViewModelTest.packungsgroesseAlsMenge`, `EintragenPackungTest.packungsgroesseZumAntippen`, `EintragenPruefenTest.dubletteNehmenMitAngetippterPackung`, `HerkunftZeileTest.stueckHeisstWieDasLebensmittel`, `HerkunftZeileTest.kiloUndLiterAufDreiStellen`, `EinheitGesprochenTest` |
+| 58 | `ShoppingCatalogTest.kategorieWieDieEinkaufsliste`, `ShoppingCatalogTest.geratenIstWaehlbar`, `IngredientCatalogTest` |

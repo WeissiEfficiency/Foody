@@ -106,6 +106,9 @@ object ShoppingCatalog {
     /** Abteilungsreihenfolge inkl. „Eigene Artikel“ am Ende – so läuft man den Laden einmal ab. */
     val sectionOrder: List<String> = sections.map { it.name } + OWN_ITEMS
 
+    /** Die Abteilungen mit Essen und Trinken, zur Wahl als Kategorie einer Zutat (Regel 58). */
+    val lebensmittel: List<String> = sections.map { it.name }.takeWhile { it != "Haushalt" }
+
     private fun matchKey(name: String) = IngredientCatalog.canonicalName(name).lowercase()
 
     private val byKey: Map<String, Pair<Item, Section>> = buildMap {
@@ -122,22 +125,37 @@ object ShoppingCatalog {
             ?: sections.firstOrNull { it.name == sectionFor(category, name) }?.emoji
             ?: FALLBACK_EMOJI
 
+    /** Ältere Kategorien der Zutaten und ihre Abteilung; sie stehen noch in den Startdaten und in alten Datenbanken. */
+    private val fruehere = mapOf(
+        "Kühlregal" to "Milch & Käse", "Öle & Gewürze" to "Zutaten & Gewürze", "Konserven" to "Zutaten & Gewürze",
+        "Backzutaten" to "Zutaten & Gewürze", "Trockenwaren" to "Getreideprodukte", "Brot & Backwaren" to "Brot & Gebäck",
+    )
+
+    /** „Trockenwaren“ waren Backzutaten und Getreide zugleich; diese Namen gehören zu Mehl und Zucker. */
+    private val backzutaten = listOf("mehl", "zucker", "stärke", "hefe", "backpulver", "nüsse", "mandeln", "semmelbrösel")
+
+    private fun ausFrueherer(category: String, name: String): String? =
+        if (category == "Trockenwaren" && backzutaten.any { it in name.lowercase() }) "Zutaten & Gewürze" else fruehere[category]
+
+    /** Abteilung eines Artikels, den der Katalog kennt, sonst `null`. */
+    fun bekannteAbteilung(name: String): String? = byKey[matchKey(name)]?.second?.name
+
+    /**
+     * Kategorie einer Zutat, wie Zutatenkatalog und Editor sie zeigen (Regel 58): eine Abteilung wie gespeichert; eine
+     * ältere Kategorie als die Abteilung, in der die Einkaufsliste die Zutat führt; eine unbekannte unverändert.
+     */
+    fun kategorie(category: String?, name: String): String? = when (category) {
+        null, in sectionOrder -> category
+        in fruehere -> bekannteAbteilung(name) ?: ausFrueherer(category, name)
+        else -> category
+    }
+
     /**
      * Abteilung eines Listeneintrags: zuerst über den Katalog, sonst über die Zutatenkategorie aus der Datenbank
      * (die ältere, feinere Einteilung wird auf die Kachel-Abteilungen abgebildet), sonst „Eigene Artikel“.
      */
     fun sectionFor(category: String?, name: String): String =
-        byKey[matchKey(name)]?.second?.name
-            ?: when (category) {
-                null -> null
-                in sectionOrder -> category
-                "Kühlregal" -> "Milch & Käse"
-                "Öle & Gewürze", "Konserven", "Backzutaten" -> "Zutaten & Gewürze"
-                "Trockenwaren" -> "Getreideprodukte"
-                "Brot & Backwaren" -> "Brot & Gebäck"
-                else -> null
-            }
-            ?: OWN_ITEMS
+        bekannteAbteilung(name) ?: category?.let { if (it in sectionOrder) it else ausFrueherer(it, name) } ?: OWN_ITEMS
 
     /** Katalogsuche für „Was willst du einkaufen?“: Treffer am Wortanfang zuerst. */
     fun search(query: String): List<Pair<Item, Section>> {

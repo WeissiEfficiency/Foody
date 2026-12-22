@@ -33,8 +33,8 @@ import de.foody.core.designsystem.komponenten.VorausgefuelltHinweis
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.GlasStufe
 import de.foody.core.scan.ScanTexte
-import de.foody.domain.IngredientCatalog
 import de.foody.domain.NutrientBasis
+import de.foody.domain.ShoppingCatalog
 
 /** Ein Abschnitt des Editors: Glasfläche, optional mit Augenbraue. */
 @Composable
@@ -114,12 +114,12 @@ internal fun EditorFelder(
         if (synonyme.isNotEmpty()) Klein("Auch: " + synonyme.joinToString(", "))
     }
     Bereich("Kategorie") {
-        val frei = e.kategorie?.takeIf { it !in IngredientCatalog.categories }
+        val frei = e.kategorie?.takeIf { it !in ShoppingCatalog.lebensmittel }
         FlowRow(
             Modifier.selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
         ) {
-            (IngredientCatalog.categories + listOfNotNull(frei)).forEach { k ->
+            (ShoppingCatalog.lebensmittel + listOfNotNull(frei)).forEach { k ->
                 FoodyChip(k, e.kategorie == k, { onAendern(e.copy(kategorie = k)) }, rolle = Role.RadioButton)
             }
             FoodyChip("Keine", e.kategorie == null, { onAendern(e.copy(kategorie = null)) }, rolle = Role.RadioButton)

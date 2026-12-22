@@ -4,6 +4,7 @@ import de.foody.api.protocol.ZahlGrenzen
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.NutrientBasis
 import de.foody.domain.NutritionResult
+import de.foody.domain.ShoppingCatalog
 import java.math.BigDecimal
 
 /** Prüfbare Felder des Zutateneditors. */
@@ -33,7 +34,7 @@ data class ZutatEntwurf(
     companion object {
         fun aus(z: ZutatEntity): ZutatEntwurf = ZutatEntwurf(
             name = z.canonicalName,
-            kategorie = z.category,
+            kategorie = ShoppingCatalog.kategorie(z.category, z.canonicalName),
             basis = z.nutrientBasis,
             kcal = z.energyKj?.let { NutritionResult.kcal(it).toString() }.orEmpty(),
             eiweiss = zahlText(z.protein),

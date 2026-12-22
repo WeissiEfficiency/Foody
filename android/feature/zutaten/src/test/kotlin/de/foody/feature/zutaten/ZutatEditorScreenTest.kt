@@ -98,8 +98,8 @@ class ZutatEditorScreenTest {
     fun kategorieChipSetzt() {
         reis()
         val vm = zeigen("seed-reis")
-        compose.onNodeWithText("Kühlregal").performScrollTo().performClick()
-        compose.waitUntil(5_000) { vm.zustand.value.entwurf?.kategorie == "Kühlregal" }
+        compose.onNodeWithText("Milch & Käse").performScrollTo().performClick()
+        compose.waitUntil(5_000) { vm.zustand.value.entwurf?.kategorie == "Milch & Käse" }
     }
 
     @Test
@@ -229,7 +229,7 @@ class ZutatEditorScreenTest {
         reis()
         zeigen("seed-reis")
         val gruppe = SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)
-        for (t in listOf("Kühlregal", "Keine", "je 100 g", "je 100 ml")) {
+        for (t in listOf("Milch & Käse", "Keine", "je 100 g", "je 100 ml")) {
             compose.onNodeWithText(t).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).assert(hasAnyAncestor(gruppe))
         }
     }
