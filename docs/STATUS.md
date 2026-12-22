@@ -1,6 +1,6 @@
 # Status Foody V4
 
-Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Planung` (bewusst außerhalb des Repos).
+Stand: 23.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Planung` (bewusst außerhalb des Repos).
 
 ## Erledigt
 
@@ -88,17 +88,18 @@ Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
     Health Connect zurückgelesen und verglichen (92 Einträge: Energie, Makros, Zucker, Vitamin C, Calcium). Dabei behoben: Einträge vor ihrer festen Uhrzeit (Abendessen
     um 18 Uhr) kamen dort nie an (#472).
   - Version 4.0.0 (4000). Seit 22.12. auf dem Server (Protokoll 6) und auf dem Handy; das Tablet folgt.
-- **Kann-Aufgaben aus den gelben Punkten** (22.12.2026, nach 4.0.0, noch in keiner installierten Version; kein
-  Server-Rebuild):
+- **Version 4.1.0 (4100) – Kann-Aufgaben aus den gelben Punkten** (22.–23.12.2026, kein Server-Rebuild; seit 23.12. auf
+  dem Handy):
   - V18, V19: kcal wie aufgedruckt, kg, l, Packung, „Scheibe“ und „Becher“ beim Eintragen (Regeln 56, 57, #474).
-  - V21, V22: Suche beim Eintragen wie im Zutatenkatalog, Widgets in der Farbwelt der App (#475).
+  - V21, V22: Suche beim Eintragen wie im Zutatenkatalog, Widgets in der Farbwelt der App (#475); hell und
+    dunkel auf dem Emulator geprüft, auch bei beendeter App.
   - V23: Kategorien im Zutatenkatalog wie die Abteilungen der Einkaufsliste (Regel 58, #476).
   - A20–A23: Mindestversionen für Bauwerkzeuge mit bekannten Lücken (#477).
 
 ## Offen
 
-- **Umstieg:** Server und Handy laufen auf 4.0.0. Das Tablet aktualisiert der Nutzer; bis dahin synchronisiert es nicht.
-  Danach zwei Wochen Alltag, dann V3 abschließen.
+- **Umstieg:** Der Server läuft auf dem Stand von 4.0.0 (Protokoll 6), das Handy auf 4.1.0. Das Tablet
+  aktualisiert der Nutzer; bis dahin synchronisiert es nicht. Danach zwei Wochen Alltag, dann V3 abschließen.
 - **V28 Teller-Foto:** Qwen3.5-4B, Qwen3.5-9B und Gemma 4 E4B werden am PC mit denselben 122 Fotos gegen das heutige
   Modell gemessen (`C:\Dev\foody-messung`); aufs Handy kommt nur ein klar besseres.
 - **Mit den echten V3-Daten nicht verglichen** (Entscheidung 22.12.).
