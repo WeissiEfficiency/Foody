@@ -167,6 +167,15 @@ class TagebuchRepositoryTest {
         assertEquals(listOf(id), repo.amTag(heute).first().map { it.id })
     }
 
+    /** Regel 55: Montag bis Sonntag einschließlich, auch über den Jahreswechsel, nach Tagen geordnet. */
+    @Test
+    fun zwischenMontagUndSonntag() = runTest {
+        val montag = LocalDate.of(2026, 12, 28)
+        val sonntag = montag.plusDays(6)
+        for (d in listOf(sonntag.plusDays(1), sonntag, montag, montag.minusDays(1))) repo.frei(d, Mahlzeit.SNACK, "$d", 100, null, null, null)
+        assertEquals(listOf("2026-12-28", "2027-01-03"), repo.zwischen(montag, sonntag).first().map { it.name })
+    }
+
     @Test
     fun beiAktivemSyncOutbox() = runTest {
         db.syncDao().upsertZustand(SyncZustandEntity(active = true, serverUrl = "https://foody.example"))

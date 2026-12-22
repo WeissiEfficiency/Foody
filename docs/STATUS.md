@@ -58,7 +58,7 @@ Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 
 ## Offen
 
-- **Etappe 4 – Schritt 4 · Ideen:** V12 Teil B (Wochenüberblick mit Mikros), V15 (Fehlertexte und markierte Felder für den Bildschirmleser); danach V16
+- **Etappe 4 – Schritt 4 · Ideen:** V15 (Fehlertexte und markierte Felder für den Bildschirmleser); danach V16
   (Abnahme V4) und der Rollout.
 - **Startdaten 12 mit Mikros** (ADR 0026 Punkt 8, 21.12., Zuordnung vom Nutzer geprüft): 305 von 386 Startzutaten
   nehmen alle Werte ihres BLS-Eintrags, Lammkeule und Hähnchenkeule kommen mit Mikros aus der Schweizer
@@ -72,8 +72,11 @@ Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
   aus Health Connect).
 - **V12 Teil A gebaut (22.12., ADR 0029):** Profil für die DGE-Referenzwerte (Regel 54; Geschlecht und Altersgruppe
   in Einstellungen › „Für die Referenzwerte (DGE)“), synchronisiert: Datenbank 15, Protokoll 6, Sicherung Format 6.
-  **Server muss vor den Apps auf Protokoll 6** (Rebuild), beide Geräte danach. Offen: Migrationstest 14 → 15 auf dem
-  Emulator und Teil B (Wochenüberblick im Tagebuch).
+  **Server muss vor den Apps auf Protokoll 6** (Rebuild), beide Geräte danach. Der Migrationstest 14 → 15
+  ist auf dem Emulator gelaufen.
+- **V12 Teil B gebaut (22.12.):** Wochenüberblick im Tagebuch (Regel 55), Knopf unter der Tagesleiste: Tage, Durchschnitt,
+  Vitamine und Mineralstoffe gegen die Referenzwerte, mit „mind.“, Abdeckung und „zu wenig Daten“. Kein neues Schema,
+  kein weiterer Server-Rebuild. Nicht im Alltag erprobt.
 - **Katalog zeigt Art und Herkunft noch nicht** (ADR 0026 Punkte 3 und 7); in Eintragen steht die Herkunft in der
   Zeile.
 - **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Eine

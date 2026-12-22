@@ -24,6 +24,23 @@ data class Naehrwerte(
     val luecken: Set<Nutrient> = emptySet(),
 ) {
     val kcal: Int? get() = energieKj?.let(NutritionResult::kcal)
+
+    /** Der Wert von [n], auch wenn er nur für einen Teil bekannt ist; `null` = unbekannt. */
+    fun wert(n: Nutrient): BigDecimal? = when (n) {
+        Nutrient.ENERGY_KJ -> energieKj
+        Nutrient.PROTEIN_G -> eiweiss
+        Nutrient.CARBS_G -> kohlenhydrate
+        Nutrient.FAT_G -> fett
+        Nutrient.SUGAR_G -> zucker
+        else -> weitere[n]
+    }
+
+    /** Ist [n] ganz bekannt? Nicht, wenn der Wert fehlt oder nur für einen Teil gilt („mind.“, Regeln 36 und 43). */
+    fun kennt(n: Nutrient): Boolean = wert(n) != null && n !in luecken && when (n) {
+        Nutrient.ENERGY_KJ -> vollstaendig
+        Nutrient.SUGAR_G -> zuckerVollstaendig
+        else -> true
+    }
 }
 
 data class EintragWerte(val mahlzeit: Mahlzeit, val werte: Naehrwerte)
@@ -159,7 +176,8 @@ object Tagebuch {
     fun <S> offeneVorschlaege(planEintraege: List<S>, id: (S) -> String, uebernommen: Set<String>): List<S> =
         planEintraege.filter { id(it) !in uebernommen }
 
-    private fun summe(werte: List<Naehrwerte>): Summe {
+    /** Summe von Einträgen eines Tages; auch der Wochenüberblick rechnet seine Tage damit (Regel 55). */
+    internal fun summe(werte: List<Naehrwerte>): Summe {
         fun total(f: (Naehrwerte) -> BigDecimal?) = werte.fold(BigDecimal.ZERO) { acc, w -> acc + (f(w) ?: BigDecimal.ZERO) }
         fun BigDecimal.ganz() = setScale(0, RoundingMode.HALF_UP).toInt()
         return Summe(
@@ -168,12 +186,12 @@ object Tagebuch {
             eiweiss = total { it.eiweiss }.ganz(),
             kohlenhydrate = total { it.kohlenhydrate }.ganz(),
             fett = total { it.fett }.ganz(),
-            vollstaendig = werte.all { it.vollstaendig && it.energieKj != null },
+            vollstaendig = werte.all { it.kennt(Nutrient.ENERGY_KJ) },
             zucker = total { it.zucker }.ganz(),
-            zuckerVollstaendig = werte.all { it.zucker != null && it.zuckerVollstaendig },
-            eiweissVollstaendig = werte.all { it.eiweiss != null && Nutrient.PROTEIN_G !in it.luecken },
-            kohlenhydrateVollstaendig = werte.all { it.kohlenhydrate != null && Nutrient.CARBS_G !in it.luecken },
-            fettVollstaendig = werte.all { it.fett != null && Nutrient.FAT_G !in it.luecken },
+            zuckerVollstaendig = werte.all { it.kennt(Nutrient.SUGAR_G) },
+            eiweissVollstaendig = werte.all { it.kennt(Nutrient.PROTEIN_G) },
+            kohlenhydrateVollstaendig = werte.all { it.kennt(Nutrient.CARBS_G) },
+            fettVollstaendig = werte.all { it.kennt(Nutrient.FAT_G) },
         )
     }
 }

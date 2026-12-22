@@ -38,6 +38,9 @@ class TagebuchRepository(private val db: FoodyDatenbank, private val uhr: () -> 
 
     fun amTag(datum: LocalDate): Flow<List<TagebuchEintragEntity>> = dao.amTag(datum)
 
+    /** Einträge von [von] bis einschließlich [bis], nach Tag und in Eintragsreihenfolge (Wochenüberblick, Regel 55). */
+    fun zwischen(von: LocalDate, bis: LocalDate): Flow<List<TagebuchEintragEntity>> = dao.zwischen(von, bis)
+
     /** Die jüngsten Einträge für „Zuletzt“ ([zuletzt]); genug, damit nach dem Zusammenfassen einige übrig bleiben. */
     fun juengste(): Flow<List<TagebuchEintragEntity>> = dao.juengste(JUENGSTE)
 

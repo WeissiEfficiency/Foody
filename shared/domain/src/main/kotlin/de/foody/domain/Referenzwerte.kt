@@ -138,6 +138,9 @@ object Referenzwerte {
         Zeile(Nutrient.SALT_G, ReferenzArt.HOECHSTENS, listOf("6"), listOf("6")),
     )
 
+    /** Alle Nährstoffe mit Referenzwert, in der Reihenfolge der Tabelle. */
+    val NAEHRSTOFFE: List<Nutrient> = tabelle.map { it.naehrstoff }
+
     /** Die Referenzwerte je Nährstoff für [profil]; `null` ohne Geschlecht oder ohne Altersgruppe. */
     fun fuer(profil: Profil): Map<Nutrient, Referenzwert>? {
         val geschlecht = profil.geschlecht ?: return null

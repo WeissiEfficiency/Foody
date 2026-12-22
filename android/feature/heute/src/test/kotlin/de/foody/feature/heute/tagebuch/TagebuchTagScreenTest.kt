@@ -73,6 +73,9 @@ class TagebuchTagScreenTest {
     /** Was „Eintragen“ geöffnet hätte (in der App: die Seite Eintragen). */
     private val eintragen = mutableListOf<EintragenStart>()
 
+    /** Die Montage, mit denen der Wochenüberblick geöffnet wurde. */
+    private val wochen = mutableListOf<LocalDate>()
+
     @Before
     fun setUp() {
         db = testDatenbank()
@@ -92,7 +95,7 @@ class TagebuchTagScreenTest {
             FoodyTheme(stil = stil) {
                 var datum by remember { mutableStateOf(heute) }
                 val inhalt = @androidx.compose.runtime.Composable {
-                    TagebuchTagRoute(datum, onDatum = { datum = it; aktuell = it }, onEintragen = { eintragen += it }, vm = vm)
+                    TagebuchTagRoute(datum, onDatum = { datum = it; aktuell = it }, onEintragen = { eintragen += it }, onWochenueberblick = { wochen += it }, vm = vm)
                 }
                 inhalt()
             }
@@ -111,6 +114,14 @@ class TagebuchTagScreenTest {
     }
 
     @Test fun uhrzeitMilchglas() = uhrzeiten(FoodyStil.MILCHGLAS)
+
+    /** Der Knopf unter der Tagesleiste öffnet den Wochenüberblick mit dem Montag der gezeigten Woche (Regel 55). */
+    @Test
+    fun wochenueberblickMitDerWocheDesTags() {
+        zeigen()
+        compose.onNodeWithText("Wochenüberblick").performClick()
+        assertEquals(listOf(LocalDate.of(2026, 10, 19)), wochen)
+    }
 
     /** Regel 51: Eine leere Mahlzeit übernimmt mit einem Tipp die Einträge vom letzten Mal; „Rückgängig“ nimmt sie zurück. */
     @Test
@@ -262,7 +273,8 @@ class TagebuchTagScreenTest {
 
     @Test
     fun loeschenMitRueckgaengig() {
-        runBlocking { tagebuch.frei(heute, Mahlzeit.SNACK, "Apfel", 52, null, null, null) }
+        // Frühstück steht oben: Weiter unten läge der Papierkorb unter „+ Eintragen“
+        runBlocking { tagebuch.frei(heute, Mahlzeit.FRUEHSTUECK, "Apfel", 52, null, null, null) }
         zeigen()
         compose.warteAufText("Apfel")
         compose.onNodeWithContentDescription("Apfel löschen").performClick()
@@ -294,7 +306,7 @@ class TagebuchTagScreenTest {
         val wiederherstellen = StateRestorationTester(compose)
         wiederherstellen.setContent { FoodyTheme { TagebuchTagRoute(heute, {}, onEintragen = {}, vm = vm) } }
         compose.warteAufText("Apfel")
-        compose.onNodeWithContentDescription("Apfel ändern").performClick()
+        compose.onNodeWithContentDescription("Apfel ändern").performScrollTo().performClick()
         compose.warteAufText("Speichern")
         wiederherstellen.emulateSavedInstanceStateRestore()
         compose.warteAufText("Speichern")

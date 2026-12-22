@@ -1,0 +1,197 @@
+package de.foody.feature.heute.tagebuch
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import de.foody.core.data.wochentagKurz
+import de.foody.core.designsystem.FoodyTheme
+import de.foody.core.designsystem.glas.GlasFlaeche
+import de.foody.core.designsystem.komponenten.Abschnittskopf
+import de.foody.core.designsystem.komponenten.FoodyKnopf
+import de.foody.core.designsystem.komponenten.KnopfArt
+import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
+import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.GlasStufe
+import de.foody.domain.Nutrient
+import de.foody.domain.TagArt
+import de.foody.domain.UeberblickTag
+import de.foody.domain.WertStand
+import de.foody.domain.WochenWert
+import de.foody.domain.Wochenueberblick
+import java.time.LocalDate
+
+/** Feste Breiten rechts neben den Balken („mind. 10.800 kcal“, „mind. 1.250 %“): Nur gleich lange Spuren lassen sich vergleichen. */
+private val TAG_WERT = 128.dp
+private val PROZENT_WERT = 88.dp
+
+@Composable
+private fun Karte(titel: String, unterzeile: String? = null, inhalt: @Composable ColumnScope.() -> Unit) {
+    GlasFlaeche(GlasStufe.DICHT, Modifier.fillMaxWidth(), unschaerfeErlaubt = false) {
+        Column(Modifier.padding(FoodyAbstaende.s4), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+            Column {
+                Abschnittskopf(titel)
+                unterzeile?.let { Klein(it) }
+            }
+            inhalt()
+        }
+    }
+}
+
+@Composable
+private fun Klein(text: String, modifier: Modifier = Modifier, farbe: Color = FoodyTheme.farben.nebentext) =
+    Text(text, modifier, style = MaterialTheme.typography.labelMedium, color = farbe)
+
+/** Sieben Tage mit ihren kcal als Balken; der Strich darin ist das Tagesziel. Antippen öffnet den Tag im Tagebuch. */
+@Composable
+internal fun TageKarte(w: Wochenueberblick, ziel: Int?, heute: LocalDate, onTag: (LocalDate) -> Unit) {
+    val tagesziel = ziel?.takeIf { it > 0 }
+    // Der längste Balken bzw. das Ziel füllt die Breite
+    val voll = maxOf(w.tage.maxOf { it.kcal ?: 0 }, tagesziel ?: 0).coerceAtLeast(1)
+    Karte(WochenueberblickTexte.TAGE, tagesziel?.let { "Strich im Balken: Tagesziel ${ganzzahlDeutsch(it)} kcal" }) {
+        Column {
+            w.tage.forEachIndexed { i, t ->
+                if (i > 0) HorizontalDivider(color = FoodyTheme.farben.balkenSpur)
+                TagZeile(t, heute, voll, tagesziel) { onTag(t.datum) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TagZeile(t: UeberblickTag, heute: LocalDate, voll: Int, ziel: Int?, onKlick: () -> Unit) {
+    val f = FoodyTheme.farben
+    val beschreibung = t.satz(ziel)
+    val istHeute = t.datum == heute
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "im Tagebuch öffnen", onClick = onKlick)
+            .semantics(mergeDescendants = true) { contentDescription = beschreibung },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
+    ) {
+        Text(
+            "${wochentagKurz(t.datum)} ${t.datum.dayOfMonth}.", Modifier.width(52.dp), style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (istHeute) FontWeight.Bold else null, color = if (t.art == TagArt.EINTRAEGE) f.text else f.nebentext, maxLines = 1,
+        )
+        val kcal = t.kcal
+        if (kcal == null) {
+            Text(t.standText(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = f.nebentext)
+        } else {
+            val strich = f.text
+            Box(
+                Modifier.weight(1f).drawWithContent {
+                    drawContent()
+                    if (ziel != null) {
+                        val x = (size.width * ziel / voll).coerceAtMost(size.width - 1.dp.toPx())
+                        drawLine(strich, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+                    }
+                }.padding(vertical = 3.dp),
+            ) { Balken(kcal.toFloat() / voll, f.primaer) }
+            Text(
+                t.standText(), Modifier.width(TAG_WERT), style = MaterialTheme.typography.bodyMedium, color = f.text, textAlign = TextAlign.End,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** Balken von 0 bis 1 auf der Spur; darüber bleibt er voll. */
+@Composable
+private fun Balken(anteil: Float, farbe: Color, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(FoodyTheme.farben.balkenSpur)) {
+        if (anteil > 0f) Box(Modifier.fillMaxWidth(anteil.coerceIn(0f, 1f)).height(8.dp).clip(CircleShape).background(farbe))
+    }
+}
+
+/** Energie und Makros im Durchschnitt über die Tage mit Einträgen. */
+@Composable
+internal fun DurchschnittKarte(w: Wochenueberblick, ziel: Int?) = Karte(WochenueberblickTexte.DURCHSCHNITT, schnittText(w.tageMitEintraegen)) {
+    val f = FoodyTheme.farben
+    val tagesziel = ziel?.takeIf { it > 0 }
+    val untergrenze = w.werte[Nutrient.ENERGY_KJ]?.untergrenze == true
+    val beschreibung = kcalSchnittSatz(w.kcalProTag, untergrenze, tagesziel)
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = beschreibung }) {
+        Text(kcalSchnittText(w.kcalProTag, untergrenze), style = MaterialTheme.typography.headlineSmall, color = f.text)
+        Klein(if (tagesziel == null) "pro Tag" else "pro Tag, Tagesziel ${ganzzahlDeutsch(tagesziel)} kcal")
+    }
+    listOf(Nutrient.PROTEIN_G, Nutrient.CARBS_G, Nutrient.FAT_G).forEach { NaehrstoffZeile(w.werte.getValue(it)) }
+}
+
+/** Alle 18 Vitamine und Mineralstoffe in der Reihenfolge von [Wochenueberblick.mikronaehrstoffe]. */
+@Composable
+internal fun MikroKarte(w: Wochenueberblick) =
+    Karte(WochenueberblickTexte.MIKROS, if (w.verglichen) WochenueberblickTexte.VERGLEICH else WochenueberblickTexte.NUR_MENGEN) {
+        w.mikronaehrstoffe.forEach { NaehrstoffZeile(it) }
+    }
+
+/** Ballaststoffe und Salz mit ihrem Richtwert, Zucker und gesättigte Fettsäuren als Menge. */
+@Composable
+internal fun WeitereKarte(w: Wochenueberblick) = Karte(WochenueberblickTexte.WEITERE, WochenueberblickTexte.NUR_MENGEN) {
+    listOf(Nutrient.FIBER_G, Nutrient.SUGAR_G, Nutrient.SALT_G, Nutrient.SATURATED_FAT_G).forEach { NaehrstoffZeile(w.werte.getValue(it)) }
+}
+
+/** Ohne Geschlecht und Alter gibt es keine Referenzwerte (Regel 54): Hinweis mit Weg in die Einstellungen. */
+@Composable
+internal fun OhneProfilKarte(onEinstellungen: () -> Unit) {
+    GlasFlaeche(GlasStufe.DICHT, Modifier.fillMaxWidth(), unschaerfeErlaubt = false) {
+        Column(Modifier.padding(FoodyAbstaende.s4), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+            Text(WochenueberblickTexte.OHNE_PROFIL, style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.text)
+            FoodyKnopf(WochenueberblickTexte.ZUM_PROFIL, onEinstellungen, art = KnopfArt.UMRISS)
+        }
+    }
+}
+
+/**
+ * Ein Nährstoff: Name und Menge pro Tag, mit Vergleich darunter ein Balken mit Prozent, dann klein, was dazu zu sagen
+ * ist („bekannt für 82 % der kcal“). Der Bildschirmleser liest einen Satz; jeder Stand steht auch als Text da.
+ */
+@Composable
+private fun NaehrstoffZeile(w: WochenWert) {
+    val f = FoodyTheme.farben
+    val beschreibung = w.satz()
+    val ueber = w.stand == WertStand.UEBER_HOECHSTWERT
+    val warnung = FoodyTheme.stil.warnung
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = FoodyAbstaende.s1).semantics(mergeDescendants = true) { contentDescription = beschreibung },
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+            Text(w.naehrstoff.ueberblickName(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = f.text)
+            Text(w.mengeText(), style = MaterialTheme.typography.bodyMedium, color = if (w.proTag == null) f.nebentext else f.text)
+        }
+        w.prozent?.let { prozent ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+                Balken(prozent / 100f, if (ueber) warnung else f.primaer, Modifier.weight(1f))
+                Text(
+                    w.prozentText().orEmpty(), Modifier.width(PROZENT_WERT), style = MaterialTheme.typography.labelMedium, color = f.text,
+                    textAlign = TextAlign.End, maxLines = 1,
+                )
+            }
+        }
+        w.hinweisText()?.let { Klein(it, farbe = if (ueber) warnung else f.nebentext) }
+    }
+}

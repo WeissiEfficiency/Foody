@@ -313,6 +313,24 @@
     Referenzwert, Salz einen Orientierungswert von höchstens 6 g (Art „höchstens“: mehr ist nicht besser). Energie,
     Makros, Zucker und Alkohol haben keinen. Das Profil wird synchronisiert und gesichert; eine Sicherung vor Format 6
     lässt es stehen, „Alle Daten löschen“ löscht es.
+55. Wochenüberblick (V12, `Wochenueberblick`): Montag bis Sonntag, die laufende Woche zählt bis einschließlich heute;
+    spätere Tage gelten als künftig, auch wenn schon etwas eingetragen ist. Je Tag die Summe wie im Tagebuch
+    (`Tagebuch.summe`); ein Tag ohne Einträge ist „keine Einträge“ und einer, dessen Einträge keine Energie kennen,
+    „unbekannt“, nie 0 kcal. Der Durchschnitt teilt durch die Tage mit Einträgen (Energie aus den Tagessummen).
+    - **Bekannt** ist ein Wert nur, wenn er da ist und keine Lücke hat (`Naehrwerte.kennt`: `luecken`, bei der Energie
+      dazu `vollstaendig`, beim Zucker `zuckerVollstaendig`). Teilweise bekannte Werte zählen in der Summe mit. „mind.“
+      steht, sobald ein Eintrag den Wert nicht oder nur teilweise kennt oder seine Energie fehlt. Kennt kein Eintrag
+      den Wert, ist er „unbekannt“, nie 0.
+    - **Abdeckung:** kcal der Einträge, die den Wert ganz kennen, durch die kcal aller Einträge. Ein Eintrag ohne
+      Energie hat kein Gewicht, eine teilweise bekannte Energie wiegt mit dem Bekannten. Abgerundet, mit Lücken
+      höchstens 99 %. Hat die Woche gar keine Energie (nur Wasser), ist ein überall bekannter Wert ganz bekannt, sonst
+      ist die Abdeckung offen und gilt als zu wenig.
+    - **Vergleich** mit dem Referenzwert (Regel 54) in Prozent, abgerundet (100 % heißt erreicht), nur mit vollständigem
+      Profil und ab 50 % Abdeckung (ungerundet gemessen); darunter „zu wenig Daten“. Bei „mind.“ gilt auch der
+      Prozentwert als „mind.“. Salz ist ein Höchstwert: über 6 g steht „über dem Richtwert“, auch mit Lücken und unter
+      50 % Abdeckung (dann ohne Prozent); darunter heißt es nur ohne Lücken „im Rahmen“, sonst „nicht sicher“.
+    - **Reihenfolge** der Vitamine und Mineralstoffe: niedrigster Anteil zuerst, dann „zu wenig Daten“, dann
+      „unbekannt“; ohne Profil die der Tabelle. Foody vergleicht die Zufuhr und stellt keine Diagnose.
 
 ## Tests je Regel
 
@@ -374,3 +392,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 52 | `VorlagenRepositoryTest` (u. a. `nurInLeereTraegtNichtsDoppeltEin`, `freiePositionBehaeltAlleAngaben`, `nichtRechenbaresWirdFreiGespeichert`, `kaputteSpalteErgibtLeerePositionen`), `VorlageTextTest`, `TagebuchTagScreenTest.vorlageSpeichernUndEintragen`, `EintragenZuletztTest.vorlageDerMahlzeitMitEinemTipp`, `EintragenZuletztTest.vorlageOhneEintragBleibtOffen`, `EinstellungenScreenTest.vorlagenUmbenennenUndLoeschen`, `MigrationTest.zwoelfAufDreizehn`, `SyncTriggerTest.vorlageAendernUndLoeschenMerktVor`, `AbbildungTest.jederTypRundreise`, `SicherungTest.rundreiseFormatSechs`, `SicherungTest.vorlagenAusDerSicherungWerdenGeprueft`, `PayloadValidatorTest.mahlzeitVorlageGueltigUndUngueltig`, `SyncTest.mahlzeitVorlageRoundTrip` |
 | 53 | `GesundheitsdatenTest`, `GesundheitAbbildungTest`, `GesundheitSchreiberTest`, `GesundheitPlanerTest`, `HealthConnectOberflaecheTest`, `GesundheitEinstellungTest`, `HealthConnectZugangTest`, `OffeneTageTest`, `SyncTriggerTest.tagebuchMerktTageFuerHealthConnectVor`, `SyncTriggerTest.syncEintraegeMerkenTageVor`, `SyncTriggerTest.rueckwirkendNurTageMitEintraegen`, `SicherungLoeschenTest.geloeschteTageBleibenFuerHealthConnectOffen`, `MigrationTest.dreizehnAufVierzehn`, `HealthConnectAbschnittTest` |
 | 54 | `ReferenzwerteTest`, `ProfilRepositoryTest`, `ReferenzwerteAbschnittTest`, `MigrationTest.vierzehnAufFuenfzehn`, `SyncTriggerTest.profilAendernUndLoeschenMerktVor`, `AbbildungTest.jederTypRundreise`, `SyncSpeicherTest.allesHochladenMerktAllesVor`, `SicherungTest.rundreiseFormatSechs`, `SicherungTest.profilBleibtBeiAeltererSicherungStehen`, `SicherungTest.aeltereSicherungLegtKeinProfilAn`, `SicherungTest.profilAusDerSicherungWirdGeprueft`, `SicherungLoeschenTest.profilGeloescht`, `SyncKontoTest.profilZwischenZweiGeraeten`, `SyncKontoTest.profilZusammenfuehrenNimmtDasJuengereDesServers`, `PayloadValidatorTest.profilGueltigUndUngueltig`, `SyncTest.profilMitFesterIdNachLetzterAenderung`, `SyncTest.profilMitVeraltetemBaseRevErsetztDenGanzenDatensatz`, `SyncTest.appMitProtokollFuenfMussAktualisieren` |
+| 55 | `WochenueberblickTest` (u. a. `leereWocheHatKeineNullen`, `einTag`, `kuenftigeUndFremdeEintraegeZaehlenNicht`, `genauFuenfzigProzentReichenFuerDenVergleich`, `knappUnterFuenfzigProzentSindZuWenigDaten`, `ausLueckenWirdNieHundertProzent`, `teilweiseBekanntZaehltInDerSummeAberNichtInDerAbdeckung`, `eintragOhneEnergie`, `nurWasser`, `ohneProfilNurMengen`, `salzMitLuecken`, `makrosUndZucker`), `TagebuchRepositoryTest.zwischenMontagUndSonntag`, `WochenueberblickTexteTest`, `WochenueberblickViewModelTest`, `WochenueberblickScreenTest`, `TagebuchTagScreenTest.wochenueberblickMitDerWocheDesTags`, `NavigationTest.wochenueberblickUndZurueckInsTagebuch` |

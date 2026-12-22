@@ -475,6 +475,26 @@ class NavigationTest {
         }
     }
 
+    /** Wochenüberblick über dem Tagebuch: „Zurück“ führt zum Tag; ein Tag aus der Woche ersetzt beide, „Zurück“ zu Heute. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun wochenueberblickUndZurueckInsTagebuch() {
+        starten()
+        compose.runOnUiThread { nav.navigate(TagebuchTag("2026-10-24")) }
+        compose.waitForIdle()
+        compose.runOnUiThread { nav.oeffnen(TagebuchWoche("2026-10-19")) }
+        compose.onNodeWithText("Woche ab 2026-10-19").assertExists()
+        compose.runOnUiThread { nav.popBackStack() }
+        compose.onNodeWithText("Tagebuch 2026-10-24").assertExists()
+
+        compose.runOnUiThread { nav.oeffnen(TagebuchWoche("2026-10-19")) }
+        compose.onNodeWithText(Platzhalter.MITTWOCH).performClick()
+        compose.onNodeWithText("Tagebuch 2026-10-21").assertExists()
+        compose.runOnUiThread {
+            assertTrue(nav.previousBackStackEntry!!.destination.hasRoute<Heute>(), "darunter: ${nav.previousBackStackEntry?.destination}")
+        }
+    }
+
     /**
      * Auch sonst öffnet ein Doppeltipp nur eine Seite: zweimal schnell auf ein Rezept, dann führt „Zurück“ gleich nach
      * Heute statt auf dasselbe Rezept.
