@@ -94,14 +94,14 @@ Stand: 23.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
   - V21, V22: Suche beim Eintragen wie im Zutatenkatalog, Widgets in der Farbwelt der App (#475); hell und
     dunkel auf dem Emulator geprüft, auch bei beendeter App.
   - V23: Kategorien im Zutatenkatalog wie die Abteilungen der Einkaufsliste (Regel 58, #476).
-  - A20–A23: Mindestversionen für Bauwerkzeuge mit bekannten Lücken (#477).
+  - A20–A23: Mindestversionen für Bauwerkzeuge mit bekannten Lücken (#477); GitHub meldet keine offene Warnung mehr.
+- **V28 Teller-Foto** (23.12.2026): Qwen3.5-4B, Qwen3.5-9B und Gemma 4 E4B am PC mit denselben 122 Fotos gemessen. Keines
+  ist klar besser, das heutige Modell bleibt (ADR 0017, Nachtrag).
 
 ## Offen
 
 - **Umstieg:** Der Server läuft auf dem Stand von 4.0.0 (Protokoll 6), das Handy auf 4.1.0. Das Tablet
   aktualisiert der Nutzer; bis dahin synchronisiert es nicht. Danach zwei Wochen Alltag, dann V3 abschließen.
-- **V28 Teller-Foto:** Qwen3.5-4B, Qwen3.5-9B und Gemma 4 E4B werden am PC mit denselben 122 Fotos gegen das heutige
-  Modell gemessen (`C:\Dev\foody-messung`); aufs Handy kommt nur ein klar besseres.
 - **Mit den echten V3-Daten nicht verglichen** (Entscheidung 22.12.).
 - **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Dazu
   ein Durchgang mit TalkBack auf einem Gerät.
