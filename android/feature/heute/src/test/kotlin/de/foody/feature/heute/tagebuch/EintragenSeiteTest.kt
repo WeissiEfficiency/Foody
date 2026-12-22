@@ -22,6 +22,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -603,9 +604,11 @@ class EintragenSeiteTest {
         runBlocking { db.planen("p1", tag, "MITTAGESSEN") }
         zeigen(vm())
         compose.onNode(hasSetTextAction()).performTextReplacement("Reis")
-        compose.warteAufText("Reispfanne · Mittagessen")
-        for (text in listOf("Reispfanne · Mittagessen", "Reispfanne", "Reis")) {
-            compose.onNode(hasText(text) and !hasSetTextAction())
+        val geplant = hasText("Mittagessen · je Portion")
+        compose.warteAufText("Mittagessen · je Portion")
+        // Geplant (mit Mahlzeit), Rezept (je Portion) und Zutat
+        for (wahl in listOf(hasText("Reispfanne") and geplant, hasText("Reispfanne") and !geplant, hasText("Reis"))) {
+            compose.onNode(wahl and !hasSetTextAction())
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
                 .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
         }
@@ -628,7 +631,7 @@ class EintragenSeiteTest {
 
     /**
      * Namen der Knöpfe in Bildschirmreihenfolge (oben nach unten, links nach rechts), wie TalkBack sie liest: die
-     * Beschreibung, sonst der Text (Sage zeigt unter den Inventarfeldern kürzere Namen).
+     * Beschreibung, sonst der erste Text (Sage zeigt unter den Inventarfeldern kürzere Namen; in Treffern folgen kcal und Bezug).
      */
     private fun knopfTexte(): List<String> =
         compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
@@ -637,7 +640,7 @@ class EintragenSeiteTest {
             .sortedWith(compareBy({ it.boundsInRoot.top }, { it.boundsInRoot.left }))
             .map { n ->
                 n.config.getOrElseNullable(SemanticsProperties.ContentDescription) { null }?.joinToString(" ")
-                    ?: n.config[SemanticsProperties.Text].joinToString(" ") { it.text }
+                    ?: n.config[SemanticsProperties.Text].first().text
             }
             // Der Pfeil im Kopf gehört nicht zu Erfassen
             .filterNot { it == "Zurück" }
@@ -648,7 +651,7 @@ class EintragenSeiteTest {
         zeigen(vm)
         erfassenMitFoto()
         // Mit dem Rezept aus dem Bestand als Treffer (auch ein Knopf)
-        val erwartet = listOf("Foto", "Scannen", "Aus der Galerie", "Nährwerttabelle", "Reispfanne", "Nicht dabei? Frei eintragen")
+        val erwartet = listOf("Foto", "Scannen", "Aus der Galerie", "Nährwerttabelle", "Nicht dabei? Frei eintragen", "Reispfanne")
         val verboten = listOf("Siegel", "Deuten", "Ins Bordbuch", "Eintragen! ✓", "In die Chronik", "Ins Logbuch")
         val fehler = mutableListOf<String>()
         for (stil in GEBAUTE_STILE) {
@@ -955,8 +958,9 @@ class EintragenSeiteTest {
     @Test
     fun sucheHatDenFokus() {
         zeigen(vm())
-        compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction() and hasText("Rezept oder Zutat suchen")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(hasSetTextAction() and hasText("Rezept oder Zutat suchen")).assertIsFocused()
+        val suche = hasSetTextAction() and hasContentDescription("Rezept oder Zutat suchen")
+        compose.waitUntil(5_000) { compose.onAllNodes(suche).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(suche).assertIsFocused()
     }
 
     private companion object {

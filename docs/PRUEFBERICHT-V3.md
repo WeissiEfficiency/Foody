@@ -28,8 +28,8 @@ Bestandsaufnahme für Foody V4 (Konzept 1, Schritt 1). Geprüft am 15.12.2026, S
 
 | Ampel | 15.12. (V3) | 22.12. (V4) |
 |---|---|---|
-| 🟢 grün | 32 | 60 |
-| 🟡 gelb | 29 | 9 |
+| 🟢 grün | 32 | 67 |
+| 🟡 gelb | 29 | 2 |
 | 🔴 rot | 11 | 0 |
 | – gestrichen oder nicht bewertet | – | 4 |
 
@@ -85,7 +85,7 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | Barcode | 🟢 | Erst im eigenen Katalog, sonst Open Food Facts (nur die Nummer wird gesendet, abschaltbar) | `OffProduktSuche.kt` |
 | Foto der Nährwerttabelle | 🟢 | Name und Menge sind vorgeschlagen, nichts muss getippt werden; Werteprüfung fragt nach | Regeln 40, 47, 48 |
 | Foto vom Teller (KI auf dem Handy) | 🟡 | Unverändert: läuft auf dem Gerät, aber 2,95 GB Modell, bis zu 90 s, Abnahme „passt einigermaßen“; V28 (Kann) | `foto-erkennung-plan.md` |
-| Eigener Eintrag | 🟡 | Funktioniert mit Werteprüfung; mit Fotoerkennung steht „Frei eintragen“ weiter unten unter den Treffern, die Werte tippt man selbst | `Erfassen.kt` |
+| Eigener Eintrag | 🟢 | Funktioniert mit Werteprüfung; „Frei eintragen“ steht direkt unter dem Suchfeld (#475), die Werte tippt man selbst | `Erfassen.kt` |
 | Plausibilitätsprüfung | 🟢 | V4-Regeln (15 %, Teil im Ganzen, Salz/Natrium …) mit Rückfrage auf allen Wegen | Regel 40 |
 | Dubletten erkennen | 🟢 | „Gibt es schon“ auch bei ähnlichem Namen | Regel 49 |
 | Open-Food-Facts-Daten getrennt speichern | 🟢 | Eigene Tabelle `off_produkt`, Quelle genannt | ADR 0026 |
@@ -132,11 +132,11 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | Tablet-Ansichten | 🟢 | Zweispaltig, wo es passt | Vergleichsbilder |
 | Packung scannen, Foto bestätigen | 🟢 | Herkunft und „geschätzt“ sind beim Bestätigen sichtbar | `PackungEingabe.kt` |
 | Tipps pro Eintrag (Ziel ≤ 3) | 🟢 | Alle häufigen Wege in höchstens 3 Tipps; nur Nährwerttabelle (4–5, zwei davon in der Kamera) und freier Eintrag brauchen mehr | Tipp-Tabelle unten |
-| Eintragen: Suchseite | 🟡 | Fokus, vorbelegte Menge und kcal je Treffer sind da; sieht noch anders aus als die übrigen Suchen, V22 (Kann) | `Erfassen.kt` |
+| Eintragen: Suchseite | 🟢 | Fokus, vorbelegte Menge und kcal je Treffer; Suchfeld und Zeilen wie im Zutatenkatalog (#475) | `Erfassen.kt` |
 | „Eintragen“, „Scannen“, „Foto“ auf Heute | 🟢 | Drei gleich große Knöpfe | Vergleichsbilder |
 | Mahlzeit-Vorlagen / „wie gestern“ | 🟢 | Beides da, Vorlagen mit Sync | Regeln 51, 52 |
-| Zutatenkatalog | 🟡 | Art und Herkunft stehen in Liste und Editor; Kategorien heißen noch anders als die Einkaufsabteilungen, V23 (Kann) | `Startdaten.kt` |
-| Widgets | 🟡 | Unverändert: funktionieren, aber in Systemfarben statt Farbwelt; V21 (Kann) | Vergleichsbilder |
+| Zutatenkatalog | 🟢 | Art und Herkunft stehen in Liste und Editor; Kategorien heißen wie die Einkaufsabteilungen (Regel 58, #476) | `ShoppingCatalog.kt` |
+| Widgets | 🟢 | In der Farbwelt der App, hell und dunkel wie das System (#475) | Vergleichsbilder |
 | Kontraste der Farbwelten | 🟢 | Alle zugesagten Paare halten den Mindestkontrast | Kontrast-Rechnung |
 | Kontrast der Fehlertexte | 🟢 | Eigenes Rot je Farbwelt, überall mindestens 4,5 (vorher 2,7–4,1 in 7 von 8) | `KontrastTest.fehlerAlsText` |
 | Markierung nur durch Farbe | 🟢 | Vorausgefüllte und geschätzte Felder tragen ein Symbol, der Bildschirmleser nennt die Herkunft | `Vorausgefuellt.kt` |
@@ -392,9 +392,9 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 | V18 | Bei Packungen gelten die aufgedruckten kcal – erledigt (Regel 56, #474) |
 | V19 | Einheiten Scheibe, Becher, Packung, kg und l beim Eintragen; „Stück“ sichtbar benennen – erledigt (Regel 57, #474) |
 | V20 | Zucker-Richtwert ohne Fruchtzucker, wo die Quelle ihn getrennt ausweist (Entscheidung 5) |
-| V21 | Widgets in der Farbwelt; Widget mit Kalorien und Eiweiß |
-| V22 | Eintragen-Suche in derselben Optik wie die übrigen Suchen; Abschnitte für den Bildschirmleser als Überschriften |
-| V23 | Kategorien im Zutatenkatalog und Abteilungen im Einkauf zusammenführen |
+| V21 | Widgets in der Farbwelt – erledigt (#475); offen: Widget mit Kalorien und Eiweiß |
+| V22 | Eintragen-Suche in derselben Optik wie die übrigen Suchen; Abschnitte für den Bildschirmleser als Überschriften – erledigt (#469, #475) |
+| V23 | Kategorien im Zutatenkatalog und Abteilungen im Einkauf zusammenführen – erledigt (Regel 58, #476) |
 | V24 | Fehlende Vergleichsbilder (Eintragen dunkel und Tablet, Bestätigen nach BLS und Packung, Widgets Scannen und Foto) |
 | V25 | Eintrag per Sprache |
 | V26 | Datenexport als CSV |

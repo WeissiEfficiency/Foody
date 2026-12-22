@@ -13,7 +13,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -48,10 +47,10 @@ class NecronomiconWidgetTest {
 
     @Test
     fun knopfImBuchAufPergament() {
-        val a = assertNotNull(knopfAussehen(buch, KnopfArt.SCAN))
+        val a = knopfAussehen(kontext, buch, KnopfArt.SCAN)
         assertEquals(R.drawable.grauen_pergament, a.bild)
         assertEquals(Grauen.blut.toArgb(), a.symbol)
         assertTrue(ColorUtils.calculateContrast(a.inhalt, a.flaeche) >= 4.5, "Schrift auf dem Knopf")
-        assertNull(assertNotNull(knopfAussehen(ominoes, KnopfArt.SCAN)).bild)
+        assertNull(knopfAussehen(kontext, ominoes, KnopfArt.SCAN).bild)
     }
 }

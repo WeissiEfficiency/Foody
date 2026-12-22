@@ -68,8 +68,8 @@ class MainActivity : ComponentActivity() {
             val farbwelt by remember { darstellung.farbwelt() }.collectAsStateWithLifecycle(remember { darstellung.farbweltAktuell() })
             val wahl by remember { darstellung.stil() }.collectAsStateWithLifecycle(remember { darstellung.stilAktuell() })
             val stil = FoodyStil.ausName(wahl.stil)
-            // Knopf-Widgets tragen Farbe und Wort des Stils: nach jedem Wechsel neu zeichnen
-            LaunchedEffect(wahl) { alleAktualisieren(applicationContext) }
+            // Widgets tragen die Farbwelt bzw. den Stil: nach jedem Wechsel neu zeichnen
+            LaunchedEffect(wahl, farbwelt) { alleAktualisieren(applicationContext) }
             val variante = StilVariante.ausName(wahl.variante)
             val modusDunkel = istDunkel(d)
             // Stile haben einen festen Grund; die Systemleisten folgen ihm

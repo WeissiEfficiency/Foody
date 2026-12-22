@@ -5,7 +5,10 @@ import android.appwidget.AppWidgetManager
 import android.content.res.ColorStateList
 import android.graphics.Outline
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -14,8 +17,10 @@ import de.foody.core.data.DarstellungSpeicher
 import de.foody.core.data.StilWahl
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
+import de.foody.core.designsystem.token.Farbwelt
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -25,8 +30,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Knopf-Widgets im gewählten Stil: Milchglas bleibt wie bisher, die Stile setzen Fläche, Schrift, Rand, Schatten und in
- * Immersiv das Wort des Entwurfs; ein Wechsel des Stils zeichnet vorhandene Widgets neu.
+ * Knopf-Widgets im gewählten Stil: Milchglas trägt die Farbwelt der App, die Stile setzen Fläche, Schrift, Rand, Schatten
+ * und in Immersiv das Wort des Entwurfs; ein Wechsel des Stils zeichnet vorhandene Widgets neu.
  */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(AndroidJUnit4::class)
@@ -50,13 +55,47 @@ class WidgetStilTest {
     private fun View.sichtbar(id: Int) = findViewById<View>(id).visibility == View.VISIBLE
 
     @Test
-    fun milchglasWieBisher() {
+    fun milchglasInDerFarbwelt() {
         waehlen(FoodyStil.MILCHGLAS)
         val w = widget()
         assertEquals("Scannen", w.text())
         assertEquals(false, w.sichtbar(R.id.widget_schatten))
         assertEquals(false, w.sichtbar(R.id.widget_rand))
-        assertNull(knopfAussehen(StilWahl(FoodyStil.MILCHGLAS.name), KnopfArt.SCAN))
+        val mango = Farbwelt.MANGO.werte(dunkel = false)
+        assertEquals(mango.glas.toArgb(), w.findViewById<View>(R.id.widget_knopf).backgroundTintList?.defaultColor)
+        assertEquals(mango.farben.text.toArgb(), w.findViewById<TextView>(R.id.widget_text).currentTextColor)
+        DarstellungSpeicher(kontext).farbweltSetzen(Farbwelt.BEERE.name)
+        assertEquals(Farbwelt.BEERE.werte(dunkel = false).glas.toArgb(), widget().findViewById<View>(R.id.widget_knopf).backgroundTintList?.defaultColor)
+    }
+
+    /** Ein und dasselbe Bild folgt dem System: Der Launcher setzt es bei Nacht dunkel ein, ohne dass die App neu zeichnet. */
+    @Test
+    fun hellUndDunkelImSelbenBild() {
+        val bild = frischeHuelle(kontext) { eintragenAnsicht(it, StilWahl()) }
+        for (dunkel in listOf(false, true)) {
+            RuntimeEnvironment.setQualifiers(if (dunkel) "+night" else "+notnight")
+            val v = bild.apply(kontext, FrameLayout(kontext))
+            val welt = Farbwelt.MANGO.werte(dunkel)
+            assertEquals(welt.glas.toArgb(), v.findViewById<View>(R.id.widget_knopf).backgroundTintList?.defaultColor, "dunkel=$dunkel")
+            assertEquals(welt.farben.text.toArgb(), v.findViewById<TextView>(R.id.widget_titel).currentTextColor, "dunkel=$dunkel")
+            assertEquals(1, (v as ViewGroup).childCount, "dunkel=$dunkel")
+        }
+    }
+
+    /** Jede Farbwelt hell und dunkel: Schrift, Nebentext und Akzent halten 4,5:1; dunkel folgt dem System. */
+    @Test
+    fun milchglasLesbarInJederFarbwelt() {
+        for (dunkel in listOf(false, true)) {
+            RuntimeEnvironment.setQualifiers(if (dunkel) "+night" else "+notnight")
+            for (welt in Farbwelt.entries) {
+                DarstellungSpeicher(kontext).farbweltSetzen(welt.name)
+                val k = kartenAussehen(kontext, StilWahl())
+                assertEquals(welt.werte(dunkel).glas.toArgb(), k.flaeche.farbe, "$welt dunkel=$dunkel")
+                for ((name, farbe) in listOf("Schrift" to k.text, "Nebentext" to k.neben, "Akzent" to k.akzent)) {
+                    assertTrue(ColorUtils.calculateContrast(farbe, k.flaeche.farbe) >= 4.5, "$welt dunkel=$dunkel: $name")
+                }
+            }
+        }
     }
 
     @Test
@@ -88,10 +127,10 @@ class WidgetStilTest {
 
     @Test
     fun woerterUndRaender() {
-        assertEquals("DEUTEN", knopfAussehen(StilWahl("SAGE", "IMMERSIV"), KnopfArt.FOTO)?.text)
-        assertEquals("FOTO!", knopfAussehen(StilWahl("ANIME", "IMMERSIV"), KnopfArt.FOTO)?.text)
+        assertEquals("DEUTEN", knopfAussehen(kontext, StilWahl("SAGE", "IMMERSIV"), KnopfArt.FOTO).text)
+        assertEquals("FOTO!", knopfAussehen(kontext, StilWahl("ANIME", "IMMERSIV"), KnopfArt.FOTO).text)
         for (stil in listOf(FoodyStil.EDO, FoodyStil.BAYRISCH, FoodyStil.GRAUEN, FoodyStil.KREUZER)) {
-            val a = assertNotNull(knopfAussehen(StilWahl(stil.name, "IMMERSIV"), KnopfArt.SCAN))
+            val a = knopfAussehen(kontext, StilWahl(stil.name, "IMMERSIV"), KnopfArt.SCAN)
             assertNull(a.text, "${stil.name}: normales Wort")
             assertEquals(false, a.schatten)
         }
@@ -99,7 +138,7 @@ class WidgetStilTest {
         val gruen = FoodyStil.BAYRISCH.akzente[1]
         assertEquals(
             androidx.compose.ui.graphics.Color(0xFF2E5E3A).value,
-            androidx.compose.ui.graphics.Color(knopfAussehen(StilWahl("BAYRISCH", "IMMERSIV", gruen.name), KnopfArt.SCAN)!!.flaeche).value,
+            androidx.compose.ui.graphics.Color(knopfAussehen(kontext, StilWahl("BAYRISCH", "IMMERSIV", gruen.name), KnopfArt.SCAN).flaeche).value,
         )
     }
 

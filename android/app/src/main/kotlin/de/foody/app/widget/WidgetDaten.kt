@@ -193,14 +193,16 @@ class WidgetBeobachter @Inject constructor(private val quelle: WidgetDatenQuelle
             quelle.einkauf().distinctUntilChanged().conflate().collect { einkauf ->
                 val ids = app.widgetIds(EinkaufWidget::class.java)
                 if (ids.isEmpty()) throw CancellationException(KEIN_WIDGET)
-                manager.frischZeigen(ids, einkaufAnsicht(app, einkauf, darstellung.stilAktuell()))
+                val wahl = darstellung.stilAktuell()
+                manager.frischZeigen(app, ids) { einkaufAnsicht(it, einkauf, wahl) }
             }
         }
         beobachten(app, WOCHE, WocheWidget::class.java) {
             quelle.woche().distinctUntilChanged().conflate().collect { daten ->
                 val ids = app.widgetIds(WocheWidget::class.java)
                 if (ids.isEmpty()) throw CancellationException(KEIN_WIDGET)
-                manager.frischZeigen(ids, wocheAnsicht(app, daten, darstellung.stilAktuell()))
+                val wahl = darstellung.stilAktuell()
+                manager.frischZeigen(app, ids) { wocheAnsicht(it, daten, wahl) }
             }
         }
         beobachten(app, HEUTE, HeuteWidget::class.java, KalorienWidget::class.java) {
@@ -210,8 +212,8 @@ class WidgetBeobachter @Inject constructor(private val quelle: WidgetDatenQuelle
                 val heute = app.widgetIds(HeuteWidget::class.java)
                 val kalorien = app.widgetIds(KalorienWidget::class.java)
                 if (heute.isEmpty() && kalorien.isEmpty()) throw CancellationException(KEIN_WIDGET)
-                if (heute.isNotEmpty()) manager.frischZeigen(heute, heuteAnsicht(app, daten, wahl))
-                if (kalorien.isNotEmpty()) manager.frischZeigen(kalorien, kalorienAnsicht(app, daten, wahl))
+                if (heute.isNotEmpty()) manager.frischZeigen(app, heute) { heuteAnsicht(it, daten, wahl) }
+                if (kalorien.isNotEmpty()) manager.frischZeigen(app, kalorien) { kalorienAnsicht(it, daten, wahl) }
             }
         }
     }

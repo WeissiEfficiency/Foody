@@ -33,7 +33,9 @@ import java.util.Locale
 /** Widget „Heute“ (4×2): nächste geplante Mahlzeit und kcal des Tages; Fläche öffnet die App. */
 class HeuteWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = imHintergrund {
-        manager.frischZeigen(ids, heuteAnsicht(context, context.widgetDaten().heuteJetzt(), DarstellungSpeicher(context).stilAktuell()))
+        val daten = context.widgetDaten().heuteJetzt()
+        val wahl = DarstellungSpeicher(context).stilAktuell()
+        manager.frischZeigen(context, ids) { heuteAnsicht(it, daten, wahl) }
         context.widgetsBeobachten()
     }
 }
@@ -41,7 +43,9 @@ class HeuteWidget : AppWidgetProvider() {
 /** Widget „Kalorien“ (2×2): Ring mit dem Rest des Tagesziels; der Tipp öffnet das Tagebuch von heute. */
 class KalorienWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = imHintergrund {
-        manager.frischZeigen(ids, kalorienAnsicht(context, context.widgetDaten().heuteJetzt(), DarstellungSpeicher(context).stilAktuell()))
+        val daten = context.widgetDaten().heuteJetzt()
+        val wahl = DarstellungSpeicher(context).stilAktuell()
+        manager.frischZeigen(context, ids) { kalorienAnsicht(it, daten, wahl) }
         context.widgetsBeobachten()
     }
 }
@@ -102,7 +106,7 @@ internal fun kalorienRest(d: HeuteDaten): Pair<String, String> {
 private data class RingFarben(@ColorInt val spur: Int, @ColorInt val farbe: Int, val breite: Float)
 
 private fun ringFarben(k: KartenAussehen): RingFarben = when (k.stil) {
-    FoodyStil.MILCHGLAS -> RingFarben(ColorUtils.setAlphaComponent(k.text, 0x33), k.text, 10f)
+    FoodyStil.MILCHGLAS -> RingFarben(ColorUtils.setAlphaComponent(k.akzent, 0x33), k.akzent, 10f)
     FoodyStil.SAGE -> RingFarben(Entwuerfe.sage.kante, k.akzent, 5f)
     FoodyStil.ANIME -> RingFarben(ANIME_SPUR, k.akzent, 12f)
     FoodyStil.EDO -> RingFarben(0xFFE2D6BC.toInt(), k.akzent, 9f)
@@ -151,7 +155,6 @@ fun heuteAnsicht(context: Context, d: HeuteDaten, wahl: StilWahl): RemoteViews =
     val n = d.naechste
     val imm = k.immersiv
     when (k.stil) {
-        FoodyStil.MILCHGLAS -> Unit
         FoodyStil.ANIME -> flaecheAnwenden(k.flaeche.copy(farbe = k.akzent))
         else -> flaecheAnwenden(k.flaeche)
     }
@@ -205,7 +208,8 @@ fun heuteAnsicht(context: Context, d: HeuteDaten, wahl: StilWahl): RemoteViews =
             setTextViewText(R.id.widget_info, listOfNotNull(zeile, n?.mahlzeit?.zeitMinuten?.let { "$it Min." }).joinToString(" · "))
             if (k.stil != FoodyStil.ANIME) {
                 setViewVisibility(R.id.widget_balken, View.VISIBLE)
-                val (spur, rand) = if (k.stil == FoodyStil.SAGE) k.flaeche.farbe to Entwuerfe.sage.kante else ColorUtils.setAlphaComponent(k.text, 0x33) to null
+                val sage = k.stil == FoodyStil.SAGE
+                val (spur, rand) = if (sage) k.flaeche.farbe to Entwuerfe.sage.kante else ColorUtils.setAlphaComponent(k.akzent, 0x33) to null
                 setImageViewBitmap(R.id.widget_balken, balkenBild(context, 240f, 6f, zielAnteil(d), spur, k.akzent, rand))
             } else {
                 // Anime: Marke als schwarze Pille
@@ -251,7 +255,7 @@ private fun RemoteViews.knoepfe(context: Context, k: KartenAussehen, n: Naechste
             if (imm) "Kochen ▶" else "Kochen", if (imm) "+ Eintragen" else "Eintragen", ANIME_GELB, Color.WHITE, TINTE,
             TINTE, TINTE, 2.5f, 18f,
         )
-        else -> Art("Kochen", "Eintragen", k.text, k.text, k.flaeche.farbe, null, null, 0f, 18f)
+        else -> Art("Kochen", "Eintragen", k.akzent, k.akzent, k.flaeche.farbe, null, null, 0f, 18f)
     }
     val familie = if (k.stil == FoodyStil.SAGE) "serif" else null
     if (n != null) {
@@ -273,7 +277,7 @@ private fun RemoteViews.knoepfe(context: Context, k: KartenAussehen, n: Naechste
 /** Ansicht des Widgets „Kalorien“ für [d] im Stil [wahl]. */
 fun kalorienAnsicht(context: Context, d: HeuteDaten, wahl: StilWahl): RemoteViews = RemoteViews(context.packageName, R.layout.widget_kalorien).apply {
     val k = kartenAussehen(context, wahl)
-    if (k.stil != FoodyStil.MILCHGLAS) flaecheAnwenden(k.flaeche)
+    flaecheAnwenden(k.flaeche)
     val (zahl, wort) = kalorienRest(d)
     ring(context, k, 110f, zielAnteil(d), zahl, wort)
     setContentDescription(android.R.id.background, "Kalorien: ${kcalText(d).replace(" / ", " von ")}" + d.ziel?.let { ", $zahl $wort" }.orEmpty())

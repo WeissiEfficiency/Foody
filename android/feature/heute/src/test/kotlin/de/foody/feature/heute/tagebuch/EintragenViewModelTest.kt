@@ -297,9 +297,9 @@ class EintragenViewModelTest {
         vm.suche("Reis")
         val z = withTimeout(5_000) { vm.zustand.first { it.bls.isNotEmpty() } }
         assertEquals(listOf("Reis", "Reis, parboiled, roh", "Preiselbeeren"), z.lebensmittel.map { it.name })
-        assertEquals("Zutat · 349 kcal je 100 g", z.lebensmittel[0].info)
-        assertEquals("BLS · 352 kcal je 100 g", z.lebensmittel[1].info)
-        assertEquals("Zutat · ohne Nährwerte", z.lebensmittel[2].info)
+        assertEquals("Zutat · je 100 g" to 349, z.lebensmittel[0].info to z.lebensmittel[0].kcal)
+        assertEquals("BLS · je 100 g" to 352, z.lebensmittel[1].info to z.lebensmittel[1].kcal)
+        assertEquals("Zutat · ohne Nährwerte" to null, z.lebensmittel[2].info to z.lebensmittel[2].kcal)
     }
 
     /**
@@ -347,7 +347,7 @@ class EintragenViewModelTest {
         OffProdukte(db) { 1L }.merken(nutella)
         vm.suche("Nutella")
         val t = vm.zustand.first { it.lebensmittel.isNotEmpty() }.lebensmittel.single()
-        assertEquals("Open Food Facts · Ferrero · 538 kcal je 100 g", t.info)
+        assertEquals("Open Food Facts · Ferrero · je 100 g" to 538, t.info to t.kcal)
         assertEquals(nutella, t.off)
         db.zutatDao().upsert(ZutatEntity(id = "z-n", canonicalName = "Nuss-Nougat-Creme", barcode = nutella.strichcode, createdAt = 1, updatedAt = 1))
         assertEquals(emptyList(), vm.zustand.first { it.lebensmittel.none { l -> l.off != null } }.lebensmittel)

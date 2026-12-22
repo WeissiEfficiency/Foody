@@ -101,7 +101,7 @@ class DatenWidgetTest {
         // ohne Hülle bleiben der Stempel aus Edo und die abgehakten Zeilen stehen (auf dem Gerät gesehen)
         assertEquals(true, ohneHuelle.sichtbar(R.id.widget_stempel))
         assertEquals(true, ohneHuelle.sichtbar(R.id.widget_zeile3))
-        val mitHuelle = frischeHuelle(alt).apply(kontext, FrameLayout(kontext)).also { frischeHuelle(neu).reapply(kontext, it) }
+        val mitHuelle = frischeHuelle(kontext) { alt }.apply(kontext, FrameLayout(kontext)).also { v -> frischeHuelle(kontext) { neu }.reapply(kontext, v) }
         assertEquals(false, mitHuelle.sichtbar(R.id.widget_stempel))
         assertEquals(false, mitHuelle.sichtbar(R.id.widget_zeile2))
         assertEquals("Paprika", mitHuelle.text(R.id.widget_zeile1))

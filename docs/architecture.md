@@ -243,7 +243,8 @@ Hülle mit Hilt, Navigation, Deep Links und Widgets. Varianten „Foody“ (`de.
 - **Widgets** (`widget/`, `AppWidgetProvider` mit `RemoteViews`): „Scannen“ und „KI-Foto“ (`KnopfWidget`), „Einkauf“,
   „Schnell eintragen“, „Heute“, „Kalorien“, „Woche“. `WidgetDatenQuelle` liest über die Repositories,
   `WidgetBeobachter` aktualisiert, solange der Prozess lebt; sonst das System alle 30 Minuten. Milchglas-Widgets nehmen
-  die Farben ihres Hintergrundbilds; Ring, Balken und Marken sind Bitmaps (`WidgetBilder`). Vorschaubilder in
+  die gewählte Farbwelt; jedes Bild enthält hell und dunkel, der Launcher setzt das passende ein (`frischeHuelle`,
+  `layout-night`). Ring, Balken und Marken sind Bitmaps (`WidgetBilder`). Vorschaubilder in
   `res/drawable-nodpi/widget_vorschau_*.png` sind die Referenzbilder aus `WidgetBildTest`.
 - `:baselineprofile`: Generator des Baseline-Profils (eingecheckt unter
   `android/app/src/release/generated/baselineProfiles/`) und `ReleaseStartTest`, der Kurztest der R8-Variante in der CI.
@@ -275,7 +276,8 @@ Heute, Tagebuch und Eintragen.
   - Erfassen: „Foto“ (ohne Modell „Frei eintragen“) und „Scannen“, mit Modell „Aus der Galerie“, „Nährwerttabelle“,
     Suche über Geplantes, Rezepte und „Lebensmittel“ (Katalog, BLS und Open Food Facts gemeinsam nach Rang,
     `Lebensmittelsuche.kt`, Regel 44, 46; die Markensuche nach Tipp-Pause) und „Zuletzt & oft“, das beim Tippen
-    mitfiltert (Regel 38). Die Suche hat beim Öffnen den Fokus; gewählte Zutaten und Packungen starten mit der Menge
+    mitfiltert (Regel 38). Feld und Zeilen (`Suchfeld`, `TrefferZeile`) wie im Zutatenkatalog, „Nicht dabei? Frei
+    eintragen“ gleich darunter. Die Suche hat beim Öffnen den Fokus; gewählte Zutaten und Packungen starten mit der Menge
     vom letzten Mal (`TagebuchRepository.letzteMengen`, Regel 47).
     Erfolglose Suchen zählt `SuchLuecken` (Regel 45).
   - Bestätigen: je nach Quelle Portionen, Menge mit Einheit, Packung (`PackungEingabe`), Foto oder freie Felder mit

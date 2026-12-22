@@ -41,13 +41,19 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.foody.core.data.tagebuch.naehrwerte
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.KnopfArt
+import de.foody.core.designsystem.komponenten.TrefferLinie
+import de.foody.core.designsystem.komponenten.TrefferNebenzeile
+import de.foody.core.designsystem.komponenten.TrefferZeile
 import de.foody.core.designsystem.komponenten.WahlZeile
+import de.foody.core.designsystem.komponenten.kcalText
 import de.foody.core.designsystem.komponenten.meldung
 import de.foody.core.designsystem.komponenten.slotName
 import de.foody.core.designsystem.komponenten.ueberschrift
+import de.foody.core.designsystem.komponenten.zeilenImStil
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.erkennung.ErkennungTexte
@@ -63,8 +69,9 @@ const val ERFASSEN_SCANNEN = "erfassen-scannen"
 /**
  * Schritt Erfassen: vier große Knöpfe mit Symbol, oben „Foto“ und „Scannen“ (sie starten sofort, ohne Menü; ohne
  * Erkennungsmodell steht „Frei eintragen“ an der Stelle von „Foto“), darunter „Aus der Galerie“ und „Nährwerttabelle“, ein Hinweis,
- * die Suche (mit Fokus) über Rezepte, Zutaten, BLS und Open Food Facts, das noch offene Geplante des Tags und
- * „Zuletzt & oft“ (Regel 38, filtert beim Tippen mit). Antippen führt zu Bestätigen.
+ * die Suche (mit Fokus) über Rezepte, Zutaten, BLS und Open Food Facts, gleich darunter „Nicht dabei? Frei eintragen“, dann
+ * das noch offene Geplante des Tags und „Zuletzt & oft“ (Regel 38, filtert beim Tippen mit). Feld und Zeilen sehen aus wie
+ * im Zutatenkatalog. Antippen führt zu Bestätigen.
  * Ein ruhender Stil (Sage Immersiv) zeigt dieselben Wege als Inventarfelder und die Treffer als Liste im Stil ([ErfassenStil]).
  *
  * Bis die Einstellung gelesen ist, ob es ein Modell gibt, steht neben „Scannen“ ein leerer Platz gleicher Größe; die
@@ -79,7 +86,6 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
     val verfuegbar = vm.scanLauf.verfuegbar
     val scannenMoeglich = verfuegbar && !scan.laeuft
     val stil = erfassenStil()
-    val sage = stil != null
     // Ein neuer Versuch gehört zu keinem früheren Strichcode
     val tabelle = {
         scan.menueVersuch()
@@ -126,6 +132,7 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
     // V6: Die Suche hat gleich den Fokus (Tastatur offen), einmal je Öffnen, außer Kamera oder Scanner starten sofort
     val sucheFokus = remember { FocusRequester() }
     Suche(z.eingaben.suche, vm::suche, sucheFokus)
+    if (fotoKnopf == true) FoodyKnopf("Nicht dabei? Frei eintragen", vm::freiEintragen, art = KnopfArt.TEXT)
     LaunchedEffect(Unit) {
         if (z.eingaben.sofort == null && vm.sucheFokusNehmen()) {
             withFrameNanos { }
@@ -133,47 +140,60 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
         }
     }
     val abschnitt: @Composable (String) -> Unit = if (stil != null) { t -> stil.Abschnitt(t) } else { t -> Abschnitt(t) }
-    val treffer: @Composable (String, String?, () -> Unit) -> Unit =
-        if (stil != null) { t, i, w -> stil.Treffer(t, i, w) } else { t, i, w -> WahlZeile(t, gewaehlt = false, w, info = i, knopf = true) }
+    val treffer: @Composable (String, String?, Int?, () -> Unit) -> Unit = { titel, info, kcal, wahl ->
+        val wert = kcal?.let { kcalText(it) }
+        when {
+            stil != null -> stil.Treffer(titel, listOfNotNull(info, wert).joinToString(" · ").ifEmpty { null }, wahl)
+            zeilenImStil() -> WahlZeile(titel, gewaehlt = false, wahl, info = info, wert = wert, knopf = true)
+            else -> {
+                TrefferZeile(titel, wert, wahl, neben = info?.let { { TrefferNebenzeile(it) } })
+                TrefferLinie()
+            }
+        }
+    }
     if (z.plan.isNotEmpty()) {
         abschnitt("Geplant")
-        z.plan.forEach { p ->
-            // Sage: die Mahlzeit als Nebenzeile; sonst in einer Zeile
-            val titel = if (sage) p.titel else "${p.titel} · ${slotName(p.slot)}"
-            treffer(titel, slotName(p.slot).takeIf { sage }) { vm.planWaehlen(p.planEintragId) }
-        }
+        Column { z.plan.forEach { p -> treffer(p.titel, geplantInfo(p.slot, p.kcalJePortion), p.kcalJePortion) { vm.planWaehlen(p.planEintragId) } } }
     }
     val vorlagen by vm.vorlagen.collectAsStateWithLifecycle()
     if (vorlagen.isNotEmpty()) {
         abschnitt("Vorlagen")
-        vorlagen.forEach { v -> treffer(v.name, "Vorlage, ein Tipp trägt alles ein") { vm.vorlageEintragen(v) } }
+        Column { vorlagen.forEach { v -> treffer(v.name, "Vorlage, ein Tipp trägt alles ein", null) { vm.vorlageEintragen(v) } } }
     }
     // Hat eine Vorlage nichts eingetragen, bleibt die Seite offen und sagt warum (auch wenn es die Vorlage nicht mehr gibt)
     val vorlageMeldung by vm.vorlageMeldung.collectAsStateWithLifecycle()
     vorlageMeldung?.let { Text(it, Modifier.meldung(), style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
     if (z.zuletzt.isNotEmpty()) {
         abschnitt("Zuletzt & oft")
-        z.zuletzt.forEach { e -> treffer(e.name, zuletztInfo(e)) { vm.zuletztWaehlen(e.id) } }
+        Column { z.zuletzt.forEach { e -> treffer(e.name, mengeText(e), e.naehrwerte().kcal) { vm.zuletztWaehlen(e.id) } } }
     }
     if (z.rezepte.isNotEmpty()) {
         abschnitt("Rezepte")
-        z.rezepte.forEach { r -> treffer(r.titel, null) { vm.rezeptWaehlen(r.id) } }
+        Column {
+            z.rezepte.forEach { r ->
+                treffer(r.titel, if (r.kcalJePortion == null) "ohne Nährwerte" else "je Portion", r.kcalJePortion) { vm.rezeptWaehlen(r.id) }
+            }
+        }
     }
     if (z.lebensmittel.isNotEmpty()) {
         abschnitt(z.ersatzFuer?.let { "Nichts zu allen Wörtern – Treffer zu „$it“" } ?: "Lebensmittel")
-        z.lebensmittel.forEach { t ->
-            treffer(t.name, t.info) {
-                when {
-                    t.zutatId != null -> vm.zutatWaehlen(t.zutatId)
-                    t.bls != null -> vm.blsWaehlen(t.bls)
-                    t.off != null -> vm.offWaehlen(t.off)
+        Column {
+            z.lebensmittel.forEach { t ->
+                treffer(t.name, t.info, t.kcal) {
+                    when {
+                        t.zutatId != null -> vm.zutatWaehlen(t.zutatId)
+                        t.bls != null -> vm.blsWaehlen(t.bls)
+                        t.off != null -> vm.offWaehlen(t.off)
+                    }
                 }
             }
         }
     }
     z.offHinweis?.let { Text(it, Modifier.meldung(), style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
-    if (fotoKnopf == true) FoodyKnopf("Nicht dabei? Frei eintragen", vm::freiEintragen, art = KnopfArt.TEXT)
 }
+
+/** „Mittagessen · je Portion“; ohne Nährwerte nur die Mahlzeit. */
+private fun geplantInfo(slot: String, kcal: Int?): String = slotName(slot) + if (kcal == null) "" else " · je Portion"
 
 @Composable
 private fun Abschnitt(text: String) {
