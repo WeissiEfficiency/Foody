@@ -142,8 +142,55 @@ class WochenueberblickTest {
         assertTrue(w.werte.getValue(Nutrient.ENERGY_KJ).untergrenze)
         assertTrue(w.eisen().untergrenze)
         gleich("2.5", w.eisen().proTag)
-        // Auch wenn der Eintrag das Eisen kennt: Ohne Energie ist offen, wie viel er ausmacht
-        assertTrue(rechnen(eintrag(0, 1000, Nutrient.IRON_MG to "5"), eintrag(1, null, Nutrient.IRON_MG to "1")).eisen().untergrenze)
+    }
+
+    /** Ein Eintrag ohne Energie, der das Eisen kennt, macht es nicht zu „mind.“: Die Menge steht fest. Nur die Energie bleibt offen. */
+    @Test
+    fun ohneEnergieAberMitWertIstKeineLuecke() {
+        val w = rechnen(eintrag(0, 1000, Nutrient.IRON_MG to "5"), eintrag(1, null, Nutrient.IRON_MG to "1"))
+        assertFalse(w.eisen().untergrenze)
+        gleich("3", w.eisen().proTag)
+        assertEquals(100, w.eisen().abdeckung)
+        assertEquals(AbdeckungArt.GANZ, w.eisen().abdeckungArt)
+        assertEquals(WertStand.VERGLEICH, w.eisen().stand)
+        assertTrue(w.werte.getValue(Nutrient.ENERGY_KJ).untergrenze)
+        // Dasselbe beim Höchstwert: „im Rahmen“ statt „nicht sicher“
+        assertEquals(WertStand.IM_RAHMEN, rechnen(eintrag(0, 1000, Nutrient.SALT_G to "5"), eintrag(0, null, Nutrient.SALT_G to "0.5")).salz().stand)
+    }
+
+    /** Mehrere Einträge ohne Energie: Der Anteil bezieht sich nur auf die bekannten kcal, und das ist zu sehen. */
+    @Test
+    fun abdeckungBeiFehlenderEnergie() {
+        val fehlt = rechnen(eintrag(0, 1000, Nutrient.IRON_MG to "5"), eintrag(0, null), eintrag(1, null), eintrag(2, null)).eisen()
+        assertEquals(99, fehlt.abdeckung)
+        assertFalse(fehlt.energieVollstaendig)
+        val teilweise = rechnen(eintrag(0, 600, Nutrient.IRON_MG to "5"), eintrag(0, 400, vollstaendig = false)).eisen()
+        assertEquals(60, teilweise.abdeckung)
+        assertFalse(teilweise.energieVollstaendig)
+        assertTrue(rechnen(eintrag(0, 600, Nutrient.IRON_MG to "5"), eintrag(0, 400)).eisen().energieVollstaendig)
+    }
+
+    /** „Weniger als 1 %“, „0 %“ und „nur teilweise“ sind drei verschiedene Fälle, auch wenn abgerundet überall 0 steht. */
+    @Test
+    fun abdeckungsArten() {
+        fun art(vararg e: EintragAmTag) = rechnen(*e).eisen().abdeckungArt
+        val teils = eintrag(0, 1000, Nutrient.IRON_MG to "5", luecken = setOf(Nutrient.IRON_MG))
+        assertEquals(AbdeckungArt.GANZ, art(eintrag(0, 1000, Nutrient.IRON_MG to "5")))
+        assertEquals(AbdeckungArt.ANTEIL, art(eintrag(0, 500, Nutrient.IRON_MG to "5"), eintrag(0, 500)))
+        assertEquals(AbdeckungArt.UNTER_EINEM_PROZENT, art(eintrag(0, 5, Nutrient.IRON_MG to "5"), eintrag(0, 2000)))
+        assertEquals(AbdeckungArt.NUR_TEILWEISE, art(teils, eintrag(0, 500)))
+        assertEquals(AbdeckungArt.KEINE, art(eintrag(0, 1000)))
+        assertEquals(AbdeckungArt.OFFEN, art(eintrag(0, 0, Nutrient.IRON_MG to "5"), eintrag(0, 0)))
+        // Ganz bekannt nur bei einem Eintrag ohne kcal: wirklich 0 %, nicht „weniger als 1 %“
+        assertEquals(AbdeckungArt.ANTEIL, art(eintrag(0, 0, Nutrient.IRON_MG to "5"), eintrag(0, 1000)))
+    }
+
+    /** 1001 kcal an zwei Tagen: 500,5, also „501“, aber „mind. 500“, wenn Energie fehlt. */
+    @Test
+    fun kcalDurchschnittMitLueckenAbgerundet() {
+        assertEquals(501, rechnen(eintrag(0, 1000), eintrag(1, 1)).kcalProTag)
+        assertEquals(500, rechnen(eintrag(0, 1000), eintrag(1, 1, vollstaendig = false)).kcalProTag)
+        assertEquals(500, rechnen(eintrag(0, 1000), eintrag(1, 1), eintrag(1, null)).kcalProTag)
     }
 
     /** Nur teilweise bekannte Energie: Der Tag ist „mind.“, das Bekannte bleibt Gewicht. */
@@ -210,6 +257,10 @@ class WochenueberblickTest {
         // Über drei Tage gemittelt knapp darüber: verglichen wird ungerundet
         val drei = rechnen(eintrag(0, 900, Nutrient.SALT_G to "18.0000001"), eintrag(1, 900, Nutrient.SALT_G to "0"), eintrag(2, 900, Nutrient.SALT_G to "0"))
         assertEquals(WertStand.UEBER_HOECHSTWERT, drei.salz().stand)
+        // So knapp, dass der gerundete Durchschnitt genau 6 wäre: Die Menge liegt trotzdem darüber
+        val haar = rechnen(eintrag(0, 900, Nutrient.SALT_G to "18.${"0".repeat(20)}1"), eintrag(1, 900, Nutrient.SALT_G to "0"), eintrag(2, 900, Nutrient.SALT_G to "0"))
+        assertEquals(WertStand.UEBER_HOECHSTWERT, haar.salz().stand)
+        assertTrue(haar.salz().proTag!! > BigDecimal(6))
     }
 
     @Test
@@ -266,6 +317,13 @@ class WochenueberblickTest {
         )
         assertEquals(18, w.mikronaehrstoffe.size)
         assertTrue(w.mikronaehrstoffe.drop(4).all { it.stand == WertStand.UNBEKANNT })
+    }
+
+    @Test
+    fun montagDerWoche() {
+        assertEquals(LocalDate.of(2026, 10, 26), montagVon(LocalDate.of(2026, 11, 1)), "Sonntag, über den Monat")
+        assertEquals(LocalDate.of(2026, 10, 26), montagVon(LocalDate.of(2026, 10, 26)), "der Montag selbst")
+        assertEquals(LocalDate.of(2026, 12, 28), montagVon(LocalDate.of(2027, 1, 1)), "über das Jahr")
     }
 
     @Test

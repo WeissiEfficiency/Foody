@@ -260,6 +260,23 @@ class TagebuchTest {
         assertBd("10", gleich.weitere[Nutrient.FIBER_G])
     }
 
+    /** Ein frei eingetragenes Rezept aus einer Vorlage kann unvollständig sein; Verschieben oder neue Menge ändert daran nichts. */
+    @Test fun freiOhneGetippteWerteBleibtUnvollstaendig() {
+        val alt = Naehrwerte(bd("4184"), bd("20"), null, null, vollstaendig = false, zucker = bd("8"), zuckerVollstaendig = false, luecken = setOf(Nutrient.ENERGY_KJ))
+        val feld = Tagebuch.freiWerte(1000, bd("20"), null, null, zucker = bd("8"))
+        val neu = Tagebuch.freiGeaendert(alt, feld, null, null, getippt = false)
+        assertFalse(neu.vollstaendig)
+        assertFalse(neu.zuckerVollstaendig)
+        val ganz = Tagebuch.freiGeaendert(alt.copy(vollstaendig = true, zuckerVollstaendig = true, luecken = emptySet()), feld, null, null, getippt = false)
+        assertTrue(ganz.vollstaendig && ganz.zuckerVollstaendig)
+        // Getippt gilt, was dasteht
+        val getippt = Tagebuch.freiGeaendert(alt, feld, null, null, getippt = true)
+        assertTrue(getippt.vollstaendig && getippt.zuckerVollstaendig)
+        // Ohne Zucker ist er weiter unbekannt
+        val ohne = Tagebuch.freiGeaendert(alt.copy(zucker = null), Tagebuch.freiWerte(1000, null, null, null), null, null, getippt = false)
+        assertFalse(ohne.zuckerVollstaendig)
+    }
+
     @Test fun freiMitGetipptenWertenVerwirftDieUebrigenWerte() {
         val alt = Tagebuch.naehrwerteZutat(hafer, bd("100"), MeasureUnit.GRAM)!!.copy(luecken = setOf(Nutrient.IRON_MG))
         val feld = Tagebuch.freiWerte(300, bd("10"), null, null)

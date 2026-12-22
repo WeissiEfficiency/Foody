@@ -11,13 +11,15 @@ import de.foody.core.designsystem.SolangeAppOffen
 import de.foody.domain.EintragAmTag
 import de.foody.domain.Wochenueberblick
 import de.foody.domain.montagVon
+import de.foody.feature.heute.Zeitgeber
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -29,7 +31,8 @@ data class WochenueberblickZustand(val ueberblick: Wochenueberblick, val ziel: I
 
 /**
  * Wochenüberblick (Regel 55): Die gewählte Woche liegt im [SavedStateHandle] und übersteht Drehen und Prozessende;
- * Einträge, Tagesziel und Profil wirken sofort.
+ * Einträge, Tagesziel und Profil wirken sofort, und um Mitternacht rückt „heute“ weiter. Die gezeigte Woche bleibt dabei
+ * stehen: Von Sonntag auf Montag wird sie zur vergangenen, „Nächste Woche“ führt zur neuen.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -38,33 +41,35 @@ class WochenueberblickViewModel @Inject constructor(
     tagebuch: TagebuchRepository,
     ziel: TageszielSpeicher,
     profil: ProfilRepository,
-    /** Uhr für „heute“ (aus `DatenModul.uhr`; Tests geben den Tag vor). */
-    private val uhr: Clock,
+    zeit: Zeitgeber,
 ) : ViewModel() {
     private val montag = gespeichert.getStateFlow<Long?>(MONTAG, null)
 
-    val zustand: StateFlow<WochenueberblickZustand?> = montag.filterNotNull().flatMapLatest { tag ->
-        val mo = LocalDate.ofEpochDay(tag)
+    private val heute = zeit.jetzt().map { it.toLocalDate() }.distinctUntilChanged()
+
+    val zustand: StateFlow<WochenueberblickZustand?> = combine(montag.filterNotNull(), heute) { gewaehlt, heute ->
+        hoechstensLaufende(LocalDate.ofEpochDay(gewaehlt), heute) to heute
+    }.flatMapLatest { (mo, heute) ->
         combine(tagebuch.zwischen(mo, mo.plusDays(6)), ziel.tagesziel(), profil.profil()) { eintraege, kcalZiel, p ->
-            val heute = LocalDate.now(uhr)
             val ueberblick = Wochenueberblick.berechnen(eintraege.map { EintragAmTag(it.datum, it.werte()) }, mo, heute, p)
             WochenueberblickZustand(ueberblick, kcalZiel, heute)
         }
     }.stateIn(viewModelScope, SolangeAppOffen, null)
 
-    /** Beim ersten Öffnen die Woche von [tag], höchstens die laufende; danach bleibt die geblätterte. */
+    /** Beim ersten Öffnen die Woche von [tag], gezeigt höchstens die laufende; danach bleibt die geblätterte. */
     fun oeffnen(tag: LocalDate) {
-        if (montag.value == null) zeigen(montagVon(tag))
+        if (montag.value == null) gespeichert[MONTAG] = montagVon(tag).toEpochDay()
     }
 
-    /** Blättert um [wochen]; nie in die Zukunft. */
+    /** Blättert um [wochen]; nie in die Zukunft. Ohne gezeigte Woche passiert nichts. */
     fun blaettern(wochen: Long) {
-        montag.value?.let { zeigen(LocalDate.ofEpochDay(it).plusWeeks(wochen)) }
+        val heute = zustand.value?.heute ?: return
+        // Von der gewählten Woche aus, nicht von der gezeigten: Bei zwei schnellen Tipps ist sie noch nicht geladen
+        val von = hoechstensLaufende(LocalDate.ofEpochDay(montag.value ?: return), heute)
+        gespeichert[MONTAG] = hoechstensLaufende(von.plusWeeks(wochen), heute).toEpochDay()
     }
 
-    private fun zeigen(neu: LocalDate) {
-        gespeichert[MONTAG] = minOf(neu, montagVon(LocalDate.now(uhr))).toEpochDay()
-    }
+    private fun hoechstensLaufende(montag: LocalDate, heute: LocalDate): LocalDate = minOf(montag, montagVon(heute))
 
     private companion object {
         /** Eigener Name, damit er nicht mit dem Argument `montag` der Route zusammenfällt (dasselbe [SavedStateHandle]). */

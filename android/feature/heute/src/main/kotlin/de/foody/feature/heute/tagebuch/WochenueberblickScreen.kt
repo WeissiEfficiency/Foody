@@ -23,7 +23,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -38,6 +42,9 @@ import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.core.designsystem.token.GlasStufe
 import de.foody.feature.heute.WOCHENUEBERBLICK_INHALT
 import java.time.LocalDate
+
+/** Deckkraft eines gesperrten Pfeils (wie gesperrte Elemente in Material 3). */
+private const val GESPERRT = 0.38f
 
 /** Was der Wochenüberblick auslösen kann. */
 data class WochenueberblickAktionen(
@@ -87,16 +94,24 @@ fun WochenueberblickInhalt(zustand: WochenueberblickZustand?, aktionen: Wochenue
     }
 }
 
-/** Zeitraum zwischen den Pfeilen; „Nächste Woche“ ruht in der laufenden Woche. */
+/**
+ * Zeitraum zwischen den Pfeilen, beim Blättern sagt ihn der Bildschirmleser an; „Nächste Woche“ ist in der laufenden Woche
+ * gesperrt und blass.
+ */
 @Composable
 private fun WochenWahl(z: WochenueberblickZustand, onBlaettern: (Long) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         RunderKnopf(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Vorige Woche", { onBlaettern(-1) })
         Text(
-            wochenZeitraum(z.ueberblick.montag), Modifier.weight(1f, fill = false).widthIn(min = 240.dp).padding(horizontal = FoodyAbstaende.s2),
+            wochenZeitraum(z.ueberblick.montag),
+            Modifier.weight(1f, fill = false).widthIn(min = 240.dp).padding(horizontal = FoodyAbstaende.s2)
+                .semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.titleMedium, color = FoodyTheme.farben.text, textAlign = TextAlign.Center,
         )
-        RunderKnopf(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Nächste Woche", { onBlaettern(1) }, aktiv = z.weiter)
+        RunderKnopf(
+            Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Nächste Woche", { onBlaettern(1) },
+            Modifier.alpha(if (z.weiter) 1f else GESPERRT), aktiv = z.weiter,
+        )
     }
 }
 
@@ -106,7 +121,7 @@ private fun Karten(z: WochenueberblickZustand, aktionen: WochenueberblickAktione
     val leer = w.tageMitEintraegen == 0
     val links = @Composable {
         TageKarte(w, z.ziel, z.heute, aktionen.onTag)
-        if (!leer) DurchschnittKarte(w, z.ziel)
+        if (!leer) DurchschnittKarte(w, z.ziel, z.heute)
     }
     val rechts = @Composable {
         if (leer) {

@@ -11,9 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +53,9 @@ import java.time.LocalDate
 private val TAG_WERT = 128.dp
 private val PROZENT_WERT = 88.dp
 
+/** So viel Prozent des Höchstwerts passen auf den Balken; sein Strich steht damit bei zwei Dritteln. */
+private const val HOECHSTWERT_SPUR = 150
+
 @Composable
 private fun Karte(titel: String, unterzeile: String? = null, inhalt: @Composable ColumnScope.() -> Unit) {
     GlasFlaeche(GlasStufe.DICHT, Modifier.fillMaxWidth(), unschaerfeErlaubt = false) {
@@ -66,7 +73,7 @@ private fun Karte(titel: String, unterzeile: String? = null, inhalt: @Composable
 private fun Klein(text: String, modifier: Modifier = Modifier, farbe: Color = FoodyTheme.farben.nebentext) =
     Text(text, modifier, style = MaterialTheme.typography.labelMedium, color = farbe)
 
-/** Sieben Tage mit ihren kcal als Balken; der Strich darin ist das Tagesziel. Antippen öffnet den Tag im Tagebuch. */
+/** Sieben Tage mit ihren kcal als Balken; der Strich darin ist das Tagesziel. Antippen (Pfeil rechts) öffnet den Tag im Tagebuch. */
 @Composable
 internal fun TageKarte(w: Wochenueberblick, ziel: Int?, heute: LocalDate, onTag: (LocalDate) -> Unit) {
     val tagesziel = ziel?.takeIf { it > 0 }
@@ -85,7 +92,7 @@ internal fun TageKarte(w: Wochenueberblick, ziel: Int?, heute: LocalDate, onTag:
 @Composable
 private fun TagZeile(t: UeberblickTag, heute: LocalDate, voll: Int, ziel: Int?, onKlick: () -> Unit) {
     val f = FoodyTheme.farben
-    val beschreibung = t.satz(ziel)
+    val beschreibung = t.satz(ziel, heute)
     val istHeute = t.datum == heute
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "im Tagebuch öffnen", onClick = onKlick)
@@ -101,22 +108,29 @@ private fun TagZeile(t: UeberblickTag, heute: LocalDate, voll: Int, ziel: Int?, 
         if (kcal == null) {
             Text(t.standText(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = f.nebentext)
         } else {
-            val strich = f.text
-            Box(
-                Modifier.weight(1f).drawWithContent {
-                    drawContent()
-                    if (ziel != null) {
-                        val x = (size.width * ziel / voll).coerceAtMost(size.width - 1.dp.toPx())
-                        drawLine(strich, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
-                    }
-                }.padding(vertical = 3.dp),
-            ) { Balken(kcal.toFloat() / voll, f.primaer) }
+            BalkenMitStrich(kcal.toFloat() / voll, f.primaer, ziel?.let { it.toFloat() / voll }, Modifier.weight(1f))
             Text(
                 t.standText(), Modifier.width(TAG_WERT), style = MaterialTheme.typography.bodyMedium, color = f.text, textAlign = TextAlign.End,
                 maxLines = 1,
             )
         }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, Modifier.size(18.dp), tint = f.nebentext)
     }
+}
+
+/** [Balken] mit einem Strich bei [strich] (0 bis 1), der oben und unten übersteht: Tagesziel oder Höchstwert; `null` ohne. */
+@Composable
+private fun BalkenMitStrich(anteil: Float, farbe: Color, strich: Float?, modifier: Modifier = Modifier) {
+    val strichFarbe = FoodyTheme.farben.text
+    Box(
+        modifier.drawWithContent {
+            drawContent()
+            if (strich != null) {
+                val x = (size.width * strich).coerceAtMost(size.width - 1.dp.toPx())
+                drawLine(strichFarbe, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+            }
+        }.padding(vertical = 3.dp),
+    ) { Balken(anteil, farbe) }
 }
 
 /** Balken von 0 bis 1 auf der Spur; darüber bleibt er voll. */
@@ -127,9 +141,11 @@ private fun Balken(anteil: Float, farbe: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Energie und Makros im Durchschnitt über die Tage mit Einträgen. */
+/** Energie und Makros im Durchschnitt über die Tage mit Einträgen; zählt der laufende Tag mit, steht es dabei. */
 @Composable
-internal fun DurchschnittKarte(w: Wochenueberblick, ziel: Int?) = Karte(WochenueberblickTexte.DURCHSCHNITT, schnittText(w.tageMitEintraegen)) {
+internal fun DurchschnittKarte(w: Wochenueberblick, ziel: Int?, heute: LocalDate) = Karte(
+    WochenueberblickTexte.DURCHSCHNITT, schnittText(w.tageMitEintraegen, mitHeute = w.tage.any { it.datum == heute && it.art == TagArt.EINTRAEGE }),
+) {
     val f = FoodyTheme.farben
     val tagesziel = ziel?.takeIf { it > 0 }
     val untergrenze = w.werte[Nutrient.ENERGY_KJ]?.untergrenze == true
@@ -141,16 +157,26 @@ internal fun DurchschnittKarte(w: Wochenueberblick, ziel: Int?) = Karte(Wochenue
     listOf(Nutrient.PROTEIN_G, Nutrient.CARBS_G, Nutrient.FAT_G).forEach { NaehrstoffZeile(w.werte.getValue(it)) }
 }
 
-/** Alle 18 Vitamine und Mineralstoffe in der Reihenfolge von [Wochenueberblick.mikronaehrstoffe]. */
+/**
+ * Alle 18 Vitamine und Mineralstoffe in der Reihenfolge von [Wochenueberblick.mikronaehrstoffe]; ist keiner bekannt, ein
+ * Satz, woran das liegt, statt 18-mal „unbekannt“.
+ */
 @Composable
-internal fun MikroKarte(w: Wochenueberblick) =
+internal fun MikroKarte(w: Wochenueberblick) {
+    if (w.mikronaehrstoffe.all { it.stand == WertStand.UNBEKANNT }) {
+        Karte(WochenueberblickTexte.MIKROS) {
+            Text(WochenueberblickTexte.KEINE_MIKROS, style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.text)
+        }
+        return
+    }
     Karte(WochenueberblickTexte.MIKROS, if (w.verglichen) WochenueberblickTexte.VERGLEICH else WochenueberblickTexte.NUR_MENGEN) {
         w.mikronaehrstoffe.forEach { NaehrstoffZeile(it) }
     }
+}
 
 /** Ballaststoffe und Salz mit ihrem Richtwert, Zucker und gesättigte Fettsäuren als Menge. */
 @Composable
-internal fun WeitereKarte(w: Wochenueberblick) = Karte(WochenueberblickTexte.WEITERE, WochenueberblickTexte.NUR_MENGEN) {
+internal fun WeitereKarte(w: Wochenueberblick) = Karte(WochenueberblickTexte.WEITERE, weitereUntertitel(w)) {
     listOf(Nutrient.FIBER_G, Nutrient.SUGAR_G, Nutrient.SALT_G, Nutrient.SATURATED_FAT_G).forEach { NaehrstoffZeile(w.werte.getValue(it)) }
 }
 
@@ -167,7 +193,8 @@ internal fun OhneProfilKarte(onEinstellungen: () -> Unit) {
 
 /**
  * Ein Nährstoff: Name und Menge pro Tag, mit Vergleich darunter ein Balken mit Prozent, dann klein, was dazu zu sagen
- * ist („bekannt für 82 % der kcal“). Der Bildschirmleser liest einen Satz; jeder Stand steht auch als Text da.
+ * ist („ganz bekannt für 82 % der kcal“). Der Balken eines Höchstwerts (Salz) hat einen Strich an der Grenze, die anderen
+ * füllen sich bis zum Referenzwert. Der Bildschirmleser liest einen Satz; jeder Stand steht auch als Text da.
  */
 @Composable
 private fun NaehrstoffZeile(w: WochenWert) {
@@ -185,7 +212,12 @@ private fun NaehrstoffZeile(w: WochenWert) {
         }
         w.prozent?.let { prozent ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
-                Balken(prozent / 100f, if (ueber) warnung else f.primaer, Modifier.weight(1f))
+                if (w.referenz?.art?.hoechstens == true) {
+                    val spur = maxOf(prozent, HOECHSTWERT_SPUR).toFloat()
+                    BalkenMitStrich(prozent / spur, if (ueber) warnung else f.primaer, 100 / spur, Modifier.weight(1f))
+                } else {
+                    Balken(prozent / 100f, f.primaer, Modifier.weight(1f))
+                }
                 Text(
                     w.prozentText().orEmpty(), Modifier.width(PROZENT_WERT), style = MaterialTheme.typography.labelMedium, color = f.text,
                     textAlign = TextAlign.End, maxLines = 1,

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -16,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.data.Einstellungsschluessel
 import de.foody.core.data.TageszielSpeicher
@@ -271,12 +274,13 @@ class TagebuchTagScreenTest {
         assertNull(runBlocking { db.tagebuchDao().nachId(id) }?.ballaststoffe)
     }
 
+    /** Der Snack steht weit unten: Bis ans Ende gewischt liegt sein Papierkorb nicht unter „+ Eintragen“. */
     @Test
     fun loeschenMitRueckgaengig() {
-        // Frühstück steht oben: Weiter unten läge der Papierkorb unter „+ Eintragen“
-        runBlocking { tagebuch.frei(heute, Mahlzeit.FRUEHSTUECK, "Apfel", 52, null, null, null) }
+        runBlocking { tagebuch.frei(heute, Mahlzeit.SNACK, "Apfel", 52, null, null, null) }
         zeigen()
         compose.warteAufText("Apfel")
+        repeat(3) { compose.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
         compose.onNodeWithContentDescription("Apfel löschen").performClick()
         compose.warteAufText("Eintrag gelöscht")
         compose.waitUntil(5_000) { runBlocking { db.tagebuchDao().alle().isEmpty() } }

@@ -12,9 +12,12 @@ import de.foody.domain.Altersgruppe
 import de.foody.domain.Geschlecht
 import de.foody.domain.Mahlzeit
 import de.foody.domain.Nutrient
+import de.foody.domain.TagArt
+import de.foody.feature.heute.Zeitgeber
 import de.foody.feature.heute.testDatenbank
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -26,9 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.math.BigDecimal
-import java.time.Clock
 import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -59,11 +60,11 @@ class WochenueberblickViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun vm(h: SavedStateHandle = SavedStateHandle(), heute: LocalDate = BEISPIEL_FREITAG): WochenueberblickViewModel {
-        val uhr = Clock.fixed(heute.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault())
-        return halter.behalten(WochenueberblickViewModel(h, tagebuch, TageszielSpeicher(RuntimeEnvironment.getApplication()), profil, uhr))
+    private val zeit = MutableStateFlow(BEISPIEL_FREITAG.atTime(12, 0))
+
+    private fun vm(h: SavedStateHandle = SavedStateHandle()): WochenueberblickViewModel =
+        halter.behalten(WochenueberblickViewModel(h, tagebuch, TageszielSpeicher(RuntimeEnvironment.getApplication()), profil, Zeitgeber { zeit }))
             .also { halter.zusehen(it.zustand) }
-    }
 
     private suspend fun essen(tag: LocalDate, kcal: Int) =
         tagebuch.frei(tag, Mahlzeit.SNACK, "Brot", kcal, BigDecimal("10"), null, null)
@@ -97,6 +98,48 @@ class WochenueberblickViewModelTest {
         val spaeter = vm()
         spaeter.oeffnen(BEISPIEL_FREITAG.plusDays(5))
         assertEquals(BEISPIEL_MONTAG, spaeter.zustand.value!!.ueberblick.montag)
+    }
+
+    /** Zwei schnelle Tipps zählen beide, auch wenn die Woche dazwischen noch nicht geladen ist. */
+    @Test
+    fun zweimalBlaettern() = runTest {
+        val vm = vm()
+        vm.oeffnen(BEISPIEL_FREITAG)
+        vm.blaettern(-1)
+        vm.blaettern(-1)
+        assertEquals(BEISPIEL_MONTAG.minusWeeks(2), vm.zustand.value!!.ueberblick.montag)
+    }
+
+    /** Um Mitternacht wird aus „kommt noch“ der heutige Tag, auch ohne dass sich Einträge ändern. */
+    @Test
+    fun heuteWechseltUmMitternacht() = runTest {
+        zeit.value = BEISPIEL_FREITAG.atTime(23, 59)
+        essen(BEISPIEL_FREITAG, 500)
+        essen(BEISPIEL_FREITAG.plusDays(1), 700)
+        val vm = vm()
+        vm.oeffnen(BEISPIEL_FREITAG)
+        assertEquals(1, vm.zustand.value!!.ueberblick.tageMitEintraegen)
+        zeit.value = BEISPIEL_FREITAG.plusDays(1).atTime(0, 0)
+        val z = vm.zustand.value!!
+        assertEquals(BEISPIEL_FREITAG.plusDays(1), z.heute)
+        assertEquals(TagArt.EINTRAEGE, z.ueberblick.tage[5].art)
+        assertEquals(600, z.ueberblick.kcalProTag)
+    }
+
+    /** Von Sonntag auf Montag bleibt die gezeigte Woche stehen, ist aber nicht mehr die laufende: Vorblättern geht. */
+    @Test
+    fun sonntagAufMontag() = runTest {
+        val sonntag = BEISPIEL_MONTAG.plusDays(6)
+        zeit.value = sonntag.atTime(23, 59)
+        val vm = vm()
+        vm.oeffnen(sonntag)
+        assertFalse(vm.zustand.value!!.weiter)
+        zeit.value = sonntag.plusDays(1).atTime(0, 0)
+        assertEquals(BEISPIEL_MONTAG, vm.zustand.value!!.ueberblick.montag)
+        assertTrue(vm.zustand.value!!.weiter)
+        vm.blaettern(1)
+        assertEquals(BEISPIEL_MONTAG.plusWeeks(1), vm.zustand.value!!.ueberblick.montag)
+        assertFalse(vm.zustand.value!!.weiter)
     }
 
     /** Nach Drehen oder Prozessende öffnet die Seite erneut mit der Woche der Route; die geblätterte bleibt. */

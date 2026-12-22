@@ -1,5 +1,9 @@
 package de.foody.feature.heute.tagebuch
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
@@ -12,7 +16,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.designsystem.FoodyTheme
+import de.foody.domain.Altersgruppe
+import de.foody.domain.EintragAmTag
+import de.foody.domain.Geschlecht
 import de.foody.domain.Profil
+import de.foody.domain.Tagebuch
 import de.foody.domain.Wochenueberblick
 import de.foody.feature.heute.pruefeNichtsAbgeschnitten
 import org.junit.Rule
@@ -20,6 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.math.BigDecimal
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -52,10 +61,12 @@ class WochenueberblickScreenTest {
     fun zeigtWocheMitVergleichUndLuecken() {
         zeigen(beispielWoche())
         compose.onNodeWithText("14.–20. Dezember 2026").assertExists()
-        assertTrue(gibtEs("Ø über 4 Tage mit Einträgen"))
+        assertTrue(gibtEs("Ø über 4 Tage mit Einträgen, heute mitgezählt"))
+        assertTrue(gibtEs("${WochenueberblickTexte.WEITERE_VERGLEICH}\n${WochenueberblickTexte.HOECHSTWERT_STRICH}"))
         assertTrue(gibtEs(WochenueberblickTexte.QUELLE))
         // Jede Zeile ist ein Satz; alle vier Stände kommen vor
-        for (anfang in listOf("Kalium: 2.260 Milligramm", "Eisen: mindestens", "Folat: mindestens", "Jod: unbekannt", "Salz: ", "Energie: mindestens")) {
+        for (anfang in listOf("Kalium: 2.260 Milligramm", "Eisen: mindestens", "Folat: mindestens", "Jod: unbekannt", "Salz: ", "Energie: mindestens",
+            "Eiweiß: mindestens", "Heute, Freitag, 18. Dezember")) {
             compose.onNode(hasContentDescription(anfang, substring = true)).assertExists()
         }
         compose.onNode(hasContentDescription("Folat", substring = true) and hasContentDescription("zu wenig Daten", substring = true)).assertExists()
@@ -79,8 +90,40 @@ class WochenueberblickScreenTest {
         zeigen(beispielWoche(Profil()))
         compose.onNodeWithText(WochenueberblickTexte.ZUM_PROFIL).performScrollTo().performClick()
         assertEquals(listOf("einstellungen"), ausgeloest)
-        assertTrue(compose.onAllNodes(hasText("%", substring = true) and !hasText("der kcal", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodes(hasText("%", substring = true) and !hasText("kcal", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         assertTrue(!gibtEs(WochenueberblickTexte.QUELLE))
+        assertTrue(!gibtEs(WochenueberblickTexte.VERGLEICH) && !gibtEs(WochenueberblickTexte.WEITERE_VERGLEICH))
+        assertTrue(compose.onAllNodes(hasText("Höchstwert", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        compose.pruefeNichtsAbgeschnitten()
+    }
+
+    /** Der Zeitraum wird beim Blättern angesagt. */
+    @Test
+    fun zeitraumIstLiveRegion() {
+        zeigen(beispielWoche())
+        compose.onNodeWithText("14.–20. Dezember 2026").assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
+    /** Eine vergangene Woche: „heute mitgezählt“ gilt dort nie. */
+    @Test
+    fun vergangeneWocheOhneHeute() {
+        zeigen(beispielWoche().copy(heute = BEISPIEL_FREITAG.plusWeeks(1)))
+        assertTrue(gibtEs("Ø über 4 Tage mit Einträgen"))
+        assertTrue(compose.onAllNodes(hasContentDescription("Heute", substring = true)).fetchSemanticsNodes().isEmpty())
+    }
+
+    /** Nur freie Einträge: ein Satz, woran es liegt, statt 18-mal „unbekannt“. */
+    @Test
+    fun wocheOhneVitamineUndMineralstoffe() {
+        val eintrag = EintragAmTag(BEISPIEL_MONTAG, Tagebuch.freiWerte(500, BigDecimal("10"), null, null))
+        val w = Wochenueberblick.berechnen(listOf(eintrag), BEISPIEL_MONTAG, BEISPIEL_FREITAG, Profil(Geschlecht.FRAU, Altersgruppe.AB_25))
+        zeigen(WochenueberblickZustand(w, null, BEISPIEL_FREITAG))
+        assertTrue(gibtEs(WochenueberblickTexte.MIKROS))
+        assertTrue(gibtEs(WochenueberblickTexte.KEINE_MIKROS))
+        assertTrue(!gibtEs(WochenueberblickTexte.VERGLEICH))
+        assertTrue(compose.onAllNodes(hasContentDescription("Eisen", substring = true)).fetchSemanticsNodes().isEmpty())
+        // Ohne Prozent beim Salz gibt es auch keinen Strich zu erklären
+        assertTrue(gibtEs(WochenueberblickTexte.WEITERE_VERGLEICH))
         compose.pruefeNichtsAbgeschnitten()
     }
 

@@ -42,6 +42,12 @@ private val SALAT = PACKUNG + mapOf(Nutrient.VITAMIN_K_UG to "95", Nutrient.FOLA
 private val ZINK = setOf(Nutrient.ZINC_MG)
 
 /**
+ * Lücken des Eintrags mit unvollständiger Energie: ein Rezept von vor Datenbank 12, dessen Makros deshalb auch nur
+ * teilweise bekannt sind (Regel 43); Vitamine und Mineralstoffe hat der Nachtrag aus dem heutigen Rezept ergänzt.
+ */
+private val ALTES_REZEPT = ZINK + setOf(Nutrient.PROTEIN_G, Nutrient.CARBS_G, Nutrient.FAT_G)
+
+/**
  * Beispielwoche mit allem, was vorkommt: vergleichbar (Kalium), „mind.“ (Eisen), „zu wenig Daten“ (Folat, Zink),
  * „unbekannt“ (Jod), Salz über dem Richtwert; Mittwoch ohne Einträge, Samstag und Sonntag kommen noch.
  */
@@ -50,7 +56,7 @@ internal fun beispielWoche(profil: Profil = Profil(Geschlecht.FRAU, Altersgruppe
         listOf(
             eintrag(0, 1400, listOf(68, 150, 48, 32), GEKOCHT, ZINK), eintrag(0, 450, listOf(12, 60, 18, 24), PACKUNG),
             eintrag(1, 1650, listOf(75, 180, 60, 40), GEKOCHT, ZINK), eintrag(1, 520, listOf(14, 66, 21, 30), PACKUNG),
-            eintrag(3, 1500, listOf(70, 160, 52, 35), GEKOCHT, ZINK, vollstaendig = false), eintrag(3, 300, listOf(6, 20, 22, 8), SALAT),
+            eintrag(3, 1500, listOf(70, 160, 52, 35), GEKOCHT, ALTES_REZEPT, vollstaendig = false), eintrag(3, 300, listOf(6, 20, 22, 8), SALAT),
             eintrag(4, 620, listOf(24, 80, 20, 18), SALAT),
         ),
         BEISPIEL_MONTAG, BEISPIEL_FREITAG, profil,

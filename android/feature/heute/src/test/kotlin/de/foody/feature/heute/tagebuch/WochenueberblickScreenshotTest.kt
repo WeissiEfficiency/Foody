@@ -20,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36], application = android.app.Application::class)
 class WochenueberblickScreenshotTest {
     @Test
-    @Config(qualifiers = "w411dp-h2550dp")
+    @Config(qualifiers = "w411dp-h2650dp")
     fun handy() = alle("handy")
 
     @Test
@@ -28,7 +28,7 @@ class WochenueberblickScreenshotTest {
     fun tablet() = alle("tablet")
 
     @Test
-    @Config(qualifiers = "w411dp-h2550dp")
+    @Config(qualifiers = "w411dp-h2650dp")
     fun ohneProfil() = bild("wochenueberblick_ohne_profil_hell_handy", false, beispielWoche(Profil()))
 
     private fun alle(geraet: String) {

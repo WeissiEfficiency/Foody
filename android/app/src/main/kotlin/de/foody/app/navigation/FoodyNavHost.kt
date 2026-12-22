@@ -84,13 +84,13 @@ class Bildschirme(
                 )
             },
             tagebuch = { datum, nav ->
-                // Blättern ersetzt den Tag, statt ihn auf den Stapel zu legen: „Zurück“ führt zu „Heute“
+                // Blättern ersetzt den Tag, statt ihn auf den Stapel zu legen: „Zurück“ führt zu „Heute“ bzw. zum Wochenüberblick
                 TagebuchTagRoute(
                     datum,
                     onDatum = { neu -> nav.navigate(TagebuchTag(neu.toString())) { popUpTo<TagebuchTag> { inclusive = true } } },
                     onZurueck = { nav.popBackStack() },
                     onEintragen = nav::eintragenOeffnen,
-                    onWochenueberblick = { nav.oeffnen(TagebuchWoche(it.toString())) },
+                    onWochenueberblick = nav::zumWochenueberblick,
                 )
             },
             tagebuchWoche = { montag, nav ->
@@ -322,12 +322,15 @@ fun NavHostController.oeffnen(ziel: Any, optionen: NavOptionsBuilder.() -> Unit 
     navigate(ziel, optionen)
 }
 
+/** Ein Tag aus dem Wochenüberblick: Der Überblick bleibt darunter, „Zurück“ führt wieder zu ihm und seiner Woche. */
+fun NavHostController.zumTagebuchTag(datum: LocalDate) = oeffnen(TagebuchTag(datum.toString()))
+
 /**
- * Ein Tag aus dem Wochenüberblick: Er ersetzt den Überblick und den Tag darunter wie das Blättern im Tagebuch, „Zurück“
- * führt also zu „Heute“ und der Stapel wächst nicht.
+ * Der Wochenüberblick mit der Woche ab [montag], aus dem Tagebuch. Liegt schon einer im Stapel (der Tag kam aus ihm),
+ * ersetzt der neue ihn samt dem Tag darüber: So wächst der Stapel beim Hin und Her nicht über „Tag, Überblick, Tag“.
  */
-fun NavHostController.zumTagebuchTag(datum: LocalDate) =
-    oeffnen(TagebuchTag(datum.toString())) { popUpTo<TagebuchTag> { inclusive = true } }
+fun NavHostController.zumWochenueberblick(montag: LocalDate) =
+    oeffnen(TagebuchWoche(montag.toString())) { popUpTo<TagebuchWoche> { inclusive = true } }
 
 /** „Rezept anpassen“ nach dem Kochen: der Editor ersetzt den Kochmodus, „Zurück“ führt dorthin, woher man kam. */
 fun NavHostController.zuRezeptAnpassen(rezeptId: String, portionen: Int) =

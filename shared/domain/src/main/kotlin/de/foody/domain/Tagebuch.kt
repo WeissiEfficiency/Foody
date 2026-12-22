@@ -154,12 +154,17 @@ object Tagebuch {
     /**
      * Ändern eines freien Eintrags (Regel 43): Energie, Makros und Zucker kommen aus den Feldern [neu]. Hat niemand
      * Werte getippt ([getippt] false), bleiben die übrigen Werte und Lücken von [alt], bei neuer Menge im Verhältnis
-     * [neuMenge] ÷ [altMenge]; getippte Werte gelten allein, die übrigen sind dann unbekannt.
+     * [neuMenge] ÷ [altMenge]; auch Energie und Zucker bleiben unvollständig, wenn sie es waren (etwa ein Rezept, das
+     * über eine Vorlage frei eingetragen wurde). Getippte Werte gelten allein, die übrigen sind dann unbekannt.
      */
     fun freiGeaendert(alt: Naehrwerte, neu: Naehrwerte, altMenge: BigDecimal?, neuMenge: BigDecimal?, getippt: Boolean): Naehrwerte {
         if (getippt) return neu
         val weitere = skaliert(TagebuchArt.ZUTAT, Naehrwerte(null, null, null, null, false, weitere = alt.weitere), altMenge, neuMenge).weitere
-        return neu.copy(weitere = weitere, luecken = alt.luecken)
+        return neu.copy(
+            weitere = weitere, luecken = alt.luecken, vollstaendig = alt.vollstaendig,
+            // Kannte der alte Eintrag keinen Zucker, gibt es nichts zu erhalten
+            zuckerVollstaendig = if (alt.zucker == null) neu.zuckerVollstaendig else neu.zucker != null && alt.zuckerVollstaendig,
+        )
     }
 
     /**

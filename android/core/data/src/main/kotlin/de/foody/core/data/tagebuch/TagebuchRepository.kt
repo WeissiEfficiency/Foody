@@ -248,11 +248,26 @@ private fun TagebuchEintragEntity.mahlzeitOderSnack() = Mahlzeit.ausText(mahlzei
 
 private fun TagMitMahlzeit.mahlzeitOderSnack() = Mahlzeit.ausText(mahlzeit) ?: Mahlzeit.SNACK
 
-/** Die festgehaltenen Nährwerte des Eintrags, mit allen übrigen Nährstoffen und Lücken. */
+/** Die festgehaltenen Nährwerte des Eintrags, mit allen übrigen Nährstoffen und Lücken (auch [makroLueckenVorVersion12]). */
 fun TagebuchEintragEntity.naehrwerte() = Naehrwerte(
     energieKj, eiweiss, kohlenhydrate, fett, vollstaendig, zucker, zucker != null && zuckerVollstaendig,
-    weitere = weitereWerte(), luecken = lueckenAus(unvollstaendig),
+    weitere = weitereWerte(), luecken = lueckenAus(unvollstaendig).let { it + makroLueckenVorVersion12(it) },
 )
+
+/**
+ * Lücken bei Eiweiß, Kohlenhydraten und Fett, die ein alter Rezepteintrag nicht festgehalten hat (Regel 43): Vor
+ * Version 12 gab es nur [TagebuchEintragEntity.vollstaendig] für die Energie. Fehlte sie bei einer Zutat, fehlten dort
+ * in aller Regel auch die Makros; sie gelten deshalb als nur teilweise bekannt.
+ *
+ * Woran man alte Einträge erkennt: keine Herkunft (die Migration 11 → 12 lässt sie leer), Energie unvollständig, aber
+ * keine Lücke bei Energie oder Makros. Seit Version 12 steht eine unvollständige Energie immer auch in den Lücken. Lücken
+ * bei anderen Nährstoffen zählen nicht dagegen, denn die trägt [NaehrwerteNachtragen] auch bei alten Einträgen ein.
+ */
+private fun TagebuchEintragEntity.makroLueckenVorVersion12(luecken: Set<Nutrient>): Set<Nutrient> {
+    val makros = mapOf(Nutrient.PROTEIN_G to eiweiss, Nutrient.CARBS_G to kohlenhydrate, Nutrient.FAT_G to fett)
+    val alt = herkunft == null && !vollstaendig && Nutrient.ENERGY_KJ !in luecken && makros.keys.none { it in luecken }
+    return if (alt) makros.filterValues { it != null }.keys else emptySet()
+}
 
 /** Ballaststoffe, Salz und die übrigen Nährstoffe des Eintrags, nur die bekannten. */
 fun TagebuchEintragEntity.weitereWerte(): Map<Nutrient, BigDecimal> =

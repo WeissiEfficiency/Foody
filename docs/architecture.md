@@ -248,8 +248,9 @@ Heute, Tagebuch und Eintragen.
   dem Tablet über „Alle Einträge“). `WochenueberblickViewModel` hält die Woche im `SavedStateHandle` und verbindet
   `TagebuchRepository.zwischen`, Tagesziel und Profil. Karten: Tage, Durchschnitt, Vitamine und Mineralstoffe, Weitere;
   ab 840 dp zwei Spalten. Texte und Sätze für den Bildschirmleser in `WochenueberblickTexte.kt`. Ohne vollständiges
-  Profil nur Mengen, mit Knopf in die Einstellungen (Callback, Navigation in `:app`). Ein Tipp auf einen Tag ersetzt
-  Überblick und Tag im Stapel (`zumTagebuchTag`).
+  Profil nur Mengen, mit Knopf in die Einstellungen (Callback, Navigation in `:app`). „Heute“ kommt aus dem `Zeitgeber`
+  und wechselt um Mitternacht. Ein Tipp auf einen Tag legt ihn über den Überblick (`zumTagebuchTag`), „Zurück“ führt wieder
+  zu dessen Woche; aus dem Tag neu geöffnet, ersetzt der Überblick den alten im Stapel (`zumWochenueberblick`).
 - **Eintragen** (ADR 0021, Ziel `Eintragen(datum, mahlzeit?, sofort?, auftrag)`; nur ein neuer `auftrag` setzt die
   Eingaben zurück): `EintragenViewModel` mit zwei Schritten.
   - Erfassen: „Foto“ (ohne Modell „Frei eintragen“) und „Scannen“, mit Modell „Aus der Galerie“, „Nährwerttabelle“,
