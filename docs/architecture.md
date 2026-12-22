@@ -187,10 +187,12 @@ Einzige Quelle für das Aussehen (ADR 0012, 0015). Ohne Abhängigkeit zu `:core:
 - `glas/`: `FoodyHintergrund`, `GlasFlaeche` (Haze), `GlasBlatt` (Bottom Sheet aller Features).
 - `komponenten/`: unter anderem `Kapitelmarke` (die vier Bereiche, „Eintragen“, Zahnrad; ADR 0023), `seitenUebergang`,
   `Seitenkopf`, `RunderKnopf`, `FoodyKnopf`, `FoodyChip`, `FoodyMenue`, `Suchfeld`, `Kachel`, `Rezeptkarte`,
-  `Naehrwertbalken`, `Zucker.kt`, `FoodyFrage`, `VerwerfenFrage`, `Zahltexte.kt` (`kcalText`, „1.234 kcal“).
+  `FoodyTextfeld` (Fehler, Einheit, `vorausgefuellt`: Symbol, Akzentfarbe und Zustand für TalkBack; Legende
+  `VorausgefuelltHinweis`), `Naehrwertbalken`, `Zucker.kt`, `FoodyFrage`, `VerwerfenFrage`, `Zahltexte.kt` (`kcalText`, „1.234 kcal“).
 - `stil/`: Gerüst der ruhenden Stile, siehe oben.
 - **Kontrast:** WCAG 2.2 AA gilt ohne Unschärfe gegen die ungünstigste Stelle des Verlaufs; `KontrastTest` rechnet jedes
-  Farbpaar für jede Farbwelt hell und dunkel nach.
+  Farbpaar für jede Farbwelt hell und dunkel nach. Fehlertext (`colorScheme.error`) kommt aus `StilWerte.fehler`, je
+  Farbwelt angeglichen; die ruhenden Stile behalten das Rot von Material.
 - `:katalog`: kleine App mit allen Komponenten, nie ausgeliefert; ihre Referenzbilder liegen in
   `android/katalog/src/test/screenshots/`.
 

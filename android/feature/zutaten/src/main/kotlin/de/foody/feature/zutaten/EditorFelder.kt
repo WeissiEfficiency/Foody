@@ -26,7 +26,7 @@ import de.foody.core.designsystem.komponenten.FoodyChip
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.FoodyTextfeld
 import de.foody.core.designsystem.komponenten.KnopfArt
-import de.foody.core.designsystem.komponenten.vorausgefuelltFarben
+import de.foody.core.designsystem.komponenten.VorausgefuelltHinweis
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.GlasStufe
 import de.foody.core.scan.ScanTexte
@@ -49,7 +49,7 @@ private fun Klein(text: String) = Text(text, style = MaterialTheme.typography.bo
 
 /**
  * Eingabefeld; [fehler] als Hinweis darunter. „Fertig“ auf der Tastatur oder Verlassen des Feldes meldet [onFertig] –
- * erst dann zeigt der Editor einen Fehler. [markiert]: Wert aus einem Scan (Akzentfarbe).
+ * erst dann zeigt der Editor einen Fehler. [vorausgefuellt]: Herkunft eines Werts aus einem Scan.
  */
 @Composable
 private fun Feld(
@@ -59,7 +59,7 @@ private fun Feld(
     onWert: (String) -> Unit,
     onFertig: () -> Unit,
     tastatur: KeyboardType = KeyboardType.Decimal,
-    markiert: Boolean = false,
+    vorausgefuellt: String? = null,
 ) {
     var hatteFokus by remember { mutableStateOf(false) }
     FoodyTextfeld(
@@ -71,7 +71,7 @@ private fun Feld(
         fehler = fehler,
         onFertig = onFertig,
         satzanfangGross = tastatur == KeyboardType.Text,
-        farben = vorausgefuelltFarben(markiert),
+        vorausgefuellt = vorausgefuellt,
         onWert = onWert,
     )
 }
@@ -98,7 +98,10 @@ internal fun EditorFelder(
 ) {
     @Composable
     fun zahl(beschriftung: String, feld: ZutatFeld, wert: String, neu: (String) -> ZutatEntwurf, tastatur: KeyboardType = KeyboardType.Decimal) =
-        Feld(beschriftung, wert, fehler[feld], { onAendern(neu(it)) }, { onFeldFertig(feld) }, tastatur, markiert = feld in markiert)
+        Feld(
+            beschriftung, wert, fehler[feld], { onAendern(neu(it)) }, { onFeldFertig(feld) }, tastatur,
+            vorausgefuellt = scanQuelle?.takeIf { feld in markiert }?.let(ScanTexte::vorausgefuellt),
+        )
 
     Bereich(null) {
         Feld("Name", e.name, fehler[ZutatFeld.NAME], { onAendern(e.copy(name = it)) }, { onFeldFertig(ZutatFeld.NAME) }, KeyboardType.Text)
@@ -116,9 +119,7 @@ internal fun EditorFelder(
     Bereich("Nährwerte") {
         scanKnopf()
         onOnlineAbrufen?.let { FoodyKnopf("Online abrufen", it, art = KnopfArt.TEXT) }
-        scanQuelle?.let {
-            Text(ScanTexte.bittePruefen(it), style = MaterialTheme.typography.labelLarge, color = FoodyTheme.farben.primaer)
-        }
+        scanQuelle?.let { VorausgefuelltHinweis(ScanTexte.bittePruefen(it)) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
             FoodyChip("je 100 g", e.basis != NutrientBasis.PER_100_ML, { onAendern(e.copy(basis = NutrientBasis.PER_100_G)) })
             FoodyChip("je 100 ml", e.basis == NutrientBasis.PER_100_ML, { onAendern(e.copy(basis = NutrientBasis.PER_100_ML)) })

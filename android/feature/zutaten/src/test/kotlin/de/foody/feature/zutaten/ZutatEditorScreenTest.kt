@@ -1,6 +1,9 @@
 package de.foody.feature.zutaten
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -110,6 +113,23 @@ class ZutatEditorScreenTest {
         compose.onAllNodesWithText("0 bis 1.000").fetchSemanticsNodes().let { assertEquals(0, it.size) }
         feld("kcal").performImeAction()
         compose.warteAufText("0 bis 1.000")
+    }
+
+    /** V15: Gescannte Felder sagen TalkBack ihre Herkunft; mit einem Fehler zählt nur der. */
+    @Test
+    fun gescannteFelderSagenHerkunft() {
+        reis()
+        val vm = zeigen("seed-reis")
+        compose.runOnIdle { vm.packungUebernehmen(haferflocken()) }
+        compose.warteAufText("Werte aus Open Food Facts – bitte prüfen")
+        val herkunft = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "vorausgefüllt aus Open Food Facts, bitte prüfen")
+        feld("kcal").assert(herkunft)
+        feld("Eiweiß").assert(herkunft)
+        feld("Ballaststoffe").assert(!herkunft)
+        feld("kcal").performTextReplacement("5000")
+        feld("kcal").performImeAction()
+        compose.warteAufText("0 bis 1.000")
+        feld("kcal").assert(!herkunft)
     }
 
     @Test

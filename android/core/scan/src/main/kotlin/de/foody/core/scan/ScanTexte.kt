@@ -25,6 +25,9 @@ object ScanTexte {
     /** „Werte aus Open Food Facts – bitte prüfen“ bzw. „Werte aus dem Foto – bitte prüfen“. */
     fun bittePruefen(quelle: String): String = "Werte aus ${quelleText(quelle)} – bitte prüfen"
 
+    /** Zustand eines Felds mit Wert aus dem Scan (für TalkBack): „vorausgefüllt aus dem Foto, bitte prüfen“. */
+    fun vorausgefuellt(quelle: String): String = "vorausgefüllt aus ${quelleText(quelle)}, bitte prüfen"
+
     /** „Werte aus Open Food Facts werden übernommen“ bzw. „Werte aus dem Foto werden übernommen“. */
     fun werdenUebernommen(quelle: String): String = "Werte aus ${quelleText(quelle)} werden übernommen"
 

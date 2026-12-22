@@ -76,6 +76,9 @@ Stand: 22.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
   Emulator und Teil B (Wochenüberblick im Tagebuch).
 - **Katalog zeigt Art und Herkunft noch nicht** (ADR 0026 Punkte 3 und 7); in Eintragen steht die Herkunft in der
   Zeile.
+- **V15 gebaut (22.12.):** eigenes Fehlerrot je Farbwelt (mindestens 4,5:1), Symbol und Ansage der Herkunft an
+  vorausgefüllten Feldern, Lücken für den Bildschirmleser auf Eintragen. Kein Server-Rebuild. Offen: einmal mit TalkBack
+  auf einem Gerät durchgehen.
 - **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Eine
   Vorschau-APK für das Handy steht aus (Installation macht der Nutzer).
 - **Kann-Aufgaben** (V18–V28, A12, A14–A23) nur auf Wunsch; A12 ist der einzige orange Punkt im Struktur-Check.

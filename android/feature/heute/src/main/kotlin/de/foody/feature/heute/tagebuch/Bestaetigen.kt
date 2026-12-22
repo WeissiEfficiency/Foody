@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -27,6 +29,7 @@ import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
+import de.foody.core.designsystem.komponenten.meldung
 import de.foody.core.designsystem.komponenten.rezeptBild
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.erkennung.ErkennungLauf
@@ -73,7 +76,7 @@ internal fun Bestaetigen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: 
         if (!knopf.angelegt) z.dublette?.let { d -> DubletteZeile(d) { vm.dubletteNehmen(d.id) } }
     }
     val fehler by vm.anlegenFehler.collectAsStateWithLifecycle()
-    fehler?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+    fehler?.let { Text(it, Modifier.meldung(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
 }
 
 /** „= 600 kcal“: was der Eintrag dazubringt; ohne Wert (keine Menge, keine Energiewerte) nichts. */
@@ -95,11 +98,12 @@ private fun PackungBestaetigen(z: EintragenZustand, vm: EintragenViewModel, aufn
     val farben = FoodyTheme.farben
     if (scan.laeuft) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
-            CircularProgressIndicator(Modifier.size(18.dp), color = farben.primaer, strokeWidth = 2.dp)
-            Text("Sucht das Produkt …", style = MaterialTheme.typography.bodySmall, color = farben.nebentext)
+            // TalkBack: Der Text daneben sagt es schon
+            CircularProgressIndicator(Modifier.size(18.dp).clearAndSetSemantics {}, color = farben.primaer, strokeWidth = 2.dp)
+            Text("Sucht das Produkt …", Modifier.meldung(), style = MaterialTheme.typography.bodySmall, color = farben.nebentext)
         }
     }
-    scan.meldung?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = farben.nebentext) }
+    scan.meldung?.let { Text(it, Modifier.meldung(), style = MaterialTheme.typography.bodySmall, color = farben.nebentext) }
     if (z.eingaben.packung?.werte.isNullOrEmpty() && !scan.laeuft) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
             FoodyKnopf(ScanTexte.FOTO, aufnahme.tabelle, art = KnopfArt.TEXT)
@@ -126,10 +130,12 @@ private fun FotoErkennungStand(lauf: ErkennungLauf) {
     val farben = FoodyTheme.farben
     when {
         zustand.laeuft -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
-            Text(ErkennungTexte.LAEUFT, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = farben.nebentext)
-            FoodyKnopf(ErkennungTexte.ABBRECHEN, lauf::abbrechen, art = KnopfArt.TEXT)
+            Text(ErkennungTexte.LAEUFT, Modifier.weight(1f).meldung(), style = MaterialTheme.typography.bodySmall, color = farben.nebentext)
+            FoodyKnopf(
+                ErkennungTexte.ABBRECHEN, lauf::abbrechen, Modifier.semantics { contentDescription = "Erkennung abbrechen" }, art = KnopfArt.TEXT,
+            )
         }
-        zustand.meldung != null -> Text(zustand.meldung.orEmpty(), style = MaterialTheme.typography.bodySmall, color = farben.nebentext)
+        zustand.meldung != null -> Text(zustand.meldung.orEmpty(), Modifier.meldung(), style = MaterialTheme.typography.bodySmall, color = farben.nebentext)
     }
 }
 
@@ -153,7 +159,10 @@ private fun MahlzeitZeile(mahlzeit: Mahlzeit, onWahl: ((Mahlzeit) -> Unit)?) {
         return
     }
     Text("Mahlzeit", style = MaterialTheme.typography.bodyLarge, color = farben.nebentext)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+    FlowRow(
+        Modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
+    ) {
         MAHLZEITEN.forEach { m -> FoodyChip(m.anzeigename(), m == mahlzeit, { onWahl(m) }) }
     }
 }

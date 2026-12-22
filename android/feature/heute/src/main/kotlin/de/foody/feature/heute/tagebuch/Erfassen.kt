@@ -35,6 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,7 +45,9 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.WahlZeile
+import de.foody.core.designsystem.komponenten.meldung
 import de.foody.core.designsystem.komponenten.slotName
+import de.foody.core.designsystem.komponenten.ueberschrift
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.erkennung.ErkennungTexte
@@ -116,7 +121,7 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
         }
     }
     val hinweis = scan.meldung ?: ScanTexte.NICHT_VERFUEGBAR.takeIf { !verfuegbar } ?: foto.meldung
-    hinweis?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
+    hinweis?.let { Text(it, Modifier.meldung(), style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
 
     // V6: Die Suche hat gleich den Fokus (Tastatur offen), einmal je Öffnen, außer Kamera oder Scanner starten sofort
     val sucheFokus = remember { FocusRequester() }
@@ -145,7 +150,7 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
     }
     // Hat eine Vorlage nichts eingetragen, bleibt die Seite offen und sagt warum (auch wenn es die Vorlage nicht mehr gibt)
     val vorlageMeldung by vm.vorlageMeldung.collectAsStateWithLifecycle()
-    vorlageMeldung?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
+    vorlageMeldung?.let { Text(it, Modifier.meldung(), style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
     if (z.zuletzt.isNotEmpty()) {
         abschnitt("Zuletzt & oft")
         z.zuletzt.forEach { e -> treffer(e.name, zuletztInfo(e)) { vm.zuletztWaehlen(e.id) } }
@@ -166,13 +171,13 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
             }
         }
     }
-    z.offHinweis?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
+    z.offHinweis?.let { Text(it, Modifier.meldung(), style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
     if (fotoKnopf == true) FoodyKnopf("Nicht dabei? Frei eintragen", vm::freiEintragen, art = KnopfArt.TEXT)
 }
 
 @Composable
 private fun Abschnitt(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = FoodyTheme.farben.nebentext)
+    Text(text, Modifier.ueberschrift(), style = MaterialTheme.typography.labelLarge, color = FoodyTheme.farben.nebentext)
 }
 
 /** Zwei gleich breite, gleich hohe Knöpfe nebeneinander; [inhalt] bekommt den Modifier für jeden. */
@@ -185,7 +190,7 @@ private fun Reihe(inhalt: @Composable RowScope.(Modifier) -> Unit) {
 
 /**
  * Großer Knopf mit Symbol über dem Text, in Farben und Form des Stils; mindestens 72 dp hoch, der Text bricht bei großer
- * Schrift um. Während [laeuft] ein Fortschritt statt des Symbols.
+ * Schrift um. Während [laeuft] ein Fortschritt statt des Symbols (TalkBack: „läuft“).
  */
 @Composable
 private fun GrosserKnopf(
@@ -199,7 +204,7 @@ private fun GrosserKnopf(
     val farben = FoodyTheme.farben
     OutlinedButton(
         onClick = onKlick,
-        modifier = modifier.heightIn(min = 72.dp),
+        modifier = modifier.heightIn(min = 72.dp).semantics { if (laeuft) stateDescription = "läuft" },
         enabled = aktiv,
         shape = FoodyTheme.formen.knopf,
         border = BorderStroke(1.5.dp, if (aktiv) farben.primaer else farben.nebentext.copy(alpha = 0.38f)),
@@ -208,7 +213,7 @@ private fun GrosserKnopf(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s1)) {
             if (laeuft) {
-                CircularProgressIndicator(Modifier.size(24.dp), color = farben.primaer, strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.size(24.dp).clearAndSetSemantics {}, color = farben.primaer, strokeWidth = 2.dp)
             } else {
                 Icon(symbol, contentDescription = null, modifier = Modifier.size(24.dp))
             }

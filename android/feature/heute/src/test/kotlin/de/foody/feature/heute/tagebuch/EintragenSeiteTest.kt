@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -433,6 +434,8 @@ class EintragenSeiteTest {
         shakeMitAuffaelligenWerten(vm)
         compose.runOnIdle { vm.pName("Proteinshake Vanile") }
         compose.warteAufText("Gibt es schon: Protein-Shake Vanille")
+        // TalkBack nennt, was genommen wird
+        compose.onNodeWithContentDescription("Protein-Shake Vanille nehmen").assertExists()
         compose.onNodeWithTag(DUBLETTE_NEHMEN).performScrollTo().performClick()
         compose.waitUntil(5_000) { vm.zustand.value.eingaben.zutatId == "shake" }
         assertEquals(0, anzahl("Gibt es schon: Protein-Shake Vanille"))
@@ -557,6 +560,7 @@ class EintragenSeiteTest {
         val wiederherstellen = StateRestorationTester(compose)
         wiederherstellen.setContent { Seite(vm, SofortStart.TABELLE) }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(EINTRAGEN_LAEUFT).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Nährwerttabelle wird ausgewertet").assertExists()
         wiederherstellen.emulateSavedInstanceStateRestore()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(EINTRAGEN_LAEUFT).fetchSemanticsNodes().isNotEmpty() }
         compose.runOnIdle {
@@ -759,6 +763,62 @@ class EintragenSeiteTest {
         assertEquals(0, anzahl(ErkennungTexte.BITTE_PRUEFEN))
     }
 
+    private fun zustand(text: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text)
+
+    private fun mitZustand(text: String) = compose.onAllNodes(zustand(text)).fetchSemanticsNodes().size
+
+    /** V15: Vorausgefüllte Felder sagen TalkBack ihre Herkunft, nicht nur der Rahmen; mit der Änderung ist sie weg. */
+    @Test
+    fun geschaetzteFelderSagenHerkunft() {
+        zeigen(vm(erkenner = erkannt))
+        fotoMachen()
+        compose.warteAufText(ErkennungTexte.BITTE_PRUEFEN)
+        // Name, Menge, kcal, Eiweiß, Kohlenhydrate; Fett lieferte das Foto nicht
+        assertEquals(5, mitZustand("geschätzt aus dem Foto, bitte prüfen"))
+        compose.onNode(hasSetTextAction() and hasText("480")).performTextReplacement("300")
+        compose.waitForIdle()
+        assertEquals(4, mitZustand("geschätzt aus dem Foto, bitte prüfen"))
+        compose.onNode(hasSetTextAction() and hasText("300")).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+    }
+
+    @Test
+    fun gescannteFelderSagenHerkunft() {
+        zeigen(vm(scan = testScan(packung = haferflocken())))
+        scannen()
+        compose.warteAufText("Werte aus Open Food Facts – bitte prüfen")
+        compose.onNode(hasSetTextAction() and hasText("kcal")).assert(zustand("vorausgefüllt aus Open Food Facts, bitte prüfen"))
+        compose.onNode(hasSetTextAction() and hasText("Name")).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+    }
+
+    /** V15: Abschnitte sind Überschriften, TalkBack springt von einem zum nächsten. */
+    @Test
+    fun abschnitteSindUeberschriften() {
+        zeigen(vm())
+        compose.warteAufText("Rezepte")
+        compose.onNodeWithText("Rezepte").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    }
+
+    /** V15: Einheiten ausgeschrieben statt „EL“, „Stk.“; Einheiten und Mahlzeiten sind je eine Gruppe. */
+    @Test
+    fun einheitenAusgeschrieben() {
+        zeigen(vm(scan = testScan(imKatalog = ZutatTreffer("z-reis", "Reis"))))
+        scannen()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction() and hasText("Menge")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Gramm").assert(hasText("g"))
+        compose.onNodeWithContentDescription("Stück").assert(hasText("Stk."))
+        val gruppen = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)).fetchSemanticsNodes().size
+        assertEquals(2, gruppen)
+    }
+
+    /** V15: TalkBack liest die Meldung nach dem Foto von selbst vor. */
+    @Test
+    fun meldungWirdAngesagt() {
+        zeigen(vm(erkenner = { ErkennungStatus.Unlesbar }))
+        fotoMachen()
+        compose.warteAufText(ErkennungTexte.UNLESBAR)
+        compose.onNodeWithText(ErkennungTexte.UNLESBAR).assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
     /** Zucker schätzt das Foto nicht: Das Feld bleibt leer und ist erreich- und füllbar. */
     @Test
     fun zuckerNachFotoLeerUndFuellbar() {
@@ -795,7 +855,7 @@ class EintragenSeiteTest {
         fotoMachen()
         compose.warteAufText(ErkennungTexte.WIE_LETZTES_MAL)
         compose.onNode(hasSetTextAction() and hasText("Leberkässemmel mit Senf")).assertExists()
-        compose.onNode(hasSetTextAction() and hasText("520")).assertExists()
+        compose.onNode(hasSetTextAction() and hasText("520")).assert(zustand("vorausgefüllt wie beim letzten Mal, bitte prüfen"))
     }
 
     @Test

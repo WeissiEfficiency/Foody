@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +26,13 @@ import de.foody.domain.ShoppingCatalog
 /** Längster Artikelname (wie im Repository). */
 private const val NAME_MAX = 60
 
+/** Was am Namen nicht stimmt, als Hinweis unter dem Feld; `null` = gültig. */
+internal fun nameFehler(name: String): String? = when {
+    name.isBlank() -> "Name fehlt"
+    name.trim().length > NAME_MAX -> "Höchstens $NAME_MAX Zeichen"
+    else -> null
+}
+
 /**
  * Details eines Artikels: Name und Notiz ändern, Abteilung wählen; die Menge eines Plan-Artikels nur lesen (sie bestimmt
  * der Abgleich); Herkunft; „Speichern“ und „Löschen“.
@@ -42,17 +48,17 @@ internal fun DetailBlatt(
     var name by rememberSaveable(a.id) { mutableStateOf(a.name) }
     var notiz by rememberSaveable(a.id) { mutableStateOf(a.notiz.orEmpty()) }
     var abteilung by rememberSaveable(a.id) { mutableStateOf(a.abteilung) }
-    val gueltig = name.trim().length in 1..NAME_MAX
+    val fehler = nameFehler(name)
     BlattRahmen(
         "${a.emoji} ${a.name}", onSchliessen,
         knopf = {
             Row(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
                 FoodyKnopf("Löschen", onLoeschen, Modifier.weight(1f), art = KnopfArt.UMRISS)
-                FoodyKnopf("Speichern", { onSpeichern(name, notiz, abteilung) }, Modifier.weight(1f), aktiv = gueltig)
+                FoodyKnopf("Speichern", { onSpeichern(name, notiz, abteilung) }, Modifier.weight(1f), aktiv = fehler == null)
             }
         },
     ) {
-        OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true, isError = !gueltig)
+        FoodyTextfeld("Name", name, fehler = fehler) { name = it }
         FoodyTextfeld("Notiz", notiz) { notiz = it }
         if (a.plan && a.menge != null) {
             Text("Menge: ${a.menge} (aus dem Plan)", style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)

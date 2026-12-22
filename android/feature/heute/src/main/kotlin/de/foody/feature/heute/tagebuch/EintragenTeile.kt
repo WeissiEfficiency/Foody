@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -27,7 +28,7 @@ import de.foody.core.data.zutaten.zahlText
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.FoodyChip
 import de.foody.core.designsystem.komponenten.FoodyTextfeld
-import de.foody.core.designsystem.komponenten.vorausgefuelltFarben
+import de.foody.core.designsystem.komponenten.VorausgefuelltHinweis
 import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.erkennung.ErkennungTexte
@@ -73,8 +74,11 @@ internal fun PortionenZeile(e: Eingaben, vm: EintragenViewModel) {
 internal fun MengeEingabe(z: EintragenZustand, vm: EintragenViewModel) {
     val e = z.eingaben
     Zahlfeld("Menge", e.menge, onWert = vm::menge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
-        z.einheiten.forEach { u -> FoodyChip(u.symbol, u == e.einheit, { vm.einheit(u) }) }
+    FlowRow(
+        Modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
+    ) {
+        z.einheiten.forEach { u -> FoodyChip(u.symbol, u == e.einheit, { vm.einheit(u) }, beschreibung = u.gesprochen()) }
     }
     if (e.einheit == MeasureUnit.PIECE) {
         Zahlfeld("1 Stück wiegt", e.stueckG, einheit = "g", onWert = vm::stueckG)
@@ -90,6 +94,16 @@ internal fun MengeEingabe(z: EintragenZustand, vm: EintragenViewModel) {
             )
         }
     }
+}
+
+/** Einheit ausgeschrieben für TalkBack, das „EL“ und „Stk.“ sonst buchstabiert; `null` = [MeasureUnit.symbol] genügt. */
+internal fun MeasureUnit.gesprochen(): String? = when (this) {
+    MeasureUnit.GRAM -> "Gramm"
+    MeasureUnit.MILLILITER -> "Milliliter"
+    MeasureUnit.PIECE -> "Stück"
+    MeasureUnit.TABLESPOON -> "Esslöffel"
+    MeasureUnit.TEASPOON -> "Teelöffel"
+    else -> null
 }
 
 /** Nebenzeile eines BLS-Treffers: voller Name (wenn anders), kcal je 100 g, Stückgewicht. */
@@ -112,27 +126,27 @@ internal fun blsInfo(t: BlsTreffer): String? {
 internal fun FreieFelder(e: Eingaben, vm: EintragenViewModel) {
     e.foto?.let { stand ->
         if (fotoHinweis(e)) {
-            Text(
-                if (stand.ausGedaechtnis) ErkennungTexte.WIE_LETZTES_MAL else ErkennungTexte.BITTE_PRUEFEN,
-                style = MaterialTheme.typography.labelLarge, color = FoodyTheme.farben.primaer,
-            )
+            VorausgefuelltHinweis(if (stand.ausGedaechtnis) ErkennungTexte.WIE_LETZTES_MAL else ErkennungTexte.BITTE_PRUEFEN)
         }
     }
     val f = e.foto?.angezeigt
-    val mengeGeschaetzt = wieImFoto(e.freiMenge, f?.menge)
-    FoodyTextfeld("Name", e.freiName, farben = vorausgefuelltFarben(wieImFoto(e.freiName, f?.name)), onWert = vm::freiName)
+    // Herkunft für Felder, die noch dem Vorschlag gleichen; sonst null
+    val herkunft = if (e.foto?.ausGedaechtnis == true) ErkennungTexte.FELD_WIE_LETZTES_MAL else ErkennungTexte.FELD_GESCHAETZT
+    fun ausFoto(wert: String, foto: String?) = herkunft.takeIf { wieImFoto(wert, foto) }
+    val menge = ausFoto(e.freiMenge, f?.menge)
+    FoodyTextfeld("Name", e.freiName, vorausgefuellt = ausFoto(e.freiName, f?.name), onWert = vm::freiName)
     Zahlfeld(
-        if (mengeGeschaetzt) "Menge (geschätzt)" else "Menge", e.freiMenge, einheit = "g", markiert = mengeGeschaetzt,
+        if (menge != null) "Menge (geschätzt)" else "Menge", e.freiMenge, einheit = "g", vorausgefuellt = menge,
         hinweis = zumAnlegen(e.freiMenge), onWert = vm::freiMenge,
     )
     Zahlfeld(STUECK_FELD, e.freiStueckG, einheit = "g", onWert = vm::freiStueckG)
     zahlAus(e.freiMenge)?.takeIf { it.signum() > 0 }?.let {
         Text("für die ${zahlText(it)} g", style = MaterialTheme.typography.labelLarge, color = FoodyTheme.farben.text)
     }
-    Zahlfeld("kcal", e.freiKcal, ganzzahlig = true, markiert = wieImFoto(e.freiKcal, f?.kcal), onWert = vm::freiKcal)
-    Zahlfeld("Eiweiß (g)", e.freiEiweiss, markiert = wieImFoto(e.freiEiweiss, f?.eiweiss), hinweis = zumAnlegen(e.freiEiweiss), onWert = vm::freiEiweiss)
-    Zahlfeld("Kohlenhydrate (g)", e.freiKh, markiert = wieImFoto(e.freiKh, f?.kh), hinweis = zumAnlegen(e.freiKh), onWert = vm::freiKh)
-    Zahlfeld("Fett (g)", e.freiFett, markiert = wieImFoto(e.freiFett, f?.fett), hinweis = zumAnlegen(e.freiFett), onWert = vm::freiFett)
+    Zahlfeld("kcal", e.freiKcal, ganzzahlig = true, vorausgefuellt = ausFoto(e.freiKcal, f?.kcal), onWert = vm::freiKcal)
+    Zahlfeld("Eiweiß (g)", e.freiEiweiss, vorausgefuellt = ausFoto(e.freiEiweiss, f?.eiweiss), hinweis = zumAnlegen(e.freiEiweiss), onWert = vm::freiEiweiss)
+    Zahlfeld("Kohlenhydrate (g)", e.freiKh, vorausgefuellt = ausFoto(e.freiKh, f?.kh), hinweis = zumAnlegen(e.freiKh), onWert = vm::freiKh)
+    Zahlfeld("Fett (g)", e.freiFett, vorausgefuellt = ausFoto(e.freiFett, f?.fett), hinweis = zumAnlegen(e.freiFett), onWert = vm::freiFett)
     Zahlfeld("Zucker (g)", e.freiZucker, hinweis = zumAnlegen(e.freiZucker), onWert = vm::freiZucker)
     WerteHinweis(e)
 }

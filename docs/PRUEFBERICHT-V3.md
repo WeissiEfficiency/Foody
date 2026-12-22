@@ -134,9 +134,9 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | Zutatenkatalog | 🟡 | Kategorien heißen anders als die Einkaufsabteilungen; Quelle nur als Freitext | `Startdaten.kt` |
 | Widgets | 🟡 | Funktionieren, aber in Systemfarben statt Farbwelt; „Schnell eintragen“ verspricht mehr, als es tut | Vergleichsbilder |
 | Kontraste der Farbwelten | 🟢 | Alle zugesagten Paare halten den Mindestkontrast | Kontrast-Rechnung |
-| Kontrast der Fehlertexte | 🟡 | Roter Hinweistext auf hellem Hintergrund zu blass in 7 von 8 Farbwelten (2,7–4,1 statt 4,5) | Kontrast-Rechnung |
-| Markierung nur durch Farbe | 🟡 | Vorausgefüllte und geschätzte Felder erkennt man nur an der Rahmenfarbe | `Vorausgefuellt.kt` |
-| Bildschirmleser | 🟢 | Fast überall gut beschriftet; kleine Lücken auf der Eintragen-Seite | Design-Bericht |
+| Kontrast der Fehlertexte | 🟢 | Eigenes Rot je Farbwelt, überall mindestens 4,5 (vorher 2,7–4,1 in 7 von 8) | `KontrastTest.fehlerAlsText` |
+| Markierung nur durch Farbe | 🟢 | Vorausgefüllte und geschätzte Felder tragen ein Symbol, der Bildschirmleser nennt die Herkunft | `Vorausgefuellt.kt` |
+| Bildschirmleser | 🟢 | Gut beschriftet; Lücken auf der Eintragen-Seite geschlossen (V15) | Design-Bericht |
 | Größe der Tippflächen | 🟢 | Überall mindestens 48 dp | Design-Bericht |
 | Baustein „Initiale“ | 🔴 | Wird nirgends benutzt (streichen) | `Tagesleiste.kt:87` |
 | Katalog-App (Designsystem zum Ansehen) | 🟢 | Zeigt alle Milchglas-Bausteine; zeigt aber überwiegend ruhende Stile | Technik-Bericht |
@@ -363,7 +363,7 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 | V12 | Wochenüberblick im Tagebuch, mit Mikronährstoffen | 🔴 |
 | V13 | Gemeinsame Bausteine für die Sport-App in eigene Module (Designsystem, Rechenkern, Health Connect) | 🟢 vorbereitet |
 | V14 | Datenkorrekturen: Ei-Stückgewicht ohne Schale, Startdaten gegen BLS abgleichen (Banane, Haferflocken), 12 unklare BLS-Quellen | 🟡 |
-| V15 | Fehlertexte mit ausreichendem Kontrast; markierte Felder nicht nur über Farbe (auch für den Bildschirmleser) | 🟡 |
+| V15 | Fehlertexte mit ausreichendem Kontrast; markierte Felder nicht nur über Farbe (auch für den Bildschirmleser) | 🟢 |
 | V16 | Abnahme: Prüf-Tests aus `C:\Dev\Foody-Pruefung\` erneut, Suche ≥ 90 %, alle 10 Lebensmittel und der Beispieltag stimmen | – |
 
 **Stand 18.12.2026:** erledigt V1 (#449–#452), V2 und V3 (#453), V4 und V10 (#454), V5 (#455), V6 und V8 (#456,
