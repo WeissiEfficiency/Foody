@@ -38,7 +38,9 @@ import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.domain.Mahlzeit
+import de.foody.domain.MeasureUnit
 import de.foody.domain.Naehrwerte
+import de.foody.domain.StueckWort
 import de.foody.domain.Tagebuch
 import de.foody.domain.TagebuchArt
 import java.math.BigDecimal
@@ -98,7 +100,10 @@ internal fun EintragBearbeiten(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
                 when (e.art) {
                     TagebuchArt.REZEPT -> Zahlfeld("Portionen", menge) { menge = it }
-                    TagebuchArt.ZUTAT -> Zahlfeld("Menge (${e.einheit?.symbol.orEmpty()})", menge) { menge = it }
+                    TagebuchArt.ZUTAT -> {
+                        val einheit = if (e.einheit == MeasureUnit.PIECE) StueckWort.fuer(e.name).mehrzahl else e.einheit?.symbol.orEmpty()
+                        Zahlfeld("Menge ($einheit)", menge) { menge = it }
+                    }
                     TagebuchArt.FREI -> {
                         if (freiMitMenge) {
                             Zahlfeld("Menge (${e.einheit?.symbol ?: "g"})", menge) {

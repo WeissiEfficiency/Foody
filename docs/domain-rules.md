@@ -8,7 +8,7 @@
    Stückgewicht (Regel 34).
 4. Rechnen erfolgt mit `BigDecimal` in Basiseinheiten (g, ml, Stück, Pck., Dose), nie mit `Float`.
 5. Eine fehlende Nährwertangabe ist unbekannt, nicht null. Die UI zeigt Vollständigkeit und markiert Untergrenzen.
-6. Energie wird in kJ gespeichert; kcal ist eine abgeleitete Anzeige (÷ 4,184).
+6. Energie wird in kJ gespeichert; kcal ist eine abgeleitete Anzeige (÷ 4,184). Packungen: Regel 56.
 7. Zusammengeführt wird nur bei gleicher kanonischer Zutat und kompatibler Dimension – nie über Freitextähnlichkeit.
    Die Einheit, in der eine Zutat eingekauft wird, hängt nur von den vorkommenden Dimensionen ab, nicht von der
    Reihenfolge im Plan: zuerst Stück, dann Packung, Dose, Gewicht, Volumen – jeweils, wenn sicher umrechenbar.
@@ -362,6 +362,19 @@
       dem Höchstwert so viele Stellen, dass man es sieht („6,04 g“), und „über 100 %“ statt „100 %“.
     - **Reihenfolge** der Vitamine und Mineralstoffe: niedrigster Anteil zuerst, dann „zu wenig Daten“, dann
       „unbekannt“; ohne Profil die der Tabelle. Foody vergleicht die Zufuhr und stellt keine Diagnose.
+56. Energie von Packungen (V18, `NutritionResult.packungsKj`): Es gilt die aufgedruckte kcal-Zahl, bei Strichcode,
+    Markensuche und Foto der Nährwerttabelle; gespeichert wird sie wie immer in kJ (× 4,184). Hersteller rechnen kJ und
+    kcal getrennt aus den Makros, aus den kJ kämen darum bis 2 % andere kcal heraus. Weichen die beiden Angaben um mehr
+    als 5 % (und 3 kJ) voneinander ab, ist eine falsch gelesen oder eingetippt; dann gelten die kJ. Schon gespeicherte
+    Produkte behalten ihren Wert, bis die Packung neu übernommen wird.
+57. Einheiten beim Eintragen (V19): g, kg, ml, l, Stück, EL und TL, soweit rechenbar (Regel 34).
+    - Ein Stück heißt nach dem Namen „Scheibe“ (Brot, Toast, Schinken, Speck, Salami, Schnittkäse), „Becher“ (Joghurt,
+      Skyr, Quark, Schmand, Sahne) oder „Stück“ (`StueckWort`); das ist nur das Wort, gespeichert wird Stück.
+    - Wechselt die Einheit, passt sich eine nur vorbelegte Menge an (100 g → 0,1 kg → 1 Stück), eine getippte bleibt.
+      Eine angetippte Packungsgröße zählt als vorbelegt.
+    - Packungsgrößen stehen als Knöpfe unter der Menge („½ Packung · 225 g“, „Packung · 450 g“, bei „4 x 125 g“ „1 von 4 ·
+      125 g“) und setzen die Menge in g oder ml, wenn sie sich damit rechnen lässt. Sie kommen aus der Packungsgröße von
+      Open Food Facts (`Packungsgroesse`), bei Zutaten über ihren Strichcode, sonst aus dem Katalog (Packung, Dose).
 
 ## Tests je Regel
 
@@ -424,3 +437,5 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 53 | `GesundheitsdatenTest`, `GesundheitAbbildungTest`, `GesundheitSchreiberTest`, `GesundheitPlanerTest`, `HealthConnectOberflaecheTest`, `GesundheitEinstellungTest`, `HealthConnectZugangTest`, `GesundheitZugangTest`, `OffeneTageTest`, `SyncTriggerTest.tagebuchMerktTageFuerHealthConnectVor`, `SyncTriggerTest.syncEintraegeMerkenTageVor`, `SyncTriggerTest.rueckwirkendNurTageMitEintraegen`, `SicherungLoeschenTest.geloeschteTageBleibenFuerHealthConnectOffen`, `MigrationTest.dreizehnAufVierzehn`, `HealthConnectAbschnittTest` |
 | 54 | `ReferenzwerteTest`, `ProfilRepositoryTest`, `ReferenzwerteAbschnittTest`, `MigrationTest.vierzehnAufFuenfzehn`, `SyncTriggerTest.profilAendernUndLoeschenMerktVor`, `AbbildungTest.jederTypRundreise`, `SyncSpeicherTest.allesHochladenMerktAllesVor`, `SicherungTest.rundreiseFormatSechs`, `SicherungTest.profilBleibtBeiAeltererSicherungStehen`, `SicherungTest.aeltereSicherungLegtKeinProfilAn`, `SicherungTest.profilAusDerSicherungWirdGeprueft`, `SicherungLoeschenTest.profilGeloescht`, `SyncKontoTest.profilZwischenZweiGeraeten`, `SyncKontoTest.profilZusammenfuehrenNimmtDasJuengereDesServers`, `PayloadValidatorTest.profilGueltigUndUngueltig`, `SyncTest.profilMitFesterIdNachLetzterAenderung`, `SyncTest.profilMitVeraltetemBaseRevErsetztDenGanzenDatensatz`, `SyncTest.appMitProtokollFuenfMussAktualisieren` |
 | 55 | `WochenueberblickTest` (u. a. `leereWocheHatKeineNullen`, `einTag`, `kuenftigeUndFremdeEintraegeZaehlenNicht`, `montagDerWoche`, `genauFuenfzigProzentReichenFuerDenVergleich`, `knappUnterFuenfzigProzentSindZuWenigDaten`, `ausLueckenWirdNieHundertProzent`, `teilweiseBekanntZaehltInDerSummeAberNichtInDerAbdeckung`, `eintragOhneEnergie`, `ohneEnergieAberMitWertIstKeineLuecke`, `abdeckungBeiFehlenderEnergie`, `abdeckungsArten`, `kcalDurchschnittMitLueckenAbgerundet`, `nurWasser`, `ohneProfilNurMengen`, `salzMitLuecken`, `makrosUndZucker`), `TagebuchRepositoryTest.zwischenMontagUndSonntag`, `WochenueberblickTexteTest`, `WochenueberblickViewModelTest`, `WochenueberblickScreenTest`, `TagebuchTagScreenTest.wochenueberblickMitDerWocheDesTags`, `NavigationTest.wochenueberblickUndZurueckInsTagebuch`, `NavigationTest.tagUndWochenueberblickLassenDenStapelNichtWachsen` |
+| 56 | `NaehrwertScanTest.einspaltigeTabelle`, `NaehrwertScanTest.verleseneKcalZaehlenNicht`, `OpenFoodFactsTest.kcalWieAufDerPackung` |
+| 57 | `PackungsgroesseTest`, `StueckWortTest`, `EintragenViewModelTest.einheitWechselnPasstNurVorbelegtesAn`, `EintragenViewModelTest.packungsgroesseAlsMenge`, `EintragenPackungTest.packungsgroesseZumAntippen`, `HerkunftZeileTest.stueckHeisstWieDasLebensmittel`, `EinheitGesprochenTest` |

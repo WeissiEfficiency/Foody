@@ -37,6 +37,7 @@ import de.foody.domain.BlsTreffer
 import de.foody.domain.MeasureUnit
 import de.foody.domain.Nutrient
 import de.foody.domain.NutritionResult
+import de.foody.domain.StueckWort
 
 // Teile der Seite Eintragen, die Erfassen und Bestätigen nutzen
 
@@ -67,30 +68,34 @@ internal fun PortionenZeile(e: Eingaben, vm: EintragenViewModel) {
 }
 
 /**
- * Menge und Einheit einer Zutat, nur Einheiten, die sich rechnen lassen; vorbelegt (Regel 47), darum ohne Fokus. In
- * Stück darunter das Gewicht je Stück, geschätzt, solange die Zutat keines kennt.
+ * Menge und Einheit einer Zutat, nur Einheiten, die sich rechnen lassen; vorbelegt (Regel 47), darum ohne Fokus.
+ * Darunter bekannte Packungsgrößen und in Stück das Gewicht je Stück, geschätzt, solange die Zutat keines kennt. Ein
+ * Stück heißt bei Brot „Scheibe“, bei Joghurt „Becher“ (Regel 57).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MengeEingabe(z: EintragenZustand, vm: EintragenViewModel) {
     val e = z.eingaben
+    val stueck = StueckWort.fuer(z.auswahlName.orEmpty())
     Zahlfeld("Menge", e.menge, onWert = vm::menge)
     FlowRow(
         Modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
     ) {
         z.einheiten.forEach { u ->
-            FoodyChip(u.symbol, u == e.einheit, { vm.einheit(u) }, beschreibung = u.gesprochen(), rolle = Role.RadioButton)
+            val text = if (u == MeasureUnit.PIECE) stueck.einzahl else u.symbol
+            FoodyChip(text, u == e.einheit, { vm.einheit(u) }, beschreibung = u.gesprochen(), rolle = Role.RadioButton)
         }
     }
+    PackungsMengen(z.packungsMengen, e.menge, e.einheit, vm::packungsMenge)
     if (e.einheit == MeasureUnit.PIECE) {
-        Zahlfeld("1 Stück wiegt", e.stueckG, einheit = "g", onWert = vm::stueckG)
+        Zahlfeld("1 ${stueck.einzahl} wiegt", e.stueckG, einheit = "g", onWert = vm::stueckG)
         if (z.stueckGeschaetzt) {
             Text(
                 if (e.stueckG.isBlank()) {
-                    "Wie viel wiegt ein Stück? Foody merkt es sich."
+                    "Wie viel Gramm sind das? Foody merkt es sich."
                 } else {
-                    "Geschätzt – anpassen, wenn dein Stück anders ist. Foody merkt es sich."
+                    "Geschätzt – anpassen, wenn es bei dir anders ist. Foody merkt es sich."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = FoodyTheme.farben.nebentext,
@@ -99,11 +104,22 @@ internal fun MengeEingabe(z: EintragenZustand, vm: EintragenViewModel) {
     }
 }
 
-/** Einheit ausgeschrieben für TalkBack, das „EL“ und „Stk.“ sonst buchstabiert; `null` = [MeasureUnit.symbol] genügt. */
+/** Knöpfe mit Packungsgrößen („½ Packung · 225 g“); gewählt ist, was gerade als Menge dasteht. Ohne Größen nichts. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PackungsMengen(mengen: List<PackungsMenge>, menge: String, einheit: MeasureUnit, onWahl: (PackungsMenge) -> Unit) {
+    if (mengen.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+        mengen.forEach { p -> FoodyChip(p.text, einheit == p.einheit && menge.trim() == zahlText(p.menge), { onWahl(p) }, rolle = Role.Button) }
+    }
+}
+
+/** Einheit ausgeschrieben für TalkBack, das „EL“ sonst buchstabiert; `null` = der sichtbare Text genügt. */
 internal fun MeasureUnit.gesprochen(): String? = when (this) {
     MeasureUnit.GRAM -> "Gramm"
+    MeasureUnit.KILOGRAM -> "Kilogramm"
     MeasureUnit.MILLILITER -> "Milliliter"
-    MeasureUnit.PIECE -> "Stück"
+    MeasureUnit.LITER -> "Liter"
     MeasureUnit.TABLESPOON -> "Esslöffel"
     MeasureUnit.TEASPOON -> "Teelöffel"
     else -> null

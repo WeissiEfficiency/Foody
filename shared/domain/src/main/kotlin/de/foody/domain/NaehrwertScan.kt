@@ -1,7 +1,6 @@
 package de.foody.domain
 
 import java.math.BigDecimal
-import java.math.RoundingMode
 
 /**
  * Ein erkanntes Textelement (eine ML-Kit-Zeile) mit Position in Pixeln – ohne Android-Typen. [winkel]: Neigung der
@@ -133,7 +132,7 @@ object NaehrwertScan {
         return (wert.mitte - bezeichnung.mitte).toDouble() / (wert.links - bezeichnung.links)
     }
 
-    /** Erste Zahl mit passender Einheit; Energie bevorzugt kJ, sonst kcal umgerechnet. „Spuren“ = 0. */
+    /** Erste Zahl mit passender Einheit; Energie nach der aufgedruckten kcal-Zahl ([NutritionResult.packungsKj]). „Spuren“ = 0. */
     private fun wert(text: String, n: Nutrient): BigDecimal? {
         val zahlen = zahlMitEinheit.findAll(text).map { m ->
             val einheit = m.groupValues[3].lowercase()
@@ -143,8 +142,8 @@ object NaehrwertScan {
             einheit to (if (energieTausender) BigDecimal(roh.replace(",", "")) else zahl(roh))
         }.toList()
         if (n == Nutrient.ENERGY_KJ) {
-            zahlen.firstOrNull { it.first == "kj" }?.let { return it.second }
-            return zahlen.firstOrNull { it.first == "kcal" }?.second?.let(NutritionResult::kcalToKj)?.setScale(0, RoundingMode.HALF_UP)
+            fun erste(einheit: String) = zahlen.firstOrNull { it.first == einheit }?.second
+            return NutritionResult.packungsKj(kcal = erste("kcal"), kj = erste("kj"))
         }
         zahlen.firstOrNull { it.first == "g" }?.let { return it.second }
         zahlen.firstOrNull { it.first == "mg" }?.let { return it.second.divide(BigDecimal(1000)) }

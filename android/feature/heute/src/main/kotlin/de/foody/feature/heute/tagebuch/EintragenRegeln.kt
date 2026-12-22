@@ -21,11 +21,14 @@ import de.foody.domain.MeasureUnit
 import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
+import de.foody.domain.Packungsgroesse
+import de.foody.domain.Packungsinhalt
 import de.foody.domain.Plausibilitaet
 import de.foody.domain.Produktwerte
 import de.foody.domain.Pruefwerte
 import de.foody.domain.Quantity
 import de.foody.domain.QuantityFormatter
+import de.foody.domain.StueckWort
 import de.foody.domain.Suchrang
 import de.foody.domain.Tagebuch
 import de.foody.domain.TagebuchArt
@@ -33,7 +36,13 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 
-internal data class KatalogSicht(val zutaten: List<ZutatKurz>, val nachId: Map<String, ZutatEntity>, val oft: Map<String, Int> = emptyMap()) {
+internal data class KatalogSicht(
+    val zutaten: List<ZutatKurz>,
+    val nachId: Map<String, ZutatEntity>,
+    val oft: Map<String, Int> = emptyMap(),
+    /** Packungsgröße je Strichcode, wie Open Food Facts sie nennt („450 g“). */
+    val packungsgroessen: Map<String, String> = emptyMap(),
+) {
     /** Die Namen einmal zerlegt, für jede Suche wieder (Regel 44). */
     val suchnamen: Map<String, Suchrang.Suchname> = zutaten.associate { it.id to Suchrang.Suchname(it.name) }
 
@@ -176,6 +185,55 @@ internal fun einheiten(zutat: ZutatEntity?): List<MeasureUnit> {
     return if (rechenbar.isEmpty()) EINTRAGEN_EINHEITEN else EINTRAGEN_EINHEITEN.filter { it == MeasureUnit.PIECE || it in rechenbar }
 }
 
+/**
+ * Menge nach dem Wechsel zur Einheit [nach] (Regel 57): Eine getippte bleibt stehen („2“, dann „Stück“). Eine nur
+ * vorbelegte rechnet zwischen g und kg bzw. ml und l um; sonst beginnt sie neu mit 100 g/ml, 0,1 kg/l oder 1.
+ */
+internal fun mengeFuer(e: Eingaben, nach: MeasureUnit): String {
+    if (e.mengeGetippt || nach == e.einheit) return e.menge
+    val menge = zahlAus(e.menge)?.takeIf { it.signum() > 0 }
+    if (menge != null && nach in METRISCH && e.einheit in METRISCH && nach.dimension == e.einheit.dimension) {
+        return zahlText(Quantity.of(menge, e.einheit).amountIn(nach))
+    }
+    return when (nach) {
+        MeasureUnit.GRAM, MeasureUnit.MILLILITER -> STANDARD_MENGE
+        MeasureUnit.KILOGRAM, MeasureUnit.LITER -> "0,1"
+        else -> "1"
+    }
+}
+
+private val METRISCH = setOf(MeasureUnit.GRAM, MeasureUnit.KILOGRAM, MeasureUnit.MILLILITER, MeasureUnit.LITER)
+
+/** Knöpfe zu einer Packung mit [inhalt]: ein Teil einer Mehrfachpackung („1 von 4“), sonst die halbe, und die ganze. */
+internal fun packungsMengen(inhalt: Packungsinhalt?): List<PackungsMenge> {
+    if (inhalt == null) return emptyList()
+    val teil = if (inhalt.teile > 1) {
+        PackungsMenge("1 von ${inhalt.teile}", inhalt.jeTeil, inhalt.einheit)
+    } else {
+        PackungsMenge("½ Packung", inhalt.haelfte, inhalt.einheit)
+    }
+    return listOf(teil, PackungsMenge("Packung", inhalt.menge, inhalt.einheit))
+}
+
+/**
+ * Packungsgrößen zur Wahl (Regel 57), nur in g oder ml, die sich rechnen lassen: bei einer gescannten Packung ihre
+ * eigene; bei einer Zutat die ihres Strichcodes, sonst die übliche Packung und Dose aus dem Katalog.
+ */
+internal fun packungsMengen(e: Eingaben, k: KatalogSicht): List<PackungsMenge> = when {
+    e.weg == EintragenWeg.FREI -> packungsMengen(Packungsgroesse.lesen(e.packung?.packungsgroesse)).filter { it.einheit == packungsEinheit(e.pBasis) }
+    e.weg == EintragenWeg.ZUTAT -> e.zutatId?.let(k.nachId::get)?.let { z ->
+        val gescannt = packungsMengen(Packungsgroesse.lesen(z.barcode?.let(k.packungsgroessen::get)))
+        val ueblich = z.alsIngredient().conversion.let { c ->
+            listOfNotNull(
+                c.packageWeightG?.let { PackungsMenge("Packung", it, MeasureUnit.GRAM) }, c.canWeightG?.let { PackungsMenge("Dose", it, MeasureUnit.GRAM) },
+            )
+        }
+        val rechenbar = einheiten(z)
+        gescannt.ifEmpty { ueblich }.filter { it.einheit in rechenbar }
+    }.orEmpty()
+    else -> emptyList()
+}
+
 /** Die Basis der Packung bestimmt die Einheit der Menge. */
 internal fun packungsEinheit(b: NutrientBasis): MeasureUnit = if (b == NutrientBasis.PER_100_ML) MeasureUnit.MILLILITER else MeasureUnit.GRAM
 
@@ -239,10 +297,16 @@ internal fun alsPackung(e: TagebuchEintragEntity): Packungswerte? {
 internal fun zuletztInfo(e: TagebuchEintragEntity): String =
     listOfNotNull(mengeText(e), e.naehrwerte().kcal?.let { "$it kcal" }).joinToString(" · ")
 
-/** Menge eines Eintrags: Portionen beim Rezept („2 Portionen“), sonst Menge mit Einheit („250 g“); `null` ohne. */
+/** Menge eines Eintrags: Portionen beim Rezept („2 Portionen“), sonst Menge mit Einheit („250 g“, „2 Scheiben“); `null` ohne. */
 internal fun mengeText(e: TagebuchEintragEntity): String? = when (e.art) {
     TagebuchArt.REZEPT -> e.portionen?.let { p -> zahlText(p) + if (p.compareTo(BigDecimal.ONE) == 0) " Portion" else " Portionen" }
-    TagebuchArt.ZUTAT, TagebuchArt.FREI -> e.menge?.let { m -> e.einheit?.let { QuantityFormatter.format(Quantity.of(m, it), it) } }
+    TagebuchArt.ZUTAT, TagebuchArt.FREI -> e.menge?.let { m ->
+        when (val u = e.einheit) {
+            null -> null
+            MeasureUnit.PIECE -> "${zahlText(m.setScale(2, RoundingMode.HALF_UP))} ${StueckWort.fuer(e.name).fuer(m)}"
+            else -> QuantityFormatter.format(Quantity.of(m, u), u)
+        }
+    }
 }
 
 /**

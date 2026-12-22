@@ -36,7 +36,7 @@ class NaehrwertScanTest {
             ),
         )
         assertEquals(NutrientBasis.PER_100_G, e.basis)
-        assertEquals("1234", e.werte.wert(Nutrient.ENERGY_KJ))
+        assertEquals("1234.28", e.werte.wert(Nutrient.ENERGY_KJ), "295 kcal wie aufgedruckt (Regel 56)")
         assertEquals("3.5", e.werte.wert(Nutrient.FAT_G))
         assertEquals("45", e.werte.wert(Nutrient.CARBS_G))
         assertEquals("12", e.werte.wert(Nutrient.SUGAR_G))
@@ -123,7 +123,7 @@ class NaehrwertScanTest {
                 OcrElement("0,02 g", 637, 653, 692),
             ),
         )
-        assertEquals("1234", e.werte.wert(Nutrient.ENERGY_KJ))
+        assertEquals("1234.28", e.werte.wert(Nutrient.ENERGY_KJ), "295 kcal wie aufgedruckt (Regel 56)")
         assertEquals("3.5", e.werte.wert(Nutrient.FAT_G))
         assertEquals("45", e.werte.wert(Nutrient.CARBS_G))
         assertEquals("12", e.werte.wert(Nutrient.SUGAR_G), "„12 9“ ist „12 g“")
@@ -191,7 +191,7 @@ class NaehrwertScanTest {
         )
         val e = NaehrwertScan.auswerten(sonst + bezeichnungen + je100 + jePortion)
         assertEquals(NutrientBasis.PER_100_G, e.basis)
-        assertEquals("1507", e.werte.wert(Nutrient.ENERGY_KJ))
+        assertEquals("1485.32", e.werte.wert(Nutrient.ENERGY_KJ), "355 kcal wie aufgedruckt, nicht 360 aus den kJ")
         assertEquals("0.3", e.werte.wert(Nutrient.FAT_G))
         assertEquals("0.1", e.werte.wert(Nutrient.CARBS_G))
         assertEquals("0.1", e.werte.wert(Nutrient.SUGAR_G))
@@ -208,5 +208,12 @@ class NaehrwertScanTest {
         val e = NaehrwertScan.auswerten(listOf(zeile("Energy 1,046 kJ / 250 kcal"), zeile("Fat 3,5 g")))
         assertEquals("1046", e.werte.wert(Nutrient.ENERGY_KJ))
         assertEquals("3.5", e.werte.wert(Nutrient.FAT_G))
+    }
+
+    /** Regel 56: Verliest sich die Kamera bei einer der beiden Zahlen, passen sie nicht zusammen; dann gelten die kJ. */
+    @Test fun verleseneKcalZaehlenNicht() {
+        fun energie(text: String) = NaehrwertScan.auswerten(listOf(zeile(text))).werte.wert(Nutrient.ENERGY_KJ)
+        assertEquals("1500", energie("Brennwert 1500 kJ / 35 kcal"))
+        assertEquals("1506.24", energie("Brennwert 1520 kJ / 360 kcal"))
     }
 }

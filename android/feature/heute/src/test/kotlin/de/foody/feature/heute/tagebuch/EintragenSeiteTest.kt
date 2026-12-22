@@ -855,14 +855,14 @@ class EintragenSeiteTest {
         compose.onNodeWithText("Rezepte").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
     }
 
-    /** V15: Einheiten ausgeschrieben statt „EL“, „Stk.“; Einheiten und Mahlzeiten sind je eine Gruppe aus Optionsfeldern. */
+    /** V15: Einheiten ausgeschrieben statt „EL“; Einheiten und Mahlzeiten sind je eine Gruppe aus Optionsfeldern. */
     @Test
     fun einheitenAusgeschrieben() {
         zeigen(vm(scan = testScan(imKatalog = ZutatTreffer("z-reis", "Reis"))))
         scannen()
         compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction() and hasText("Menge")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Gramm").assert(hasText("g")).assert(rolle(Role.RadioButton))
-        compose.onNodeWithContentDescription("Stück").assert(hasText("Stk.")).assert(rolle(Role.RadioButton))
+        compose.onNodeWithText("Stück").assert(rolle(Role.RadioButton))
         compose.onNodeWithText("Mittagessen").assert(rolle(Role.RadioButton))
         val gruppen = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)).fetchSemanticsNodes().size
         assertEquals(2, gruppen)

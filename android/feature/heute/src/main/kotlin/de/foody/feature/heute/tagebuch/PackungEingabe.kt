@@ -49,13 +49,13 @@ private fun scanHinweis(e: Eingaben, p: Packungswerte): Boolean = wieGescannt(e.
 /**
  * Bestätigen mit gescannter Packung (Spec 6e3, 3.): Herkunft (nur mit Werten; eine leere Packung ist noch nichts zum
  * Prüfen; „bitte prüfen“ nur, solange ein Feld markiert ist – die Quelle behält der Eintrag auch danach), Name, Menge
- * mit Einheit nach der Basis (ohne Basis Chips g/ml), bei je 100 g das Gewicht eines Stücks, Werte je 100 g/ml –
+ * mit Einheit nach der Basis und den Größen der Packung zum Antippen (ohne Basis Chips g/ml), bei je 100 g das Gewicht eines Stücks, Werte je 100 g/ml –
  * markiert, solange sie dem Scan gleichen – und die Vorschau. Leere Felder, die nur das Produkt braucht, sagen „Zum
  * Anlegen nötig“; den Knopf zeigt Bestätigen unter der Mahlzeit.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PackungEingabe(e: Eingaben, vm: EintragenViewModel) {
+internal fun PackungEingabe(e: Eingaben, packungsMengen: List<PackungsMenge>, vm: EintragenViewModel) {
     val p = e.packung ?: return
     val farben = FoodyTheme.farben
     val einheit = packungsEinheit(e.pBasis).symbol
@@ -66,6 +66,7 @@ internal fun PackungEingabe(e: Eingaben, vm: EintragenViewModel) {
     }
     FoodyTextfeld("Name", e.pName, onWert = vm::pName)
     Zahlfeld("Menge", e.pMenge, einheit = einheit, onWert = vm::pMenge)
+    PackungsMengen(packungsMengen, e.pMenge, packungsEinheit(e.pBasis), vm::packungsMenge)
     if (p.basis == null) {
         FlowRow(
             Modifier.selectableGroup(),

@@ -126,6 +126,18 @@ class EintragenPackungTest {
         assertEquals("7", e.pFett)
     }
 
+    /** Regel 57: Größen der Packung zum Antippen, aber nur in der Einheit ihrer Werte. */
+    @Test
+    fun packungsgroesseZumAntippen() {
+        vm.packungUebernehmen(haferflocken().copy(packungsgroesse = "4 x 125 g"))
+        val mengen = vm.zustand.value.packungsMengen
+        assertEquals(listOf("1 von 4 · 125 g", "Packung · 500 g"), mengen.map { it.text })
+        vm.packungsMenge(mengen.first())
+        assertEquals("125", e.pMenge)
+        vm.packungUebernehmen(haferflocken().copy(packungsgroesse = "1 l"))
+        assertEquals(emptyList(), vm.zustand.value.packungsMengen)
+    }
+
     @Test
     fun ohneNameUndBasis() {
         vm.packungUebernehmen(haferflocken(name = null, basis = null))

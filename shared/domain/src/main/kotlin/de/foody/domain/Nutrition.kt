@@ -33,6 +33,24 @@ data class NutritionResult(
         fun kcal(kj: BigDecimal): Int = kj.divide(KJ_JE_KCAL, 0, RoundingMode.HALF_UP).toInt()
 
         fun kcalToKj(kcal: BigDecimal): BigDecimal = kcal.multiply(KJ_JE_KCAL)
+
+        /**
+         * Energie einer Packung in kJ (Regel 56): Es gilt die aufgedruckte kcal-Zahl, damit Foody dieselbe zeigt.
+         * Hersteller rechnen beide Angaben getrennt aus den Makros (EU-Faktoren), ihr Verhältnis liegt darum zwischen
+         * 4,0 und 4,33 statt genau bei [KJ_JE_KCAL]. Passen [kcal] und [kj] auch damit nicht zusammen, ist eine der
+         * Zahlen falsch gelesen oder eingetippt; dann gilt [kj]. `null` ohne beide.
+         */
+        fun packungsKj(kcal: BigDecimal?, kj: BigDecimal?): BigDecimal? {
+            val ausKcal = kcal?.let(::kcalToKj) ?: return kj
+            if (kj == null) return ausKcal
+            val toleranz = kj.multiply(PACKUNG_TOLERANZ).add(PACKUNG_RUNDUNG_KJ)
+            return if ((ausKcal - kj).abs() <= toleranz) ausKcal else kj
+        }
+
+        private val PACKUNG_TOLERANZ = BigDecimal("0.05")
+
+        /** Beide Zahlen sind ganz gerundet: eine halbe kcal und ein halbes kJ, aufgerundet. */
+        private val PACKUNG_RUNDUNG_KJ = BigDecimal(3)
     }
 }
 

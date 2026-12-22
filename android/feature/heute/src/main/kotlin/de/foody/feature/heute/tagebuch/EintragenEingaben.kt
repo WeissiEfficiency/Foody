@@ -14,6 +14,7 @@ import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
 import de.foody.domain.NutrientBasis
 import de.foody.domain.StueckSchaetzung
+import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 
@@ -49,6 +50,8 @@ data class Eingaben(
     val portionen: String = "1",
     val zutatId: String? = null,
     val menge: String = "",
+    /** [menge] selbst getippt, nicht vorbelegt oder als Packungsgröße gewählt: Dann lässt ein Wechsel der Einheit sie stehen ([mengeFuer]). */
+    val mengeGetippt: Boolean = false,
     val einheit: MeasureUnit = MeasureUnit.GRAM,
     /**
      * Gramm je Stück, solange in Stück eingetragen wird: vorbelegt mit dem der Zutat, sonst geschätzt
@@ -156,6 +159,8 @@ data class EintragenZustand(
     val kcalDazu: Int? = null,
     /** Einheiten der gewählten Zutat, in denen sich ihre Werte rechnen lassen; Stück immer (mit [Eingaben.stueckG]). */
     val einheiten: List<MeasureUnit> = EINTRAGEN_EINHEITEN,
+    /** Bekannte Packungsgrößen zum Antippen, für die gewählte Zutat bzw. die gescannte Packung (Regel 57). */
+    val packungsMengen: List<PackungsMenge> = emptyList(),
     /** Die Zutat kennt kein eigenes Stückgewicht: [Eingaben.stueckG] ist geschätzt bzw. noch leer. */
     val stueckGeschaetzt: Boolean = false,
     /** „Zuletzt“: die jüngsten Einträge zum erneuten Eintragen (Regel 38), nur ohne Suchtext. */
@@ -177,4 +182,12 @@ data class EintragenZustand(
 const val MAX_TREFFER = 30
 
 /** Einheiten zur Auswahl beim Eintragen einer Zutat. */
-val EINTRAGEN_EINHEITEN = listOf(MeasureUnit.GRAM, MeasureUnit.MILLILITER, MeasureUnit.PIECE, MeasureUnit.TABLESPOON, MeasureUnit.TEASPOON)
+val EINTRAGEN_EINHEITEN = listOf(
+    MeasureUnit.GRAM, MeasureUnit.KILOGRAM, MeasureUnit.MILLILITER, MeasureUnit.LITER, MeasureUnit.PIECE, MeasureUnit.TABLESPOON,
+    MeasureUnit.TEASPOON,
+)
+
+/** Eine Packungsgröße als Knopf unter der Menge, etwa „½ Packung · 225 g“; ein Tipp setzt [menge] in [einheit] (g oder ml). */
+data class PackungsMenge(val name: String, val menge: BigDecimal, val einheit: MeasureUnit) {
+    val text: String get() = "$name · ${zahlText(menge)} ${einheit.symbol}"
+}
