@@ -12,6 +12,7 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 
 | Art | Was | Wo | Wann / Bedingung | Projekt |
 |---|---|---|---|---|
+| neu | Gemeinsame Bausteine (V13, ADR 0030): `:core:healthconnect` (`HealthConnectZugang`, `erlaubnisVertrag`, `erlaubnisseOeffnen`); `:core:gesundheit` baut mit `ErnaehrungZugang` darauf auf. Dass die Bausteine ohne `:core:data` bleiben, prüft nur das Review | `:core:healthconnect`, `:core:gesundheit`, `:feature:einstellungen` | – | V13 |
 | neu | Wochenüberblick (V12 Teil B, Regel 55): `Wochenueberblick.kt`, `Naehrwerte.wert`/`kennt`, `montagVon` (aus `:feature:woche` nach `:domain`), `TagebuchDao.zwischen`, Seite `Wochenueberblick*` mit Route `TagebuchWoche` | `:domain`, `:core:data`, `:feature:heute`, `:app` | – | V12 |
 | neu | Profil für Referenzwerte (V12 Teil A, ADR 0029): `Referenzwerte.kt` (Regel 54), Tabelle `profil` (Datenbank 15), `ProfilRepository`, Datensatz-Art `profil` (Protokoll 6), Sicherung Format 6, `ReferenzwerteAbschnitt` in den Einstellungen | `:domain`, `:core:data`, `:api-protocol`, `:feature:einstellungen` | – | V12 |
 | bedenken | Die Referenzwerte stehen fest im Code (DGE/ÖGE, 3. Auflage 2025, gelesen 22.12.2026); ändert die DGE einen Wert, zieht Foody ihn nicht nach | `Referenzwerte.kt` | Bei einer neuen Auflage | V12 |

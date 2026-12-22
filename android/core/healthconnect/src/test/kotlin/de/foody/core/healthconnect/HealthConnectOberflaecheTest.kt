@@ -1,4 +1,4 @@
-package de.foody.core.gesundheit
+package de.foody.core.healthconnect
 
 import android.content.ActivityNotFoundException
 import android.content.ContextWrapper
@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Der Weg zur Rechteverwaltung von Health Connect: erst die Rechte von Foody, dann die Einstellungen, sonst `false`. */
+/** Der Weg zur Rechteverwaltung von Health Connect: erst die Rechte der App, dann die Einstellungen, sonst `false`. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = android.app.Application::class)
 class HealthConnectOberflaecheTest {

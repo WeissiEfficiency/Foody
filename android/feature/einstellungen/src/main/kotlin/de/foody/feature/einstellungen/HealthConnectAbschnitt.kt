@@ -31,8 +31,8 @@ import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.core.gesundheit.ERLAUBNISSE
 import de.foody.core.gesundheit.GesundheitStatus
-import de.foody.core.gesundheit.erlaubnisVertrag
-import de.foody.core.gesundheit.erlaubnisseOeffnen
+import de.foody.core.healthconnect.erlaubnisVertrag
+import de.foody.core.healthconnect.erlaubnisseOeffnen
 
 /** Texte des Abschnitts „Health Connect“ (ADR 0028). */
 object HealthConnect {

@@ -1,6 +1,5 @@
 package de.foody.core.gesundheit
 
-import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -16,30 +15,26 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Der echte Zugang vor einem Ersatz-Client: Verfügbarkeit, Erlaubnis, Löschen je Tag und Schreiben in Stücken. */
+/** Foodys Zugang vor einem Ersatz für Health Connect: Erlaubnis, Löschen je Tag und über alles, nur Ernährung. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = android.app.Application::class)
-class HealthConnectZugangTest {
-    private val client = ErsatzClient()
-    private var status = HealthConnectClient.SDK_AVAILABLE
+class GesundheitZugangTest {
+    private val client = ErsatzHealthConnect()
     private val jetzt = Instant.parse("2026-12-21T12:00:00Z")
-    private val zugang = HealthConnectZugang({ status }, { client }, { jetzt })
-
-    private fun datensatz(i: Int): NutritionRecord {
-        val beginn = Instant.parse("2026-12-21T08:00:00Z").plusSeconds(i.toLong())
-        return NutritionRecord(
-            startTime = beginn, startZoneOffset = ZoneOffset.UTC, endTime = beginn.plusSeconds(1), endZoneOffset = ZoneOffset.UTC,
-            metadata = Metadata.manualEntry(clientRecordId = "t$i", clientRecordVersion = 1),
-        )
-    }
+    private val zugang = ErnaehrungZugang(client) { jetzt }
 
     @Test
-    fun verfuegbarNurMitSdkAvailable() {
+    fun verfuegbarUndSchreibenGehenDurch() = runTest {
         assertTrue(zugang.verfuegbar())
-        status = HealthConnectClient.SDK_UNAVAILABLE
+        client.verfuegbar = false
         assertFalse(zugang.verfuegbar())
-        status = HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED
-        assertFalse(zugang.verfuegbar())
+        val beginn = Instant.parse("2026-12-21T08:00:00Z")
+        val datensatz = NutritionRecord(
+            startTime = beginn, startZoneOffset = ZoneOffset.UTC, endTime = beginn.plusSeconds(1), endZoneOffset = ZoneOffset.UTC,
+            metadata = Metadata.manualEntry(clientRecordId = "t1", clientRecordVersion = 1),
+        )
+        zugang.schreiben(listOf(datensatz))
+        assertEquals(listOf<List<Any>>(listOf(datensatz)), client.geschrieben)
     }
 
     @Test
@@ -58,14 +53,6 @@ class HealthConnectZugangTest {
         val (typ, filter) = client.geloescht.single()
         assertEquals(NutritionRecord::class, typ)
         assertEquals(TimeRangeFilter.between(LocalDate.of(2026, 12, 21).atStartOfDay(), LocalDate.of(2026, 12, 22).atStartOfDay()), filter)
-    }
-
-    @Test
-    fun schreibenInStueckenZuHoechstens1000() = runTest {
-        zugang.schreiben((0 until 2500).map(::datensatz))
-        assertEquals(listOf(1000, 1000, 500), client.geschrieben.map { it.size })
-        zugang.schreiben(emptyList())
-        assertEquals(3, client.geschrieben.size)
     }
 
     @Test

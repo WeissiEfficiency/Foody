@@ -7,14 +7,15 @@ Sicherheit in `docs/security.md`. Der Verlauf der Phasen liegt im Git-Verlauf (S
 
 | Gruppe | Module |
 |---|---|
-| App unter `android/` | `:app` (Hülle), `:feature:{heute, rezepte, kochen, woche, einkauf, einstellungen, zutaten}`, `:core:{data, sync, scan, erkennung, gesundheit, designsystem, testing}`, `:katalog`, `:baselineprofile` |
+| App unter `android/` | `:app` (Hülle), `:feature:{heute, rezepte, kochen, woche, einkauf, einstellungen, zutaten}`, `:core:{data, sync, scan, erkennung, healthconnect, gesundheit, designsystem, testing}`, `:katalog`, `:baselineprofile` |
 | Gemeinsam unter `shared/` | `:domain` (reines Kotlin), `:api-protocol` (Protokoll 6) |
 | Server unter `server/` | `:server-sync` (Ktor + SQLite), `:server` (nur `main`, Docker-Image) |
 | Build | `build-logic/` (Convention-Plugins) |
 
 Abhängigkeiten nur nach unten: `:app` → `:feature:*` → `:core:*` → `:domain`/`:api-protocol`; `:server` →
 `:server-sync` → `:api-protocol`. Der Server kennt `:domain` nicht und hat keine Fachlogik. Features kennen sich nicht; was zwei brauchen, liegt in einem `:core`-Modul
-(ADR 0013). Gradle-Namen sind unabhängig von den Ordnern (`modul(name, ordner)` in `settings.gradle.kts`).
+(ADR 0013). `:domain`, `:core:designsystem` und `:core:healthconnect` bleiben frei von Foodys Daten (nie `:core:data`),
+damit eine zweite App sie nutzen kann (ADR 0030). Gradle-Namen sind unabhängig von den Ordnern (`modul(name, ordner)` in `settings.gradle.kts`).
 
 **Ruhende Stile** (ADR 0024, 0025): Nur Milchglas ist wählbar. Der Code der sechs übrigen Stile liegt je Modul in
 `src/stile/` (Tests in `src/testStile/`) und wird nur mit `-Pfoody.stile` gebaut; ohne den Schalter kommt
@@ -160,13 +161,23 @@ Fotoerkennung auf dem Handy (ADR 0017), ohne Server und ohne Netz.
 - `ErkennungLauf` hält den Ablauf im ViewModel (wie `ScanLauf`). `FotoGedaechtnis` merkt eigene Korrekturen unter dem
   Namen des Modells (`filesDir/fotoerkennung/`, höchstens 300).
 
+## `:core:healthconnect`
+
+Allgemeiner Zugang zu Health Connect (ADR 0030), `androidx.health.connect:connect-client` 1.1.0. Kennt weder Foodys
+Daten noch Hilt.
+
+- `HealthConnectZugang`: schmale Schnittstelle vor dem `HealthConnectClient` (verfügbar, verlangte Erlaubnisse erteilt,
+  beliebige `Record`s in Stücken zu 1.000 schreiben, eigene Datensätze einer Art in einem Zeitraum löschen);
+  `HealthConnectClientZugang` ist die echte, Tests nehmen einen Ersatz.
+- `erlaubnisVertrag` (Erlaubnis-Anfrage) und `erlaubnisseOeffnen` (Weg zur Rechteverwaltung). Berechtigungen und Alias
+  stehen im Manifest der App.
+
 ## `:core:gesundheit`
 
-Ernährung nach Health Connect (ADR 0028), `androidx.health.connect:connect-client` 1.1.0. Nur Schreiben, gelesen wird
-nichts.
+Ernährung nach Health Connect (ADR 0028), aufgebaut auf `:core:healthconnect`. Nur Schreiben, gelesen wird nichts.
 
-- `GesundheitZugang`: schmale Schnittstelle vor dem `HealthConnectClient` (verfügbar, Erlaubnis, Tag löschen, schreiben
-  in Stücken zu 1.000, alles löschen); `HealthConnectZugang` ist die echte, Tests nehmen einen Ersatz.
+- `GesundheitZugang`: was das Tagebuch von Health Connect braucht (verfügbar, Erlaubnis „Ernährung schreiben“, Tag
+  löschen, schreiben, alles löschen); `ErnaehrungZugang` setzt es über den `HealthConnectZugang` um.
 - `GesundheitAbbildung`: Tag → `NutritionRecord`s über `Gesundheitsdaten` (Regel 53), Offset des Tages aus der
   Systemzone, `Metadata.manualEntry` mit Tagebuch-ID und `updatedAt`, Gerät Handy (`TYPE_PHONE`) bzw. Tablet
   (`TYPE_UNKNOWN`, Health Connect kennt keinen Tablet-Typ).
@@ -176,7 +187,7 @@ nichts.
   beim Start beobachtet; ein wartender wird ersetzt, hinter einen laufenden kommt einer mit `APPEND_OR_REPLACE`).
 - `GesundheitEinstellung`: Schalter, letzter Lauf und Fehler in den Prefs `gesundheit` (nur dieses Gerät, nicht in
   Sync und Sicherung). `GesundheitSteuerung`/`GesundheitDienst` für die Einstellungen: Status, Einschalten (die letzten
-  30 Tage vormerken), Ausschalten (ein laufender Auftrag läuft zu Ende), Foody-Daten löschen; dazu Erlaubnis-Vertrag und Weg zur Rechteverwaltung.
+  30 Tage vormerken), Ausschalten (ein laufender Auftrag läuft zu Ende), Foody-Daten löschen.
 
 ## `:core:designsystem` und `:katalog`
 

@@ -361,7 +361,7 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 | V10 | Lücken-Liste: erfolglose Suchen lokal mitzählen | – |
 | V11 | Ernährung nach Health Connect schreiben, mit Vitaminen und Mineralstoffen | 🔴 |
 | V12 | Wochenüberblick im Tagebuch, mit Mikronährstoffen | 🟢 (Regeln 54, 55; ADR 0029) |
-| V13 | Gemeinsame Bausteine für die Sport-App in eigene Module (Designsystem, Rechenkern, Health Connect) | 🟢 vorbereitet |
+| V13 | Gemeinsame Bausteine für die Sport-App in eigene Module (Designsystem, Rechenkern, Health Connect) | 🟢 vorbereitet: Zugang zu Health Connect in `:core:healthconnect`; Designsystem und Rechenkern waren schon frei von Foodys Daten (ADR 0030) |
 | V14 | Datenkorrekturen: Ei-Stückgewicht ohne Schale, Startdaten gegen BLS abgleichen (Banane, Haferflocken), 12 unklare BLS-Quellen | 🟡 |
 | V15 | Fehlertexte mit ausreichendem Kontrast; markierte Felder nicht nur über Farbe (auch für den Bildschirmleser) | 🟡 |
 | V16 | Abnahme: Prüf-Tests aus `C:\Dev\Foody-Pruefung\` erneut, Suche ≥ 90 %, alle 10 Lebensmittel und der Beispieltag stimmen | – |

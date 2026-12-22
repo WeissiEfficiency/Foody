@@ -96,7 +96,8 @@ Gerät. Handy und Tablet bekommen dieselben Einträge über den Foody-Sync.
    Start, ohne zu schreiben. Ein eigener
    Knopf „Foody-Daten aus Health Connect löschen“ löscht nach Rückfrage alle Ernährungsdatensätze von Foody.
 10. **Modul `:core:gesundheit`** kapselt die Anbindung an Health Connect: Client, Erlaubnis, Aufgabe und Abbildung auf
-    `NutritionRecord`. Es ist zugleich der gemeinsame Baustein für die Sport-App (V13).
+    `NutritionRecord`. Seit ADR 0030 (V13) liegt der allgemeine Teil (Client, Erlaubnis-Anfrage) in
+    `:core:healthconnect`, dem gemeinsamen Baustein für die Sport-App; hier bleibt, was Foodys Tagebuch kennt.
 
 **Folgen:**
 

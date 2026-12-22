@@ -1,9 +1,9 @@
 package de.foody.core.gesundheit
 
-import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.time.TimeRangeFilter
+import de.foody.core.healthconnect.HealthConnectZugang
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -12,21 +12,21 @@ import java.time.ZonedDateTime
 /** Die einzige Erlaubnis, die Foody in Health Connect braucht: Ernährung schreiben. Gelesen wird nichts. */
 val ERLAUBNIS_ERNAEHRUNG: String = HealthPermission.getWritePermission(NutritionRecord::class)
 
-/** Höchstens so viele Datensätze je `insertRecords` (Health Connect: „at most 1000 records per write request“). */
-const val HOECHSTENS_JE_AUFRUF = 1000
+/** Die Erlaubnisse, die Foody anfragt: nur [ERLAUBNIS_ERNAEHRUNG]. */
+val ERLAUBNISSE: Set<String> = setOf(ERLAUBNIS_ERNAEHRUNG)
 
-/** Schmale Schnittstelle vor dem [HealthConnectClient]: alles, was Foody von Health Connect braucht; im Test ein Ersatz. */
+/** Alles, was Foodys Tagebuch von Health Connect braucht: Ernährung je Tag; im Test ein Ersatz. */
 interface GesundheitZugang {
-    /** Health Connect ist auf dem Gerät nutzbar (`getSdkStatus` = `SDK_AVAILABLE`); ab Android 14 Teil des Systems. */
+    /** Health Connect ist auf dem Gerät nutzbar ([HealthConnectZugang.verfuegbar]). */
     fun verfuegbar(): Boolean
 
-    /** Die Erlaubnis [ERLAUBNIS_ERNAEHRUNG] ist erteilt (`getGrantedPermissions`). */
+    /** Die Erlaubnis [ERLAUBNIS_ERNAEHRUNG] ist erteilt. */
     suspend fun erlaubt(): Boolean
 
     /** Löscht Foodys Ernährungsdatensätze von [datum], 0 bis 24 Uhr in der Ortszeit jedes Datensatzes. */
     suspend fun tagLoeschen(datum: LocalDate)
 
-    /** Schreibt [datensaetze] in Stücken zu höchstens [HOECHSTENS_JE_AUFRUF]. */
+    /** Schreibt [datensaetze], wenn nötig in mehreren Aufrufen ([HealthConnectZugang.schreiben]). */
     suspend fun schreiben(datensaetze: List<NutritionRecord>)
 
     /** Löscht alle Ernährungsdatensätze von Foody. */
@@ -34,37 +34,25 @@ interface GesundheitZugang {
 }
 
 /**
- * [GesundheitZugang] über den echten [HealthConnectClient]; [client] wird erst gebraucht, wenn Health Connect
- * [verfuegbar] ist.
- *
- * Gelöscht wird mit `deleteRecords(NutritionRecord::class, TimeRangeFilter)`. Laut Dokumentation des
- * `HealthConnectClient` trifft das nur die eigenen Datensätze: „Deletes any Record of the given recordType in the given
- * timeRangeFilter (automatically filtered to Record belonging to the calling application).“ Ernährung anderer Apps
- * bleibt also unberührt, auch beim Löschen über den ganzen Zeitbereich ([allesLoeschen]).
+ * [GesundheitZugang] über den allgemeinen [HealthConnectZugang]: immer [ERLAUBNISSE] und [NutritionRecord]. Gelöscht
+ * werden nur Foodys eigene Datensätze ([HealthConnectZugang.loeschen]); Ernährung anderer Apps bleibt unberührt, auch
+ * beim Löschen über den ganzen Zeitbereich ([allesLoeschen]).
  */
-class HealthConnectZugang(
-    private val sdkStatus: () -> Int,
-    client: () -> HealthConnectClient,
-    private val jetzt: () -> Instant = Instant::now,
-) : GesundheitZugang {
-    private val client by lazy(client)
+internal class ErnaehrungZugang(private val zugang: HealthConnectZugang, private val jetzt: () -> Instant = Instant::now) : GesundheitZugang {
+    override fun verfuegbar(): Boolean = zugang.verfuegbar()
 
-    override fun verfuegbar(): Boolean = sdkStatus() == HealthConnectClient.SDK_AVAILABLE
-
-    override suspend fun erlaubt(): Boolean = ERLAUBNIS_ERNAEHRUNG in client.permissionController.getGrantedPermissions()
+    override suspend fun erlaubt(): Boolean = zugang.erlaubt(ERLAUBNISSE)
 
     override suspend fun tagLoeschen(datum: LocalDate) {
-        client.deleteRecords(NutritionRecord::class, TimeRangeFilter.between(datum.atStartOfDay(), datum.plusDays(1).atStartOfDay()))
+        zugang.loeschen(NutritionRecord::class, TimeRangeFilter.between(datum.atStartOfDay(), datum.plusDays(1).atStartOfDay()))
     }
 
-    override suspend fun schreiben(datensaetze: List<NutritionRecord>) {
-        for (stueck in datensaetze.chunked(HOECHSTENS_JE_AUFRUF)) client.insertRecords(stueck)
-    }
+    override suspend fun schreiben(datensaetze: List<NutritionRecord>) = zugang.schreiben(datensaetze)
 
     /** Vom Beginn der Unix-Zeit bis zehn Jahre nach [jetzt]: weiter als jedes Tagebuch. */
     override suspend fun allesLoeschen() {
         val ende = ZonedDateTime.ofInstant(jetzt(), ZoneOffset.UTC).plusYears(ZEHN_JAHRE).toInstant()
-        client.deleteRecords(NutritionRecord::class, TimeRangeFilter.between(Instant.EPOCH, ende))
+        zugang.loeschen(NutritionRecord::class, TimeRangeFilter.between(Instant.EPOCH, ende))
     }
 
     private companion object {
