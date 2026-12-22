@@ -614,11 +614,55 @@ class EintragenViewModelTest {
     fun nurRechenbareEinheiten() = runTest {
         db.zutatDao().upsert(doener)
         vm.zutatWaehlen("z-doener")
-        assertEquals(listOf(MeasureUnit.GRAM, MeasureUnit.PIECE), vm.zustand.first().einheiten)
+        assertEquals(listOf(MeasureUnit.GRAM, MeasureUnit.KILOGRAM, MeasureUnit.PIECE), vm.zustand.first().einheiten)
         db.zutatDao().upsert(doener.copy(id = "z-milch", canonicalName = "Milch", densityGPerMl = BigDecimal("1.03")))
         vm.zurueck()
         vm.zutatWaehlen("z-milch")
         assertEquals(EINTRAGEN_EINHEITEN, vm.zustand.first().einheiten)
+    }
+
+    /** Regel 57: Die vorbelegte Menge passt sich der Einheit an, eine getippte bleibt stehen. */
+    @Test
+    fun einheitWechselnPasstNurVorbelegtesAn() = runTest {
+        db.zutatDao().upsert(doener)
+        vm.zutatWaehlen("z-doener")
+        fun nach(u: MeasureUnit) = vm.einheit(u).let { vm.zustand.value.eingaben.menge }
+        val zuseher = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.zustand.collect {} }
+        assertEquals(listOf("0,1", "1", "100"), listOf(nach(MeasureUnit.KILOGRAM), nach(MeasureUnit.PIECE), nach(MeasureUnit.GRAM)))
+        vm.menge("2")
+        assertEquals("2", nach(MeasureUnit.PIECE))
+        vm.menge("1,5")
+        assertEquals("1,5", nach(MeasureUnit.KILOGRAM))
+        assertEquals(2868, vm.zustand.first().kcalDazu, "1.500 g × 800 kJ je 100 g")
+        val e = gespeichert(vm.speichern())
+        assertEquals(MeasureUnit.KILOGRAM, e.einheit)
+        zuseher.cancel()
+    }
+
+    /** Regel 57: Packungsgröße des gescannten Produkts, sonst die übliche aus dem Katalog; ein Tipp setzt die Menge in g. */
+    @Test
+    fun packungsgroesseAlsMenge() = runTest {
+        OffProdukte(db) { 1L }.merken(
+            Packungswerte("Döner TK", NutrientBasis.PER_100_G, mapOf(Nutrient.ENERGY_KJ to BigDecimal(800)), "4000000000017", Packungswerte.QUELLE_OFF, packungsgroesse = "450 g"),
+        )
+        db.zutatDao().upsert(doener.copy(barcode = "4000000000017"))
+        vm.zutatWaehlen("z-doener")
+        val mengen = vm.zustand.first { it.packungsMengen.isNotEmpty() }.packungsMengen
+        assertEquals(listOf("½ Packung · 225 g", "Packung · 450 g"), mengen.map { it.text })
+        vm.einheit(MeasureUnit.PIECE)
+        vm.packungsMenge(mengen.last())
+        val z = vm.zustand.first { it.eingaben.einheit == MeasureUnit.GRAM }
+        assertEquals("450", z.eingaben.menge)
+        assertEquals(860, z.kcalDazu)
+        vm.einheit(MeasureUnit.KILOGRAM)
+        assertEquals("0,45", vm.zustand.first { it.eingaben.einheit == MeasureUnit.KILOGRAM }.eingaben.menge)
+        vm.einheit(MeasureUnit.PIECE)
+        assertEquals("1", vm.zustand.first { it.eingaben.einheit == MeasureUnit.PIECE }.eingaben.menge)
+
+        db.zutatDao().upsert(doener.copy(id = "z-mais", canonicalName = "Mais"))
+        vm.zurueck()
+        vm.zutatWaehlen("z-mais")
+        assertEquals(listOf("Dose · 285 g"), vm.zustand.first { it.packungsMengen.isNotEmpty() }.packungsMengen.map { it.text })
     }
 
     private val doener = ZutatEntity(

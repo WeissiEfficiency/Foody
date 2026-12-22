@@ -111,7 +111,7 @@ private fun PackungBestaetigen(z: EintragenZustand, vm: EintragenViewModel, aufn
             FoodyKnopf(ScanTexte.GALERIE, aufnahme.tabelleGalerie, art = KnopfArt.TEXT)
         }
     }
-    PackungEingabe(z.eingaben, vm)
+    PackungEingabe(z.eingaben, z.packungsMengen, vm)
 }
 
 /** Mahlzeitfoto: Vorschaubild, Fortschritt der Erkennung mit „Abbrechen“ bzw. ihre Meldung und die Felder. */

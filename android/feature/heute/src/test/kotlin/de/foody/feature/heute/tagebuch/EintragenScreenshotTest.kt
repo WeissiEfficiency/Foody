@@ -21,6 +21,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.foody.core.data.bls.BlsNachschlag
 import de.foody.core.data.db.FoodyDatenbank
+import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.data.zutaten.OffProdukte
@@ -198,5 +199,30 @@ class EintragenScreenshotTest {
         compose.onNodeWithText("Reispfanne").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(EINTRAGEN_SPEICHERN).fetchSemanticsNodes().isNotEmpty() }
         jeStil("bestaetigen_rezept")
+    }
+
+    /** Zutat mit Einheiten und Packungsgröße (Regel 57): Brot in Scheiben. */
+    @Test
+    fun bestaetigenZutat() {
+        runBlocking {
+            OffProdukte(db) { 1L }.merken(
+                Packungswerte(
+                    "Vollkornbrot", NutrientBasis.PER_100_G, mapOf(Nutrient.ENERGY_KJ to BigDecimal(900)), "4000000000024",
+                    Packungswerte.QUELLE_OFF, packungsgroesse = "500 g",
+                ),
+            )
+            db.zutatDao().upsert(
+                ZutatEntity(
+                    id = "z-brot", canonicalName = "Vollkornbrot", nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal(900),
+                    pieceWeightG = BigDecimal(50), barcode = "4000000000024", createdAt = 1, updatedAt = 1,
+                ),
+            )
+        }
+        val vm = zeigen()
+        compose.runOnIdle { vm.suche("Vollkornbrot") }
+        compose.waitUntil(5_000) { vm.zustand.value.zutaten.any { it.id == "z-brot" } }
+        compose.runOnIdle { vm.zutatWaehlen("z-brot") }
+        compose.warteAufText("Packung · 500 g")
+        jeStil("bestaetigen_zutat")
     }
 }

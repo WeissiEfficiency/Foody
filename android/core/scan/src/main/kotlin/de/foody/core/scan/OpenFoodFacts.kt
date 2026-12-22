@@ -15,7 +15,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import java.math.BigDecimal
-import java.math.RoundingMode
 
 /**
  * Wertet Antworten der Produktdatenbank Open Food Facts aus: ein Produkt (`/api/v2/product/{code}.json`) und die
@@ -65,9 +64,7 @@ object OpenFoodFacts {
         val n = produkt["nutriments"] as? JsonObject ?: return null
         fun zahl(key: String) = (n[key] as? JsonPrimitive)?.contentOrNull?.toBigDecimalOrNull()
         // energy_100g liefert Open Food Facts in kJ
-        val kj = zahl("energy-kj_100g")
-            ?: zahl("energy-kcal_100g")?.let(NutritionResult::kcalToKj)?.setScale(0, RoundingMode.HALF_UP)
-            ?: zahl("energy_100g")
+        val kj = NutritionResult.packungsKj(kcal = zahl("energy-kcal_100g"), kj = zahl("energy-kj_100g") ?: zahl("energy_100g"))
         val roh = buildMap {
             kj?.let { put(Nutrient.ENERGY_KJ, it) }
             felder.forEach { (nutrient, key) -> zahl(key)?.let { put(nutrient, it) } }

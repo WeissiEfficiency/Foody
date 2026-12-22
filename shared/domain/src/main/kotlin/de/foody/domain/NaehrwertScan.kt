@@ -1,7 +1,6 @@
 package de.foody.domain
 
 import java.math.BigDecimal
-import java.math.RoundingMode
 
 /**
  * Ein erkanntes Textelement (eine ML-Kit-Zeile) mit Position in Pixeln – ohne Android-Typen. [winkel]: Neigung der
@@ -69,14 +68,24 @@ object NaehrwertScan {
             else -> null
         }
         val werte = mutableMapOf<Nutrient, BigDecimal>()
-        for (zeile in zeilen) {
+        for ((i, zeile) in zeilen.withIndex()) {
             val klein = zeile.lowercase()
-            val treffer = regeln.firstOrNull { r -> r.stichwoerter.any { it in klein } } ?: continue
+            val treffer = regel(klein) ?: continue
             if (treffer.ausschluss.any { it in klein } || treffer.naehrwert in werte) continue
             val ab = treffer.stichwoerter.mapNotNull { s -> klein.indexOf(s).takeIf { it >= 0 } }.min()
-            wert(zeile.substring(ab), treffer.naehrwert)?.let { werte[treffer.naehrwert] = it }
+            val folge = if (treffer.naehrwert == Nutrient.ENERGY_KJ) kcalZeile(klein, zeilen.getOrNull(i + 1)) else ""
+            wert(zeile.substring(ab) + folge, treffer.naehrwert)?.let { werte[treffer.naehrwert] = it }
         }
         return ScanErgebnis(basis, plausibel(werte))
+    }
+
+    private fun regel(klein: String): Regel? = regeln.firstOrNull { r -> r.stichwoerter.any { it in klein } }
+
+    /** Viele Packungen drucken die kcal unter die kJ: die [naechste] Zeile, wenn die Energiezeile [klein] nur kJ nennt; sonst leer. */
+    private fun kcalZeile(klein: String, naechste: String?): String {
+        val folge = naechste?.lowercase() ?: return ""
+        val gehoertDazu = "kj" in klein && "kcal" !in klein && "kcal" in folge && "kj" !in folge && regel(folge) == null
+        return if (gehoertDazu) " $folge" else ""
     }
 
     /** Verwirft Unsinniges: Energie über 4000 kJ, mehr als 100 g (Natrium: 100.000 mg), Zucker über Kohlenhydraten. */
@@ -133,7 +142,7 @@ object NaehrwertScan {
         return (wert.mitte - bezeichnung.mitte).toDouble() / (wert.links - bezeichnung.links)
     }
 
-    /** Erste Zahl mit passender Einheit; Energie bevorzugt kJ, sonst kcal umgerechnet. „Spuren“ = 0. */
+    /** Erste Zahl mit passender Einheit; Energie nach der aufgedruckten kcal-Zahl ([NutritionResult.packungsKj]). „Spuren“ = 0. */
     private fun wert(text: String, n: Nutrient): BigDecimal? {
         val zahlen = zahlMitEinheit.findAll(text).map { m ->
             val einheit = m.groupValues[3].lowercase()
@@ -143,8 +152,8 @@ object NaehrwertScan {
             einheit to (if (energieTausender) BigDecimal(roh.replace(",", "")) else zahl(roh))
         }.toList()
         if (n == Nutrient.ENERGY_KJ) {
-            zahlen.firstOrNull { it.first == "kj" }?.let { return it.second }
-            return zahlen.firstOrNull { it.first == "kcal" }?.second?.let(NutritionResult::kcalToKj)?.setScale(0, RoundingMode.HALF_UP)
+            fun erste(einheit: String) = zahlen.firstOrNull { it.first == einheit }?.second
+            return NutritionResult.packungsKj(kcal = erste("kcal"), kj = erste("kj"))
         }
         zahlen.firstOrNull { it.first == "g" }?.let { return it.second }
         zahlen.firstOrNull { it.first == "mg" }?.let { return it.second.divide(BigDecimal(1000)) }

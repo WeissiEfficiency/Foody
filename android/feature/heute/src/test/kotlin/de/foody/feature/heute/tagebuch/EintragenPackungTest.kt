@@ -126,6 +126,38 @@ class EintragenPackungTest {
         assertEquals("7", e.pFett)
     }
 
+    /** Regel 57: Größen der Packung zum Antippen, aber nur in der Einheit ihrer Werte. */
+    @Test
+    fun packungsgroesseZumAntippen() {
+        vm.packungUebernehmen(haferflocken().copy(packungsgroesse = "4 x 125 g"))
+        val mengen = vm.zustand.value.packungsMengen
+        assertEquals(listOf("1 von 4 · 125 g", "Packung · 500 g"), mengen.map { it.text })
+        vm.packungsMenge(mengen.first())
+        assertEquals("125", e.pMenge)
+        vm.packungUebernehmen(haferflocken().copy(packungsgroesse = "1 l"))
+        assertEquals(emptyList(), vm.zustand.value.packungsMengen)
+    }
+
+    /** Aus „Zuletzt“ kommt eine Packung ohne Größe zurück; dann hilft das gemerkte Produkt zum Strichcode. */
+    @Test
+    fun packungsgroesseNachStrichcode() {
+        val zuletzt = haferflocken().copy(strichcode = "4001234567890", packungsgroesse = null)
+        assertEquals(listOf("½ Packung · 250 g", "Packung · 500 g"), gescannteMengen(zuletzt, mapOf("4001234567890" to "500 g")).map { it.text })
+        assertEquals(emptyList(), gescannteMengen(zuletzt, emptyMap()))
+    }
+
+    /** Ob eine Menge getippt ist, übersteht ein Prozessende: Danach passt sie sich der Einheit nicht plötzlich an. */
+    @Test
+    fun getippteMengeUeberstehtProzessende() {
+        val h = SavedStateHandle()
+        fun neu(s: SavedStateHandle) = halter.behalten(EintragenViewModel(s, HeuteRepository(db, EmptyCoroutineContext), TagebuchRepository(db) { 1L }, db, testScan(), keinErkenner, testErkennung(), testGedaechtnis(), testBls(), ZutatenRepository(db) { 1L })).sichtbar()
+        neu(h).run { oeffnen(heute, Mahlzeit.SNACK, auftrag = "seite-1"); menge("2") }
+        val nach = neu(h.nachProzessende())
+        nach.oeffnen(heute, Mahlzeit.SNACK, auftrag = "seite-1")
+        nach.einheit(MeasureUnit.KILOGRAM)
+        assertEquals("2", nach.zustand.value.eingaben.menge)
+    }
+
     @Test
     fun ohneNameUndBasis() {
         vm.packungUebernehmen(haferflocken(name = null, basis = null))

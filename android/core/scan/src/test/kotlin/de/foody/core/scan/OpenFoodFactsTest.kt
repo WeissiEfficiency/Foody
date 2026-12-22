@@ -27,7 +27,7 @@ class OpenFoodFactsTest {
         )!!
         assertEquals("Naturjoghurt 3,5 %", p.name)
         assertEquals(NutrientBasis.PER_100_G, p.basis)
-        assertEquals("276", p.wert(Nutrient.ENERGY_KJ))
+        assertEquals("276.144", p.wert(Nutrient.ENERGY_KJ), "66 kcal wie aufgedruckt (Regel 56)")
         assertEquals("3.5", p.wert(Nutrient.FAT_G))
         assertEquals("4.6", p.wert(Nutrient.SUGAR_G))
         assertEquals("4.1", p.wert(Nutrient.PROTEIN_G))
@@ -41,9 +41,18 @@ class OpenFoodFactsTest {
             json("""{"status":1,"product":{"product_name":"Saft","nutrition_data_per":"100ml","nutriments":{"energy-kcal_100g":45}}}"""),
             "123",
         )!!
-        assertEquals("188", p.wert(Nutrient.ENERGY_KJ))
+        assertEquals("188.28", p.wert(Nutrient.ENERGY_KJ))
         assertEquals(NutrientBasis.PER_100_ML, p.basis)
         assertEquals("Saft", p.name)
+    }
+
+    /** Regel 56: Es gelten die aufgedruckten kcal; widersprechen sich die Zahlen, ist eine vertippt, dann die kJ. */
+    @Test fun kcalWieAufDerPackung() {
+        fun kcal(kj: String, kcal: String) = OpenFoodFacts.auswerten(
+            json("""{"status":1,"product":{"product_name":"X","nutriments":{"energy-kj_100g":$kj,"energy-kcal_100g":$kcal}}}"""), "1",
+        )!!.kcal
+        assertEquals(350, kcal("1486", "350"), "aus den kJ wären es 355")
+        assertEquals(355, kcal("1486", "1486"), "kJ im kcal-Feld")
     }
 
     /**
