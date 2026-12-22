@@ -131,7 +131,7 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | Eintragen: Suchseite | 🟡 | Kein Autofokus, Menge nicht vorbelegt, Treffer ohne kcal, sieht anders aus als die übrigen Suchen | `Erfassen.kt` |
 | „Eintragen“, „Scannen“, „Foto“ auf Heute | 🟡 | Eintragen ist nur ein kleines ⊕-Symbol; Scannen und Foto gibt es nur über die Widgets | `Kapitelmarke.kt:88` |
 | Mahlzeit-Vorlagen / „wie gestern“ | 🔴 | Gibt es nicht | `Zuletzt.kt` |
-| Zutatenkatalog | 🟡 | Kategorien heißen anders als die Einkaufsabteilungen; Quelle nur als Freitext | `Startdaten.kt` |
+| Zutatenkatalog | 🟡 | Kategorien heißen anders als die Einkaufsabteilungen; Art und Herkunft stehen in Liste und Editor (vorher nur Freitext „Quelle“) | `Startdaten.kt` |
 | Widgets | 🟡 | Funktionieren, aber in Systemfarben statt Farbwelt; „Schnell eintragen“ verspricht mehr, als es tut | Vergleichsbilder |
 | Kontraste der Farbwelten | 🟢 | Alle zugesagten Paare halten den Mindestkontrast | Kontrast-Rechnung |
 | Kontrast der Fehlertexte | 🟢 | Eigenes Rot je Farbwelt, überall mindestens 4,5 (vorher 2,7–4,1 in 7 von 8) | `KontrastTest.fehlerAlsText` |

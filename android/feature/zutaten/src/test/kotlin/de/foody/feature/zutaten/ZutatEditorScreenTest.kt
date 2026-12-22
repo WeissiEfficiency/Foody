@@ -23,7 +23,9 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.scan.ZutatTreffer
 import de.foody.core.testing.ansage
 import de.foody.domain.IngredientCatalog
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.NutrientBasis
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -154,6 +156,71 @@ class ZutatEditorScreenTest {
         compose.waitForIdle()
         assertEquals(0, compose.onAllNodesWithText("Werte aus Open Food Facts – bitte prüfen").fetchSemanticsNodes().size)
         compose.onNode(hasSetTextAction() and hasText("Open Food Facts")).assertExists()
+    }
+
+    /** ADR 0026, Punkte 3, 4 und 7: Der Editor nennt Art, Marke und Herkunft; bei Open Food Facts mit Lizenz. */
+    private fun artUndHerkunft(id: String, art: String, herkunft: String) {
+        u.herkunftsBeispiele()
+        zeigen(id)
+        compose.onNodeWithText(art).assertExists()
+        compose.onNodeWithText(herkunft).assertExists()
+    }
+
+    @Test
+    fun startzutatZeigtHerkunft() {
+        artUndHerkunft("seed-reis", "Art: Zutat", "Herkunft: Startdaten")
+        compose.onNode(hasSetTextAction() and hasText("Näherungswert (Startdaten)")).assertExists()
+    }
+
+    @Test
+    fun blsZutatZeigtHerkunft() = artUndHerkunft("bls", "Art: Zutat", "Herkunft: BLS")
+
+    @Test
+    fun produktZeigtMarkeUndLizenz() {
+        artUndHerkunft("off", "Art: Produkt · Ferrero", "Herkunft: Open Food Facts (openfoodfacts.org), Lizenz ODbL")
+        compose.onNodeWithText("PRODUKT").assertExists()
+    }
+
+    @Test
+    fun eigeneAngabeZeigtHerkunft() = artUndHerkunft("eigen", "Art: Zutat", "Herkunft: Eigene Angabe")
+
+    @Test
+    fun werteOhneQuelle() = artUndHerkunft("ohne-quelle", "Art: Zutat", "Herkunft: nicht angegeben")
+
+    @Test
+    fun ohneWerte() = artUndHerkunft("ohne-werte", "Art: Zutat", "Herkunft: ohne Nährwerte")
+
+    /** Werte von Hand geändert: Der Editor nennt schon vor dem Speichern die Herkunft, die gespeichert wird. */
+    @Test
+    fun werteVonHandZeigenWasGespeichertWird() {
+        u.herkunftsBeispiele()
+        zeigen("bls")
+        feld("kcal").performTextReplacement("30")
+        compose.warteAufText("Herkunft nach dem Speichern: Eigene Angabe (bisher BLS)")
+        feld("kcal").performTextReplacement("28")
+        compose.warteAufText("Herkunft: BLS")
+        feld("kcal").performTextReplacement("30")
+        compose.onNodeWithText("Speichern").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Speichern").fetchSemanticsNodes().isNotEmpty() && fertig == 1 }
+        assertEquals(NaehrwertHerkunft.EIGENE_ANGABE, runBlocking { u.db.zutatDao().nachId("bls") }?.naehrwertHerkunft)
+    }
+
+    /** Regel 42: Ein Produkt aus Open Food Facts nennt nach einer Änderung von Hand weiter Quelle und Lizenz. */
+    @Test
+    fun openFoodFactsVonHandGeaendert() {
+        u.herkunftsBeispiele()
+        zeigen("off")
+        feld("kcal").performTextReplacement("530")
+        compose.warteAufText(
+            "Herkunft nach dem Speichern: Open Food Facts (openfoodfacts.org), Lizenz ODbL, von Hand geändert (bisher Open Food Facts)",
+        )
+        feld("kcal").performTextReplacement("539")
+        compose.warteAufText("Herkunft: Open Food Facts (openfoodfacts.org), Lizenz ODbL")
+        feld("kcal").performTextReplacement("530")
+        compose.onNodeWithText("Speichern").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Speichern").fetchSemanticsNodes().isNotEmpty() && fertig == 1 }
+        val z = runBlocking { u.db.zutatDao().nachId("off") }
+        assertEquals("Open Food Facts, von Hand geändert" to NaehrwertHerkunft.OPEN_FOOD_FACTS, z?.nutrientSource to z?.naehrwertHerkunft)
     }
 
     /** V15: Kategorie und Bezugsmenge sind je eine Gruppe, aus der genau eins gilt. */

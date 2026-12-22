@@ -15,10 +15,12 @@ import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.IngredientCatalog
 import de.foody.domain.MeasureUnit
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import de.foody.domain.NutritionResult
 import de.foody.domain.TagebuchArt
+import de.foody.domain.ZutatArt
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -412,6 +414,93 @@ class ZutatenRepositoryTest {
         assertNull(gespeichert("z").herkunftCode)
     }
 
+    /**
+     * Regel 42: Was der Editor vor dem Speichern als Art, Marke und Herkunft nennt ([angabenNach]), steht danach so in der
+     * Datenbank – für jede Art, Werte und Quelle zu ändern. Ausgang ist ein Grundlebensmittel aus dem BLS, ein Produkt aus
+     * Open Food Facts ([Fall.off] mit seinem Quellentext) oder eine Zutat ohne Quelle.
+     */
+    @Test
+    fun angabenVorDemSpeichernStimmen() = runTest {
+        val scan = packung(mapOf(Nutrient.ENERGY_KJ to BigDecimal("1500")), strichcode = "4001234567890").copy(marke = "Kölln")
+        val scanMl = scan.copy(basis = NutrientBasis.PER_100_ML)
+        val bls = "BLS 4.0 (MRI): Hafer"
+        val off = "Open Food Facts"
+        val geaendert = "Open Food Facts, von Hand geändert"
+        val faelle = listOf(
+            Fall("unverändert", bls, bls) { it },
+            Fall("nur Name", bls, bls) { it.copy(name = "Hafer fein") },
+            Fall("Wert von Hand", bls, EIGENE_ANGABE) { it.copy(kcal = "300") },
+            Fall("Basis von Hand", bls, EIGENE_ANGABE) { it.copy(basis = NutrientBasis.PER_100_ML) },
+            Fall("Quelle von Hand", bls, "Kochbuch") { it.copy(quelle = "Kochbuch") },
+            Fall("Quelle geleert", bls, null) { it.copy(quelle = "") },
+            Fall("Werte geleert", bls, null) { it.copy(kcal = "", eiweiss = "") },
+            Fall("nur kcal geleert", bls, EIGENE_ANGABE) { it.copy(kcal = "") },
+            Fall("Strichcode dazu", bls, bls, ZutatArt.PRODUKT) { it.copy(strichcode = "4001234567891") },
+            Fall("Packung", bls, off, ZutatArt.PRODUKT, "Kölln", scan) { it.mitPackung(scan).first },
+            Fall("Packung, dann Quelle von Hand", bls, "Etikett", ZutatArt.PRODUKT, null, scan) { it.mitPackung(scan).first.copy(quelle = "Etikett") },
+            Fall("Packung, dann Wert von Hand", bls, geaendert, ZutatArt.PRODUKT, "Kölln", scan) { it.mitPackung(scan).first.copy(kcal = "300") },
+            // Zurück auf den Wert von vor dem Scan: Für die Packung ist das eine Änderung
+            Fall("Packung, dann alter Wert", bls, geaendert, ZutatArt.PRODUKT, "Kölln", scan) { it.mitPackung(scan).first.copy(kcal = it.kcal) },
+            Fall("Packung, dann Wert, den sie nicht hat", bls, geaendert, ZutatArt.PRODUKT, "Kölln", scan) { it.mitPackung(scan).first.copy(salz = "1") },
+            Fall("Packung mit Basiswechsel", bls, off, ZutatArt.PRODUKT, "Kölln", scanMl) { it.mitPackung(scanMl).first },
+            Fall("Packung mit Basiswechsel, dann Wert von Hand", bls, geaendert, ZutatArt.PRODUKT, "Kölln", scanMl) {
+                it.mitPackung(scanMl).first.copy(eiweiss = "3")
+            },
+            Fall("ohne Quelle, unverändert", null, null) { it },
+            Fall("ohne Quelle, Wert von Hand", null, EIGENE_ANGABE) { it.copy(kcal = "300") },
+            Fall("ohne Quelle, Packung", null, off, ZutatArt.PRODUKT, "Kölln", scan) { it.mitPackung(scan).first },
+            Fall.off("Strichcode entfernt", off, off) { it.copy(strichcode = "") },
+            Fall.off("Wert von Hand", off, geaendert) { it.copy(kcal = "300") },
+            Fall.off("Basis von Hand", off, geaendert) { it.copy(basis = NutrientBasis.PER_100_ML) },
+            Fall.off("gleicher Wert, anders getippt", off, off) { it.copy(eiweiss = "10,0 ") },
+            Fall.off("nur Dichte", off, off) { it.copy(dichte = "0,5") },
+            Fall.off("Wert und Quelle von Hand", off, "Etikett") { it.copy(kcal = "300", quelle = "Etikett") },
+            Fall.off("Werte geleert", off, null) { it.copy(kcal = "", eiweiss = "") },
+            Fall.off("noch einmal von Hand", geaendert, geaendert) { it.copy(kcal = "300") },
+            Fall.off("geändert, nur Name", geaendert, geaendert) { it.copy(name = "Creme") },
+            Fall.off("geändert, dann neuer Scan", geaendert, off, scan) { it.mitPackung(scan).first },
+            Fall.off("geändert, neuer Scan, Wert von Hand", geaendert, geaendert, scan) { it.mitPackung(scan).first.copy(eiweiss = "3") },
+        )
+        faelle.forEachIndexed { i, f ->
+            val z = zutat("z$i", "Hafer $i") {
+                val werte = it.copy(
+                    nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("1400"), protein = BigDecimal("10"), nutrientSource = f.vorher,
+                )
+                if (f.produkt) werte.copy(art = ZutatArt.PRODUKT, barcode = "4001234567892", marke = "Ferrero", herkunftCode = "4001234567892") else werte
+            }
+            val geladen = gespeichert(z.id)
+            val vorher = ZutatEntwurf.aus(geladen)
+            val nachher = f.aendern(vorher)
+            val angaben = geladen.angabenNach(vorher, nachher, f.scan)
+            assertEquals(ZutatErgebnis.Gespeichert(z.id), repo.speichern(z.id, vorher, nachher, f.scan), f.was)
+            val neu = gespeichert(z.id)
+            assertEquals(listOf(f.quelle, f.art, f.marke), listOf(neu.nutrientSource, neu.art, neu.marke), f.was)
+            assertEquals(Triple(neu.naehrwertHerkunft, neu.art, neu.marke), Triple(angaben.herkunft, angaben.art, angaben.marke), f.was)
+            assertEquals(neu.energyKj != null || neu.protein != null, angaben.mitWerten, f.was)
+            assertEquals(f.quelle == geaendert, angaben.vonHand, f.was)
+            assertEquals(geladen.naehrwertHerkunft to (f.vorher == geaendert), angaben.bisher to angaben.bisherVonHand, f.was)
+            repo.loeschen(z.id)
+        }
+    }
+
+    /** Fall zu [angabenVorDemSpeichernStimmen]: Quellentext [vorher] → [quelle], dazu Art und Marke nach dem Speichern. */
+    private class Fall(
+        val was: String,
+        val vorher: String?,
+        val quelle: String?,
+        val art: ZutatArt = ZutatArt.ZUTAT,
+        val marke: String? = null,
+        val scan: Packungswerte? = null,
+        val produkt: Boolean = false,
+        val aendern: (ZutatEntwurf) -> ZutatEntwurf,
+    ) {
+        companion object {
+            /** Ausgang: Produkt aus Open Food Facts mit Strichcode und Marke „Ferrero“; ein Scan bringt „Kölln“ mit. */
+            fun off(was: String, vorher: String, quelle: String?, scan: Packungswerte? = null, aendern: (ZutatEntwurf) -> ZutatEntwurf) =
+                Fall("Open Food Facts: $was", vorher, quelle, ZutatArt.PRODUKT, scan?.marke ?: "Ferrero", scan, produkt = true, aendern)
+        }
+    }
+
     @Test
     fun scanKcalGeaendertRechnet() = runTest {
         val vorher = ZutatEntwurf.aus(zutat("z", "Hafer"))
@@ -447,7 +536,7 @@ class ZutatenRepositoryTest {
     }
 
     @Test
-    fun erneuterScanBehaeltQuelle() = runTest {
+    fun erneuterScanBehaeltQuelleMitZusatz() = runTest {
         val z = zutat("z", "Hafer") {
             it.copy(nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("1400"), fat = BigDecimal("6"), nutrientSource = "Open Food Facts")
         }
@@ -457,7 +546,7 @@ class ZutatenRepositoryTest {
         assertEquals(vorher.quelle, nachher.quelle)
         repo.speichern("z", vorher, nachher.copy(fett = "7,5"), scan = p)
         val neu = gespeichert("z")
-        assertEquals("Open Food Facts", neu.nutrientSource)
+        assertEquals("Open Food Facts, von Hand geändert", neu.nutrientSource, "Fett nach dem Scan geändert")
         assertEquals(BigDecimal("1500"), neu.energyKj)
         assertEquals(BigDecimal("7.5"), neu.fat)
     }
@@ -473,7 +562,9 @@ class ZutatenRepositoryTest {
 
     @Test
     fun ohneScanWeiterEigeneAngabe() = runTest {
-        val z = zutat("z", "Hafer") { it.copy(nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("1400"), nutrientSource = "Open Food Facts") }
+        val z = zutat("z", "Hafer") {
+            it.copy(nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal("1400"), nutrientSource = "Näherungswert (Startdaten)")
+        }
         val vorher = ZutatEntwurf.aus(z)
         repo.speichern("z", vorher, vorher.copy(eiweiss = "12"))
         assertEquals(EIGENE_ANGABE, gespeichert("z").nutrientSource)

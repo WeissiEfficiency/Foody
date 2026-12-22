@@ -202,7 +202,8 @@ Einzige Quelle für das Aussehen (ADR 0012, 0015). Ohne Abhängigkeit zu `:core:
   `Seitenkopf`, `RunderKnopf`, `FoodyKnopf`, `FoodyChip`, `FoodyMenue`, `Suchfeld`, `Kachel`, `Rezeptkarte`,
   `FoodyTextfeld` (Fehler, Einheit, `vorausgefuellt`: Akzentfarbe und Symbol mit der Herkunft als Beschreibung für
   TalkBack; Legende `VorausgefuelltHinweis`), `Naehrwertbalken`, `Zucker.kt`, `FoodyFrage`, `VerwerfenFrage`,
-  `Zahltexte.kt` (`kcalText`, „1.234 kcal“).
+  `Zahltexte.kt` (`kcalText`, „1.234 kcal“), `Herkunftsnamen.kt` (Wörter für Art, Marke und Herkunft, Lizenz von Open
+  Food Facts; für Eintragen, Katalog und Einstellungen).
 - `stil/`: Gerüst der ruhenden Stile, siehe oben.
 - **Kontrast:** WCAG 2.2 AA gilt ohne Unschärfe gegen die ungünstigste Stelle des Verlaufs; `KontrastTest` rechnet jedes
   Farbpaar für jede Farbwelt hell und dunkel nach. Fehlertext (`colorScheme.error`) kommt aus `StilWerte.fehler`, je
@@ -276,7 +277,7 @@ Heute, Tagebuch und Eintragen.
     Erfolglose Suchen zählt `SuchLuecken` (Regel 45).
   - Bestätigen: je nach Quelle Portionen, Menge mit Einheit, Packung (`PackungEingabe`), Foto oder freie Felder mit
     Hinweisen bei unplausiblen Werten (Regel 40, Texte in `:core:data` `WerteHinweise`); darunter die Mahlzeit als
-    Pillen (`MahlzeitZeile`), auf den freien Wegen „Als Produkt anlegen“ (Regel 37, legt eine Zutat an) mit „Gibt es
+    Pillen (`MahlzeitZeile`), auf den freien Wegen „Als Produkt anlegen“ (Regel 37, legt ein Produkt im Katalog an) mit „Gibt es
     schon“ (Regel 49), fest unten „Eintragen“. Fallen Werte auf, fragen beide Knöpfe erst nach (`wertePruefung`).
   - Sofort-Start (`SofortStart.FOTO`, `SCANNEN`, `TABELLE`) aus Heute und Widgets: Kamera, Scanner bzw. Kamera für
     die Nährwerttabelle gleich beim Öffnen (Scanner und Tabelle nur mit Play-Diensten); während das Tabellenfoto
@@ -311,7 +312,8 @@ Heute, Tagebuch und Eintragen.
   Sync gesperrt.
 - **`:feature:zutaten`:** Zutatenkatalog (aus den Einstellungen): Liste mit Filtern, Editor mit Scan-Knopf (speichert
   nur geänderte Felder; fallen geänderte Nährwerte auf, erst nach Rückfrage, Regel 40), Zusammenführen, „Namen
-  vereinheitlichen“.
+  vereinheitlichen“. Beide nennen Art, Marke und Herkunft (Regel 42): die Liste in der Nebenzeile (`katalogZeile`), der
+  Editor über dem Feld „Quelle“, und zwar so, wie „Speichern“ sie ablegt (`angabenNach` in `:core:data`).
 
 ## Server (`:server-sync`, `:server`)
 

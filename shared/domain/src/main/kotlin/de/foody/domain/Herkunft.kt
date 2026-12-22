@@ -43,6 +43,21 @@ enum class NaehrwertHerkunft {
             }
         }
 
+        /**
+         * Wurden Werte aus Open Food Facts danach von Hand geändert? Das steht als [VON_HAND] am Ende des Quellentexts,
+         * ohne eigene Spalte (Regel 42); die Herkunft bleibt [OPEN_FOOD_FACTS]. Bei jeder anderen Herkunft nie.
+         */
+        fun vonHandGeaendert(quelle: String?): Boolean = ausQuelle(quelle) == OPEN_FOOD_FACTS && quelle.orEmpty().trim().endsWith(VON_HAND)
+
+        /** Quellentext mit dem Zusatz [VON_HAND], höchstens einmal und nie länger als [QUELLE_MAX]. */
+        fun mitVonHand(quelle: String): String = quelle.trim().removeSuffix(VON_HAND).take(QUELLE_MAX - VON_HAND.length) + VON_HAND
+
+        /** Zusatz im Quellentext eines Produkts aus Open Food Facts, dessen Werte von Hand geändert wurden. */
+        const val VON_HAND = ", von Hand geändert"
+
+        /** Längster Quellentext, den der Sync annimmt. */
+        private const val QUELLE_MAX = 200
+
         const val BLS_PRAEFIX = "BLS 4.0 (MRI): "
         const val STARTDATEN_TEXT = "Näherungswert (Startdaten)"
         const val USDA_PRAEFIX = "USDA FoodData Central "

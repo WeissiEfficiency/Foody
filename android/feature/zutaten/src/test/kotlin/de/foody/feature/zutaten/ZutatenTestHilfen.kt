@@ -71,6 +71,19 @@ internal class ZutatenTestUmgebung {
         aendern(ZutatEntity(id = id, canonicalName = name, createdAt = 1, updatedAt = 1)).also { db.zutatDao().upsert(it) }
     }
 
+    /** Je ein Beispiel für Art und Herkunft (ADR 0026): Startdaten, BLS, Open Food Facts, eigen, ohne Quelle, ohne Werte. */
+    fun herkunftsBeispiele() {
+        fun werte(id: String, name: String, kj: String, quelle: String?, aendern: (ZutatEntity) -> ZutatEntity = { it }) = zutat(id, name) {
+            aendern(it.copy(nutrientBasis = NutrientBasis.PER_100_G, energyKj = BigDecimal(kj), nutrientSource = quelle))
+        }
+        werte("seed-reis", "Reis", "1502", "Näherungswert (Startdaten)") { it.copy(category = "Trockenwaren") }
+        werte("bls", "Lauch", "117", "BLS 4.0 (MRI): Porree roh") { it.copy(herkunftCode = "G370100") }
+        werte("off", "Nuss-Nougat-Creme", "2255", "Open Food Facts") { it.copy(barcode = "4008400401621", marke = "Ferrero") }
+        werte("eigen", "Omas Kekse", "1883", "Eigene Angabe")
+        werte("ohne-quelle", "Altes Öl", "3699", null)
+        zutat("ohne-werte", "Meine Würze")
+    }
+
     /** Rezept [name] mit je einer Zeile auf die [zutaten]. */
     fun rezept(id: String, name: String, vararg zutaten: String) = runBlocking {
         db.rezeptDao().upsert(
@@ -124,6 +137,10 @@ fun ComposeTestRule.pruefeNichtsAbgeschnitten() {
         }
     assertTrue(abgeschnitten.isEmpty(), "abgeschnitten: $abgeschnitten")
 }
+
+/** Name und Marke, die nicht in eine Zeile passen. */
+const val LANGER_NAME = "Bio-Haselnuss-Kakao-Aufstrich mit extra viel Haselnuss und wenig Zucker"
+const val LANGE_MARKE = "Molkereigenossenschaft Oberbayerische Voralpenregion"
 
 /** Strichcode, den [TestScan] immer liest. */
 const val TEST_CODE = "4000000000000"

@@ -2,7 +2,9 @@ package de.foody.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Regel 42: Herkunft der Nährwerte aus dem bisherigen Freitext (ADR 0026). */
 class HerkunftTest {
@@ -32,6 +34,22 @@ class HerkunftTest {
             NaehrwertHerkunft.STARTDATEN,
             NaehrwertHerkunft.ausQuelle("berechnet aus BLS 4.0 (MRI): Butter + Weizenmehl Type 405 (1:1)"),
         )
+    }
+
+    /** Von Hand geänderte Werte aus Open Food Facts: Die Herkunft bleibt, der Zusatz steht einmal im Quellentext. */
+    @Test fun vonHandGeaendertBleibtOpenFoodFacts() {
+        val quelle = NaehrwertHerkunft.mitVonHand("Open Food Facts")
+        assertEquals("Open Food Facts, von Hand geändert", quelle)
+        assertEquals(quelle, NaehrwertHerkunft.mitVonHand("$quelle "), "nicht mehrfach")
+        assertEquals(NaehrwertHerkunft.OPEN_FOOD_FACTS, NaehrwertHerkunft.ausQuelle(quelle))
+        assertTrue(NaehrwertHerkunft.vonHandGeaendert(quelle))
+        assertFalse(NaehrwertHerkunft.vonHandGeaendert("Open Food Facts"))
+        assertFalse(NaehrwertHerkunft.vonHandGeaendert("Kochbuch, von Hand geändert"), "nur bei Open Food Facts")
+        assertFalse(NaehrwertHerkunft.vonHandGeaendert(null))
+        // Der Sync-Server nimmt höchstens 200 Zeichen an
+        val lang = NaehrwertHerkunft.mitVonHand("Open Food Facts " + "x".repeat(200))
+        assertEquals(200, lang.length)
+        assertTrue(NaehrwertHerkunft.vonHandGeaendert(lang))
     }
 
     @Test fun schweizerNaehrwertdatenbankIstStartdaten() {

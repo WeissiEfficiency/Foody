@@ -1,12 +1,16 @@
 package de.foody.feature.zutaten
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.data.db.ZusatzNaehrwerte
 import de.foody.core.data.zutaten.ZUCKER_UEBER_KH
 import de.foody.core.data.zutaten.ZutatEntwurf
 import de.foody.core.data.zutaten.ZutatFeld
+import de.foody.core.testing.nachProzessende
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.NutrientBasis
 import de.foody.domain.NutritionResult
+import de.foody.domain.ZutatArt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.GlobalScope
@@ -92,6 +96,40 @@ class ZutatEditorViewModelTest {
         assertTrue(vm.zustand.value.fehler.isEmpty())
         vm.feldFertig(ZutatFeld.KCAL)
         assertEquals(mapOf(ZutatFeld.KCAL to "0 bis 1.000"), vm.zustand.value.fehler)
+    }
+
+    /**
+     * Regel 42: Ist der Strichcode oder ein Nährwert gerade ungültig (halb getippt), bleiben Art und Herkunft stehen, wie
+     * sie mit den letzten gültigen Eingaben waren; nach einem Prozessende mit ungültiger Eingabe die gespeicherten.
+     */
+    @Test
+    fun ungueltigeEingabenLassenDieAngabenStehen() {
+        u.herkunftsBeispiele()
+        val h = SavedStateHandle()
+        val vm = u.editor(h)
+        vm.laden("bls")
+        warte { vm.zustand.value.geladen }
+        fun ZutatEditorViewModel.angaben() = zustand.value.angaben?.let { Triple(it.art, it.herkunft, it.mitWerten) }
+        val bls = Triple(ZutatArt.ZUTAT, NaehrwertHerkunft.BLS, true)
+        assertEquals(bls, vm.angaben())
+        vm.aendern(vm.entwurf().copy(strichcode = "4001"))
+        assertEquals(bls, vm.angaben(), "Strichcode halb getippt")
+        vm.aendern(vm.entwurf().copy(strichcode = "40012345"))
+        assertEquals(bls.copy(first = ZutatArt.PRODUKT), vm.angaben())
+        vm.aendern(vm.entwurf().copy(strichcode = "", kcal = "30"))
+        val eigen = Triple(ZutatArt.ZUTAT, NaehrwertHerkunft.EIGENE_ANGABE, true)
+        assertEquals(eigen, vm.angaben())
+        vm.aendern(vm.entwurf().copy(kcal = "30,,"))
+        assertEquals(eigen, vm.angaben(), "kcal ungültig")
+
+        val nach = u.editor(h.nachProzessende())
+        nach.laden("bls")
+        warte { nach.zustand.value.geladen }
+        assertEquals("30,,", nach.entwurf().kcal)
+        assertEquals(bls, nach.angaben(), "nichts Gültiges bekannt: wie gespeichert")
+        // Ein Fehler in einem anderen Feld hält nichts an
+        nach.aendern(nach.entwurf().copy(kcal = "30", dichte = "9"))
+        assertEquals(eigen, nach.angaben())
     }
 
     @Test

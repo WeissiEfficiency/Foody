@@ -2,9 +2,14 @@ package de.foody.core.data.zutaten
 
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.IngredientCatalog
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.NutritionResult
+import de.foody.domain.ZutatArt
 
-/** Eine Zeile des Zutatenkatalogs; [kcal] je 100 g/ml, `null` ohne Nährwerte; [eigen] = keine Startzutat. */
+/**
+ * Eine Zeile des Zutatenkatalogs; [kcal] je 100 g/ml, `null`, wenn sie fehlen; [mitWerten]: kcal oder ein Makro bekannt;
+ * [eigen] = keine Startzutat; [herkunft] der Nährwerte, [vonHand] = aus Open Food Facts und danach von Hand geändert.
+ */
 data class ZutatKurz(
     val id: String,
     val name: String,
@@ -13,9 +18,14 @@ data class ZutatKurz(
     val rezepte: Int,
     val strichcode: String?,
     val eigen: Boolean,
+    val art: ZutatArt = ZutatArt.ZUTAT,
+    val marke: String? = null,
+    val herkunft: NaehrwertHerkunft? = null,
+    val mitWerten: Boolean = kcal != null,
+    val vonHand: Boolean = false,
 )
 
-/** Filterchips des Katalogs; mehrere gelten zusammen. */
+/** Filterchips des Katalogs; mehrere gelten zusammen. „Ohne Nährwerte“ findet auch, wo nur die kcal fehlen. */
 enum class ZutatFilter { OHNE_NAEHRWERTE, EIGENE, UNBENUTZT, MIT_STRICHCODE }
 
 private fun ZutatFilter.passt(z: ZutatKurz): Boolean = when (this) {
@@ -49,4 +59,9 @@ internal fun ZutatEntity.kurz(rezepte: Int): ZutatKurz = ZutatKurz(
     rezepte = rezepte,
     strichcode = barcode,
     eigen = !id.startsWith(START_PRAEFIX),
+    art = art,
+    marke = marke,
+    herkunft = naehrwertHerkunft,
+    mitWerten = hatNaehrwerte(),
+    vonHand = NaehrwertHerkunft.vonHandGeaendert(nutrientSource),
 )

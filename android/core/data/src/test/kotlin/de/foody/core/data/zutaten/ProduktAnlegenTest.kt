@@ -6,6 +6,7 @@ import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.ZutatEntity
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
+import de.foody.domain.ZutatArt
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -88,6 +89,22 @@ class ProduktAnlegenTest {
         assertNull(angelegt(repo.produktAnlegen("Riegel", werte(code = "400"))).barcode, "trägt schon eine andere Zutat")
         assertEquals("401", angelegt(repo.produktAnlegen("Riegel", werte(code = "401"))).barcode)
         assertEquals("401", angelegt(repo.produktAnlegen("Riegel", werte(code = "402"))).barcode, "der eigene bleibt")
+    }
+
+    /**
+     * Immer ein Produkt (Regel 37): ohne Strichcode, mit einem schon vergebenen (die Marke der Packung bleibt) und beim
+     * Aktualisieren einer gleichnamigen Zutat; eine andere Zutat bleibt, wie sie ist.
+     */
+    @Test
+    fun immerEinProdukt() = runTest {
+        assertEquals(ZutatArt.PRODUKT, angelegt(repo.produktAnlegen("Riegel", werte())).art, "ohne Strichcode")
+        db.zutatDao().upsert(ZutatEntity(id = "a", canonicalName = "Anderes", barcode = "400", createdAt = 1, updatedAt = 1))
+        val vergeben = angelegt(repo.produktAnlegen("Creme", werte(code = "400").copy(marke = "Ferrero", quelle = "Open Food Facts")))
+        assertEquals(Triple(ZutatArt.PRODUKT, "Ferrero", null), Triple(vergeben.art, vergeben.marke, vergeben.barcode))
+        db.zutatDao().upsert(ZutatEntity(id = "k", canonicalName = "Kekse", createdAt = 1, updatedAt = 1))
+        db.zutatDao().upsert(ZutatEntity(id = "m", canonicalName = "Mehl", createdAt = 1, updatedAt = 1))
+        assertEquals("k" to ZutatArt.PRODUKT, angelegt(repo.produktAnlegen("Kekse", werte())).let { it.id to it.art })
+        assertEquals(ZutatArt.ZUTAT, db.zutatDao().nachId("m")?.art)
     }
 
     @Test

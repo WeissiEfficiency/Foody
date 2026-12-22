@@ -2,8 +2,10 @@ package de.foody.feature.heute.tagebuch
 
 import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.zutaten.Packungswerte
+import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
+import de.foody.domain.ZutatArt
 import java.math.BigDecimal
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,5 +57,27 @@ class LebensmittelsucheTest {
         val zeilen = suchtreffer("Cornflakes", emptyList(), leer, BlsSuchergebnis.LEER, off).lebensmittel
         assertEquals(listOf("Open Food Facts · 478 kcal je 100 g"), zeilen.map { it.info })
         assertEquals("Open Food Facts · Haribo · 478 kcal je 100 g", offInfo(produkt("2", "Goldbären", "Haribo")))
+    }
+
+    /** Katalogtreffer nennen die Marke wie der Zutatenkatalog: nur, wenn sie nicht schon im Namen steht. */
+    @Test fun katalogtrefferNenntArtUndMarke() {
+        val z = ZutatEntity(id = "z", canonicalName = "Goldbären", energyKj = BigDecimal(2000), createdAt = 1, updatedAt = 1)
+        assertEquals("Zutat · 478 kcal je 100 g", katalogInfo(z))
+        val p = z.copy(art = ZutatArt.PRODUKT, marke = "Haribo")
+        assertEquals("Produkt · Haribo · 478 kcal je 100 g", katalogInfo(p))
+        assertEquals("Produkt · 478 kcal je 100 g", katalogInfo(p.copy(canonicalName = "Haribo Goldbären")))
+        assertEquals("Produkt · Haribo · ohne Nährwerte", katalogInfo(p.copy(energyKj = null)))
+        assertEquals("Produkt · Haribo · ohne kcal", katalogInfo(p.copy(energyKj = null, fat = BigDecimal.ONE)))
+    }
+
+    /** ADR 0026, Punkt 7: Auch als eigenes Produkt im Katalog nennt ein Treffer Open Food Facts; andere Quellen nicht. */
+    @Test fun katalogtrefferNenntOpenFoodFacts() {
+        val p = ZutatEntity(
+            id = "z", canonicalName = "Goldbären", energyKj = BigDecimal(2000), art = ZutatArt.PRODUKT, marke = "Haribo",
+            nutrientSource = "Open Food Facts", naehrwertHerkunft = NaehrwertHerkunft.OPEN_FOOD_FACTS, createdAt = 1, updatedAt = 1,
+        )
+        assertEquals("Produkt · Haribo · Open Food Facts · 478 kcal je 100 g", katalogInfo(p))
+        assertEquals("Produkt · Haribo · Open Food Facts, geändert · 478 kcal je 100 g", katalogInfo(p.copy(nutrientSource = "Open Food Facts, von Hand geändert")))
+        assertEquals("Produkt · Haribo · 478 kcal je 100 g", katalogInfo(p.copy(naehrwertHerkunft = NaehrwertHerkunft.NAEHRWERTTABELLE, nutrientSource = "Packung (Foto)")))
     }
 }

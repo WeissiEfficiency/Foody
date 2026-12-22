@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import de.foody.core.data.zutaten.ZutatAngaben
 import de.foody.core.data.zutaten.ZutatEntwurf
 import de.foody.core.data.zutaten.ZutatFeld
 import de.foody.core.designsystem.FoodyTheme
@@ -82,7 +83,8 @@ private fun Feld(
  * Alle Abschnitte des Editors; jede Eingabe geht als neuer Entwurf an [onAendern]. Im Abschnitt „Nährwerte“ oben
  * [scanKnopf]; nach einem Scan die [markiert]en Felder und, solange es welche gibt, „Werte aus [scanQuelle] – bitte
  * prüfen“ (die Quelle steht auch im Feld „Quelle“); [onOnlineAbrufen] zeigt den Knopf „Online abrufen“; unter den
- * Nährwerten die [hinweise] der Werteprüfung (Regel 40).
+ * Nährwerten die [hinweise] der Werteprüfung (Regel 40) und über dem Feld „Quelle“ Art und Herkunft ([angaben], wie sie
+ * gespeichert werden; Regel 42).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -98,6 +100,7 @@ internal fun EditorFelder(
     onOnlineAbrufen: (() -> Unit)? = null,
     scanKnopf: @Composable () -> Unit = {},
     hinweise: List<String> = emptyList(),
+    angaben: ZutatAngaben? = null,
 ) {
     @Composable
     fun zahl(beschriftung: String, feld: ZutatFeld, wert: String, neu: (String) -> ZutatEntwurf, tastatur: KeyboardType = KeyboardType.Decimal) =
@@ -144,6 +147,12 @@ internal fun EditorFelder(
         zahl("Salz", ZutatFeld.SALZ, e.salz, { e.copy(salz = it) })
         // Werte, die nicht zusammenpassen (Regel 40); „Speichern“ fragt dann nach
         hinweise.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+        angaben?.let { a ->
+            Column(verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s1)) {
+                Text(artText(a), style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
+                Text(herkunftText(a), style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
+            }
+        }
         Feld("Quelle", e.quelle, null, { onAendern(e.copy(quelle = it)) }, {}, KeyboardType.Text)
     }
     Bereich("Umrechnung") {

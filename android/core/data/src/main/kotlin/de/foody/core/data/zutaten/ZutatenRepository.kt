@@ -9,6 +9,7 @@ import de.foody.core.data.neueId
 import de.foody.domain.BlsDichte
 import de.foody.domain.BlsTreffer
 import de.foody.domain.IngredientCatalog
+import de.foody.domain.ZutatArt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
@@ -86,7 +87,7 @@ class ZutatenRepository(private val db: FoodyDatenbank, private val uhr: () -> L
      * nicht über Katalog-Schreibweisen), bekommt sie diese Werte, sonst entsteht eine neue; der Name bleibt, wie getippt
      * (bereinigt). Nährwerte, die [werte] nicht hat, bleiben, außer die Basis wechselt ([mitPackungswerten]). [stueckG]
      * ersetzt das Stückgewicht nur, wenn angegeben; der Strichcode kommt nur dazu, wenn die Zutat keinen hat und keine
-     * andere ihn trägt.
+     * andere ihn trägt. Gespeichert wird immer ein Produkt, auch ohne Strichcode.
      */
     suspend fun produktAnlegen(name: String, werte: Packungswerte, stueckG: BigDecimal? = null): ZutatErgebnis = namensschutz(name) {
         val n = nameBereinigt(name)
@@ -98,7 +99,7 @@ class ZutatenRepository(private val db: FoodyDatenbank, private val uhr: () -> L
             )
             val code = basis.barcode ?: werte.strichcode?.takeIf { dao.mitStrichcode(it) == null }
             val stueck = stueckG?.takeIf { it.signum() > 0 } ?: basis.pieceWeightG
-            dao.upsert(basis.mitPackungswerten(werte).copy(pieceWeightG = stueck, barcode = code, updatedAt = jetzt))
+            dao.upsert(basis.mitPackungswerten(werte).copy(pieceWeightG = stueck, barcode = code, art = ZutatArt.PRODUKT, updatedAt = jetzt))
             ZutatErgebnis.Gespeichert(basis.id)
         }
     }
