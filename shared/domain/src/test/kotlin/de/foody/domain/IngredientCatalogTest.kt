@@ -72,11 +72,24 @@ class IngredientCatalogTest {
     }
 
     @Test fun guessesSupermarketCategory() {
-        assertEquals("Öle & Gewürze", IngredientCatalog.guessCategory("Paprikapulver"))
-        assertEquals("Kühlregal", IngredientCatalog.guessCategory("Schmand"))
+        assertEquals("Zutaten & Gewürze", IngredientCatalog.guessCategory("Paprikapulver"))
+        assertEquals("Milch & Käse", IngredientCatalog.guessCategory("Schmand"))
         assertEquals("Obst & Gemüse", IngredientCatalog.guessCategory("Zucchini"))
         assertEquals("Fleisch & Fisch", IngredientCatalog.guessCategory("Schweinebraten"))
-        assertEquals("Konserven", IngredientCatalog.guessCategory("Kokosmilch"))
+        assertEquals("Zutaten & Gewürze", IngredientCatalog.guessCategory("Kokosmilch"))
+        assertEquals("Milch & Käse", IngredientCatalog.guessCategory("Ei"))
+        assertEquals("Brot & Gebäck", IngredientCatalog.guessCategory("Vollkornbrot"))
+        assertEquals("Zutaten & Gewürze", IngredientCatalog.guessCategory("Kartoffelmehl"))
+        assertEquals("Obst & Gemüse", IngredientCatalog.guessCategory("Zuckermais, tiefgekühlt"))
+        assertEquals("Zutaten & Gewürze", IngredientCatalog.guessCategory("Rohrohrzucker"))
+        assertNull(IngredientCatalog.guessCategory("Backpapier"), "kein Lebensmittel")
+        // Mehl und Hefe im Namen machen aus Fleisch und Käse keine Backzutat, Zwiebel und Milch aus Brot kein anderes
+        assertEquals("Fleisch & Fisch", IngredientCatalog.guessCategory("Kalbsschnitzel mehliert, gebraten"))
+        assertEquals("Milch & Käse", IngredientCatalog.guessCategory("Käsekuchen (Hefeteig)"))
+        assertEquals("Brot & Gebäck", IngredientCatalog.guessCategory("Zwiebelbrot"))
+        assertEquals("Brot & Gebäck", IngredientCatalog.guessCategory("Milchbrötchen, abgepackt"))
+        assertEquals("Getreideprodukte", IngredientCatalog.guessCategory("Maisgrieß"))
+        assertEquals("Zutaten & Gewürze", IngredientCatalog.guessCategory("Maismehl"))
         assertNull(IngredientCatalog.guessCategory("Drachenfrucht"))
     }
 }

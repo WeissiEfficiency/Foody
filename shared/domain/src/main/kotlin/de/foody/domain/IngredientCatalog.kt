@@ -495,30 +495,38 @@ object IngredientCatalog {
     /** Zutaten, die nie auf die Einkaufsliste gehören (z. B. Leitungswasser). */
     fun neverBuy(name: String): Boolean = key(name) in neverBuyKeys
 
-    // Reihenfolge zählt: spezifischere Abteilungen zuerst („Kokosmilch“ ist Konserve, nicht Kühlregal)
+    private val BACKWARE = listOf("brot", "brote", "brötchen", "baguette", "toast")
+
+    // Reihenfolge zählt: spezifischere Abteilungen zuerst („Kokosmilch“ steht bei den Zutaten, nicht bei der Milch;
+    // „Schnitzel, mehliert“ beim Fleisch, aber „Kartoffelmehl“ bei den Zutaten)
     private val categoryRules = listOf(
-        "Konserven" to listOf("dose", "mais", "kokosmilch", "tomatenmark", "passierte"),
-        "Öle & Gewürze" to listOf("pulver", "gewürz", "pfeffer", "salz", "zimt", "muskat", "kümmel", "oregano", "thymian",
-            "rosmarin", "lorbeer", "curry", "öl", "essig", "senf", "brühe", "fond", "sojasauce", "chili", "vanille"),
+        "Zutaten & Gewürze" to listOf("dose", "kokosmilch", "tomatenmark", "passierte", "pulver", "gewürz", "pfeffer", "salz", "zimt",
+            "muskat", "kümmel", "oregano", "thymian", "rosmarin", "lorbeer", "curry", "öl", "essig", "senf", "brühe", "fond", "sojasauce",
+            "chili", "vanille"),
         "Fleisch & Fisch" to listOf("fleisch", "hack", "schwein", "rind", "kalb", "hähnchen", "huhn", "hühner", "pute", "ente",
             "wurst", "würstchen", "speck", "schinken", "lachs", "fisch", "thunfisch", "garnele", "braten", "filet", "keule", "gulasch"),
-        "Kühlregal" to listOf("sahne", "schmand", "quark", "joghurt", "käse", "butter", "milch", "crème", "creme", "mozzarella",
+        "Milch & Käse" to listOf("sahne", "schmand", "quark", "joghurt", "käse", "butter", "milch", "crème", "creme", "mozzarella",
             "parmesan", "feta", "frischkäse", "eigelb", "eiweiß"),
+        "Zutaten & Gewürze" to listOf("mehl", "hefe", "stärke", "semmelbrösel"),
         "Obst & Gemüse" to listOf("zwiebel", "knoblauch", "tomate", "kartoffel", "karotte", "möhre", "paprika", "zucchini",
             "gurke", "salat", "spinat", "lauch", "porree", "sellerie", "kohl", "brokkoli", "pilz", "champignon", "apfel", "zitrone",
             "limette", "orange", "banane", "beere", "petersilie", "schnittlauch", "basilikum", "dill", "ingwer", "kürbis", "aubergine",
             "frühlingszwiebel", "rucola"),
-        "Trockenwaren" to listOf("mehl", "zucker", "reis", "nudel", "spaghetti", "grieß", "haferflocken", "backpulver", "hefe",
-            "stärke", "semmelbrösel", "linsen", "bohnen", "kichererbsen", "nüsse", "mandeln"),
+        "Brot & Gebäck" to listOf("brot", "brötchen", "baguette", "toast"),
+        "Getreideprodukte" to listOf("reis", "nudel", "spaghetti", "grieß", "haferflocken", "linsen", "bohnen", "kichererbsen"),
+        "Obst & Gemüse" to listOf("mais"),
+        "Zutaten & Gewürze" to listOf("zucker", "nüsse", "mandeln"),
     )
 
-    /** Die Supermarkt-Abteilungen, die [guessCategory] kennt, in dieser Reihenfolge. */
-    val categories: List<String> get() = categoryRules.map { it.first }
-
-    /** Grobe Supermarkt-Abteilung per Stichwort; null, wenn nichts passt. */
+    /**
+     * Abteilung einer Zutat (Regel 58): wie die Einkaufsliste sie führt, sonst grob per Stichwort; null, wenn nichts passt
+     * oder es nichts zu essen ist.
+     */
     fun guessCategory(name: String): String? {
+        ShoppingCatalog.bekannteAbteilung(name)?.let { return it.takeIf { a -> a in ShoppingCatalog.lebensmittel } }
         val k = key(name)
-        if (k in setOf("ei", "eier")) return "Kühlregal"
+        // „Zwiebelbrot“ und „Milchbrötchen“ sind Brot, „Brotaufstrich“ nicht
+        if (k.substringBefore(',').substringBefore(" mit ").trim().let { kopf -> BACKWARE.any(kopf::endsWith) }) return "Brot & Gebäck"
         return categoryRules.firstOrNull { (_, words) -> words.any { it in k } }?.first
     }
 }

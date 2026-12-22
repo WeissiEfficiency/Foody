@@ -86,7 +86,7 @@ class ZutatenListeScreenTest {
         zeigen()
         compose.warteAufText("Reis")
         fun ansage(name: String) = compose.onNodeWithText(name).fetchSemanticsNode().ansage()
-        assertEquals(listOf("Trockenwaren", "Reis", "359 kcal", "Zutat · Startdaten · in 1 Rezept"), ansage("Reis"))
+        assertEquals(listOf("Getreideprodukte", "Reis", "359 kcal", "Zutat · Startdaten · in 1 Rezept"), ansage("Reis"))
         assertEquals(listOf("Lauch", "28 kcal", "Zutat · BLS · unbenutzt"), ansage("Lauch"))
         assertEquals(listOf("Nuss-Nougat-Creme", "539 kcal", "Produkt · Ferrero · Open Food Facts · unbenutzt"), ansage("Nuss-Nougat-Creme"))
         assertEquals(listOf("Omas Kekse", "450 kcal", "Zutat · Eigene Angabe · unbenutzt"), ansage("Omas Kekse"))
