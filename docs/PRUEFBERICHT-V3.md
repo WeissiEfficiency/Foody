@@ -84,7 +84,7 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | BLS-Suche allein | 🟢 | Katalog und BLS stehen in einer Liste nach Rang | Abnahme 22.12. |
 | Barcode | 🟢 | Erst im eigenen Katalog, sonst Open Food Facts (nur die Nummer wird gesendet, abschaltbar) | `OffProduktSuche.kt` |
 | Foto der Nährwerttabelle | 🟢 | Name und Menge sind vorgeschlagen, nichts muss getippt werden; Werteprüfung fragt nach | Regeln 40, 47, 48 |
-| Foto vom Teller (KI auf dem Handy) | 🟡 | Unverändert: läuft auf dem Gerät, aber 2,95 GB Modell, bis zu 90 s, Abnahme „passt einigermaßen“; V28 (Kann) | `foto-erkennung-plan.md` |
+| Foto vom Teller (KI auf dem Handy) | 🟡 | Unverändert: läuft auf dem Gerät, aber 2,95 GB Modell, bis zu 90 s, Abnahme „passt einigermaßen“; drei neuere Modelle gemessen, keines klar besser (V28, 23.12.) | ADR 0017 |
 | Eigener Eintrag | 🟢 | Funktioniert mit Werteprüfung; „Frei eintragen“ steht direkt unter dem Suchfeld (#475), die Werte tippt man selbst | `Erfassen.kt` |
 | Plausibilitätsprüfung | 🟢 | V4-Regeln (15 %, Teil im Ganzen, Salz/Natrium …) mit Rückfrage auf allen Wegen | Regel 40 |
 | Dubletten erkennen | 🟢 | „Gibt es schon“ auch bei ähnlichem Namen | Regel 49 |
@@ -398,4 +398,4 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 | V24 | Fehlende Vergleichsbilder (Eintragen dunkel und Tablet, Bestätigen nach BLS und Packung, Widgets Scannen und Foto) |
 | V25 | Eintrag per Sprache |
 | V26 | Datenexport als CSV |
-| V28 | Teller-Foto auf dem Handy verbessern (schneller, genauer, kleineres Modell prüfen) – kein Cloud-Dienst (Entscheidung 1) |
+| V28 | Teller-Foto auf dem Handy verbessern (schneller, genauer, kleineres Modell prüfen) – kein Cloud-Dienst (Entscheidung 1). **Modelle geprüft 23.12., heutiges bleibt** (ADR 0017) |

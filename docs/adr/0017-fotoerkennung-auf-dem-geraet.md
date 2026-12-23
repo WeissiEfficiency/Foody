@@ -98,3 +98,19 @@ falsches Gericht, englische Namen, kcal weit daneben. Neu gemessen mit denselben
 - Spezialitäten bleiben schwach (Leberkäse → „Schinkenbrötchen“, Currywurst → „Würstchen mit Pommes“). Dafür gibt es
   das Gedächtnis eigener Korrekturen (Phase 6). Ein Modell mit 8B wäre auf dem Handy zu langsam und zu groß.
 - Die Messung liegt im Archiv unter `foody-messung\ergebnisse\qwen3-4b-*` und `handy-4b-frei-de-512.json`.
+
+**Nachtrag (2026-12-23, V28): Neuere Modelle geprüft, Qwen3-VL-4B bleibt.** Gleiche 122 Testbilder, gleiche Anweisung,
+512 Bild-Tokens, 4 Bit, nur am PC gemessen:
+
+| Modell (Größe) | deutsche Gerichte frei erkannt | kcal-Fehler Nutrition5k (Median) | mittlerer kcal-Fehler | kcal plausibel (deutsch) | Zeit je Foto (PC) |
+|---|---|---|---|---|---|
+| **Qwen3-VL-4B** (2,95 GB, heute) | 8 von 22 | **43 %** | 119 kcal | **81 %** | 1,2 s |
+| Qwen3.5-4B (3,4 GB) | 10 von 22 | 50 % | 123 kcal | 81 % | 1,1 s |
+| Gemma 4 E4B (5,2 GB) | 6 von 22 | 51 % | 143 kcal | 73 % | 1,1 s |
+| Qwen3.5-9B (6,6 GB) | **13 von 22** | 46 % | **112 kcal** | 68 % | 2,0 s |
+
+- Bei den kcal ist keines nachweisbar besser als das heutige (Bild für Bild verglichen, die Unterschiede liegen im
+  Zufallsbereich). Eine Wiederholung mit dem heutigen Modell streut selbst: 8 statt 9 Gerichte, 81 statt 91 % plausibel.
+- Qwen3.5-9B benennt Gerichte besser (5 mehr, keines schlechter), schätzt deutsche Gerichte aber oft zu hoch
+  (Kartoffelsalat 1200 kcal). Mit 6,6 GB ist es für das 13R (12 GB) zu groß und wäre dort langsamer als die heutigen
+  34 s; auf dem Handy gemessen wurde es deshalb nicht.
