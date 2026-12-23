@@ -50,7 +50,7 @@ gleich, ab 840 dp mit zwei Spalten.
 - **Woche:** Wochenplan mit kcal je Tag, „Leere Tage füllen“ schlägt Rezepte vor.
 - **Einkauf:** Liste aus dem Plan mit Vorschau, gruppiert nach Abteilung, „Mit Plan abgleichen“ nach Planänderungen
   (ADR 0004), Rezepte auch direkt auf die Liste.
-- **Einstellungen:** Sync-Server, Sicherung als ZIP, Darstellung (Hell/Dunkel/System, acht Farbwelten), Tagesziel,
+- **Einstellungen:** Sync-Server, Sicherung als ZIP, Tagebuch als CSV-Tabelle, Darstellung (Hell/Dunkel/System, acht Farbwelten), Tagesziel,
   **Zutatenkatalog**, Fotoerkennung, Online-Produktsuche, Health Connect, Mahlzeit-Vorlagen, Angaben für die
   Referenzwerte.
 - **Widgets:** „Heute“, „Kalorien“, „Einkauf“, „Woche“, „Schnell eintragen“, „Scannen“ und „KI-Foto“.

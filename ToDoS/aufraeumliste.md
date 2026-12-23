@@ -12,6 +12,8 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 
 | Art | Was | Wo | Wann / Bedingung | Projekt |
 |---|---|---|---|---|
+| neu | Tagebuch als CSV-Tabelle (Regel 59): `TagebuchCsv`, `TabelleAbschnitt`, `TagebuchDao.zeitspanne`/`anzahlZwischen`; `FoodyDatumWahl` und `Naehrstoffnamen.kt` aus `:feature:heute` ins Designsystem | `:domain`, `:core:data`, `:core:designsystem`, `:feature:einstellungen` | – | V26 |
+| bedenken | „Sicherung erstellen“ öffnet die Datei mit „w“, die Tabelle mit „wt“. „w“ kürzt eine vorhandene Datei nicht bei jedem Speicheranbieter; überschreibt man eine größere alte Sicherung, könnten Reste am Ende stehen | `EinstellungenViewModel.sicherungErstellen` | Auf dem Handy mit OpenCloud prüfen, dann „wt“ | V26 |
 | neu | Hinweis zum Teller-Foto (Regel 29): `FotoAuftrag`, `FotoAnweisung.fuer`/`bereinigt`, `ErkennungLauf.mitHinweis`, `eigeneMenge` | `:domain`, `:core:erkennung`, `:feature:heute` | – | Foto-Hinweis |
 | entfernbar | Mindestversionen für Bauwerkzeuge (`werkzeugMindest`, `guavaWerkzeuge`, `wire`, Regel `WerkzeugMindestversionen`) | `gradle/libs.versions.toml`, `build.gradle.kts`, `build-logic/`, `:baselineprofile` | Wenn das Android-Gradle-Plugin 9.6, ktlint und `androidx.benchmark` selbst neuere Versionen mitbringen | A20–A23 |
 | neu | Eintragen mit Packung und Einheiten (Regeln 56, 57): `Packungsgroesse`, `StueckSchaetzung.wort`; Kategorien als Einkaufsabteilungen (Regel 58): `ShoppingCatalog.kategorie`, `lebensmittel` | `:domain`, `:feature:heute`, `:feature:zutaten` | – | V18, V19, V23 |

@@ -17,12 +17,9 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.wochentagKurz
 import de.foody.core.designsystem.FoodyTheme
+import de.foody.core.designsystem.komponenten.FoodyDatumWahl
 import de.foody.core.designsystem.komponenten.FoodyFab
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.KnopfArt
@@ -55,9 +53,7 @@ import de.foody.domain.Mahlzeit
 import de.foody.domain.montagVon
 import de.foody.feature.heute.TAGEBUCH_INHALT
 import de.foody.feature.heute.stil.tagebuchAnsicht
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -107,7 +103,7 @@ fun TagebuchTagRoute(
     }
 
     steuerung.Dialog(zustand)
-    if (datumWahl) DatumWahl(datum, onDatum = { datumWahl = false; onDatum(it) }, onAbbrechen = { datumWahl = false })
+    if (datumWahl) FoodyDatumWahl(datum, onDatum = { datumWahl = false; onDatum(it) }, onAbbrechen = { datumWahl = false })
 }
 
 @Composable
@@ -205,20 +201,4 @@ private fun TagKopf(datum: LocalDate, onDatum: (LocalDate) -> Unit, onWahl: () -
         RunderKnopf(Icons.Outlined.CalendarMonth, "Datum wählen", onWahl)
         RunderKnopf(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Nächster Tag", { onDatum(datum.plusDays(1)) })
     }
-}
-
-/** Datumsauswahl; der DatePicker rechnet in UTC-Millisekunden. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DatumWahl(datum: LocalDate, onDatum: (LocalDate) -> Unit, onAbbrechen: () -> Unit) {
-    val state = rememberDatePickerState(initialSelectedDateMillis = datum.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-    DatePickerDialog(
-        onDismissRequest = onAbbrechen,
-        confirmButton = {
-            FoodyKnopf("Übernehmen", {
-                state.selectedDateMillis?.let { onDatum(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) } ?: onAbbrechen()
-            }, art = KnopfArt.TEXT)
-        },
-        dismissButton = { FoodyKnopf("Abbrechen", onAbbrechen, art = KnopfArt.TEXT) },
-    ) { DatePicker(state) }
 }

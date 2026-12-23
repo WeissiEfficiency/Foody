@@ -322,6 +322,14 @@ interface TagebuchDao {
     @Query("SELECT * FROM tagebuch_eintrag WHERE datum >= :von AND datum <= :bis ORDER BY datum, createdAt, id")
     fun zwischen(von: LocalDate, bis: LocalDate): Flow<List<TagebuchEintragEntity>>
 
+    /** Erster und letzter Tag mit Einträgen, für den Zeitraum der Tabelle (Regel 59). */
+    @Query("SELECT MIN(datum) AS erster, MAX(datum) AS letzter FROM tagebuch_eintrag")
+    fun zeitspanne(): Flow<TagebuchZeitspanne>
+
+    /** Zahl der Einträge von [von] bis einschließlich [bis]. */
+    @Query("SELECT COUNT(*) FROM tagebuch_eintrag WHERE datum >= :von AND datum <= :bis")
+    fun anzahlZwischen(von: LocalDate, bis: LocalDate): Flow<Int>
+
     /** Tage mit Einträgen je Mahlzeit von [ab] bis vor [bis], für „Wie gestern“ (Regel 51). */
     @Query("SELECT DISTINCT datum, mahlzeit FROM tagebuch_eintrag WHERE datum >= :ab AND datum < :bis")
     fun tageMitMahlzeit(ab: LocalDate, bis: LocalDate): Flow<List<TagMitMahlzeit>>
@@ -359,6 +367,9 @@ interface TagebuchDao {
     /** Leert die Tabelle (Sicherung: Import ersetzt alle Daten). */
     @Query("DELETE FROM tagebuch_eintrag") suspend fun alleLoeschen()
 }
+
+/** Ergebnis von [TagebuchDao.zeitspanne]; ohne Einträge beide `null`. */
+data class TagebuchZeitspanne(val erster: LocalDate?, val letzter: LocalDate?)
 
 /** Ergebnis von [TagebuchDao.tageMitMahlzeit]; [mahlzeit] ist der gespeicherte Text. */
 data class TagMitMahlzeit(val datum: LocalDate, val mahlzeit: String)
