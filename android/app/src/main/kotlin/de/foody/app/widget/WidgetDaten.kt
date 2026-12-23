@@ -53,9 +53,18 @@ import javax.inject.Singleton
 
 /**
  * Was „Heute“ und „Kalorien“ zeigen: die nächste geplante Mahlzeit, kcal des Tages und das Tagesziel (`null` = keins);
- * [vollstaendig] ist false, wenn einem Eintrag Energiewerte fehlen (Anzeige „≥“).
+ * [vollstaendig] ist false, wenn einem Eintrag Energiewerte fehlen (Anzeige „≥“). [eiweiss] ist das gegessene Eiweiß in
+ * ganzen g; [eiweissVollstaendig] ist false, wenn es nur eine Untergrenze ist (Anzeige „mind.“, Regel 43).
  */
-data class HeuteDaten(val datum: LocalDate, val naechste: NaechsteMahlzeit?, val kcal: Int, val ziel: Int?, val vollstaendig: Boolean = true)
+data class HeuteDaten(
+    val datum: LocalDate,
+    val naechste: NaechsteMahlzeit?,
+    val kcal: Int,
+    val ziel: Int?,
+    val vollstaendig: Boolean = true,
+    val eiweiss: Int = 0,
+    val eiweissVollstaendig: Boolean = true,
+)
 
 /** Ein Tag im Widget „Woche“: [gericht] ist das Hauptgericht des Tages (Abendessen vor Mittag …), `null` = nichts geplant. */
 data class WochenTagKurz(val datum: LocalDate, val gericht: String?)
@@ -107,7 +116,8 @@ class WidgetDatenQuelle @Inject constructor(
         val uhr = uhr()
         return uhr.map { it.toLocalDate() }.distinctUntilChanged().flatMapLatest { datum ->
             combine(heute.planHeuteUndMorgen(datum), tagebuch.amTag(datum), ziel.tagesziel(), uhr) { plan, eintraege, z, jetzt ->
-                tagesSumme(eintraege).let { s -> HeuteDaten(datum, naechsteMahlzeit(plan, jetzt), s.kcal, z, s.vollstaendig) }
+                val s = tagesSumme(eintraege)
+                HeuteDaten(datum, naechsteMahlzeit(plan, jetzt), s.kcal, z, s.vollstaendig, s.eiweiss, s.eiweissVollstaendig)
             }
         }
     }

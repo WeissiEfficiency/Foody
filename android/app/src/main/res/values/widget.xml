@@ -16,7 +16,7 @@
     <string name="widget_heute_name">Foody Heute</string>
     <string name="widget_heute_beschreibung">Nächste geplante Mahlzeit und Kalorien des Tages</string>
     <string name="widget_kalorien_name">Foody Kalorien</string>
-    <string name="widget_kalorien_beschreibung">Was vom Tagesziel übrig ist</string>
+    <string name="widget_kalorien_beschreibung">Was vom Tagesziel übrig ist und wie viel Eiweiß du gegessen hast</string>
     <string name="widget_woche_name">Foody Woche</string>
     <string name="widget_woche_beschreibung">Die geplanten Gerichte dieser Woche</string>
     <!-- Ring im Heute-Widget (Edo, Bayrisch, Grauen); der Code zeichnet ihn in derselben Größe -->

@@ -53,7 +53,7 @@ gleich, ab 840 dp mit zwei Spalten.
 - **Einstellungen:** Sync-Server, Sicherung als ZIP, Tagebuch als CSV-Tabelle, Darstellung (Hell/Dunkel/System, acht Farbwelten), Tagesziel,
   **Zutatenkatalog**, Fotoerkennung, Online-Produktsuche, Health Connect, Mahlzeit-Vorlagen, Angaben für die
   Referenzwerte.
-- **Widgets:** „Heute“, „Kalorien“, „Einkauf“, „Woche“, „Schnell eintragen“, „Scannen“ und „KI-Foto“.
+- **Widgets:** „Heute“, „Kalorien“ (mit Eiweiß), „Einkauf“, „Woche“, „Schnell eintragen“, „Scannen“ und „KI-Foto“.
 
 **Design:** nur **Milchglas** mit wählbarer Farbwelt (ADR 0015, 0024). Sechs weitere Stile ruhen; ihre Szenen liegen in
 `src/stile/` und werden nur mit `-Pfoody.stile` gebaut. Gerüst, Bausteine und Schriften der Stile bleiben in

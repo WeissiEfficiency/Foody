@@ -20,6 +20,7 @@ import de.foody.app.navigation.EINTRAGEN_LINK
 import de.foody.app.navigation.SCHEMA
 import de.foody.core.data.DarstellungSpeicher
 import de.foody.core.data.StilWahl
+import de.foody.core.designsystem.komponenten.grammText
 import de.foody.core.designsystem.komponenten.kcalRest
 import de.foody.core.designsystem.komponenten.kcalStand
 import de.foody.core.designsystem.komponenten.kcalZahl
@@ -40,7 +41,7 @@ class HeuteWidget : AppWidgetProvider() {
     }
 }
 
-/** Widget „Kalorien“ (2×2): Ring mit dem Rest des Tagesziels; der Tipp öffnet das Tagebuch von heute. */
+/** Widget „Kalorien“ (2×2): Ring mit dem Rest des Tagesziels, darunter das gegessene Eiweiß; der Tipp öffnet das Tagebuch von heute. */
 class KalorienWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = imHintergrund {
         val daten = context.widgetDaten().heuteJetzt()
@@ -100,6 +101,17 @@ internal fun kalorienRest(d: HeuteDaten): Pair<String, String> {
     val ziel = d.ziel ?: return d.kcalZahl() to "kcal heute"
     val rest = ziel - d.kcal
     return if (rest >= 0) kcalRest(rest, d.vollstaendig) to "übrig" else kcalZahl(-rest, d.vollstaendig) to "drüber"
+}
+
+/** Gegessenes Eiweiß im Ring von „Kalorien“: „62 g Eiweiß“, als Untergrenze zweizeilig „mind. 124 g“ und „Eiweiß“ (Regel 43). */
+internal fun eiweissText(d: HeuteDaten): String =
+    grammText(d.eiweiss, untergrenze = !d.eiweissVollstaendig) + (if (d.eiweissVollstaendig) " " else "\n") + "Eiweiß"
+
+/** Was TalkBack am Widget „Kalorien“ liest: „Kalorien: 860 von 2.000 kcal, 1.140 übrig. Eiweiß: 62 g“. */
+internal fun kalorienBeschreibung(d: HeuteDaten): String {
+    val (zahl, wort) = kalorienRest(d)
+    val rest = d.ziel?.let { ", $zahl $wort" }.orEmpty()
+    return "Kalorien: ${kcalText(d).replace(" / ", " von ")}$rest. Eiweiß: ${if (d.eiweissVollstaendig) "" else "mindestens "}${zahl(d.eiweiss)} g"
 }
 
 /** Ring je Stil: Spur, Farbe und Strichstärke wie in den Entwürfen. */
@@ -280,6 +292,8 @@ fun kalorienAnsicht(context: Context, d: HeuteDaten, wahl: StilWahl): RemoteView
     flaecheAnwenden(k.flaeche)
     val (zahl, wort) = kalorienRest(d)
     ring(context, k, 110f, zielAnteil(d), zahl, wort)
-    setContentDescription(android.R.id.background, "Kalorien: ${kcalText(d).replace(" / ", " von ")}" + d.ziel?.let { ", $zahl $wort" }.orEmpty())
+    setTextViewText(R.id.widget_ring_eiweiss, schrift(eiweissText(d), k.nebenSchrift, fett = true))
+    setTextColor(R.id.widget_ring_eiweiss, k.text)
+    setContentDescription(android.R.id.background, kalorienBeschreibung(d))
     setOnClickPendingIntent(android.R.id.background, oeffnen(context, "${SCHEMA}tagebuch/${d.datum}", WIDGET_KALORIEN))
 }

@@ -152,7 +152,7 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | Health Connect | 🟢 | Schreibt Energie und alle bekannten Nährstoffe; auf dem Emulator Energie, Makros, Zucker, Vitamin C und Calcium zurückgelesen und verglichen | Regel 53, Abnahme 22.12. |
 | Rezepte mit automatischer Nährwertberechnung | 🟢 | Gibt es schon (Konzept-Idee „Muss“), bekommt mit V4 die Mikros | Rezept-Detail |
 | Einkaufsliste aus dem Wochenplan | 🟢 | Gibt es schon (Konzept-Idee „Kann“) | Einkauf |
-| Widget mit Kalorien | 🟢 | Gibt es schon; ob Eiweiß dazukommt, ist offen (Konzept-Idee „Kann“) | `HeuteWidget.kt` |
+| Widget mit Kalorien | 🟢 | Rest des Tagesziels und gegessenes Eiweiß | `HeuteWidget.kt` |
 
 ### Ordnung und Doku
 
@@ -392,7 +392,7 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 | V18 | Bei Packungen gelten die aufgedruckten kcal – erledigt (Regel 56, #474) |
 | V19 | Einheiten Scheibe, Becher, Packung, kg und l beim Eintragen; „Stück“ sichtbar benennen – erledigt (Regel 57, #474) |
 | V20 | Zucker-Richtwert ohne Fruchtzucker – gestrichen 23.12. (Entscheidung 5): Fruchtzucker abzuziehen entlastet vor allem Honig (54 % seines Zuckers), Apfelsaft (65 %) und Cola (30 %), deren Zucker laut WHO voll zählt, und die Banane kaum (25 %). Packungen nennen ihn nicht |
-| V21 | Widgets in der Farbwelt – erledigt (#475); offen: Widget mit Kalorien und Eiweiß |
+| V21 | Widgets in der Farbwelt – erledigt (#475); Widget „Kalorien“ auch mit Eiweiß – erledigt (Etappe 5) |
 | V22 | Eintragen-Suche in derselben Optik wie die übrigen Suchen; Abschnitte für den Bildschirmleser als Überschriften – erledigt (#469, #475) |
 | V23 | Kategorien im Zutatenkatalog und Abteilungen im Einkauf zusammenführen – erledigt (Regel 58, #476) |
 | V24 | Fehlende Vergleichsbilder (Eintragen dunkel und Tablet, Bestätigen nach BLS und Packung, Widgets Scannen und Foto) |
