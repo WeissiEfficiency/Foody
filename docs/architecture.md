@@ -48,7 +48,7 @@ Reines Kotlin ohne Android, nur von der App genutzt, mit JVM-Tests (`:domain:tes
 - Zutaten: `IngredientCatalog` (Synonyme, „nie einkaufen“, Abteilung), `BlsSuche` (regionale Namen, Regel 32),
   `Suchrang` (Rang und Reihenfolge der Suche, Tippfehler, Ersatzwort, Regel 44; Begriff erfolgloser Suchen, Regel 45),
   `BlsDichte` (Regel 33), `StueckSchaetzung` und `StueckWort` (Gewicht und Wort eines Stücks, Regel 34, 57),
-  `Packungsgroesse` (Regel 57).
+  `Packungsgroesse` (Regel 57), `Mengensatz` (Menge und Name aus „200 Gramm Skyr“, Regel 60, ADR 0031).
 - Kochen: `StepIngredientMatcher`, `StepTimerParser`. Heute: `DailyPicks`. Tagebuch: `Tagebuch` (Summen, `skaliert`).
 - Referenzwerte: `Referenzwerte.kt` mit `Profil` (`Geschlecht`, `Altersgruppe`) und der festen Tabelle der
   DGE/ÖGE-Referenzwerte für Erwachsene je Geschlecht und Altersgruppe (`Referenzwerte.fuer`, Regel 54, ADR 0029).
@@ -280,7 +280,8 @@ Heute, Tagebuch und Eintragen.
     `Lebensmittelsuche.kt`, Regel 44, 46; die Markensuche nach Tipp-Pause) und „Zuletzt & oft“, das beim Tippen
     mitfiltert (Regel 38). Feld und Zeilen (`Suchfeld`, `TrefferZeile`) wie im Zutatenkatalog, „Nicht dabei? Frei
     eintragen“ gleich darunter. Die Suche hat beim Öffnen den Fokus; gewählte Zutaten und Packungen starten mit der Menge
-    vom letzten Mal (`TagebuchRepository.letzteMengen`, Regel 47).
+    vom letzten Mal (`TagebuchRepository.letzteMengen`, Regel 47) oder der aus einem Satz in der Suche (Regel 60; gesucht
+    wird überall nur `Eingaben.suchname`).
     Erfolglose Suchen zählt `SuchLuecken` (Regel 45).
   - Bestätigen: je nach Quelle Portionen, Menge mit Einheit, Packung (`PackungEingabe`), Foto oder freie Felder mit
     Hinweisen bei unplausiblen Werten (Regel 40, Texte in `:core:data` `WerteHinweise`); darunter die Mahlzeit als

@@ -30,7 +30,8 @@ gleich, ab 840 dp mit zwei Spalten.
   „mind.“, „zu wenig Daten“ oder „unbekannt“ da, nie als 0.
 - **Eintragen** (ADR 0021): erst erfassen – Foto, Strichcode, Suche in Rezepten, Zutaten und dem
   **Bundeslebensmittelschlüssel** (offline, auch bairische Namen; ADR 0018) oder „Zuletzt & oft“ –, dann Menge (vom
-  letzten Mal vorbelegt) und Mahlzeit bestätigen. Nährwerte werden beim Eintragen festgehalten (ADR 0007). Was nach Scan, Foto oder frei eingetragen wird,
+  letzten Mal vorbelegt) und Mahlzeit bestätigen. Die Suche versteht auch „200 Gramm Skyr“, getippt oder über das Mikrofon
+  der Tastatur gesprochen (Regel 60, ADR 0031). Nährwerte werden beim Eintragen festgehalten (ADR 0007). Was nach Scan, Foto oder frei eingetragen wird,
   lässt sich **als Produkt anlegen** (Regel 37); gibt es schon ein ähnliches, schlägt Foody es vor (Regel 49). Passen
   die Werte nicht zusammen (kcal zu den Nährstoffen, Zucker zu Kohlenhydraten …), fragt Foody vor dem Speichern nach
   (Regel 40).
@@ -130,6 +131,9 @@ Nach **Health Connect** (auf dem Gerät) schreibt Foody nur, wenn du es einschal
 
 Die Fotoerkennung läuft ganz auf dem Gerät. Fotos aus der Kamera kommen über die System-Kamera, Bilder über den Photo
 Picker, Dateien über den Dateidialog – dafür braucht die App keine Berechtigung.
+
+Sprichst du beim Eintragen, hört die Tastatur zu, nicht Foody. Damit nichts das Handy verlässt, lade in den Einstellungen
+der Tastatur die Offline-Spracherkennung für Deutsch.
 
 **Berechtigungen** (aus den Manifesten der App, `:feature:kochen` und der Bibliotheken):
 

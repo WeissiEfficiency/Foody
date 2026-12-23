@@ -347,7 +347,10 @@ internal fun TageszielAbschnitt(text: String, fehler: Boolean, onFertig: () -> U
     )
 }
 
-/** Zutatenkatalog: ganze Zeile mit Anzahl und „›“; darunter der Schalter „Online-Produktsuche“ (ganze Zeile tippbar). */
+/**
+ * Zutatenkatalog: ganze Zeile mit Anzahl und „›“; darunter der Schalter „Online-Produktsuche“ (ganze Zeile tippbar) und
+ * der Hinweis zum Sprechen (ADR 0031: Es hört die Tastatur zu, nicht Foody).
+ */
 @Composable
 internal fun ZutatenAbschnitt(anzahl: Int?, onlineSuche: Boolean, onZutaten: () -> Unit, onOnlineSuche: (Boolean) -> Unit) = Abschnitt(
     "Zutaten",
@@ -371,6 +374,10 @@ internal fun ZutatenAbschnitt(anzahl: Int?, onlineSuche: Boolean, onZutaten: () 
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = FoodyTheme.farben.text)
     }
     Schalter("Online-Produktsuche", "Open Food Facts; gesendet werden Produktnummer und Suchtext", onlineSuche, onOnlineSuche)
+    Klein(
+        "Sprechen statt tippen: Beim Eintragen in der Suche das Mikrofon der Tastatur antippen und „200 Gramm Skyr“ sagen. " +
+            "Damit nichts das Handy verlässt, in der Tastatur die Offline-Spracherkennung für Deutsch laden.",
+    )
     // CC BY 4.0 verlangt die Nennung des Herausgebers (ADR 0018), die ODbL die Quelle der Produktdaten (ADR 0026)
     Klein("Nährwerte zum Nachschlagen: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS) 4.0, Lizenz CC BY 4.0")
     Klein("Produkte: $OPEN_FOOD_FACTS_LIZENZ")

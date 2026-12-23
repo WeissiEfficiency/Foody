@@ -12,6 +12,8 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 
 | Art | Was | Wo | Wann / Bedingung | Projekt |
 |---|---|---|---|---|
+| neu | Eintrag per Satz (Regel 60): `Mengensatz`, `Eingaben.gesagt`/`suchname`/`mengeOffen`, `gesagteMenge`, `gesagtePackungsmenge` | `:domain`, `:feature:heute` | – | V25 |
+| bedenken | Produkte von Open Food Facts lassen sich nur in g oder ml eintragen, „zwei Becher“ braucht dort eine Menge von Hand | `gesagtePackungsmenge`, `PackungEingabe` | Wenn es im Alltag stört | V25 |
 | neu | Tagebuch als CSV-Tabelle (Regel 59): `TagebuchCsv`, `TabelleAbschnitt`, `TagebuchDao.zeitspanne`/`anzahlZwischen`; `FoodyDatumWahl` und `Naehrstoffnamen.kt` aus `:feature:heute` ins Designsystem | `:domain`, `:core:data`, `:core:designsystem`, `:feature:einstellungen` | – | V26 |
 | bedenken | „Sicherung erstellen“ öffnet die Datei mit „w“, die Tabelle mit „wt“. „w“ kürzt eine vorhandene Datei nicht bei jedem Speicheranbieter; überschreibt man eine größere alte Sicherung, könnten Reste am Ende stehen | `EinstellungenViewModel.sicherungErstellen` | Auf dem Handy mit OpenCloud prüfen, dann „wt“ | V26 |
 | neu | Hinweis zum Teller-Foto (Regel 29): `FotoAuftrag`, `FotoAnweisung.fuer`/`bereinigt`, `ErkennungLauf.mitHinweis`, `eigeneMenge` | `:domain`, `:core:erkennung`, `:feature:heute` | – | Foto-Hinweis |

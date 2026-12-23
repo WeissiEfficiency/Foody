@@ -42,10 +42,12 @@ data class Eingaben(
     val weg: EintragenWeg = EintragenWeg.REZEPT,
     val suche: String = "",
     /**
-     * Was zuletzt gesucht und noch nicht über einen Treffer gewählt wurde (Regel 45); leer nach einer Wahl. Anders als
-     * [suche], das auch der Name eines gewählten Treffers sein kann.
+     * Was zuletzt gesucht (aus einem Satz mit Menge nur der Name, Regel 60) und noch nicht über einen Treffer gewählt
+     * wurde (Regel 45); leer nach einer Wahl. Anders als [suche], das auch der Name eines gewählten Treffers sein kann.
      */
     val getippt: String = "",
+    /** Menge aus dem Satz in der Suche („2 Becher“), die sich für den gewählten Treffer nicht umrechnen lässt (Regel 60). */
+    val mengeOffen: String? = null,
     val rezeptId: String? = null,
     val portionen: String = "1",
     val zutatId: String? = null,

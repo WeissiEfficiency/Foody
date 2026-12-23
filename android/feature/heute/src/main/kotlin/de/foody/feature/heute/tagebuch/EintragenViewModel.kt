@@ -10,6 +10,7 @@ import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.db.LetzteMenge
 import de.foody.core.data.db.OffProduktEntity
 import de.foody.core.data.db.TagebuchEintragEntity
+import de.foody.core.data.db.ZutatEntity
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.suche.SuchLuecken
 import de.foody.core.data.tagebuch.LetzteMengen
@@ -47,6 +48,7 @@ import de.foody.domain.NutrientBasis
 import de.foody.domain.Packungsgroesse
 import de.foody.domain.StueckSchaetzung
 import de.foody.domain.Suchrang
+import de.foody.domain.Tagebuch
 import de.foody.domain.TagebuchArt
 import de.foody.feature.heute.mahlzeitNachUhrzeit
 import kotlinx.coroutines.CancellationException
@@ -201,8 +203,10 @@ class EintragenViewModel @Inject constructor(
         }
     }
 
+    private val zutatDao = db.zutatDao()
+
     /** Der ganze Katalog, auch für den Stückgewicht-Vorschlag. */
-    private val katalog = db.zutatDao().alleFlow().stateIn(viewModelScope, SolangeAppOffen, emptyList())
+    private val katalog = zutatDao.alleFlow().stateIn(viewModelScope, SolangeAppOffen, emptyList())
 
     /** Gemerkte Produkte von Open Food Facts, einmal gelesen für Suche und Packungsgrößen. */
     private val gemerkteProdukte = offProdukte.alle().shareIn(viewModelScope, SolangeAppOffen, replay = 1)
@@ -210,7 +214,7 @@ class EintragenViewModel @Inject constructor(
     /** Packungsgrößen nach Strichcode; ein neu gemerktes Produkt ohne Größe rechnet den Katalog nicht neu. */
     private val packungsgroessen = gemerkteProdukte
         .map { off -> off.mapNotNull { p -> p.packungsgroesse?.let { p.id to it } }.toMap() }
-        .distinctUntilChanged()
+        .stateIn(viewModelScope, SolangeAppOffen, emptyMap())
 
     /** Katalog für die Suche: alle Zutaten, gescannte Produkte (mit Strichcode) eingeschlossen. */
     private val katalogSicht = combine(katalog, tagebuch.anzahlJeZutat(), packungsgroessen) { z, oft, groessen ->
@@ -234,14 +238,14 @@ class EintragenViewModel @Inject constructor(
         combine(tagebuch.juengste(), rezepte, katalog) { e, r, k ->
             zuletztKandidaten(e, r.keys, k.mapTo(HashSet()) { it.id }, LocalDate.now(uhr))
         },
-        eingaben.map { it.suche.trim() }.distinctUntilChanged(),
+        eingaben.map { it.suchname }.distinctUntilChanged(),
         letzteMengen,
     ) { plan, kandidaten, suche, _ -> plan to ZuletztSicht(suche, zuletztUndOft(kandidaten, suche)) }
 
     /**
      * BLS-Treffer zur Suche samt Ersatzwörtern, nur im Schritt Erfassen; läuft im Speicher, bricht bei neuer Eingabe ab.
      */
-    private val blsTreffer = eingaben.map { if (it.schritt == EintragenSchritt.ERFASSEN) it.suche.trim() else "" }
+    private val blsTreffer = eingaben.map { if (it.schritt == EintragenSchritt.ERFASSEN) it.suchname else "" }
         .distinctUntilChanged()
         .mapLatest { s ->
             if (s.isEmpty()) {
@@ -261,7 +265,7 @@ class EintragenViewModel @Inject constructor(
      */
     private val offSicht = combine(
         gemerkteProdukte.map { l -> l.map(OffProduktEntity::packung) },
-        eingaben.map { if (it.schritt == EintragenSchritt.ERFASSEN) it.suche.trim() else "" }
+        eingaben.map { if (it.schritt == EintragenSchritt.ERFASSEN) it.suchname else "" }
             .distinctUntilChanged()
             .transformLatest { s ->
                 if (s.length < MIN_MARKENSUCHE) return@transformLatest
@@ -282,7 +286,7 @@ class EintragenViewModel @Inject constructor(
 
     /** Treffer der Suche; rechnet nur bei neuem Suchtext, Katalog, Rezept oder BLS-Ergebnis, nicht bei jeder Eingabe. */
     private val suchTreffer = combine(
-        eingaben.map { it.suche.trim() }.distinctUntilChanged(), vorschlaege, katalogSicht, blsTreffer, offSicht, ::suchtreffer,
+        eingaben.map { it.suchname }.distinctUntilChanged(), vorschlaege, katalogSicht, blsTreffer, offSicht, ::suchtreffer,
     )
 
     /**
@@ -373,8 +377,14 @@ class EintragenViewModel @Inject constructor(
     fun sucheFokusNehmen(): Boolean = sucheFokusOffen.also { sucheFokusOffen = false }
 
     fun mahlzeit(m: Mahlzeit) = eingaben.update { it.copy(mahlzeit = m) }
-    fun suche(text: String) = eingaben.update { it.copy(suche = text, getippt = text) }
-    fun rezeptWaehlen(id: String) = eingaben.update { it.bestaetigen().trefferGewaehlt().copy(rezeptId = id, weg = EintragenWeg.REZEPT) }
+
+    /** Suchtext; aus einem Satz mit Menge („200 Gramm Skyr“) sucht nur der Name, die Menge geht an den Treffer (Regel 60). */
+    fun suche(text: String) = eingaben.update { it.copy(suche = text).let { neu -> neu.copy(getippt = neu.gesagt?.name ?: text) } }
+    fun rezeptWaehlen(id: String) {
+        val titel = zustand.value.rezepte.firstOrNull { it.id == id }?.titel
+        eingaben.update { it.bestaetigen().trefferGewaehlt().copy(rezeptId = id, weg = EintragenWeg.REZEPT).mitGesagtenPortionen(titel) }
+    }
+
     fun portionen(text: String) = eingaben.update { it.copy(portionen = text) }
 
     /** − / + in Schritten von 0,5; nie unter 0,5. */
@@ -383,8 +393,37 @@ class EintragenViewModel @Inject constructor(
         it.copy(portionen = zahlText((if (mehr) alt + SCHRITT else alt - SCHRITT).max(SCHRITT)))
     }
 
-    /** Zutat gewählt: mit der Menge vom letzten Mal, sonst 1 Stück bzw. 100 g/ml (Regel 37, 47; [mitZutat]). */
-    fun zutatWaehlen(id: String) = eingaben.update { it.bestaetigen().trefferGewaehlt().mitZutat(id).copy(weg = EintragenWeg.ZUTAT) }
+    /** Zutat gewählt: mit der gesagten Menge (Regel 60), der vom letzten Mal, sonst 1 Stück bzw. 100 g/ml (Regel 37, 47; [mitZutat]). */
+    fun zutatWaehlen(id: String) = eingaben.update {
+        it.bestaetigen().trefferGewaehlt().mitZutat(id).copy(weg = EintragenWeg.ZUTAT).mitGesagterMenge(zutatAusKatalog(id))
+    }
+
+    private fun zutatAusKatalog(id: String?): ZutatEntity? = katalog.value.firstOrNull { it.id == id }
+
+    /**
+     * Die Menge aus dem Satz in der Suche (Regel 60) statt der vorbelegten für die gewählte [zutat]. Sie zählt als
+     * vorbelegt: Ein Wechsel der Einheit rechnet sie um. Lässt sie sich nicht rechnen, sagt Bestätigen das ([Eingaben.mengeOffen]).
+     */
+    private fun Eingaben.mitGesagterMenge(zutat: ZutatEntity?): Eingaben {
+        val g = gesagtFuer(zutat?.canonicalName) ?: return this
+        val (menge, einheit) = gesagteMenge(g, zutat, zutat?.barcode?.let(packungsgroessen.value::get)) ?: return copy(mengeOffen = mengeText(g))
+        return copy(menge = zahlText(menge), einheit = einheit, mengeGetippt = false)
+    }
+
+    /** Wie [mitGesagterMenge] für die Packung [p]. */
+    private fun Eingaben.mitGesagterPackungsmenge(p: Packungswerte): Eingaben {
+        val g = gesagtFuer(pName) ?: return this
+        val groesse = p.packungsgroesse ?: p.strichcode?.let(packungsgroessen.value::get)
+        val menge = gesagtePackungsmenge(g, packungsEinheit(pBasis), groesse) ?: return copy(mengeOffen = mengeText(g))
+        return copy(pMenge = zahlText(menge))
+    }
+
+    /** Wie [mitGesagterMenge] für das Rezept [titel] ([gesagtePortionen]). */
+    private fun Eingaben.mitGesagtenPortionen(titel: String?): Eingaben {
+        val g = gesagtFuer(titel) ?: return this
+        val portionen = gesagtePortionen(g) ?: return copy(mengeOffen = mengeText(g))
+        return copy(portionen = zahlText(portionen))
+    }
 
     /**
      * „Gibt es schon“ (V9, Regel 49): statt die Packung bzw. die freie Angabe als Produkt anzulegen, die vorhandene
@@ -398,7 +437,7 @@ class EintragenViewModel @Inject constructor(
         val (menge, einheit) = if (packung != null) e.pMenge to packungsEinheit(e.pBasis) else e.freiMenge to MeasureUnit.GRAM
         val getippt = packung == null || menge.trim() != packungsMenge(packung.strichcode, einheit)
         val gewaehlt = e.trefferGewaehlt().mitZutat(id).copy(
-            weg = EintragenWeg.ZUTAT, suche = zutat.canonicalName, packung = null,
+            weg = EintragenWeg.ZUTAT, suche = zutat.canonicalName, packung = null, mengeOffen = null,
             strichcodeNehmen = packung?.strichcode?.takeIf { it.isNotBlank() }, strichcodeFuer = id,
         )
         if (getippt && zahlAus(menge).positiv() && einheit in einheiten(zutat)) {
@@ -452,7 +491,7 @@ class EintragenViewModel @Inject constructor(
      */
     fun offWaehlen(p: Packungswerte) {
         packungUebernehmen(p)
-        eingaben.update { it.trefferGewaehlt() }
+        eingaben.update { it.trefferGewaehlt().mitGesagterPackungsmenge(p) }
         viewModelScope.launch {
             try {
                 offProdukte.merken(p)
@@ -466,8 +505,8 @@ class EintragenViewModel @Inject constructor(
 
     /**
      * BLS-Treffer gewählt: in den Katalog übernehmen (heißt schon eine Zutat so, diese nehmen) und auswählen, mit der
-     * Menge vom letzten Mal, sonst mit Stückgewicht 1 Stück, bei Flüssigem 100 ml, sonst 100 g (Regel 47). Läuft im
-     * viewModelScope (übersteht Drehen).
+     * gesagten Menge (Regel 60; der Satz bleibt dann in der Suche stehen), der vom letzten Mal, sonst mit Stückgewicht
+     * 1 Stück, bei Flüssigem 100 ml, sonst 100 g (Regel 47). Läuft im viewModelScope (übersteht Drehen).
      */
     fun blsWaehlen(t: BlsTreffer): Job = viewModelScope.launch {
         val id = when (val r = zutatenRepo.ausBls(t)) {
@@ -475,6 +514,8 @@ class EintragenViewModel @Inject constructor(
             is ZutatErgebnis.NameVergeben -> r.id
             else -> return@launch
         }
+        // Gerade erst angelegt, steht sie vielleicht noch nicht in [katalog]; die Menge braucht ihre Einheiten
+        val zutat = zutatDao.nachId(id)
         eingaben.update {
             val einheit = when {
                 t.stueckG != null -> MeasureUnit.PIECE
@@ -485,11 +526,11 @@ class EintragenViewModel @Inject constructor(
             val stueckG = stueck?.let(::zahlText).orEmpty()
             val vorher = letzteMenge(id, stueckG)
             it.bestaetigen().trefferGewaehlt().copy(
-                zutatId = id, suche = t.vorschlagName, weg = EintragenWeg.ZUTAT, stueckG = stueckG,
+                zutatId = id, suche = if (it.gesagt == null) t.vorschlagName else it.suche, weg = EintragenWeg.ZUTAT, stueckG = stueckG,
                 einheit = vorher?.einheit ?: einheit,
                 menge = vorher?.let { v -> zahlText(v.menge) } ?: if (einheit == MeasureUnit.PIECE) "1" else STANDARD_MENGE,
                 mengeGetippt = false,
-            )
+            ).mitGesagterMenge(zutat)
         }
     }
 
@@ -544,29 +585,42 @@ class EintragenViewModel @Inject constructor(
     /**
      * Eintrag unter „Zuletzt“ angetippt (Regel 38): Bestätigen wie beim letzten Mal – Rezept mit seinen Portionen, Zutat
      * mit Menge und Einheit, eine Packung ([alsPackung]) wieder als Packung mit ihrer Menge, Freies mit Name, Werten und
-     * der Menge in g (Regel 39; eine KI-Schätzung bleibt geschätzt). Datum und Mahlzeit bleiben die der Seite;
-     * gespeichert erst mit „Eintragen“.
+     * der Menge in g (Regel 39; eine KI-Schätzung bleibt geschätzt). Eine gesagte Menge geht vor (Regel 60). Datum und
+     * Mahlzeit bleiben die der Seite; gespeichert erst mit „Eintragen“.
      */
     fun zuletztWaehlen(id: String) {
         val e = zustand.value.zuletzt.firstOrNull { it.id == id } ?: return
         eingaben.update {
             when (e.art) {
-                TagebuchArt.REZEPT -> it.bestaetigen().copy(rezeptId = e.rezeptId, weg = EintragenWeg.REZEPT, portionen = zahlText(e.portionen))
-                TagebuchArt.ZUTAT -> it.bestaetigen().mitZutat(e.zutatId!!).copy(weg = EintragenWeg.ZUTAT, menge = zahlText(e.menge), einheit = e.einheit!!)
+                TagebuchArt.REZEPT ->
+                    it.bestaetigen().copy(rezeptId = e.rezeptId, weg = EintragenWeg.REZEPT, portionen = zahlText(e.portionen))
+                        .mitGesagtenPortionen(e.name)
+                TagebuchArt.ZUTAT -> it.bestaetigen().mitZutat(e.zutatId!!)
+                    .copy(weg = EintragenWeg.ZUTAT, menge = zahlText(e.menge), einheit = e.einheit!!).mitGesagterMenge(zutatAusKatalog(e.zutatId))
                 TagebuchArt.FREI -> alsPackung(e)?.let { p ->
                     it.erfassenStand().bestaetigen().copy(
                         weg = EintragenWeg.FREI, packung = p, pName = e.name, pBasis = p.basis!!, pMenge = zahlText(e.menge),
                         pKcal = p.kcalText, pEiweiss = p.feldText(Nutrient.PROTEIN_G), pKh = p.feldText(Nutrient.CARBS_G),
                         pFett = p.feldText(Nutrient.FAT_G), pZucker = p.feldText(Nutrient.SUGAR_G),
-                    )
-                } ?: it.erfassenStand().bestaetigen().copy(
-                    weg = EintragenWeg.FREI, freiName = e.name, freiKcal = e.naehrwerte().kcal.toString(),
-                    freiMenge = if (e.einheit == MeasureUnit.GRAM) zahlText(e.menge) else "",
-                    freiEiweiss = zehntelText(e.eiweiss), freiKh = zehntelText(e.kohlenhydrate), freiFett = zehntelText(e.fett),
-                    freiZucker = zehntelText(e.zucker), freiGeschaetzt = e.geschaetzt,
-                )
+                    ).mitGesagterPackungsmenge(p)
+                } ?: it.erfassenStand().bestaetigen().mitFreiem(e)
             }.trefferGewaehlt()
         }
+    }
+
+    /** Der freie Eintrag [e] noch einmal, auf eine gesagte Menge in g umgerechnet, wenn er selbst eine hat (Regel 39, 60). */
+    private fun Eingaben.mitFreiem(e: TagebuchEintragEntity): Eingaben {
+        val g = gesagtFuer(e.name)
+        val alt = e.menge.takeIf { e.einheit == MeasureUnit.GRAM }
+        val neu = if (g != null && alt.positiv()) gesagtePackungsmenge(g, MeasureUnit.GRAM, null) else null
+        val w = Tagebuch.skaliert(TagebuchArt.ZUTAT, e.naehrwerte(), alt, neu)
+        // „ein Cappuccino“ ist der Eintrag, wie er war
+        val offen = g != null && neu == null && gesagtePortionen(g)?.compareTo(BigDecimal.ONE) != 0
+        return copy(
+            weg = EintragenWeg.FREI, freiName = e.name, freiKcal = w.kcal.toString(), freiMenge = zahlText(neu ?: alt),
+            freiEiweiss = zehntelText(w.eiweiss), freiKh = zehntelText(w.kohlenhydrate), freiFett = zehntelText(w.fett),
+            freiZucker = zehntelText(w.zucker), freiGeschaetzt = e.geschaetzt, mengeOffen = if (offen) mengeText(g) else null,
+        )
     }
 
     /** „Nicht dabei? Frei eintragen“: Bestätigen mit leeren Feldern. */

@@ -1,6 +1,8 @@
 package de.foody.core.data.bls
 
+import de.foody.core.data.startdaten.Startdaten
 import de.foody.domain.BlsDichte
+import de.foody.domain.Mengensatz
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
 import kotlinx.coroutines.test.runTest
@@ -42,6 +44,13 @@ class BlsNachschlagTest {
             val anteil = alle.count { n in it.werte }.toDouble() / alle.size
             assertTrue(anteil >= 0.8, "$n nur bei ${"%.1f".format(anteil * 100)} %")
         }
+    }
+
+    /** Regel 60: Kein Name aus BLS oder Startdaten darf als Satz mit Menge gelten, sonst sucht Foody nur noch einen Teil davon. */
+    @Test
+    fun namenSindKeineMengensaetze() {
+        val namen = blsAuszugLesen(asset.readLines(Charsets.UTF_8).asSequence()).map { it.name } + Startdaten.zutaten(1).map { it.canonicalName }
+        assertEquals(emptyList(), namen.filter { Mengensatz.lesen(it) != null })
     }
 
     @Test

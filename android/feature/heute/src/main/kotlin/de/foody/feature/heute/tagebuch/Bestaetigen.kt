@@ -44,11 +44,17 @@ import de.foody.domain.Mahlzeit
 /**
  * Schritt Bestätigen: die Wahl zum Prüfen und Ändern, je nach Quelle Portionen (Rezept), Menge (Zutat), nur zur Ansicht
  * (Geplantes), die Packung (Scan), das Foto mit dem Vorschlag der Erkennung oder die freien Felder; darunter immer die
- * Mahlzeit. Den Knopf „Eintragen“ zeigt die Seite fest darunter.
+ * Mahlzeit, darüber eine gesagte Menge, die sich nicht umrechnen ließ (Regel 60). Den Knopf „Eintragen“ zeigt die Seite fest darunter.
  */
 @Composable
 internal fun Bestaetigen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Aufnahme) {
     val e = z.eingaben
+    e.mengeOffen?.let {
+        Text(
+            "Gesagt: $it. Das lässt sich hier nicht umrechnen, bitte die Menge prüfen.", Modifier.meldung(),
+            style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext,
+        )
+    }
     when (e.weg) {
         EintragenWeg.REZEPT -> {
             PortionenZeile(e, vm)
