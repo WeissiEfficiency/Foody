@@ -50,6 +50,8 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.bayrisch.rautenband
 import de.foody.core.designsystem.stil.edo.Edo
+import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 import de.foody.core.designsystem.token.ShareTechMonoFamilie
 import de.foody.core.designsystem.token.kontrast
 
@@ -74,7 +76,7 @@ fun Kapitelmarke(
         modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .padding(start = 8.dp, end = 4.dp)
+            .padding(start = FoodyAbstaende.s2, end = FoodyAbstaende.s1)
             .testTag(KAPITELMARKE_TAG),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -208,7 +210,7 @@ private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, nummer: Int, onKlick: () 
     val oben = WindowInsets.safeDrawing.getTop(LocalDensity.current).toFloat()
     Box(
         Modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = FoodyMasse.tippflaeche)
             .then(if (markiert) Modifier.drawBehind { kapitelMarkierung(strich, oben) } else Modifier)
             .then(if (etikett) Modifier.drawBehind { kapitelEtikett(strich, farben.text) } else Modifier)
             .then(if (pinsel) Modifier.drawBehind { kapitelPinselStrich(kapitelPinsel(strich, farben.text)) } else Modifier)
@@ -227,7 +229,7 @@ private fun Kapitelwort(k: Kapitel, gewaehlt: Boolean, nummer: Int, onKlick: () 
             )
             .selectable(selected = gewaehlt, onClick = onKlick, role = Role.Tab)
             .then(if (k.beschreibung != null) Modifier.semantics { contentDescription = k.beschreibung } else Modifier)
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = FoodyAbstaende.s2),
         contentAlignment = Alignment.Center,
     ) {
         Text(

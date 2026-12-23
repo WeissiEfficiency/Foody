@@ -38,7 +38,7 @@ import de.foody.core.designsystem.token.FoodyBreiten
 import de.foody.feature.einkauf.stil.einkaufStil
 
 /** Rand unter der Liste. */
-private val LISTE_UNTEN = 16.dp
+private val LISTE_UNTEN = FoodyAbstaende.s4
 private val KACHEL_MIN = 104.dp
 
 /**

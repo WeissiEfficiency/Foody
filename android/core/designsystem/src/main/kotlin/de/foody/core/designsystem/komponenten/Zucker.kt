@@ -44,6 +44,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
+import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 
 /**
  * Zucker des Tages gegen den Richtwert ([de.foody.domain.zuckerRichtwert], Regel 36). [vollstaendig] `false`: Bei
@@ -84,14 +86,14 @@ fun zuckerHinweis(richtwert: Int): String = "Zucker-Richtwert: $richtwert g (10 
 fun ZuckerInfo(
     stand: Zuckerstand,
     modifier: Modifier = Modifier,
-    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(FoodyAbstaende.s1, Alignment.CenterVertically),
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     inhalt: @Composable ColumnScope.() -> Unit,
 ) {
     var offen by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = FoodyMasse.tippflaeche)
             // Zusammengefasst statt geleert: TalkBack liest den Satz, die Texte bleiben für Prüfungen sichtbar
             .semantics(mergeDescendants = true) {
                 contentDescription = stand.satz

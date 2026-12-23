@@ -27,6 +27,7 @@ import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.portionenText
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 
 /** Seite „Bereitlegen“: alle Zutaten zum Abhaken, Portionen-Stepper; ändern skaliert alle Mengen. */
 @Composable
@@ -58,7 +59,7 @@ internal fun BereitlegenSeite(z: KochZustand.Da, a: KochAktionen) {
 @Composable
 private fun BereitZeileAnzeige(zeile: BereitZeile, bereit: Boolean, onUmschalten: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(bereit, role = Role.Checkbox, onValueChange = { onUmschalten() })
+        Modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).toggleable(bereit, role = Role.Checkbox, onValueChange = { onUmschalten() })
             .padding(vertical = FoodyAbstaende.s1),
         verticalAlignment = Alignment.CenterVertically,
     ) {

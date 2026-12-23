@@ -32,6 +32,7 @@ import de.foody.core.designsystem.glas.GlasFlaeche
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.grauen.GrauenRunderKnopf
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 import de.foody.core.designsystem.token.GlasStufe
 
 /**
@@ -54,11 +55,11 @@ fun RunderKnopf(
     }
     val farben = FoodyTheme.farben
     val druck = remember { MutableInteractionSource() }
-    val groesse = if (primaer) 48.dp else 40.dp
+    val groesse = if (primaer) FoodyMasse.tippflaeche else 40.dp
     // Klick und Beschreibung auf der 48-dp-Fläche, Bild und Druckeffekt im sichtbaren Kreis
     Box(
         modifier
-            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .sizeIn(minWidth = FoodyMasse.tippflaeche, minHeight = FoodyMasse.tippflaeche)
             .clickable(enabled = aktiv, role = Role.Button, interactionSource = druck, indication = null, onClick = onKlick)
             .semantics { contentDescription = beschreibung },
         contentAlignment = Alignment.Center,

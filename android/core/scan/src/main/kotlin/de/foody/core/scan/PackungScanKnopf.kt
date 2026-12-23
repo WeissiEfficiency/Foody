@@ -37,6 +37,8 @@ import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.FoodyMenue
 import de.foody.core.designsystem.komponenten.FoodyMenuePunkt
 import de.foody.core.designsystem.komponenten.KnopfArt
+import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -90,7 +92,7 @@ fun PackungScanKnopf(lauf: ScanLauf, modifier: Modifier = Modifier) {
     fun galerieStarten() = galerie.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
     val verfuegbar = lauf.verfuegbar
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s1)) {
         Box {
             ScanMenueKnopf(aktiv = verfuegbar && !zustand.laeuft, laeuft = zustand.laeuft) { menue = true }
             FoodyMenue(menue, onSchliessen = { menue = false }) {
@@ -114,7 +116,7 @@ fun PackungScanKnopf(lauf: ScanLauf, modifier: Modifier = Modifier) {
         val hinweis = if (!verfuegbar) ScanTexte.NICHT_VERFUEGBAR else zustand.meldung
         hinweis?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext) }
         if (zustand.fotoAnbieten && !zustand.laeuft) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
                 FoodyKnopf(ScanTexte.FOTO, ::kameraStarten, art = KnopfArt.TEXT)
                 FoodyKnopf(ScanTexte.GALERIE, ::galerieStarten, art = KnopfArt.TEXT)
             }
@@ -128,7 +130,7 @@ private fun ScanMenueKnopf(aktiv: Boolean, laeuft: Boolean, onKlick: () -> Unit)
     val farben = FoodyTheme.farben
     OutlinedButton(
         onClick = onKlick,
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier = Modifier.heightIn(min = FoodyMasse.tippflaeche),
         enabled = aktiv,
         shape = CircleShape,
         border = BorderStroke(1.dp, if (aktiv) farben.primaer else farben.nebentext.copy(alpha = 0.38f)),
@@ -139,6 +141,6 @@ private fun ScanMenueKnopf(aktiv: Boolean, laeuft: Boolean, onKlick: () -> Unit)
         } else {
             Icon(Icons.Outlined.DocumentScanner, contentDescription = null, modifier = Modifier.size(18.dp))
         }
-        Text(ScanTexte.KNOPF, Modifier.padding(start = 8.dp))
+        Text(ScanTexte.KNOPF, Modifier.padding(start = FoodyAbstaende.s2))
     }
 }

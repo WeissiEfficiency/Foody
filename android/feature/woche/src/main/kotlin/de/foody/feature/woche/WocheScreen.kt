@@ -34,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.foody.core.data.woche.PlanEintrag
@@ -60,8 +59,8 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** Abstand der Meldungen zum unteren Rand und Rand unter der Liste. */
-private val SNACKBAR_UNTEN = 8.dp
-private val LISTE_UNTEN = 16.dp
+private val SNACKBAR_UNTEN = FoodyAbstaende.s2
+private val LISTE_UNTEN = FoodyAbstaende.s4
 
 /**
  * Der Tab „Woche“ wie im Entwurf: Kopf mit Kalenderwoche und runden Pfeilen, Tagesleiste (Tippen springt zum Tag),

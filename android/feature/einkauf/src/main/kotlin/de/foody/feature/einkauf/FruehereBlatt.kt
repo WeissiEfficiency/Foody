@@ -15,12 +15,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import de.foody.core.data.einkauf.ListenKopf
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.WahlZeile
 import de.foody.core.designsystem.komponenten.zeilenImStil
 import de.foody.core.designsystem.stil.stilText
+import de.foody.core.designsystem.token.FoodyMasse
 
 /** „Frühere Listen“: Antippen öffnet, Papierkorb löscht (mit Rückfrage beim Aufrufer). */
 @Composable
@@ -41,7 +41,7 @@ internal fun FruehereBlatt(listen: List<ListenKopf>, onOeffnen: (String) -> Unit
                 return@forEach
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { onOeffnen(l.id) }) {
+                Column(Modifier.weight(1f).heightIn(min = FoodyMasse.tippflaeche).clickable(role = Role.Button) { onOeffnen(l.id) }) {
                     Text(l.name, style = MaterialTheme.typography.titleMedium, color = FoodyTheme.farben.text)
                     Text(info, style = MaterialTheme.typography.bodySmall, color = FoodyTheme.farben.nebentext)
                 }

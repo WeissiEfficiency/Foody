@@ -37,6 +37,12 @@ object FoodyAbstaende {
     val s6 = 24.dp
 }
 
+/** Feste Maße der Bedienung. */
+object FoodyMasse {
+    /** Kleinste Berührfläche: So hoch ist mindestens, was man antippt (Knopf, Chip, Zeile), auch wenn es kleiner aussieht. */
+    val tippflaeche = 48.dp
+}
+
 /** Breiten für große Bildschirme (Tablet). */
 object FoodyBreiten {
     /** Ab dieser Fensterbreite zwei Spalten (Material „expanded“). */

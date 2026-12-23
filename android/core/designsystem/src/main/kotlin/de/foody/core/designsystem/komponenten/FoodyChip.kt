@@ -29,6 +29,7 @@ import de.foody.core.designsystem.stil.sage.SageText
 import de.foody.core.designsystem.stil.sage.sageHell
 import de.foody.core.designsystem.stil.stilChip
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 
 /**
  * Filter-Chip (an/aus) wie im Entwurf: gewählt in Primär gefüllt, sonst mit feinem Rahmen. Meldet „ausgewählt“ an
@@ -59,7 +60,7 @@ fun FoodyChip(
     val zier = FoodyTheme.stil.zier
     val eigen = stilChip(ausgewaehlt)
     Box(
-        modifier.heightIn(min = 48.dp)
+        modifier.heightIn(min = FoodyMasse.tippflaeche)
             .selectable(selected = ausgewaehlt, onClick = onKlick, role = rolle, interactionSource = druck, indication = null)
             .then(if (beschreibung != null) Modifier.semantics { contentDescription = beschreibung } else Modifier),
         contentAlignment = Alignment.Center,

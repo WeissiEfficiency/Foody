@@ -36,6 +36,7 @@ import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.komponenten.meldung
 import de.foody.core.designsystem.komponenten.rezeptBild
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 import de.foody.core.erkennung.ErkennungLauf
 import de.foody.core.erkennung.ErkennungTexte
 import de.foody.core.scan.ScanTexte
@@ -181,7 +182,7 @@ private fun MahlzeitZeile(mahlzeit: Mahlzeit, onWahl: ((Mahlzeit) -> Unit)?) {
     if (onWahl == null) {
         val name = mahlzeit.anzeigename()
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) { contentDescription = "Mahlzeit: $name" },
+            Modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).semantics(mergeDescendants = true) { contentDescription = "Mahlzeit: $name" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Mahlzeit", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = farben.nebentext)

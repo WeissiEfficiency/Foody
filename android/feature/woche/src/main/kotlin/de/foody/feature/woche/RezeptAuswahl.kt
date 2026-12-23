@@ -29,6 +29,7 @@ import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.komponenten.slotName
 import de.foody.core.designsystem.komponenten.zeilenImStil
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 import de.foody.domain.Mahlzeit
 
 /**
@@ -63,7 +64,7 @@ internal fun RezeptAuswahlBlatt(mahlzeit: String, karten: List<RezeptKarte>, onW
                         return@items
                     }
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onWahl(k) }.padding(vertical = FoodyAbstaende.s2),
+                        Modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).clickable { onWahl(k) }.padding(vertical = FoodyAbstaende.s2),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(k.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
