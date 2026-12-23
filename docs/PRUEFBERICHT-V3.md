@@ -341,7 +341,7 @@ Die Sicherheitswarnungen ergeben keine Muss-Aufgabe: Keine davon erreicht die Ap
 | A15 | Feste Abstände und die Tippfläche 48 dp als Bausteine – erledigt (Etappe 5): `FoodyMasse.tippflaeche` und `FoodyAbstaende` überall in Milchglas; `TimerBogen` (Zeichnung) und `EinkaufHinzufuegen` (nur ruhende Stile) bleiben |
 | A16 | Farbtabellen in der Design-Doku durch einen Verweis auf den Code ersetzen – erledigt (Etappe 5) |
 | A17 | Test `EinkaufNebenlaeufigTest` ohne feste Wartezeiten; veraltete Gradle-Funktionen klären – erledigt (Etappe 5): die einzige Stelle ist ersetzt, Gradle meldet nichts Veraltetes mehr |
-| A18 | Echtdaten-Tests sollen nicht still „bestanden“ melden, wenn sie nichts prüfen |
+| A18 | Echtdaten-Tests sollen nicht still „bestanden“ melden, wenn sie nichts prüfen – erledigt (Etappe 5): beide gelöscht, sie galten nur dem Umstieg von V1; die Migrationen prüft `MigrationTest` |
 | A19 | Fotoerkennungs-Plan abschließen – erledigt (Etappe 5): im Alltag abgenommen, Plan gelöscht; offen bleiben nur Ideen in `ToDoS/aufraeumliste.md` |
 | A20 | Erledigt über Mindestversionen (#477). Kommt das Android-Gradle-Plugin 9.6, können die für Bouncy Castle und Guava weg |
 | A21 | Erledigt (#477): jose4j 0.9.6, JDOM 2.0.6.1, Commons Lang 3.18.0, HttpClient 4.5.14 |
