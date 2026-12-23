@@ -46,7 +46,7 @@ class WidgetBildTest {
 
     private fun mahlzeit() = NaechsteMahlzeit(GeplanteMahlzeit("p1", tag, "ABENDESSEN", "r1", "Ofengemüse mit Feta", 2, 540, 45, null, false), false)
 
-    private fun heute() = HeuteDaten(tag, mahlzeit(), 860, 2000)
+    private fun heute() = HeuteDaten(tag, mahlzeit(), 860, 2000, eiweiss = 62)
 
     private fun woche(): WocheDaten {
         val montag = tag.minusDays(4)
@@ -86,6 +86,15 @@ class WidgetBildTest {
     @Test
     fun widgetsInMilchglas() {
         bilder().forEach { (name, b) -> b.captureRoboImage("src/test/screenshots/widget_$name.png", optionen) }
+    }
+
+    /** „Kalorien“ mit Lücken (Regeln 24 und 43): „mind.“ bricht das Eiweiß um; auch in der kleinsten Größe (110 dp). */
+    @Test
+    fun kalorienMitLuecken() {
+        val d = heute().copy(vollstaendig = false, eiweiss = 124, eiweissVollstaendig = false)
+        for (dp in listOf(160, 110)) {
+            bild(kalorienAnsicht(kontext, d, milchglas), dp, dp).captureRoboImage("src/test/screenshots/widget_kalorien_luecken_$dp.png", optionen)
+        }
     }
 
     /** Die Widgets in den zwei Gesichtern des Grauens (ADR 0022): Necronomicon auf Pergament, Ominös auf der Tafel. */

@@ -114,7 +114,7 @@
                 android:resource="@xml/heute_widget_info" />
         </receiver>
 
-        <!-- Homescreen-Widget „Kalorien“ (KalorienWidget): Ring mit dem Rest des Tagesziels, Tipp öffnet das Tagebuch -->
+        <!-- Homescreen-Widget „Kalorien“ (KalorienWidget): Ring mit dem Rest des Tagesziels und Eiweiß, Tipp öffnet das Tagebuch -->
         <receiver
             android:name=".widget.KalorienWidget"
             android:exported="true"

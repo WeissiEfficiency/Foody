@@ -41,7 +41,7 @@ class HeuteWidgetTest {
         morgen,
     )
 
-    private fun daten(n: NaechsteMahlzeit? = mahlzeit(), ziel: Int? = 2000) = HeuteDaten(tag, n, 860, ziel)
+    private fun daten(n: NaechsteMahlzeit? = mahlzeit(), ziel: Int? = 2000) = HeuteDaten(tag, n, 860, ziel, eiweiss = 62)
 
     private fun View.text(id: Int) = findViewById<TextView>(id).text.toString()
 
@@ -140,8 +140,19 @@ class HeuteWidgetTest {
         val v = kalorienAnsicht(kontext, daten(), wahl(FoodyStil.ANIME)).apply(kontext, FrameLayout(kontext))
         assertEquals("1.140", v.text(R.id.widget_ring_zahl))
         assertEquals("übrig", v.text(R.id.widget_ring_unter))
-        assertEquals("Kalorien: 860 von 2.000 kcal, 1.140 übrig", v.findViewById<View>(android.R.id.background).contentDescription)
+        assertEquals("62 g Eiweiß", v.text(R.id.widget_ring_eiweiss))
+        assertEquals("Kalorien: 860 von 2.000 kcal, 1.140 übrig. Eiweiß: 62 g", v.findViewById<View>(android.R.id.background).contentDescription)
         assertEquals("foody://tagebuch/2026-11-13", tipp(v, android.R.id.background))
+    }
+
+    /** Regel 43: Fehlt einem Eintrag das Eiweiß, ist die Summe eine Untergrenze – unabhängig von den kcal. */
+    @Test
+    fun eiweissAlsUntergrenze() {
+        val d = daten().copy(eiweiss = 124, eiweissVollstaendig = false)
+        assertEquals("mind. 124 g\nEiweiß", eiweissText(d))
+        assertEquals("Kalorien: 860 von 2.000 kcal, 1.140 übrig. Eiweiß: mindestens 124 g", kalorienBeschreibung(d))
+        assertEquals("Kalorien: 860 kcal. Eiweiß: mindestens 124 g", kalorienBeschreibung(d.copy(ziel = null)))
+        assertEquals("0 g Eiweiß", eiweissText(HeuteDaten(tag, null, 0, 2000)))
     }
 
     @Test

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget „Kalorien“ (KalorienWidget, 2×2): Ring mit dem, was vom Tagesziel übrig ist (kalorienAnsicht). Der Ring füllt
+<!-- Widget „Kalorien“ (KalorienWidget, 2×2): Ring mit dem, was vom Tagesziel übrig ist, darunter das
+     gegessene Eiweiß, mit „mind.“ zweizeilig (kalorienAnsicht). Der Ring füllt
      die Fläche quadratisch aus (fitCenter), auch wenn der Launcher die Zelle schmaler macht als 110 dp. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -51,32 +52,69 @@
                     android:scaleType="fitCenter"
                     android:importantForAccessibility="no" />
 
+                <!-- Drei Zeilen als Anteil der Ringhöhe (zusammen 61 %, mittig): In kleinen Zellen schrumpft die Schrift mit,
+                     statt über den Ring zu laufen -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:importantForAccessibility="no"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:weightSum="100">
 
                     <TextView
-                    android:id="@+id/widget_ring_zahl"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:importantForAccessibility="no"
-                    android:maxLines="1"
-                    android:textColor="@color/widget_inhalt"
-                    android:textSize="20sp" android:textStyle="bold" android:gravity="center" />
+                        android:id="@+id/widget_ring_zahl"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="23"
+                        android:autoSizeMaxTextSize="20sp"
+                        android:autoSizeMinTextSize="12sp"
+                        android:autoSizeStepGranularity="1sp"
+                        android:autoSizeTextType="uniform"
+                        android:ellipsize="end"
+                        android:gravity="bottom|center_horizontal"
+                        android:importantForAccessibility="no"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="@color/widget_inhalt"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
 
                     <TextView
-                    android:id="@+id/widget_ring_unter"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:importantForAccessibility="no"
-                    android:maxLines="1"
-                    android:textColor="@color/widget_inhalt"
-                    android:textSize="12sp" android:gravity="center" />
+                        android:id="@+id/widget_ring_unter"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="14"
+                        android:autoSizeMaxTextSize="12sp"
+                        android:autoSizeMinTextSize="8sp"
+                        android:autoSizeStepGranularity="1sp"
+                        android:autoSizeTextType="uniform"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="@color/widget_inhalt"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/widget_ring_eiweiss"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="24"
+                        android:autoSizeMaxTextSize="11sp"
+                        android:autoSizeMinTextSize="8sp"
+                        android:autoSizeStepGranularity="1sp"
+                        android:autoSizeTextType="uniform"
+                        android:ellipsize="end"
+                        android:gravity="top|center_horizontal"
+                        android:importantForAccessibility="no"
+                        android:includeFontPadding="false"
+                        android:maxLines="2"
+                        android:paddingTop="2dp"
+                        android:textColor="@color/widget_inhalt"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </FrameLayout>
     </LinearLayout>

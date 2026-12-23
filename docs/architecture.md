@@ -243,7 +243,7 @@ Hülle mit Hilt, Navigation, Deep Links und Widgets. Varianten „Foody“ (`de.
   Heute; beim Kaltstart mit `scannen` oder `foto` bleibt Heute verdeckt). Health Connect öffnet über den
   `activity-alias` `.HealthConnectDatenschutz` mit der Aktion `VIEW_PERMISSION_USAGE` die Datenschutz-Seite.
 - **Widgets** (`widget/`, `AppWidgetProvider` mit `RemoteViews`): „Scannen“ und „KI-Foto“ (`KnopfWidget`), „Einkauf“,
-  „Schnell eintragen“, „Heute“, „Kalorien“, „Woche“. `WidgetDatenQuelle` liest über die Repositories,
+  „Schnell eintragen“, „Heute“, „Kalorien“ (Rest des Ziels und Eiweiß), „Woche“. `WidgetDatenQuelle` liest über die Repositories,
   `WidgetBeobachter` aktualisiert, solange der Prozess lebt; sonst das System alle 30 Minuten. Milchglas-Widgets nehmen
   die gewählte Farbwelt; jedes Bild enthält hell und dunkel, der Launcher setzt das passende ein (`frischeHuelle`,
   `layout-night`). Ring, Balken und Marken sind Bitmaps (`WidgetBilder`). Vorschaubilder in
