@@ -133,7 +133,7 @@ was drauf ist und was es wiegt. Gemessen mit Qwen3-VL-4B an den 100 Tellern aus 
   eine neue Erkennung. Die Erkennung läuft weiter ab dem Foto; der Hinweis ist freiwillig und startet sie neu.
 - Der Hinweis allein macht die kcal kaum genauer, er sorgt für den richtigen Namen (20 von 22 deutschen Gerichten statt
   8, wenn das Gericht im Hinweis steht). Genauer werden die kcal erst mit dem Gewicht. Auf dem Handy ist beides noch nicht gemessen.
-- Nicht gebaut: eine Liste deutscher Gerichte in der Anweisung. Mit etwa 90 Namen stieg die Trefferzahl von 8 auf 13–14
+- Nicht gebaut: eine Liste deutscher Gerichte in der Anweisung (gestrichen, Nachtrag unten). Mit etwa 90 Namen stieg die Trefferzahl von 8 auf 13–14
   von 22, der kcal-Fehler bei fremden Gerichten aber eher auch (+15 kcal, −5 bis +32). Mit 30 Namen waren es 17 von 22
   bei gleichem kcal-Fehler (−6, −22 bis +8); fast alle Testgerichte standen aber auf der Liste, im Alltag wird es
   weniger sein. 30 Namen sind 220 Tokens mehr und kosten auf dem Handy bei jedem Foto geschätzt rund 10 s.
@@ -142,3 +142,20 @@ was drauf ist und was es wiegt. Gemessen mit Qwen3-VL-4B an den 100 Tellern aus 
   bis +19). Er wurde mit rund 3.100 Nutrition5k-Tellern trainiert, unsere Testbilder können darunter sein. Bei den
   deutschen Gerichten ist er schlechter: kcal plausibel bei 11 von 22 statt 17 von 21, Namen trotz deutscher
   Anweisung oft englisch, mit Hinweis 17 statt 20 von 22 richtig.
+
+**Nachtrag (2026-12-23, V28): Kurze Gerichteliste gestrichen.** Gemessen mit Qwen3-VL-4B am PC, einmal je Foto: 22 Fotos
+von Gerichten, die fast alle auf der Liste stehen, und 39 Fotos (Wikimedia Commons) von 20 üblichen Gerichten, die nicht
+darauf stehen. Die Anweisung sagt ausdrücklich, einen Namen nur zu nehmen, wenn er klar zum Foto passt.
+
+| Anweisung | Gerichte auf der Liste richtig | andere Gerichte richtig | davon mit falschem Namen von der Liste |
+|---|---|---|---|
+| ohne Liste (heute) | 8 von 22 | **18 von 39** | – |
+| feste Liste, 30 deutsche Gerichte | **17 von 22** | 12 von 39 | 17 von 39 |
+| 30 jüngste Namen aus Tagebuch und Wochenplan | 8 von 22 | 17 von 39 | nicht ausgezählt |
+
+- Die feste Liste verschiebt Fehler, statt sie zu beheben: Aus „Pizza Margherita“ wird „Flammkuchen“, aus
+  „Pancakes“ „Kaiserschmarrn“, aus Hähnchencurry „Currywurst mit Pommes“. Solche Namen klingen richtig und fallen beim
+  Bestätigen weniger auf als „Suppe“.
+- Eigene Namen helfen nicht; im Tagebuch stehen vor allem Produkte und Snacks.
+- Die kcal ändern sich kaum (andere Gerichte plausibel: 29 von 37 ohne, 28 von 39 mit fester Liste).
+- Die Zeit auf dem Handy wurde deshalb nicht gemessen. Für den richtigen Namen bleibt der Hinweis „Was ist drauf?“.
