@@ -206,6 +206,7 @@ Einzige Quelle für das Aussehen (ADR 0012, 0015). Ohne Abhängigkeit zu `:core:
   `Seitenkopf`, `RunderKnopf`, `FoodyKnopf`, `FoodyChip`, `FoodyMenue`, `Suchfeld`, `Kachel`, `Rezeptkarte`,
   `FoodyTextfeld` (Fehler, Einheit, `vorausgefuellt`: Akzentfarbe und Symbol mit der Herkunft als Beschreibung für
   TalkBack; Legende `VorausgefuelltHinweis`), `Naehrwertbalken`, `Zucker.kt`, `FoodyFrage`, `VerwerfenFrage`,
+  `FoodyDatumWahl` (Kalender), `Naehrstoffnamen.kt`,
   `Zahltexte.kt` (`kcalText`, „1.234 kcal“), `Herkunftsnamen.kt` (Wörter für Art, Marke und Herkunft, Lizenz von Open
   Food Facts; für Eintragen, Katalog und Einstellungen).
 - `stil/`: Gerüst der ruhenden Stile, siehe oben.
@@ -312,7 +313,7 @@ Heute, Tagebuch und Eintragen.
   (Geschlecht und Altersgruppe als Chips, synchronisiert; `ReferenzwerteAbschnitt`, ADR 0029), Zutaten (Katalog, Online-Produktsuche,
   BLS-Quellenangabe), Fotoerkennung (Modell importieren), Health Connect (Schalter mit Erlaubnis-Anfrage, Status,
   Erklärung, Foody-Daten löschen; ADR 0028), Rezepte (Markdown importieren), Mahlzeit-Vorlagen
-  (umbenennen, löschen; Regel 52), Sicherung, Daten
+  (umbenennen, löschen; Regel 52), Sicherung, Tagebuch als CSV-Tabelle (`TabelleAbschnitt`, Regel 59), Daten
   (erfolglose Suchen mit „Liste leeren“, Regel 45; alles löschen),
   Hinweise. Wiederherstellen und Löschen sind bei verbundenem
   Sync gesperrt.

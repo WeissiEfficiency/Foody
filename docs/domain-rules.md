@@ -388,6 +388,14 @@
     Stichwort (`IngredientCatalog.guessCategory`). Ältere Kategorien („Kühlregal“, „Trockenwaren“ …) bleiben gespeichert und
     werden beim Anzeigen übersetzt (`ShoppingCatalog.kategorie`), „Trockenwaren“ je nach Name (Mehl, Zucker, Nüsse zu
     „Zutaten & Gewürze“, der Rest zu „Getreideprodukte“); eine selbst gewählte Abteilung gilt immer.
+59. Tagebuch als Tabelle (V26, `TagebuchCsv`): eine CSV-Datei mit einer Zeile je Eintrag, nach Tag und in
+    Eintragsreihenfolge: Datum, Mahlzeit, Name, Menge, Einheit, kcal, alle 28 Nährstoffe, „Nur teilweise bekannt“
+    (Regel 43), Herkunft, „Geschätzt“. Werte stehen ungerundet da, wie sie gespeichert sind. Fehlendes bleibt leer, nie 0.
+    - Gebaut für ein deutsches Excel: UTF-8 mit BOM, Semikolon, Dezimalkomma ohne Tausenderpunkt, Datum als 23.12.2026.
+    - Namen dürfen dort nicht als Formel laufen: Vor `=`, `+`, `-` und `@` am Anfang oder nach einem Trennzeichen steht
+      ein Apostroph, Umbrüche werden Leerzeichen.
+    - Der Zeitraum ist wählbar, ohne Wahl reicht er vom ersten bis zum letzten Eintrag. Die Tabelle ersetzt die Sicherung
+      nicht und lässt sich nicht wieder einlesen; das steht auch in den Einstellungen.
 
 ## Tests je Regel
 
@@ -453,3 +461,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 56 | `NaehrwertScanTest.einspaltigeTabelle`, `NaehrwertScanTest.verleseneKcalZaehlenNicht`, `NaehrwertScanTest.kcalInDerZeileDarunter`, `OpenFoodFactsTest.kcalWieAufDerPackung` |
 | 57 | `PackungsgroesseTest`, `StueckWortTest`, `EintragenViewModelTest.einheitWechselnPasstNurVorbelegtesAn`, `EintragenViewModelTest.packungsgroesseAlsMenge`, `EintragenPackungTest.packungsgroesseZumAntippen`, `EintragenPruefenTest.dubletteNehmenMitAngetippterPackung`, `HerkunftZeileTest.stueckHeisstWieDasLebensmittel`, `HerkunftZeileTest.kiloUndLiterAufDreiStellen`, `EinheitGesprochenTest` |
 | 58 | `ShoppingCatalogTest.kategorieWieDieEinkaufsliste`, `ShoppingCatalogTest.geratenIstWaehlbar`, `IngredientCatalogTest` |
+| 59 | `TagebuchCsvTest`, `TabelleTest`, `EinstellungenScreenTest.tabelleSpeichern`, `EinstellungenScreenTest.tabelleOhneEintraege` |

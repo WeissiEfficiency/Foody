@@ -17,7 +17,7 @@ werden und welche Restrisiken bewusst bleiben. Bei Änderungen an Import, Sicher
 | FileProvider | Einer: `KameraFotoProvider` in `:core:data` (`${applicationId}.kamera`), nicht exportiert, Schreibrecht nur befristet an die Kamera-App. Gibt nur `cache/kamera/` (Rezeptfotos, verkleinert übernommen) `cache/scan/` (Nährwerttabelle, nach der Erkennung gelöscht) und `cache/mahlzeit/` (Foto für die Fotoerkennung, danach gelöscht) frei |
 | Packung scannen | Strichcode über den Google Code Scanner, Texterkennung über ML Kit – beides Play-Dienste, auf dem Gerät, ohne Kamera-Berechtigung. Online-Produktsuche (`OffProduktSuche`, `:core:scan`): HTTPS-GET an Open Food Facts mit der **Produktnummer** (vorher auf Ziffern gefiltert) bzw. für die Markensuche (V5) an `search.openfoodfacts.org` mit dem **Suchtext** (ab 3 Zeichen, nach 1 s Tipp-Pause, Zeichen der Abfragesprache als Leerzeichen, höchstens 10 Anfragen je Minute, Antworten mit Treffern für die letzten 30 Suchtexte im Speicher: `Markensuche`), `User-Agent: Foody/<Version>`, eigener OkHttp-Client ohne die lokale CA, Zeitlimit 8 s, Antwort gezählt gelesen und auf 256 kB begrenzt; die Antwort ist fremde Eingabe: Nährwerte wie beim Strichcode geprüft (`NaehrwertScan.plausibel`), nur Strichcodes aus höchstens 14 Ziffern, Texte auf 200 Zeichen gekürzt (sonst lehnten Sync-Server und Sicherung das gemerkte Produkt ab), ein kaputter Treffer fällt allein weg. Abschaltbar unter „Einstellungen → Zutaten → Online-Produktsuche“ (ADR 0013, 0026). Die Play-Dienste laden die beiden ML-Kit-Module nach, sobald die Seite Eintragen offen oder ein Scan-Knopf zu sehen ist (`deferredInstall`, ohne Dialog) |
 | Datenbank | Room mit gebundenen Parametern; keine `LIKE`-Abfragen (gesucht wird in Kotlin); rohes SQL nur in Migrationen und den festen Trigger-Anweisungen (`SyncTrigger`) |
-| Backup | Daten verlassen das Gerät auf drei Wegen: (1) über den **eigenen Sync-Server** – der vorgesehene Weg, auch für ein neues Handy; (2) über „Sicherung erstellen“ (Prüfungen beim Wiederherstellen unten); (3) zusätzlich, erlaubt: der **Gerätewechsel** von Android (ab Android 12, Kabel oder WLAN von Handy zu Handy) überträgt Datenbank, Einstellungen, Fotos und Modelldateien. Das Sync-Token zieht dabei nicht mit: Sein Schlüssel liegt im Android Keystore und ist nicht übertragbar, die Datei mit dem verschlüsselten Token (`foody_sync.xml`) ist ausgenommen; auf dem neuen Gerät meldet man sich neu an. **Kein Cloud-Backup**: `data_extraction_rules.xml` schließt dort alles aus (`allowBackup="false"` wirkt ab Android 12 nur noch darauf) |
+| Backup | Daten verlassen das Gerät auf vier Wegen (Health Connect speichert auf dem Gerät, ADR 0028): (1) über den **eigenen Sync-Server** – der vorgesehene Weg, auch für ein neues Handy; (2) über „Sicherung erstellen“ (Prüfungen beim Wiederherstellen unten); (3) zusätzlich, erlaubt: der **Gerätewechsel** von Android (ab Android 12, Kabel oder WLAN von Handy zu Handy) überträgt Datenbank, Einstellungen, Fotos und Modelldateien. Das Sync-Token zieht dabei nicht mit: Sein Schlüssel liegt im Android Keystore und ist nicht übertragbar, die Datei mit dem verschlüsselten Token (`foody_sync.xml`) ist ausgenommen; auf dem neuen Gerät meldet man sich neu an; (4) über „Als CSV speichern“: das Tagebuch als Tabelle, dorthin, wo der Nutzer sie im Dateidialog ablegt (unten). **Kein Cloud-Backup**: `data_extraction_rules.xml` schließt dort alles aus (`allowBackup="false"` wirkt ab Android 12 nur noch darauf) |
 | Signatur | Release „Foody“ mit eigenem Schlüssel (nicht im Repository, `keystore.properties`). „Foody Vorschau“ (`.vorschau`) ist mit dem Debug-Schlüssel signiert: nur zum Testen, nicht zur Weitergabe |
 
 ## Fremde Eingaben
@@ -42,6 +42,12 @@ geschehen außerhalb der Datenbanktransaktion; kaputte Dateien zählen als „fe
   stehen.
 - Alles oder nichts: Fotos werden vorgemerkt, die Datenbank in einer Transaktion ersetzt; bei Fehlern bleiben
   Daten und Fotoordner unverändert.
+
+**Tagebuch als Tabelle (CSV, Regel 59):** Namen stammen auch aus Open Food Facts und importierten Rezepten, und eine
+Tabellenkalkulation führt Zellen aus, die mit `=`, `+`, `-` oder `@` beginnen (CSV Injection). `TagebuchCsv.feld` setzt
+davor einen Apostroph, auch hinter Leer-, Anführungs-, Steuer- und unsichtbaren Zeichen, bei Zeichen in voller Breite und nach einem
+Trennzeichen im Namen; Umbrüche werden Leerzeichen, Anführungszeichen verdoppelt. Alle anderen Spalten sind Zahlen, Daten
+und feste Wörter. Foody liest keine CSV-Dateien ein.
 
 **Foto-Upload (Sync-Server, `PUT /api/v3/photos/{sha256}`):**
 - Pfadsegment muss `^[0-9a-f]{64}$` sein, bevor irgendein Dateizugriff stattfindet; der Dateipfad entsteht nur aus
@@ -115,7 +121,8 @@ Server und Protokoll (`:server`, `:server-sync`, `:api-protocol`); Fremdeingaben
 - **Datenbank unverschlüsselt:** liegt in der App-Sandbox. Sie enthält neben Rezepten und Plan das
   Ernährungstagebuch – das sind **Gesundheitsdaten**. Die Sandbox schützt sie vor anderen Apps; wer das entsperrte
   Gerät hat, sieht sie ohnehin in der App.
-- **Sicherungsdatei unverschlüsselt:** Die ZIP-Datei enthält dieselben Daten samt Tagebuch und liegt dort, wo der
+- **Sicherungsdatei und Tabelle unverschlüsselt:** Die ZIP-Datei enthält dieselben Daten samt Tagebuch, die CSV-Datei das
+  Tagebuch; beide liegen dort, wo der
   Nutzer sie speichert (z. B. Cloud-Ordner). Schutz ist hier der Zugang zu diesem Ordner; ein Passwort für die
   Sicherung ist bewusst nicht eingebaut (ein vergessenes Passwort wäre Datenverlust). Ebenso liegen die Daten auf dem
   Server unverschlüsselt im Volume (siehe „Sync“).

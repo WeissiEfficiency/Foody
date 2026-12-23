@@ -44,6 +44,7 @@ import java.io.File
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(AndroidJUnit4::class)
@@ -58,11 +59,13 @@ class EinstellungenScreenTest {
     private var importGeoeffnet = 0
     private lateinit var zip: File
     private lateinit var sicherung: File
+    private lateinit var csv: File
 
     @Before
     fun setUp() {
         u = EinstellungenTestUmgebung()
         zip = File(u.kontext.cacheDir, "test.zip").also { it.delete() }
+        csv = File(u.kontext.cacheDir, "tabelle.csv").also { it.delete() }
         sicherung = File(u.kontext.cacheDir, "sicherung.zip").also { it.writeBytes(sicherungZip()) }
         runBlocking {
             u.db.rezeptDao().upsert(
@@ -97,6 +100,7 @@ class EinstellungenScreenTest {
                     EinstellungenRoute(
                         onServer = { server++ }, onZutaten = { zutatenGeoeffnet++ }, onZurueck = {}, onRezepteImport = { importGeoeffnet++ },
                         vm = vm, dateiwahl = dateien, modellwahl = modellwahl,
+                        tabellenwahl = { erstellt -> { erstellt(Uri.fromFile(csv)) } },
                     )
                 }
                 inhalt()
@@ -310,6 +314,28 @@ class EinstellungenScreenTest {
         compose.warteAufText("Sicherung erstellen")
         knopf("Sicherung erstellen").performClick()
         compose.warteAufText("Sicherung gespeichert")
+    }
+
+    /** Regel 59: Zeitraum und Umfang stehen da, die Datei entsteht, und die Seite sagt, dass sie keine Sicherung ist. */
+    @Test
+    fun tabelleSpeichern() {
+        val tag = java.time.LocalDate.of(2026, 10, 3)
+        runBlocking { u.tagebuch.frei(tag, de.foody.domain.Mahlzeit.SNACK, "Apfel", 52, null, null, null) }
+        zeigen()
+        compose.warteAufText("Von 3.10.2026")
+        compose.onNodeWithText("Bis 3.10.2026").assertExists()
+        compose.onNodeWithText("1 Eintrag · das ganze Tagebuch").assertExists()
+        compose.onNodeWithText("Ersetzt die Sicherung nicht: Foody kann die Tabelle nicht wieder einlesen.").assertExists()
+        knopf("Als CSV speichern").performClick()
+        compose.warteAufText("Tabelle gespeichert: 1 Eintrag")
+        assertTrue(csv.readText().contains(";Apfel;"))
+    }
+
+    @Test
+    fun tabelleOhneEintraege() {
+        zeigen()
+        compose.warteAufText("Noch nichts im Tagebuch.")
+        knopf("Als CSV speichern").assertIsNotEnabled()
     }
 
     @Test

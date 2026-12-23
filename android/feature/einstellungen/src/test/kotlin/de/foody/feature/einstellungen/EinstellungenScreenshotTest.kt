@@ -32,12 +32,14 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 
 /**
  * Referenzbilder der Einstellungsseite: nicht verbunden und verbunden (gesperrt) – hell/dunkel × Handy/Tablet –, dazu
- * die Rückfrage „Alle Daten löschen?“ als ganzer Bildschirm und der Abschnitt „Health Connect“ (aus, Erlaubnis fehlt). Drei Zutaten im Katalog (Zeile „Zutatenkatalog 3“).
+ * die Rückfrage „Alle Daten löschen?“ als ganzer Bildschirm und die Abschnitte „Health Connect“ (aus, Erlaubnis fehlt)
+ * und „Tagebuch als Tabelle“. Drei Zutaten im Katalog (Zeile „Zutatenkatalog 3“).
  */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(AndroidJUnit4::class)
@@ -118,6 +120,25 @@ class EinstellungenScreenshotTest {
                         Box(Modifier.padding(16.dp)) {
                             HealthConnectAbschnitt(z, {}, {}, { true }, {})
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Tagebuch als Tabelle (Regel 59): das ganze Tagebuch (hell) und ein gewählter Zeitraum (dunkel), der Abschnitt allein. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun tabelle() {
+        val ganz = TabelleZustand(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 23), 412)
+        for ((name, dunkel, t) in listOf(
+            Triple("alles_hell", false, ganz),
+            Triple("zeitraum_dunkel", true, ganz.copy(von = LocalDate.of(2026, 12, 1), eintraege = 187, gewaehlt = true)),
+        )) {
+            captureRoboImage("src/test/screenshots/tabelle_${name}_handy.png", roborazziOptions = vergleich) {
+                FoodyTheme(dunkel = dunkel, unschaerfe = false) {
+                    FoodyHintergrund {
+                        Box(Modifier.padding(16.dp)) { TabelleAbschnitt(EinstellungenZustand(tabelle = t), {}, {}, {}, {}) }
                     }
                 }
             }

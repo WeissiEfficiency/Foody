@@ -113,7 +113,7 @@ Die ausführlichen Berichte der drei Prüfer mit allen Belegen (Datei und Zeile,
 | Tagessumme kcal | 🟢 | Bewusst so (Entscheidung 4): Summe gerundeter Zeilen, wenige kcal Unterschied | Entscheidung 4 |
 | Wochenplan-Tag gegen Tagebuch-Tag | 🟢 | Bewusst so (Entscheidung 4): gleiche Gerichte, ±1 kcal durch Runden | Entscheidung 4 |
 | Tagesziel und Rest | 🟢 | Richtig; es gibt aber nur ein kcal-Ziel, keine Ziele für Eiweiß oder Mikros | Beispieltag |
-| Zucker-Richtwert | 🟢 | Bewusst so (Entscheidung 5): zählt allen Zucker, auch aus Obst und Milch; V20 (Kann) | Entscheidung 5 |
+| Zucker-Richtwert | 🟢 | Bewusst so (Entscheidung 5): zählt allen Zucker, auch aus Obst und Milch; V20 gestrichen | Entscheidung 5 |
 | Wochenüberblick fürs Tagebuch | 🟢 | Kalenderwoche mit Durchschnitt, Vitaminen und Mineralstoffen gegen die DGE-Referenzwerte | Regeln 54, 55 |
 | Einheiten (g, kg, ml, l, Stück, EL, TL) | 🟢 | Keine falsche Umrechnung; beim Eintragen auch kg, l, Packung, „Scheibe“ und „Becher“ (Regel 57, #474) | Rechen-Bericht |
 | ml ↔ g (Dichte) | 🟢 | Nur mit Dichte, sonst „nicht rechenbar“ statt einer falschen 0 | Prüf-Test |
@@ -287,9 +287,9 @@ Alle getroffen am 15.12.2026:
 3. **Ruhende Stile:** kommen hinter eine klare Modulgrenze (A13, jetzt Muss). Gelöscht werden sie nicht.
 4. **Tagessumme: bleibt wie heute** (gerundete Zeilen addieren). Der Unterschied liegt bei wenigen kcal am Tag und ist
    dir egal. Beim Rechenaufwand sind beide Wege gleich, aber so bleibt der Code unverändert. V17 entfällt.
-5. **Zucker-Richtwert: weiter allen Zucker zählen.** Fruchtzucker auszunehmen wird geprüft (V20). Das geht nur bei
-   Lebensmitteln, deren Quelle Fruchtzucker getrennt ausweist (vermutlich der BLS, noch nicht nachgesehen). Packungen
-   und Open Food Facts nennen nur „davon Zucker“.
+5. **Zucker-Richtwert: weiter allen Zucker zählen.** Fruchtzucker auszunehmen ist geprüft und gestrichen (V20, 23.12.):
+   Der BLS weist ihn zwar aus, aber der Abzug entlastet vor allem Honig, Saft und Cola; Packungen und Open Food Facts nennen
+   nur „davon Zucker“.
 
 ### Sync zwischen Handy und Tablet: Wege
 
@@ -391,11 +391,11 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 |---|---|
 | V18 | Bei Packungen gelten die aufgedruckten kcal – erledigt (Regel 56, #474) |
 | V19 | Einheiten Scheibe, Becher, Packung, kg und l beim Eintragen; „Stück“ sichtbar benennen – erledigt (Regel 57, #474) |
-| V20 | Zucker-Richtwert ohne Fruchtzucker, wo die Quelle ihn getrennt ausweist (Entscheidung 5) |
+| V20 | Zucker-Richtwert ohne Fruchtzucker – gestrichen 23.12. (Entscheidung 5): Fruchtzucker abzuziehen entlastet vor allem Honig (54 % seines Zuckers), Apfelsaft (65 %) und Cola (30 %), deren Zucker laut WHO voll zählt, und die Banane kaum (25 %). Packungen nennen ihn nicht |
 | V21 | Widgets in der Farbwelt – erledigt (#475); offen: Widget mit Kalorien und Eiweiß |
 | V22 | Eintragen-Suche in derselben Optik wie die übrigen Suchen; Abschnitte für den Bildschirmleser als Überschriften – erledigt (#469, #475) |
 | V23 | Kategorien im Zutatenkatalog und Abteilungen im Einkauf zusammenführen – erledigt (Regel 58, #476) |
 | V24 | Fehlende Vergleichsbilder (Eintragen dunkel und Tablet, Bestätigen nach BLS und Packung, Widgets Scannen und Foto) |
 | V25 | Eintrag per Sprache |
-| V26 | Datenexport als CSV |
+| V26 | Datenexport als CSV – erledigt (Regel 59): das Tagebuch, Zeitraum wählbar |
 | V28 | Teller-Foto auf dem Handy verbessern (schneller, genauer, kleineres Modell prüfen) – kein Cloud-Dienst (Entscheidung 1). **Modelle geprüft 23.12., heutiges bleibt** (ADR 0017) |

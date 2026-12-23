@@ -19,6 +19,7 @@ import de.foody.core.data.profil.ProfilRepository
 import de.foody.core.data.sicherung.LoeschErgebnis
 import de.foody.core.data.sicherung.Sicherung
 import de.foody.core.data.suche.SuchLuecken
+import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.data.vorlagen.VorlagenRepository
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.designsystem.SolangeAppOffen
@@ -42,6 +43,7 @@ import de.foody.domain.Profil
 import de.foody.domain.zuckerRichtwert
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -49,11 +51,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.OutputStream
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -69,7 +76,7 @@ private fun EinstellungenZustand.mitStil(w: StilWahl) =
 data class ErfolgloseSuche(val begriff: String, val anzahl: Int, val zuletzt: LocalDate)
 
 /** Was gerade läuft; solange eine Aktion läuft, werden weitere ignoriert. */
-enum class Aktion { ERSTELLEN, WIEDERHERSTELLEN, LOESCHEN, MODELL_INSTALLIEREN, MODELL_ENTFERNEN }
+enum class Aktion { ERSTELLEN, TABELLE, WIEDERHERSTELLEN, LOESCHEN, MODELL_INSTALLIEREN, MODELL_ENTFERNEN }
 
 /** Eine Mahlzeit-Vorlage in den Einstellungen: Name, Mahlzeit und Zahl der Lebensmittel. */
 data class VorlageZeile(val id: String, val name: String, val mahlzeit: String, val anzahl: Int)
@@ -108,13 +115,15 @@ data class EinstellungenZustand(
     val gesundheitAbgelehnt: Boolean = false,
     /** Profil für die Referenzwerte (ADR 0029), mit dem anderen Gerät abgeglichen. */
     val profil: Profil = Profil(),
+    /** Zeitraum und Umfang der CSV-Tabelle (Regel 59). */
+    val tabelle: TabelleZustand = TabelleZustand(),
 ) {
     val gesperrt: Boolean get() = konto?.verbunden == true
 }
 
 /**
  * Einstellungen: Darstellung, Stil, Farbwelt und Tagesziel sofort speichern; Sicherung erstellen, wiederherstellen und alles löschen
- * sowie das Modell der Fotoerkennung installieren und entfernen im [viewModelScope] (Drehen bricht sie nicht ab),
+ * sowie das Tagebuch als Tabelle speichern und das Modell der Fotoerkennung installieren und entfernen im [viewModelScope] (Drehen bricht sie nicht ab),
  * Health Connect ein- und ausschalten (ADR 0028),
  * Ergebnis als Meldung. Die Dateidialoge liegen in der Route; hier
  * kommt nur die Uri an.
@@ -133,6 +142,7 @@ class EinstellungenViewModel @Inject constructor(
     private val luecken: SuchLuecken,
     private val vorlagen: VorlagenRepository,
     private val profile: ProfilRepository,
+    private val tagebuch: TagebuchRepository,
     private val gesundheit: GesundheitSteuerung,
     private val clock: Clock,
     private val saved: SavedStateHandle,
@@ -140,6 +150,18 @@ class EinstellungenViewModel @Inject constructor(
     private val laufend = MutableStateFlow<Aktion?>(null)
     val laeuft: StateFlow<Aktion?> = laufend.asStateFlow()
     private val abgelehnt = saved.getStateFlow(GESUNDHEIT_ABGELEHNT, false)
+
+    /** Gewählter Zeitraum der Tabelle als Text; übersteht den Dateidialog auch nach einem Prozessende. */
+    private val tabelleVon = saved.getStateFlow<String?>(TABELLE_VON, null)
+    private val tabelleBis = saved.getStateFlow<String?>(TABELLE_BIS, null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val tabelle: Flow<TabelleZustand> = combine(tagebuch.zeitspanne(), tabelleVon, tabelleBis) { spanne, von, bis ->
+        TabelleZustand(von.alsTag() ?: spanne.erster, bis.alsTag() ?: spanne.letzter, gewaehlt = von != null || bis != null)
+            .takeIf { spanne.erster != null } ?: TabelleZustand()
+    }.flatMapLatest { t ->
+        if (t.von == null || t.bis == null) flowOf(t) else tagebuch.anzahlZwischen(t.von, t.bis).map { t.copy(eintraege = it) }
+    }
 
     val zustand: StateFlow<EinstellungenZustand> =
         combine(darstellungen.darstellung(), ziel.tagesziel(), konto.zustand, laufend, zutaten.anzahl()) { d, t, k, l, n ->
@@ -160,6 +182,7 @@ class EinstellungenViewModel @Inject constructor(
             .combine(gesundheit.status) { z, s -> z.copy(gesundheit = s, gesundheitText = gesundheitStatusText(s, clock.zone)) }
             .combine(abgelehnt) { z, a -> z.copy(gesundheitAbgelehnt = a) }
             .combine(profile.profil()) { z, p -> z.copy(profil = p) }
+            .combine(tabelle) { z, t -> z.copy(tabelle = t) }
             .stateIn(
                 viewModelScope, SolangeAppOffen,
                 // Startwerte sofort aus den Prefs: kein Umspringen, bis der Kontostand da ist
@@ -267,17 +290,53 @@ class EinstellungenViewModel @Inject constructor(
     fun dateiname(): String = "foody-sicherung-${LocalDate.now(clock)}.zip"
 
     fun sicherungErstellen(uri: Uri) = starten(Aktion.ERSTELLEN) {
+        dateiSchreiben(uri, "w") { sicherung.schreiben(it) }
+        "Sicherung gespeichert"
+    }
+
+    /** Beginn der Tabelle; liegt er nach dem Ende, rückt das Ende mit. */
+    fun tabelleVonSetzen(tag: LocalDate) {
+        val bis = zustand.value.tabelle.bis
+        saved[TABELLE_VON] = tag.toString()
+        if (bis != null && bis < tag) saved[TABELLE_BIS] = tag.toString()
+    }
+
+    /** Ende der Tabelle; liegt es vor dem Beginn, rückt der Beginn mit. */
+    fun tabelleBisSetzen(tag: LocalDate) {
+        val von = zustand.value.tabelle.von
+        saved[TABELLE_BIS] = tag.toString()
+        if (von != null && von > tag) saved[TABELLE_VON] = tag.toString()
+    }
+
+    /** Wieder vom ersten bis zum letzten Eintrag. */
+    fun tabelleAlles() {
+        saved[TABELLE_VON] = null
+        saved[TABELLE_BIS] = null
+    }
+
+    /** „foody-tagebuch-2026-11-01-bis-2026-12-23.csv“ mit dem Zeitraum der Tabelle. */
+    fun tabelleDateiname(): String = zustand.value.tabelle.let { "foody-tagebuch-${it.von}-bis-${it.bis}.csv" }
+
+    /** Schreibt das Tagebuch im gewählten Zeitraum als CSV-Tabelle (Regel 59) nach [uri]. */
+    fun tabelleErstellen(uri: Uri) = starten(Aktion.TABELLE) {
+        val eintraege = tagebuch.zwischen(tabelleVon.value.alsTag() ?: LocalDate.MIN, tabelleBis.value.alsTag() ?: LocalDate.MAX).first()
+        // „wt“: Wer eine vorhandene, längere Tabelle überschreibt, soll keine alten Zeilen am Ende behalten
+        dateiSchreiben(uri, "wt") { it.write(tabelleText(eintraege).toByteArray()) }
+        "Tabelle gespeichert: ${eintraegeText(eintraege.size)}"
+    }
+
+    /** Schreibt mit [inhalt] in die Datei aus dem Dateidialog; [modus] wie bei `openOutputStream`. */
+    private suspend fun dateiSchreiben(uri: Uri, modus: String, inhalt: suspend (OutputStream) -> Unit) {
         try {
             withContext(Dispatchers.IO) {
-                val aus = kontext.contentResolver.openOutputStream(uri) ?: error("Datei lässt sich nicht öffnen")
-                aus.use { sicherung.schreiben(it) }
+                val aus = kontext.contentResolver.openOutputStream(uri, modus) ?: error("Datei lässt sich nicht öffnen")
+                aus.use { inhalt(it) }
             }
         } catch (e: Throwable) {
-            // Gescheitert oder abgebrochen: keine halbe ZIP liegen lassen, die wie eine gültige Sicherung aussieht
+            // Gescheitert oder abgebrochen: keine halbe Datei liegen lassen, die wie eine gültige aussieht
             withContext(NonCancellable + Dispatchers.IO) { halbeDateiEntfernen(uri) }
             throw e
         }
-        "Sicherung gespeichert"
     }
 
     /** Bestmöglich: Dokument über SAF löschen, eine `file:`-Uri direkt. */
@@ -352,6 +411,7 @@ class EinstellungenViewModel @Inject constructor(
 
     private fun fehlerMeldung(aktion: Aktion, e: Exception): String = when (aktion) {
         Aktion.ERSTELLEN -> "Sicherung fehlgeschlagen: ${e.message ?: "unbekannter Fehler"}"
+        Aktion.TABELLE -> "Tabelle nicht gespeichert: ${e.message ?: "unbekannter Fehler"}"
         Aktion.WIEDERHERSTELLEN -> "Die Datei lässt sich nicht öffnen"
         Aktion.LOESCHEN -> "Löschen fehlgeschlagen: ${e.message ?: "unbekannter Fehler"}"
         Aktion.MODELL_INSTALLIEREN -> MODELL_FEHLER
@@ -363,6 +423,12 @@ private fun ModellDateien.Stand.bytes(): Long? = (this as? ModellDateien.Stand.B
 
 /** Schlüssel im `SavedStateHandle`: Hinweis nach abgelehnter Erlaubnis von Health Connect. */
 private const val GESUNDHEIT_ABGELEHNT = "gesundheitAbgelehnt"
+
+/** Schlüssel im `SavedStateHandle`: gewählter Zeitraum der Tabelle (ISO-Datum), ohne Wahl leer. */
+private const val TABELLE_VON = "tabelleVon"
+private const val TABELLE_BIS = "tabelleBis"
+
+private fun String?.alsTag(): LocalDate? = this?.let(LocalDate::parse)
 
 private val AM_UM = DateTimeFormatter.ofPattern("d.M.yyyy 'um' HH:mm")
 

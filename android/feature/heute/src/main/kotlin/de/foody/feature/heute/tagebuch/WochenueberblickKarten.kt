@@ -38,6 +38,7 @@ import de.foody.core.designsystem.glas.GlasFlaeche
 import de.foody.core.designsystem.komponenten.Abschnittskopf
 import de.foody.core.designsystem.komponenten.FoodyKnopf
 import de.foody.core.designsystem.komponenten.KnopfArt
+import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.GlasStufe
@@ -207,7 +208,7 @@ private fun NaehrstoffZeile(w: WochenWert) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
-            Text(w.naehrstoff.ueberblickName(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = f.text)
+            Text(w.naehrstoff.anzeigename(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = f.text)
             Text(w.mengeText(), style = MaterialTheme.typography.bodyMedium, color = if (w.proTag == null) f.nebentext else f.text)
         }
         w.prozent?.let { prozent ->

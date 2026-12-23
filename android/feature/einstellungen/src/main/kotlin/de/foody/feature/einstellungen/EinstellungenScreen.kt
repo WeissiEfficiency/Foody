@@ -68,7 +68,7 @@ fun rememberModellwahl(onGewaehlt: (List<Uri>) -> Unit): () -> Unit {
 
 /**
  * Einstellungen: Konto (→ „Server verbinden“), Darstellung mit Stil und Farbwelt, Tagesziel, Zutatenkatalog und Online-Produktsuche,
- * Fotoerkennung, Health Connect, Rezepte importieren ([onRezepteImport]), Sicherung, alle Daten löschen, Hinweise. In den Stilen Q–V steht das Konto (der Abgleich) wie in den
+ * Fotoerkennung, Health Connect, Rezepte importieren ([onRezepteImport]), Sicherung, Tagebuch als CSV-Tabelle, alle Daten löschen, Hinweise. In den Stilen Q–V steht das Konto (der Abgleich) wie in den
  * Entwürfen erst nach der Fotoerkennung.
  * Wiederherstellen, Löschen und „Modell entfernen“ fragen nach; bei verbundenem Sync sind die ersten beiden gesperrt.
  * [gesundheitErlaubnis] fragt die Erlaubnis von Health Connect an, [gesundheitRechte] öffnet dessen Rechteverwaltung (`false`: ließ sich nicht öffnen; in
@@ -85,6 +85,7 @@ fun EinstellungenRoute(
         rememberDateiwahl(vm.dateiname(), erstellt, gewaehlt)
     },
     modellwahl: @Composable (onGewaehlt: (List<Uri>) -> Unit) -> () -> Unit = { rememberModellwahl(it) },
+    tabellenwahl: @Composable (onErstellt: (Uri) -> Unit) -> () -> Unit = { rememberTabellenwahl(vm::tabelleDateiname, it) },
     gesundheitErlaubnis: @Composable (onErgebnis: (Set<String>) -> Unit) -> () -> Unit = { rememberGesundheitErlaubnis(it) },
     gesundheitRechte: @Composable () -> () -> Boolean = { rememberGesundheitRechte() },
 ) {
@@ -101,6 +102,7 @@ fun EinstellungenRoute(
     var zielUngueltig by rememberSaveable { mutableStateOf(false) }
     var zielFehler by rememberSaveable { mutableStateOf(false) }
     val dateien = dateiwahl({ vm.sicherungErstellen(it) }, { ersetzen = it.toString() })
+    val tabelleAnlegen = tabellenwahl { vm.tabelleErstellen(it) }
     val modellDialog = modellwahl { vm.modellInstallieren(it) }
     val erlaubnisAnfragen = gesundheitErlaubnis { vm.gesundheitErlaubnis(it) }
     val rechteOeffnen = gesundheitRechte()
@@ -149,6 +151,7 @@ fun EinstellungenRoute(
                 RezepteAbschnitt(onRezepteImport)
                 VorlagenAbschnitt(z.vorlagen, vm::vorlageUmbenennen, vm::vorlageLoeschen)
                 SicherungAbschnitt(z, onErstellen = dateien.erstellen, onWiederherstellen = dateien.oeffnen)
+                TabelleAbschnitt(z, vm::tabelleVonSetzen, vm::tabelleBisSetzen, vm::tabelleAlles, tabelleAnlegen)
                 DatenAbschnitt(z, onLoeschen = { loeschen = true }, onSuchenLeeren = vm::erfolgloseSuchenLeeren)
                 HinweiseAbschnitt()
             }
