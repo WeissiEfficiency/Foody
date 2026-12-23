@@ -122,14 +122,22 @@ was drauf ist und was es wiegt. Gemessen mit Qwen3-VL-4B an den 100 Tellern aus 
 |---|---|---|
 | keine | 120 kcal | – |
 | Gewicht | 98 kcal | nicht gesichert |
-| die drei wichtigsten Zutaten | 105 kcal | nicht gesichert |
-| Zutaten, danach auf das Gewicht umgerechnet (gewählt) | **74 kcal** | −44 (−72 bis −19) |
-| Zutaten und Gewicht in der Anweisung | 70 kcal | −50 (−74 bis −29) |
+| die drei wichtigsten Zutaten, deutsch wie in der App | 116 kcal | nicht gesichert |
+| Zutaten deutsch, danach auf das Gewicht umgerechnet (gewählt) | **78 kcal** | −41 (−68 bis −16) |
+| Zutaten englisch, danach auf das Gewicht umgerechnet | 74 kcal | −44 (−72 bis −19) |
+| Zutaten englisch und Gewicht in der Anweisung | 70 kcal | −50 (−74 bis −29) |
 
 - Gebaut: neben dem Foto „Was ist drauf?“ mit „Mit Hinweis erkennen“; eine eingetragene Menge bleibt stehen, und Foody
   rechnet darauf um (Regel 29). Das Gewicht geht nicht ans Modell: Das wäre kaum besser und bräuchte nach jedem Wiegen
   eine neue Erkennung. Die Erkennung läuft weiter ab dem Foto; der Hinweis ist freiwillig und startet sie neu.
-- Gemessen wurde mit englischen Zutatennamen. Der Wortlaut der App (Hinweis auf Deutsch) ist noch nicht nachgemessen.
+- Der Hinweis allein macht die kcal kaum genauer, er sorgt für den richtigen Namen (20 von 22 deutschen Gerichten statt
+  8, wenn das Gericht im Hinweis steht). Genauer werden die kcal erst mit dem Gewicht. Auf dem Handy ist beides noch nicht gemessen.
 - Nicht gebaut: eine Liste deutscher Gerichte in der Anweisung. Mit etwa 90 Namen stieg die Trefferzahl von 8 auf 13–14
-  von 22, der kcal-Fehler bei fremden Gerichten aber eher auch (+15 kcal, −5 bis +32). Schon 30 Namen sind 220 Tokens
-  mehr und kosten auf dem Handy bei jedem Foto geschätzt rund 10 s.
+  von 22, der kcal-Fehler bei fremden Gerichten aber eher auch (+15 kcal, −5 bis +32). Mit 30 Namen waren es 17 von 22
+  bei gleichem kcal-Fehler (−6, −22 bis +8); fast alle Testgerichte standen aber auf der Liste, im Alltag wird es
+  weniger sein. 30 Namen sind 220 Tokens mehr und kosten auf dem Handy bei jedem Foto geschätzt rund 10 s.
+- Nicht übernommen: der Adapter „Beforeat v8“ (LoRA für Qwen3-VL-4B, 66 MB, ohne Lizenzangabe). An Nutrition5k liegt er
+  ohne Angaben des Nutzers bei 96 statt 119 kcal (−23, −50 bis +1), mit Hinweis und Gewicht ist er nicht besser (+3, −12
+  bis +19). Er wurde mit rund 3.100 Nutrition5k-Tellern trainiert, unsere Testbilder können darunter sein. Bei den
+  deutschen Gerichten ist er schlechter: kcal plausibel bei 11 von 22 statt 17 von 21, Namen trotz deutscher
+  Anweisung oft englisch, mit Hinweis 17 statt 20 von 22 richtig.
