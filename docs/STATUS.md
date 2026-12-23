@@ -98,7 +98,8 @@ Stand: 23.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 - **V28 Teller-Foto** (23.12.2026): Qwen3.5-4B, Qwen3.5-9B und Gemma 4 E4B am PC mit denselben 122 Fotos gemessen. Keines
   ist klar besser, das heutige Modell bleibt (ADR 0017, Nachtrag).
 - **Hinweis zum Teller-Foto** (23.12.2026, noch in keiner Version, kein Server-Rebuild): „Was ist drauf?“ neben dem Foto
-  erkennt es mit diesem Hinweis neu, eine gewogene Menge bleibt stehen (Regel 29, ADR 0017 Nachtrag).
+  erkennt es mit diesem Hinweis neu, eine gewogene Menge bleibt stehen (Regel 29, ADR 0017 Nachtrag). Am PC sinkt der
+  mittlere kcal-Fehler mit beidem von 120 auf 78. Der Adapter „Beforeat“ ist gemessen und nicht übernommen.
 
 ## Offen
 
@@ -109,8 +110,8 @@ Stand: 23.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
   ein Durchgang mit TalkBack auf einem Gerät.
 - **Übrige Kann-Aufgaben** (V20, V24–V26, A14–A19, Widget mit Kalorien und Eiweiß) nur auf Wunsch. A12 (Test-Hilfen)
   bleibt so (Entscheidung 22.12.); es ist der einzige orange Punkt im Struktur-Check.
-- **Teller-Foto:** Hinweis im deutschen Wortlaut der App am PC nachmessen, bevor er in eine Version kommt; danach
-  entscheiden, ob eine kurze Gerichteliste und der Adapter „Beforeat“ (ohne Lizenzangabe) einen Test wert sind.
+- **Teller-Foto:** Dauer der Erkennung mit Hinweis auf dem Handy messen; danach entscheiden, ob eine kurze
+  Gerichteliste die geschätzt 10 s mehr je Foto wert ist (ADR 0017).
 - **Nicht geprüft:** Docker-Image, Genauigkeit der Teller-Fotoerkennung, Verhalten am echten Gerät,
   Android 17.
 
