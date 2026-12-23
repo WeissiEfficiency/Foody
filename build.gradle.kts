@@ -20,7 +20,7 @@ plugins {
 }
 
 // ktlint (E7) als Kommandozeilenwerkzeug statt als Plugin: ändert nichts am Build der Module. Regeln in .editorconfig.
-val ktlint: Configuration by configurations.creating {
+val ktlint: Configuration = configurations.create("ktlint") {
     // JVM-Varianten wählen: ktlints Abhängigkeiten (z. B. clikt) sind Multiplatform-Bibliotheken
     attributes {
         attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))

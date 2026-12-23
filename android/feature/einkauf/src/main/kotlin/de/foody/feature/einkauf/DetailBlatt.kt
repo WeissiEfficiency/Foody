@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import de.foody.core.data.einkauf.EinkaufsArtikel
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.Augenbraue
@@ -68,8 +70,14 @@ internal fun DetailBlatt(
             Text(it, style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.text)
         }
         Augenbraue("Abteilung")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
-            ShoppingCatalog.sectionOrder.forEach { s -> FoodyChip(s, ausgewaehlt = s == abteilung, onKlick = { abteilung = s }) }
+        FlowRow(
+            Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
+            verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
+        ) {
+            ShoppingCatalog.sectionOrder.forEach { s ->
+                FoodyChip(s, ausgewaehlt = s == abteilung, onKlick = { abteilung = s }, rolle = Role.RadioButton)
+            }
         }
     }
 }

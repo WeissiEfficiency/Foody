@@ -1,7 +1,11 @@
 package de.foody.feature.woche
 
 import android.content.Context
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -121,6 +125,18 @@ class PlanenSeiteTest {
     }
 
     @Test fun ausDemRezeptMilchglas() = ausDemRezept(FoodyStil.MILCHGLAS)
+
+    /** V15: Tag und Mahlzeit sind für TalkBack je eine Gruppe, aus der genau eins gilt. */
+    @Test
+    fun auswahlgruppen() {
+        vm = u.vm()
+        compose.setContent { FoodyTheme(unschaerfe = false) { WocheRoute({ _, _ -> }, {}, planenMit = "h1", vm = vm) } }
+        compose.waitUntil(5_000) { seiteDa() }
+        val option = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        val gruppe = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+        assertEquals(7, compose.onAllNodes(hasContentDescription(", ", substring = true) and option and gruppe).fetchSemanticsNodes().size)
+        compose.onNode(hasText("Frühstück") and option and gruppe).assertExists()
+    }
 
     /** Zurück aus der Seite plant nichts und führt zum Rezept zurück. */
     @Test

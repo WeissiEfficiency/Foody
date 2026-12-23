@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
@@ -20,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import de.foody.core.data.datumKurz
@@ -79,9 +81,13 @@ internal fun FuellenBlatt(z: FuellenZustand, namen: Map<String, String>, a: Fuel
 internal fun FuellenInhalt(z: FuellenZustand, namen: Map<String, String>, a: FuellenAktionen) {
     val stil = wochenStil()
     stil?.Einleitung()
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2), verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+    FlowRow(
+        Modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
+        verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
+    ) {
         listOf(Mahlzeit.FRUEHSTUECK, Mahlzeit.MITTAGESSEN, Mahlzeit.SNACK, Mahlzeit.ABENDESSEN).forEach { m ->
-            FoodyChip(m.anzeigename(), ausgewaehlt = m == z.mahlzeit, onKlick = { a.onMahlzeit(m) })
+            FoodyChip(m.anzeigename(), ausgewaehlt = m == z.mahlzeit, onKlick = { a.onMahlzeit(m) }, rolle = Role.RadioButton)
         }
     }
     z.hinweis?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext) }

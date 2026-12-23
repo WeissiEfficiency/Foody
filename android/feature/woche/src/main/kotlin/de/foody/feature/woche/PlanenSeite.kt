@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import de.foody.core.data.rezepte.RezeptKarte
 import de.foody.core.data.wochentagKurz
 import de.foody.core.designsystem.FoodyTheme
@@ -187,16 +189,17 @@ private fun SelbstWaehlen(
     val abstand = Arrangement.spacedBy(FoodyAbstaende.s2)
     Augenbraue(stilText("Tag", bayrisch = "Wöcher Tag?", kreuzer = "Sprung"))
     val montag = montagVon(w.tag)
-    FlowRow(horizontalArrangement = abstand, verticalArrangement = abstand) {
+    FlowRow(Modifier.selectableGroup(), horizontalArrangement = abstand, verticalArrangement = abstand) {
         (0L..6L).forEach { i ->
             val d = montag.plusDays(i)
-            FoodyChip("${stil?.tagKuerzel(d) ?: wochentagKurz(d)} ${d.dayOfMonth}.", d == w.tag, { onTag(d) }, beschreibung = tagLang(d))
+            val kurz = "${stil?.tagKuerzel(d) ?: wochentagKurz(d)} ${d.dayOfMonth}."
+            FoodyChip(kurz, d == w.tag, { onTag(d) }, beschreibung = tagLang(d), rolle = Role.RadioButton)
         }
     }
     Augenbraue(stilText("Mahlzeit", bayrisch = "Wann?", kreuzer = "Orbit"))
-    FlowRow(horizontalArrangement = abstand, verticalArrangement = abstand) {
+    FlowRow(Modifier.selectableGroup(), horizontalArrangement = abstand, verticalArrangement = abstand) {
         TAGES_MAHLZEITEN.forEach { m ->
-            FoodyChip(m.anzeigename(), w.eigener.isBlank() && w.mahlzeit == m.name, { onMahlzeit(m) })
+            FoodyChip(m.anzeigename(), w.eigener.isBlank() && w.mahlzeit == m.name, { onMahlzeit(m) }, rolle = Role.RadioButton)
         }
     }
     FoodyTextfeld(stilText("Eigener Name, z. B. Essen bei Mia", sage = "Eigenes Mahl"), w.eigener, onWert = onEigener)

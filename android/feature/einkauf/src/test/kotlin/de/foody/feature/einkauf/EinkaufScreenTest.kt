@@ -1,11 +1,13 @@
 package de.foody.feature.einkauf
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -269,6 +271,19 @@ class EinkaufScreenTest {
         compose.onNodeWithText("Speichern").performClick()
         compose.warteAufText("Bio")
         assertEquals("Bio", artikel().single().note)
+    }
+
+    /** V15: Die Abteilungen sind für TalkBack eine Gruppe, aus der genau eine gilt. */
+    @Test
+    fun detailsAbteilungAlsAuswahlgruppe() {
+        milchListe()
+        zeigen()
+        compose.warteAufText("Milch")
+        compose.onNodeWithText("Milch").performTouchInput { longClick() }
+        compose.warteAufText("Speichern")
+        val option = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        val gruppe = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+        compose.onNode(hasText("Getränke") and option and gruppe).assertExists()
     }
 
     /** V15: Ein ungültiger Name ist nicht nur rot umrandet, darunter steht, was fehlt. */

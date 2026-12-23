@@ -3,6 +3,7 @@ package de.foody.feature.einkauf
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.data.db.FoodyDatenbank
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -18,8 +19,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -34,8 +37,11 @@ import kotlin.test.assertTrue
 @Config(sdk = [36], application = android.app.Application::class)
 class EinkaufNebenlaeufigTest {
     private val schranke = AtomicReference(CountDownLatch(0))
-    private val abfragen = Executors.newSingleThreadExecutor()
+    private val abfragen = Executors.newFixedThreadPool(2)
     private val transaktionen = Executors.newSingleThreadExecutor()
+
+    /** Aufträge von Room, die warten oder laufen. */
+    private val offen = AtomicInteger()
     private lateinit var db: FoodyDatenbank
     private lateinit var u: EinkaufTestUmgebung
 
@@ -44,8 +50,8 @@ class EinkaufNebenlaeufigTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), FoodyDatenbank::class.java)
             .addCallback(FoodyDatenbank.CALLBACK)
-            .setQueryExecutor { auftrag -> abfragen.execute { schranke.get().await(10, TimeUnit.SECONDS); auftrag.run() } }
-            .setTransactionExecutor { auftrag -> transaktionen.execute { schranke.get().await(10, TimeUnit.SECONDS); auftrag.run() } }
+            .setQueryExecutor { auftrag -> hinterDerSchranke(abfragen, auftrag) }
+            .setTransactionExecutor { auftrag -> hinterDerSchranke(transaktionen, auftrag) }
             .build()
         runBlocking {
             db.einkaufBestand()
@@ -69,6 +75,26 @@ class EinkaufNebenlaeufigTest {
         Dispatchers.resetMain()
     }
 
+    /** Der Auftrag wartet an der Schranke, die beim Einreihen steht; eine spätere hält ihn nicht auf. */
+    private fun hinterDerSchranke(thread: ExecutorService, auftrag: Runnable) {
+        val davor = schranke.get()
+        offen.incrementAndGet()
+        thread.execute {
+            try {
+                davor.await(10, TimeUnit.SECONDS)
+                auftrag.run()
+            } finally {
+                offen.decrementAndGet()
+            }
+        }
+    }
+
+    /**
+     * Wartet, bis Room nichts mehr zu tun hat. Dann ist auch gerechnet, was daran hing: Der Haupt-Dispatcher setzt
+     * Coroutinen gleich im Auftrag fort ([UnconfinedTestDispatcher]), ein Folgeauftrag zählt also, bevor dieser endet.
+     */
+    private fun warteAufRuhe() = warte { offen.get() == 0 }
+
     private fun warte(bedingung: () -> Boolean) {
         val bis = System.currentTimeMillis() + 10_000
         while (!bedingung() && System.currentTimeMillis() < bis) Thread.sleep(10)
@@ -82,16 +108,18 @@ class EinkaufNebenlaeufigTest {
         return vm
     }
 
+    /** Die Rechnung zum alten Zeitraum hängt und wird erst nach der neuen fertig. */
     @Test
     fun neuerZeitraumGewinnt() {
         val vm = geoeffnet()
         val zu = CountDownLatch(1)
         schranke.set(zu)
         vm.zeitraum(MITTWOCH, MITTWOCH.plusDays(1))
+        schranke.set(CountDownLatch(0))
         vm.zeitraum(MITTWOCH.plusDays(9), MITTWOCH.plusDays(11))
-        zu.countDown()
         warte { vm.vorschau.value?.zeilen != null }
-        Thread.sleep(200)
+        zu.countDown()
+        warteAufRuhe()
         val v = vm.vorschau.value!!
         assertEquals(MITTWOCH.plusDays(9), v.von)
         // Nur die Reispfanne (100 g Zwiebeln) liegt im zweiten Zeitraum
@@ -106,7 +134,7 @@ class EinkaufNebenlaeufigTest {
         vm.zeitraum(MITTWOCH, MITTWOCH.plusDays(2))
         vm.blattSchliessen()
         zu.countDown()
-        Thread.sleep(500)
+        warteAufRuhe()
         assertNull(vm.vorschau.value)
         assertNull(vm.blatt.value)
     }
@@ -116,9 +144,9 @@ class EinkaufNebenlaeufigTest {
         val vm = geoeffnet()
         val zu = CountDownLatch(1)
         schranke.set(zu)
-        val ergebnisse = runBlocking(Dispatchers.Default) {
-            val zwei = listOf(async { vm.anlegen() }, async { vm.anlegen() })
-            Thread.sleep(200)
+        val ergebnisse = runBlocking {
+            // Beide laufen sofort los, bis zur Schranke: Der zweite Tipp fällt sicher in den ersten
+            val zwei = List(2) { async(start = CoroutineStart.UNDISPATCHED) { vm.anlegen() } }
             zu.countDown()
             zwei.awaitAll()
         }
