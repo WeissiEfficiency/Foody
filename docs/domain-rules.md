@@ -140,8 +140,8 @@
     8: die 4 jüngsten, dann was in den letzten 30 Tagen mindestens zweimal kam (häufigste zuerst), dann weitere
     jüngste. Beim Tippen bleibt der Abschnitt oben und zeigt nur, was zum Suchtext passt (Rang wie Regel 44, ohne
     Tippfehler-Ähnliche), nach Rang, dann wie oft, dann wie jung; was dort steht, fehlt unter „Rezepte“ und
-    „Lebensmittel“. Ausgelassen wird, was sich so nicht wieder eintragen lässt: Rezept gelöscht oder archiviert, Zutat
-    nicht mehr im Katalog, keine Portionen bzw. Menge und Einheit, frei ohne Namen oder kcal. Antippen öffnet
+    „Lebensmittel“. Eine gesagte Menge geht vor (Regel 60). Ausgelassen wird, was sich so nicht wieder eintragen lässt:
+    Rezept gelöscht oder archiviert, Zutat nicht mehr im Katalog, keine Portionen bzw. Menge und Einheit, frei ohne Namen oder kcal. Antippen öffnet
     Bestätigen mit den Portionen bzw. Menge und Einheit vom letzten Mal, frei mit Name, kcal und Makros aufs Zehntel;
     Tag und Mahlzeit sind die der Seite. Ein freier Eintrag aus einer Packung (Open Food Facts, Nährwerttabelle, von
     Hand mit Strichcode) mit Menge in g oder ml kommt als Packung zurück: alle festgehaltenen Werte je 100 g bzw. ml
@@ -241,12 +241,14 @@
     auch die) und kcal je 100 g bzw. 100 ml.
 45. Erfolglose Suchen (V10, Lücken-Liste): Eine Suche zählt als erfolglos, wenn danach kein Treffer gewählt und
     frei, über Packung oder Foto eingetragen oder die Seite ohne Eintrag geschlossen wurde. Gezählt wird der getippte
-    Text, nie der Name eines gewählten Treffers; nach einer Wahl zählt erst neu Getipptes. Gezählt wird
+    Text (aus einem Satz mit Menge nur der Name, Regel 60), nie der Name eines gewählten Treffers; nach einer Wahl
+    zählt erst neu Getipptes. Gezählt wird
     je Begriff (klein, Leerraum zusammengezogen, ab zwei Zeichen) mit Anzahl und letztem Tag, nur auf dem Gerät
     (weder Sync noch Sicherung). Einstellungen › Daten zeigt die häufigsten zuerst und leert die Liste; „Alle Daten
     löschen“ leert sie mit.
 46. Markensuche (V5, ADR 0026): Mit eingeschalteter Online-Produktsuche fragt die Eintragen-Suche ab drei Zeichen
-    und nach einer Sekunde Tipp-Pause Open Food Facts nach dem Suchtext (Zeichen der Abfragesprache als Leerzeichen),
+    und nach einer Sekunde Tipp-Pause Open Food Facts nach dem Suchtext (ohne gesagte Menge, Regel 60; Zeichen der
+    Abfragesprache als Leerzeichen),
     höchstens zehnmal je Minute; eine Antwort mit Treffern gilt für denselben Text weiter (die letzten 30 Suchen,
     solange die App läuft). Ist Open Food Facts nicht erreichbar oder die Grenze erreicht, sagt ein Hinweis das; bei
     der Grenze fragt die Suche nach 10 s von selbst noch einmal. Treffer brauchen einen Strichcode aus höchstens 14
@@ -261,7 +263,8 @@
     Einheit ihres zuletzt angelegten Eintrags, wenn die Einheit noch rechenbar ist (Stück nur mit Gewicht je Stück);
     sonst mit 1 Stück (Stückgewicht bekannt) bzw. 100 g oder 100 ml nach ihrer Basis. Eine Packung startet mit der
     Menge des zuletzt angelegten Eintrags mit demselben Strichcode in derselben Einheit, sonst mit 100; eine schon
-    getippte Menge bleibt (auch wenn nach dem Lesen des Strichcodes erst Open Food Facts die Basis liefert).
+    getippte Menge bleibt (auch wenn nach dem Lesen des Strichcodes erst Open Food Facts die Basis liefert). Eine gesagte
+    Menge geht vor (Regel 60).
     Eintragen geht damit ohne weitere Eingabe; die Suche hat beim Öffnen den Fokus (einmal, nicht wieder nach Drehen
     oder „Zurück“, nicht beim Sofort-Start mit Kamera oder Scanner).
 48. Name einer Packung vorgeschlagen (V8, `namensVorschlag`): Hat eine Packung keinen Namen (Foto der
@@ -396,6 +399,23 @@
       ein Apostroph, Umbrüche werden Leerzeichen.
     - Der Zeitraum ist wählbar, ohne Wahl reicht er vom ersten bis zum letzten Eintrag. Die Tabelle ersetzt die Sicherung
       nicht und lässt sich nicht wieder einlesen; das steht auch in den Einstellungen.
+60. Eintrag per Satz (V25, ADR 0031, `Mengensatz`): Steht in der Suche beim Eintragen „200 Gramm Skyr“, sucht Foody
+    „Skyr“, zeigt „Menge: 200 g“ und nimmt sie für den gewählten Treffer. Gesprochen wird über die Tastatur; gespeichert
+    wird erst mit „Eintragen“.
+    - Die Menge steht vorn („200 g Skyr“) oder mit Einheit hinten („Skyr 200 g“). Zahlen als Ziffern, Brüche („½“, „1 1/2“)
+      oder Wörter („zweihundertfünfzig“, „ein halber“, „drei viertel“, „anderthalb“, „zweieinhalb“).
+    - Einheiten: g, kg, ml, l, EL, TL, Stück, Scheibe, Becher, Packung (auch Beutel, Tüte), Dose und Portion; ein Pfund sind
+      500 g, 1 cl sind 10 ml, „1.000 g“ sind tausend.
+    - Ohne Einheit zählt die Zahl nur vorn und als Stück („zwei Eier“), unter 100 und mit Komma nur, wenn Foody ein
+      Stückgewicht kennt („1,5 Brötchen“, nicht „1,5 Milch“).
+    - Im Zweifel ist der ganze Text der Name: „Milch 1,5“, „7 Up“, „5 Minuten Terrine“, „ein Glas Milch“, zwei Mengen in
+      einem Satz („2 Joghurt 150 g“). Kein Name aus BLS oder Startdaten gilt als Satz.
+      Fängt der Name des gewählten Treffers selbst so an („Vier Käse Pizza“), zählt die Zahl nicht als Menge.
+    - Die gesagte Menge geht vor der vom letzten Mal (Regel 38, 47). Eine Packung oder Dose wird zu ihrem Inhalt in g oder
+      ml (Regel 57), bei „6 x 330 ml“ ist eine Dose eine davon. Rezepte zählen in Portionen („ein Chili“ ist eine).
+    - Lässt sich die Menge für den Treffer nicht umrechnen (ml ohne Dichte, Packung unbekannter Größe, „zwei Becher“ von
+      einem Produkt aus Open Food Facts), bleibt die vorbelegte, und Bestätigen sagt es. Ein freier Eintrag unter „Zuletzt &
+      oft“ rechnet seine Werte mit, wenn er eine Menge in g hat (Regel 39).
 
 ## Tests je Regel
 
@@ -462,3 +482,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 57 | `PackungsgroesseTest`, `StueckWortTest`, `EintragenViewModelTest.einheitWechselnPasstNurVorbelegtesAn`, `EintragenViewModelTest.packungsgroesseAlsMenge`, `EintragenPackungTest.packungsgroesseZumAntippen`, `EintragenPruefenTest.dubletteNehmenMitAngetippterPackung`, `HerkunftZeileTest.stueckHeisstWieDasLebensmittel`, `HerkunftZeileTest.kiloUndLiterAufDreiStellen`, `EinheitGesprochenTest` |
 | 58 | `ShoppingCatalogTest.kategorieWieDieEinkaufsliste`, `ShoppingCatalogTest.geratenIstWaehlbar`, `IngredientCatalogTest` |
 | 59 | `TagebuchCsvTest`, `TabelleTest`, `EinstellungenScreenTest.tabelleSpeichern`, `EinstellungenScreenTest.tabelleOhneEintraege` |
+| 60 | `MengensatzTest`, `EintragenSatzTest`, `BlsNachschlagTest.namenSindKeineMengensaetze` |

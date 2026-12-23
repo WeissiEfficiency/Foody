@@ -184,6 +184,28 @@ class EintragenScreenshotTest {
         jeStil("erfassen_suche")
     }
 
+    /** Ein Satz (Regel 60): gesucht ist „Reis“, die erkannte Menge steht unter dem Suchfeld. */
+    @Test
+    fun erfassenSatz() {
+        val vm = zeigen()
+        compose.runOnIdle { vm.suche("zweihundert Gramm Reis") }
+        compose.warteAufText("Menge: 200 g")
+        compose.warteAufText("Reis")
+        jeStil("erfassen_satz")
+    }
+
+    /** Die gesagte Menge lässt sich nicht umrechnen (Reis hat keine Dichte): Bestätigen sagt es über der vorbelegten. */
+    @Test
+    fun bestaetigenSatzOhneUmrechnung() {
+        val vm = zeigen()
+        compose.runOnIdle {
+            vm.suche("200 ml Reis")
+            vm.zutatWaehlen("z-reis")
+        }
+        compose.warteAufText("Gesagt: 200 ml. Das lässt sich hier nicht umrechnen, bitte die Menge prüfen.")
+        jeStil("bestaetigen_satz")
+    }
+
     @Test
     fun bestaetigenFoto() {
         val vm = zeigen()

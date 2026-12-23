@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -69,7 +70,8 @@ const val ERFASSEN_SCANNEN = "erfassen-scannen"
 /**
  * Schritt Erfassen: vier große Knöpfe mit Symbol, oben „Foto“ und „Scannen“ (sie starten sofort, ohne Menü; ohne
  * Erkennungsmodell steht „Frei eintragen“ an der Stelle von „Foto“), darunter „Aus der Galerie“ und „Nährwerttabelle“, ein Hinweis,
- * die Suche (mit Fokus) über Rezepte, Zutaten, BLS und Open Food Facts, gleich darunter „Nicht dabei? Frei eintragen“, dann
+ * die Suche (mit Fokus) über Rezepte, Zutaten, BLS und Open Food Facts, bei einem Satz wie „200 Gramm Skyr“ die erkannte
+ * Menge (Regel 60), gleich darunter „Nicht dabei? Frei eintragen“, dann
  * das noch offene Geplante des Tags und „Zuletzt & oft“ (Regel 38, filtert beim Tippen mit). Feld und Zeilen sehen aus wie
  * im Zutatenkatalog. Antippen führt zu Bestätigen.
  * Ein ruhender Stil (Sage Immersiv) zeigt dieselben Wege als Inventarfelder und die Treffer als Liste im Stil ([ErfassenStil]).
@@ -132,6 +134,13 @@ internal fun Erfassen(z: EintragenZustand, vm: EintragenViewModel, aufnahme: Auf
     // V6: Die Suche hat gleich den Fokus (Tastatur offen), einmal je Öffnen, außer Kamera oder Scanner starten sofort
     val sucheFokus = remember { FocusRequester() }
     Suche(z.eingaben.suche, vm::suche, sucheFokus)
+    // Regel 60: „200 Gramm Skyr“ sucht „Skyr“; die Menge steht hier und geht an den gewählten Treffer
+    remember(z.eingaben.suche) { z.eingaben.gesagt }?.takeUnless { z.genauGefunden }?.let { g ->
+        Text(
+            "Menge: ${mengeText(g)}", Modifier.meldung().semantics { contentDescription = "Menge: ${mengeText(g, gesprochen = true)}" },
+            style = MaterialTheme.typography.titleMedium, color = FoodyTheme.farben.primaer,
+        )
+    }
     if (fotoKnopf == true) FoodyKnopf("Nicht dabei? Frei eintragen", vm::freiEintragen, art = KnopfArt.TEXT)
     LaunchedEffect(Unit) {
         if (z.eingaben.sofort == null && vm.sucheFokusNehmen()) {

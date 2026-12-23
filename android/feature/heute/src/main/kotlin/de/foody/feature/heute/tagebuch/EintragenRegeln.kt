@@ -16,8 +16,10 @@ import de.foody.core.data.zutaten.zahlText
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.scan.PackungScan
 import de.foody.domain.Dubletten
+import de.foody.domain.GesagteMenge
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
+import de.foody.domain.Mengensatz
 import de.foody.domain.NaehrwertHerkunft
 import de.foody.domain.Nutrient
 import de.foody.domain.NutrientBasis
@@ -59,6 +61,72 @@ internal fun Eingaben.erfassenStand() =
 
 /** Ein Treffer aus Suche, Geplantem oder „Zuletzt“ ist gewählt: Die Suche davor war nicht erfolglos (Regel 45). */
 internal fun Eingaben.trefferGewaehlt() = copy(getippt = "")
+
+/** Menge und Name, wenn in der Suche ein Satz wie „200 Gramm Skyr“ steht (Regel 60). */
+internal val Eingaben.gesagt: GesagteMenge? get() = Mengensatz.lesen(suche)
+
+/** Wie [gesagt], aber nicht für einen Treffer, dessen Name so anfängt: „Vier Käse Pizza“ sind nicht 4 Stück. */
+internal fun Eingaben.gesagtFuer(name: String?): GesagteMenge? =
+    gesagt?.takeUnless { name != null && nameBereinigt(name).startsWith(nameBereinigt(suche), ignoreCase = true) }
+
+/** Heißt ein Treffer genau wie der Text in der Suche? Dann ist eine Zahl darin keine Menge. */
+internal val EintragenZustand.genauGefunden: Boolean
+    get() = nameBereinigt(eingaben.suche).let { s ->
+        zuletzt.any { it.name.equals(s, ignoreCase = true) } || rezepte.any { it.titel.equals(s, ignoreCase = true) } ||
+            lebensmittel.any { it.name.equals(s, ignoreCase = true) }
+    }
+
+/** Wonach gesucht wird: aus einem Satz mit Menge nur der Name (Regel 60). */
+internal val Eingaben.suchname: String get() = gesagt?.name ?: suche.trim()
+
+/**
+ * Die gesagte Menge [g] für [zutat] (Regel 60): wie gesagt, eine Packung oder Dose mit ihrem Inhalt ([groesse] vom
+ * Strichcode, sonst aus dem Katalog). `null`, wenn sie sich so nicht rechnen lässt; Portionen gehören zu Rezepten.
+ */
+internal fun gesagteMenge(g: GesagteMenge, zutat: ZutatEntity?, groesse: String?): Pair<BigDecimal, MeasureUnit>? {
+    val einheit = g.einheit ?: return null
+    val menge = if (einheit == MeasureUnit.PACKAGE || einheit == MeasureUnit.CAN) {
+        val dose = einheit == MeasureUnit.CAN
+        val ueblich = zutat?.alsIngredient()?.conversion?.let { if (dose) it.canWeightG else it.packageWeightG }
+        val (inhalt, basis) = inhalt(groesse, dose)?.takeIf { it.second in einheiten(zutat) } ?: ueblich?.let { it to MeasureUnit.GRAM } ?: return null
+        g.menge * inhalt to basis
+    } else {
+        g.menge to einheit
+    }
+    return menge.takeIf { it.second in einheiten(zutat) && (einheit != MeasureUnit.PIECE || stueckRechenbar(zutat)) }
+}
+
+/** Hilft ein Gewicht je Stück, [zutat] zu rechnen? Nicht bei je 100 ml ohne Dichte; ohne Energiewerte ist nichts zu rechnen. */
+private fun stueckRechenbar(zutat: ZutatEntity?): Boolean = zutat?.energyKj == null ||
+    Tagebuch.naehrwerteZutat(zutat.mitStueck(BigDecimal.ONE), BigDecimal.ONE, MeasureUnit.PIECE) != null
+
+/** Wie [gesagteMenge] für eine Packung mit der Einheit [basis] (g oder ml); Stück, Scheibe und Becher kennt sie nicht. */
+internal fun gesagtePackungsmenge(g: GesagteMenge, basis: MeasureUnit, groesse: String?): BigDecimal? = when (val einheit = g.einheit) {
+    null -> null
+    MeasureUnit.PACKAGE, MeasureUnit.CAN -> inhalt(groesse, dose = einheit == MeasureUnit.CAN)?.takeIf { it.second == basis }?.let { g.menge * it.first }
+    else -> if (einheit.dimension == basis.dimension) Quantity.of(g.menge, einheit).amountIn(basis) else null
+}
+
+/** Portionen eines Rezepts aus der gesagten Menge (Regel 60): „zwei Portionen“, dazu „ein Chili“ als eine; „2 Stück“ und „300 g“ nicht. */
+internal fun gesagtePortionen(g: GesagteMenge): BigDecimal? =
+    g.menge.takeIf { g.einheit == null || (g.einheit == MeasureUnit.PIECE && it.compareTo(BigDecimal.ONE) == 0) }
+
+/** Inhalt aus der Packungsgröße; eine Dose aus „6 x 330 ml“ ist eine davon. */
+private fun inhalt(groesse: String?, dose: Boolean): Pair<BigDecimal, MeasureUnit>? =
+    Packungsgroesse.lesen(groesse)?.let { (if (dose) it.jeTeil else it.menge) to it.einheit }
+
+/** „200 g“, „2 Scheiben“, „1 Packung“ (Regel 60); ein Stück heißt nach dem Namen (Regel 57). [gesprochen]: für TalkBack „2 Esslöffel“. */
+internal fun mengeText(g: GesagteMenge, gesprochen: Boolean = false): String {
+    val eins = g.menge.compareTo(BigDecimal.ONE) == 0
+    val einheit = when (val u = g.einheit) {
+        null -> if (eins) "Portion" else "Portionen"
+        MeasureUnit.PIECE -> StueckWort.fuer(g.name).fuer(g.menge)
+        MeasureUnit.PACKAGE -> if (eins) "Packung" else "Packungen"
+        MeasureUnit.CAN -> if (eins) "Dose" else "Dosen"
+        else -> u.gesprochen().takeIf { gesprochen } ?: u.symbol
+    }
+    return "${zahlText(g.menge)} $einheit"
+}
 
 /** Packung ohne Werte zum Selbst-Ausfüllen; [code] merkt sich die Zutat beim Speichern. */
 internal fun leerePackung(code: String?) = Packungswerte(null, null, emptyMap(), code, PackungScan.QUELLE_HAND)

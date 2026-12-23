@@ -396,6 +396,6 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 | V22 | Eintragen-Suche in derselben Optik wie die übrigen Suchen; Abschnitte für den Bildschirmleser als Überschriften – erledigt (#469, #475) |
 | V23 | Kategorien im Zutatenkatalog und Abteilungen im Einkauf zusammenführen – erledigt (Regel 58, #476) |
 | V24 | Fehlende Vergleichsbilder (Eintragen dunkel und Tablet, Bestätigen nach BLS und Packung, Widgets Scannen und Foto) |
-| V25 | Eintrag per Sprache |
+| V25 | Eintrag per Sprache – erledigt (Regel 60, ADR 0031): die Suche versteht „200 Gramm Skyr“, gesprochen über die Tastatur |
 | V26 | Datenexport als CSV – erledigt (Regel 59): das Tagebuch, Zeitraum wählbar |
 | V28 | Teller-Foto auf dem Handy verbessern (schneller, genauer, kleineres Modell prüfen) – kein Cloud-Dienst (Entscheidung 1). **Modelle geprüft 23.12., heutiges bleibt** (ADR 0017) |
