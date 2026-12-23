@@ -38,6 +38,7 @@ import de.foody.core.scan.ScanAusgang
 import de.foody.core.scan.ScanLauf
 import de.foody.domain.BlsDichte
 import de.foody.domain.BlsTreffer
+import de.foody.domain.FotoAnweisung
 import de.foody.domain.FotoVorschlag
 import de.foody.domain.Mahlzeit
 import de.foody.domain.MeasureUnit
@@ -580,6 +581,15 @@ class EintragenViewModel @Inject constructor(
         fotoLauf.erkennen(bildUri)
     }
 
+    fun fotoAngabe(text: String) = eingaben.update { it.copy(fotoAngabe = text.take(FotoAnweisung.MAX_HINWEIS)) }
+
+    /** Dasselbe Foto noch einmal, jetzt mit dem, was der Nutzer dazu sagt (Regel 29); ohne Foto oder Hinweis nichts. */
+    fun mitHinweisErkennen() {
+        val e = eingaben.value
+        val bild = e.fotoBild ?: return
+        if (e.fotoAngabe.isNotBlank()) fotoLauf.mitHinweis(bild, e.fotoAngabe.trim())
+    }
+
     /** Sofort-Start ohne Kamera-App: Erfassen zeigt die Meldung, statt leer zu bleiben. */
     fun sofortVorbei() = eingaben.update { it.copy(sofort = null) }
 
@@ -680,15 +690,19 @@ class EintragenViewModel @Inject constructor(
 
     /**
      * Vorschlag aus dem Foto: ersetzt die freien Felder; kennt das Gedächtnis den Namen, mit den eigenen Werten vom
-     * letzten Mal statt der Schätzung. Gespeichert erst mit „Eintragen“.
+     * letzten Mal statt der Schätzung. Eine schon eingetragene eigene Menge ([eigeneMenge]) bleibt, die Werte sind auf sie
+     * umgerechnet. Gespeichert erst mit „Eintragen“.
      */
     suspend fun fotoUebernehmen(v: FotoVorschlag) {
         val gemerkt = gedaechtnis.nachschlagen(v.name)
-        val stand = FotoStand(v, gemerkt ?: v, ausGedaechtnis = gemerkt != null)
-        val w = stand.angezeigt
+        val geschaetzt = FotoStand(v, gemerkt ?: v, ausGedaechtnis = gemerkt != null)
         eingaben.update {
+            val eigene = eigeneMenge(it)
+            val stand = if (eigene != null && geschaetzt.gramm != null) geschaetzt.copy(gramm = eigene) else geschaetzt
+            val w = stand.angezeigt
             it.copy(
-                freiName = w.name, freiKcal = w.kcal, freiEiweiss = w.eiweiss, freiKh = w.kh, freiFett = w.fett, freiMenge = w.menge,
+                freiName = w.name, freiKcal = w.kcal, freiEiweiss = w.eiweiss, freiKh = w.kh, freiFett = w.fett,
+                freiMenge = if (eigene != null) it.freiMenge else w.menge,
                 foto = stand, produktId = null,
             )
         }

@@ -83,8 +83,11 @@
     (ganzzahlig gerundet); sie fehlt, sobald eine Zutat keine Gramm in 1–2.000 g hat oder die Summe außerhalb
     1–3.000 g liegt. Eine neue Menge rechnet kcal und Makros im Verhältnis um (kcal ganzzahlig, Makros auf 0,1 g,
     kaufmännisch); nur Felder, die noch dem angezeigten Wert gleichen. Ohne geschätzte Menge oder bei leerer Menge
-    rechnet nichts um. Was nach einem Foto gespeichert wurde (mit der Menge), kommt beim nächsten Foto mit demselben
-    Modellnamen (getrimmt, ohne Groß/klein, Leerraum zusammengefasst) unverändert statt der Schätzung.
+    rechnet nichts um. Eine eigene (gewogene) Menge bleibt auch dann stehen, wenn der Vorschlag erst danach kommt; er
+    wird auf sie umgerechnet. Sagt der Nutzer, was drauf ist (`FotoAnweisung.fuer`, höchstens 120 Zeichen, ohne Emoji
+    und Zeichen des Chat-Formats), erkennt das Modell dasselbe Foto mit diesem Hinweis neu. Was nach einem Foto
+    gespeichert wurde (mit der Menge), kommt beim nächsten Foto mit demselben Modellnamen (getrimmt, ohne Groß/klein,
+    Leerraum zusammengefasst) statt der Schätzung, ohne eigene Menge unverändert.
 30. Import und Rezept-Editor: Küchenmaße ohne Waage werden mit Faustwerten in Gramm bzw. Milliliter gerechnet –
     Prise und Messerspitze ≈ 0,5 g, Schuss ≈ 20 ml, Spritzer ≈ 2 ml, Tasse ≈ 150 ml; „Prise“ ohne Zahl ist eine Prise.
     Die Angabe bleibt als Hinweis stehen, der Editor zeigt weiter „1 Prise Salz“. Beutel und Tüten sind Packungen.

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
@@ -905,6 +906,37 @@ class EintragenSeiteTest {
         compose.onNode(hasSetTextAction() and hasText("672")).assertExists()
         compose.onNode(hasSetTextAction() and hasText("25,9")).assertExists()
         compose.onNodeWithText("für die 280 g").assertExists()
+    }
+
+    /** „Was ist drauf?“: Der Knopf wartet auf einen Text und erkennt dasselbe Foto dann noch einmal mit ihm (Regel 29). */
+    @Test
+    fun mitHinweisErkennen() {
+        val hinweise = mutableListOf<String>()
+        zeigen(
+            vm(
+                erkenner = {
+                    hinweise += it.hinweis
+                    ErkennungStatus.Erkannt(FotoVorschlag(it.hinweis.ifEmpty { "Suppe" }, 480, null, null, null, gramm = 200), 1)
+                },
+            ),
+        )
+        fotoMachen()
+        compose.warteAufText(ErkennungTexte.BITTE_PRUEFEN)
+        compose.onNodeWithText(ErkennungTexte.MIT_HINWEIS).assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText(ErkennungTexte.HINWEIS_FELD)).performTextReplacement("Reis, Hähnchen")
+        compose.onNodeWithText(ErkennungTexte.MIT_HINWEIS).assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("", "Reis, Hähnchen"), hinweise)
+        compose.onNode(hasSetTextAction() and hasText("Name") and hasText("Reis, Hähnchen")).assertExists()
+    }
+
+    /** Kamera-Widget auf einem Gerät ohne Modell: kein Hinweisfeld, das nichts bewirken kann. */
+    @Test
+    fun ohneModellKeinHinweisfeld() {
+        zeigen(vm(modell = false), SofortStart.FOTO)
+        compose.warteAufText(ErkennungTexte.KEIN_MODELL)
+        assertEquals(0, anzahl(ErkennungTexte.HINWEIS_FELD))
+        assertEquals(0, anzahl(ErkennungTexte.MIT_HINWEIS))
     }
 
     @Test

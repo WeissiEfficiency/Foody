@@ -34,8 +34,9 @@ gleich, ab 840 dp mit zwei Spalten.
   lässt sich **als Produkt anlegen** (Regel 37); gibt es schon ein ähnliches, schlägt Foody es vor (Regel 49). Passen
   die Werte nicht zusammen (kcal zu den Nährstoffen, Zucker zu Kohlenhydraten …), fragt Foody vor dem Speichern nach
   (Regel 40).
-- **Fotoerkennung** (ADR 0017): Ein Foto des Tellers schlägt Name, Menge und kcal vor. Das Modell (Qwen3-VL) läuft nur
-  auf dem Handy und wird einmal importiert (zwei Dateien); das Foto verlässt das Gerät nie.
+- **Fotoerkennung** (ADR 0017): Ein Foto des Tellers schlägt Name, Menge und kcal vor. Genauer wird es mit einem
+  Hinweis („Reis, Hähnchen“) und dem gewogenen Gewicht. Das Modell (Qwen3-VL) läuft nur auf dem Handy und wird einmal
+  importiert (zwei Dateien); das Foto verlässt das Gerät nie.
 - **Packung scannen** (ADR 0008, 0013): Strichcode, dann eigener Katalog, dann Open Food Facts (abschaltbar), sonst
   Foto der Nährwerttabelle. Werte werden nur vorausgefüllt.
 - **Markensuche** (ADR 0026): Die Suche beim Eintragen fragt nach einer Tipp-Pause auch Open Food Facts (derselbe

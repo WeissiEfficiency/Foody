@@ -12,6 +12,7 @@ weg, sobald die Bedingung erfüllt ist) · **bedenken** (offen geblieben oder be
 
 | Art | Was | Wo | Wann / Bedingung | Projekt |
 |---|---|---|---|---|
+| neu | Hinweis zum Teller-Foto (Regel 29): `FotoAuftrag`, `FotoAnweisung.fuer`/`bereinigt`, `ErkennungLauf.mitHinweis`, `eigeneMenge` | `:domain`, `:core:erkennung`, `:feature:heute` | – | Foto-Hinweis |
 | entfernbar | Mindestversionen für Bauwerkzeuge (`werkzeugMindest`, `guavaWerkzeuge`, `wire`, Regel `WerkzeugMindestversionen`) | `gradle/libs.versions.toml`, `build.gradle.kts`, `build-logic/`, `:baselineprofile` | Wenn das Android-Gradle-Plugin 9.6, ktlint und `androidx.benchmark` selbst neuere Versionen mitbringen | A20–A23 |
 | neu | Eintragen mit Packung und Einheiten (Regeln 56, 57): `Packungsgroesse`, `StueckSchaetzung.wort`; Kategorien als Einkaufsabteilungen (Regel 58): `ShoppingCatalog.kategorie`, `lebensmittel` | `:domain`, `:feature:heute`, `:feature:zutaten` | – | V18, V19, V23 |
 | bedenken | „Ritter Sport Joghurt“ heißt beim Eintragen „Becher“; die Abteilung nach Stichwort (`guessCategory`) ist grob | `StueckSchaetzung.kt`, `IngredientCatalog.kt` | Wenn es im Alltag stört | V19, V23 |

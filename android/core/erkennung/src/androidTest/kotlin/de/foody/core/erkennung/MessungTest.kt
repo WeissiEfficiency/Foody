@@ -39,7 +39,7 @@ class MessungTest {
         val zeilen = mutableListOf("bild\tfrei_mb\tms\tergebnis")
         for (bild in bilder) {
             val freiVorher = frei.bytes() / 1_000_000
-            val status = runBlocking { erkenner.erkennen(Uri.fromFile(bild).toString()) }
+            val status = runBlocking { erkenner.erkennen(FotoAuftrag(Uri.fromFile(bild).toString())) }
             val ms = (status as? ErkennungStatus.Erkannt)?.dauerMs ?: -1L
             zeilen += "${bild.name}\t$freiVorher\t$ms\t$status"
             Log.i("FoodyMessung", zeilen.last())

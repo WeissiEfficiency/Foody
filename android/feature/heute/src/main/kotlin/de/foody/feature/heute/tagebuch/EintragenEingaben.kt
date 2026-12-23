@@ -95,6 +95,8 @@ data class Eingaben(
     /** Strichcode der Packung, für die „Nehmen“ die Zutat [strichcodeFuer] gewählt hat (Regel 49); kommt beim Eintragen an sie. */
     val strichcodeNehmen: String? = null,
     val strichcodeFuer: String? = null,
+    /** Was der Nutzer zum Foto sagt („Reis, Hähnchen“), für „Mit Hinweis erkennen“. */
+    val fotoAngabe: String = "",
     /** Uri des Fotos fürs Vorschaubild in Bestätigen. */
     val fotoBild: String? = null,
     /** Datei des Kamerafotos; gelöscht bei „Zurück“ und wenn die Seite endet. */
@@ -131,6 +133,9 @@ internal fun FotoVorschlag.werte() = FotoWerte(
 /** Gramm aus dem Mengenfeld, ganzzahlig gerundet; `null`, wenn leer, ungültig oder nicht über 0. */
 internal fun grammAus(text: String): Int? =
     zahlAus(text)?.setScale(0, RoundingMode.HALF_UP)?.toInt()?.takeIf { it > 0 }
+
+/** Selbst eingetragene (gewogene) Menge in g; `null`, solange das Feld leer ist oder noch die Schätzung aus dem Foto zeigt. */
+internal fun eigeneMenge(e: Eingaben): Int? = grammAus(e.freiMenge)?.takeUnless { wieImFoto(e.freiMenge, e.foto?.angezeigt?.menge) }
 
 /** Markiert, solange das Feld dem Vorschlag aus dem Foto gleicht (und der Vorschlag den Wert hatte). */
 internal fun wieImFoto(feld: String, foto: String?) = !foto.isNullOrEmpty() && feld.trim() == foto

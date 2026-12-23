@@ -127,11 +127,49 @@ class ErkennungLaufTest {
 
         val uris = mutableListOf<String>()
         lauf(h.nachProzessende()) {
-            uris += it
+            uris += it.bildUri
             ErkennungStatus.Unlesbar
         }
         testScheduler.advanceUntilIdle()
         assertEquals(listOf("content://b"), uris)
+    }
+
+    /** „Mit Hinweis erkennen“ löst die laufende Erkennung ab, statt an ihr zu scheitern; der Hinweis übersteht ein Prozessende. */
+    @Test fun mitHinweisLoestDieLaufendeAb() = runTest {
+        val h = SavedStateHandle()
+        val auftraege = mutableListOf<FotoAuftrag>()
+        val l = lauf(h) {
+            auftraege += it
+            awaitCancellation()
+        }
+        l.erkennen("content://a")
+        testScheduler.advanceUntilIdle()
+        l.mitHinweis("content://a", "Reis, Hähnchen")
+        testScheduler.advanceUntilIdle()
+        assertTrue(l.zustand.value.laeuft)
+        assertEquals(listOf(FotoAuftrag("content://a"), FotoAuftrag("content://a", "Reis, Hähnchen")), auftraege)
+
+        auftraege.clear()
+        lauf(h.nachProzessende()) {
+            auftraege += it
+            ErkennungStatus.Unlesbar
+        }
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf(FotoAuftrag("content://a", "Reis, Hähnchen")), auftraege)
+    }
+
+    /** Ein neues Foto ohne Hinweis erbt den alten nicht. */
+    @Test fun neuesFotoOhneAltenHinweis() = runTest {
+        val auftraege = mutableListOf<FotoAuftrag>()
+        val l = lauf(SavedStateHandle()) {
+            auftraege += it
+            ErkennungStatus.Unlesbar
+        }
+        l.mitHinweis("content://a", "Reis")
+        testScheduler.advanceUntilIdle()
+        l.erkennen("content://b")
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf(FotoAuftrag("content://a", "Reis"), FotoAuftrag("content://b")), auftraege)
     }
 
     @Test fun prozessendeMittenInDerErkennungStartetSieNeu() = runTest {
@@ -141,7 +179,7 @@ class ErkennungLaufTest {
 
         val uris = mutableListOf<String>()
         val nach = lauf(h.nachProzessende()) {
-            uris += it
+            uris += it.bildUri
             ErkennungStatus.Erkannt(vorschlag, 1)
         }
         testScheduler.advanceUntilIdle()

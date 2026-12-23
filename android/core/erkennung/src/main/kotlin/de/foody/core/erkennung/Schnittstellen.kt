@@ -2,9 +2,15 @@ package de.foody.core.erkennung
 
 import de.foody.domain.FotoVorschlag
 
-/** Erkennt eine Mahlzeit auf einem Foto (Uri als Text, damit die Schnittstelle ohne Android-Typen testbar bleibt). */
+/**
+ * Ein Foto zum Erkennen: Uri als Text (damit die Schnittstelle ohne Android-Typen testbar bleibt) und was der Nutzer dazu
+ * sagt („Reis, Hähnchen“); leer: nichts.
+ */
+data class FotoAuftrag(val bildUri: String, val hinweis: String = "")
+
+/** Erkennt eine Mahlzeit auf einem Foto. */
 fun interface MahlzeitErkenner {
-    suspend fun erkennen(bildUri: String): ErkennungStatus
+    suspend fun erkennen(auftrag: FotoAuftrag): ErkennungStatus
 }
 
 sealed interface ErkennungStatus {
