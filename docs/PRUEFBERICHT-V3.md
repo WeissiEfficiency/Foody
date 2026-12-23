@@ -337,7 +337,7 @@ Die Sicherheitswarnungen ergeben keine Muss-Aufgabe: Keine davon erreicht die Ap
 | Nr | Aufgabe |
 |---|---|
 | A12 | Test-Hilfen an einer Stelle zusammenführen (`:core:testing`) |
-| A14 | Katalog-App überdenken (76 Bilder, überwiegend ruhende Stile) |
+| A14 | Katalog-App überdenken – erledigt (Etappe 5): die 44 Bilder der ruhenden Stile laufen nur noch mit `-Pfoody.stile`, gelöscht ist nichts |
 | A15 | Feste Abstände und die Tippfläche 48 dp als Bausteine; feste Maße in `TimerBogen`, `TagBilanz`, `HeuteTablet`, `EinkaufHinzufuegen`, `RezeptDetailScreen` |
 | A16 | Farbtabellen in der Design-Doku durch einen Verweis auf den Code ersetzen – erledigt (Etappe 5) |
 | A17 | Test `EinkaufNebenlaeufigTest` ohne feste Wartezeiten; veraltete Gradle-Funktionen klären |
@@ -395,7 +395,7 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 | V21 | Widgets in der Farbwelt – erledigt (#475); Widget „Kalorien“ auch mit Eiweiß – erledigt (Etappe 5) |
 | V22 | Eintragen-Suche in derselben Optik wie die übrigen Suchen; Abschnitte für den Bildschirmleser als Überschriften – erledigt (#469, #475) |
 | V23 | Kategorien im Zutatenkatalog und Abteilungen im Einkauf zusammenführen – erledigt (Regel 58, #476) |
-| V24 | Fehlende Vergleichsbilder (Eintragen dunkel und Tablet, Bestätigen nach BLS und Packung, Widgets Scannen und Foto) |
+| V24 | Fehlende Vergleichsbilder (Eintragen dunkel und Tablet, Bestätigen nach BLS und Packung, Widgets Scannen und Foto) – erledigt (Etappe 5) |
 | V25 | Eintrag per Sprache – erledigt (Regel 60, ADR 0031): die Suche versteht „200 Gramm Skyr“, gesprochen über die Tastatur |
 | V26 | Datenexport als CSV – erledigt (Regel 59): das Tagebuch, Zeitraum wählbar |
 | V28 | Teller-Foto auf dem Handy verbessern (schneller, genauer, kleineres Modell prüfen) – kein Cloud-Dienst (Entscheidung 1). **Modelle geprüft 23.12., heutiges bleibt** (ADR 0017) |

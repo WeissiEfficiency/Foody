@@ -106,6 +106,8 @@ Stand: 23.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
   - Widget „Kalorien“ zeigt im Ring auch das gegessene Eiweiß (Regel 43); kein Eiweißziel.
   - V25: Eintrag per Sprache (Regel 60, ADR 0031): Die Suche beim Eintragen versteht „200 Gramm Skyr“.
   - V20: gestrichen, Begründung in `docs/PRUEFBERICHT-V3.md`.
+  - V24, A14: 13 Vergleichsbilder ergänzt (Eintragen dunkel und auf dem Tablet, Bestätigen nach BLS und Packung,
+    Widgets Scannen und Foto); die Katalog-Bilder der ruhenden Stile laufen nur noch mit `-Pfoody.stile`.
   - A16, A19: Farbwerte stehen nur noch im Code; Teller-Foto im Alltag abgenommen, der Plan dazu ist gelöscht.
 
 ## Offen
@@ -115,7 +117,7 @@ Stand: 23.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 - **Mit den echten V3-Daten nicht verglichen** (Entscheidung 22.12.).
 - **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Dazu
   ein Durchgang mit TalkBack auf einem Gerät.
-- **Übrige Kann-Aufgaben** (V24, V28, A14, A15, A17, A18) laufen in Etappe 5. A12 (Test-Hilfen)
+- **Übrige Kann-Aufgaben** (V28, A15, A17, A18) laufen in Etappe 5. A12 (Test-Hilfen)
   bleibt so (Entscheidung 22.12.); es ist der einzige orange Punkt im Struktur-Check.
 - **Teller-Foto:** Dauer der Erkennung mit Hinweis auf dem Handy messen; danach entscheiden, ob eine kurze
   Gerichteliste die geschätzt 10 s mehr je Foto wert ist (ADR 0017).

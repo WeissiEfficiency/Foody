@@ -57,4 +57,5 @@ Datenmodell im Tagebuch), müssten alle Szenen mitgeändert werden.
   den Bausteinen je Stil (`stil/<stil>/`), `StilBausteine`, `StilFelder`, den Weichen in Komponenten und Theme und den
   22 Schriften der Stile; dazu die Widget-Farben in `:app` und `:katalog`. Kein Feature greift mehr direkt darauf zu;
   der Code wird mitgebaut, aber nicht weiterentwickelt. Wer ihn später abschaltet, macht es nach demselben Muster.
+  Seit 23.12.2026 laufen wenigstens die Stil-Bildtests von `:katalog` (44 Bilder) nur noch mit dem Schalter.
 - Kein Server-Rebuild.
