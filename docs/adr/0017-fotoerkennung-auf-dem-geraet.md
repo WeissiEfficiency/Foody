@@ -114,3 +114,22 @@ falsches Gericht, englische Namen, kcal weit daneben. Neu gemessen mit denselben
 - Qwen3.5-9B benennt Gerichte besser (5 mehr, keines schlechter), schätzt deutsche Gerichte aber oft zu hoch
   (Kartoffelsalat 1200 kcal). Mit 6,6 GB ist es für das 13R (12 GB) zu groß und wäre dort langsamer als die heutigen
   34 s; auf dem Handy gemessen wurde es deshalb nicht.
+
+**Nachtrag (2026-12-23): Hinweis und Gewicht vom Nutzer.** Was das Modell am Foto nicht sehen kann, weiß der Nutzer oft:
+was drauf ist und was es wiegt. Gemessen mit Qwen3-VL-4B an den 100 Tellern aus Nutrition5k, nur am PC:
+
+| Angabe des Nutzers | mittlerer kcal-Fehler | gegenüber heute (95-%-Bereich) |
+|---|---|---|
+| keine | 120 kcal | – |
+| Gewicht | 98 kcal | nicht gesichert |
+| die drei wichtigsten Zutaten | 105 kcal | nicht gesichert |
+| Zutaten, danach auf das Gewicht umgerechnet (gewählt) | **74 kcal** | −44 (−72 bis −19) |
+| Zutaten und Gewicht in der Anweisung | 70 kcal | −50 (−74 bis −29) |
+
+- Gebaut: neben dem Foto „Was ist drauf?“ mit „Mit Hinweis erkennen“; eine eingetragene Menge bleibt stehen, und Foody
+  rechnet darauf um (Regel 29). Das Gewicht geht nicht ans Modell: Das wäre kaum besser und bräuchte nach jedem Wiegen
+  eine neue Erkennung. Die Erkennung läuft weiter ab dem Foto; der Hinweis ist freiwillig und startet sie neu.
+- Gemessen wurde mit englischen Zutatennamen. Der Wortlaut der App (Hinweis auf Deutsch) ist noch nicht nachgemessen.
+- Nicht gebaut: eine Liste deutscher Gerichte in der Anweisung. Mit etwa 90 Namen stieg die Trefferzahl von 8 auf 13–14
+  von 22, der kcal-Fehler bei fremden Gerichten aber eher auch (+15 kcal, −5 bis +32). Schon 30 Namen sind 220 Tokens
+  mehr und kosten auf dem Handy bei jedem Foto geschätzt rund 10 s.

@@ -7,6 +7,7 @@ import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.data.zutaten.ZutatenRepository
 import de.foody.core.erkennung.ErkennungStatus
+import de.foody.core.erkennung.FotoAuftrag
 import de.foody.core.erkennung.FotoGedaechtnis
 import de.foody.core.erkennung.MahlzeitErkenner
 import de.foody.core.testing.ViewModelHalter
@@ -19,6 +20,7 @@ import de.foody.feature.heute.testDatenbank
 import de.foody.feature.heute.testErkennung
 import de.foody.feature.heute.testGedaechtnis
 import de.foody.feature.heute.testScan
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -209,6 +211,64 @@ class EintragenFotoTest {
         assertEquals("336", vm.e.freiKcal)
         vm.freiMenge("200")
         assertEquals("480", vm.e.freiKcal)
+    }
+
+    /** Gewogen, bevor die Erkennung fertig ist: Die eigene Menge bleibt, die Schätzung wird auf sie umgerechnet. */
+    @Test
+    fun getippteMengeBleibtUndRechnetDenVorschlagUm() {
+        val antwort = CompletableDeferred<ErkennungStatus>()
+        val vm = vm(erkenner = { antwort.await() })
+        vm.oeffnen(heute, Mahlzeit.SNACK)
+        vm.fotoGemacht("content://foto", null)
+        vm.freiMenge("280")
+        antwort.complete(ErkennungStatus.Erkannt(vorschlag, 20_000))
+        assertEquals("280", vm.e.freiMenge)
+        assertEquals("672", vm.e.freiKcal, "480 × 280 / 200")
+        assertFalse(wieImFoto(vm.e.freiMenge, assertNotNull(vm.e.foto).angezeigt.menge), "gewogen, nicht geschätzt")
+        vm.freiMenge("200")
+        assertEquals("480", vm.e.freiKcal)
+    }
+
+    /** „Mit Hinweis erkennen“: dasselbe Foto noch einmal, mit dem Getippten; der neue Vorschlag ersetzt den alten, eine gewogene Menge bleibt. */
+    @Test
+    fun mitHinweisNochEinmal() {
+        val auftraege = mutableListOf<FotoAuftrag>()
+        val vm = vm(
+            erkenner = {
+                auftraege += it
+                ErkennungStatus.Erkannt(if (it.hinweis.isEmpty()) vorschlag else FotoVorschlag("Reis mit Hähnchen", 600, null, null, null, gramm = 400), 1)
+            },
+        )
+        vm.oeffnen(heute, Mahlzeit.SNACK)
+        vm.fotoGemacht("content://foto", null)
+        vm.fotoAngabe("Reis, Hähnchen")
+        vm.mitHinweisErkennen()
+        assertEquals(listOf(FotoAuftrag("content://foto"), FotoAuftrag("content://foto", "Reis, Hähnchen")), auftraege)
+        assertEquals("Reis mit Hähnchen", vm.e.freiName)
+        assertEquals("600", vm.e.freiKcal)
+        assertEquals("400", vm.e.freiMenge, "die alte Schätzung ist keine eigene Angabe")
+
+        vm.freiMenge("200")
+        vm.mitHinweisErkennen()
+        assertEquals("200", vm.e.freiMenge)
+        assertEquals("300", vm.e.freiKcal)
+    }
+
+    @Test
+    fun ohneHinweisOderFotoPassiertNichts() {
+        val auftraege = mutableListOf<FotoAuftrag>()
+        val vm = vm(
+            erkenner = {
+                auftraege += it
+                ErkennungStatus.Unlesbar
+            },
+        )
+        vm.oeffnen(heute, Mahlzeit.SNACK)
+        vm.mitHinweisErkennen()
+        vm.fotoGemacht("content://foto", null)
+        vm.fotoAngabe("   ")
+        vm.mitHinweisErkennen()
+        assertEquals(listOf(FotoAuftrag("content://foto")), auftraege)
     }
 
     @Test

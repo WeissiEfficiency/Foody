@@ -27,7 +27,7 @@ data class ErkennungZustand(
 
 /**
  * Ablauf hinter dem Foto-Knopf, gehalten vom ViewModel (wie `ScanLauf`): Die Erkennung läuft in [scope]
- * (`viewModelScope`) und bricht beim Drehen nicht ab. Bild und Kamerafoto liegen in [gespeichert]; endet der Prozess
+ * (`viewModelScope`) und bricht beim Drehen nicht ab. Bild, Hinweis und Kamerafoto liegen in [gespeichert]; endet der Prozess
  * mitten in der Erkennung, startet sie beim nächsten Mal von selbst neu. Ein Vorschlag geht an [onVorschlag] (füllt
  * die freien Felder vor), sonst steht eine Meldung da.
  */
@@ -45,7 +45,7 @@ class ErkennungLauf(
     private var arbeit: Job? = null
 
     init {
-        gespeichert.get<String>(BILD)?.let(::starten)
+        gespeichert.get<String>(BILD)?.let { starten(FotoAuftrag(it, gespeichert[HINWEIS] ?: "")) }
     }
 
     /** Die Kamera soll aufgehen, sobald die Seite bereit ist; übersteht Drehen und Prozessende bis dahin. */
@@ -76,8 +76,13 @@ class ErkennungLauf(
      */
     fun erkennen(bildUri: String) {
         if (arbeit?.isActive == true) return
-        gespeichert[BILD] = bildUri
-        starten(bildUri)
+        starten(FotoAuftrag(bildUri))
+    }
+
+    /** Erkennt das Foto [bildUri] noch einmal, jetzt mit dem [hinweis] des Nutzers; eine laufende Erkennung bricht dafür ab. */
+    fun mitHinweis(bildUri: String, hinweis: String) {
+        abbrechen()
+        starten(FotoAuftrag(bildUri, hinweis))
     }
 
     fun abbrechen() {
@@ -88,18 +93,21 @@ class ErkennungLauf(
      * Startet die Erkennung als [arbeit]. Eine abgebrochene endet oft erst später (die native Seite rechnet zu Ende);
      * läuft bis dahin schon eine neue, lässt ihr Ende Bild und „läuft“ der neuen stehen. Erst zugewiesen, dann gestartet: Auf `Dispatchers.Main.immediate` liefe sie sonst schon vor der Zuweisung.
      */
-    private fun starten(bildUri: String) {
+    private fun starten(auftrag: FotoAuftrag) {
+        gespeichert[BILD] = auftrag.bildUri
+        gespeichert[HINWEIS] = auftrag.hinweis
         meldung(null)
         _zustand.value = _zustand.value.copy(laeuft = true)
         val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
-                when (val status = erkenner.erkennen(bildUri)) {
+                when (val status = erkenner.erkennen(auftrag)) {
                     is ErkennungStatus.Erkannt -> onVorschlag(status.vorschlag)
                     else -> meldung(ErkennungTexte.meldung(status))
                 }
             } finally {
                 if (arbeit === coroutineContext[Job]) {
                     gespeichert.remove<String>(BILD)
+                    gespeichert.remove<String>(HINWEIS)
                     _zustand.value = _zustand.value.copy(laeuft = false)
                 }
             }
@@ -115,6 +123,7 @@ class ErkennungLauf(
 
     private companion object {
         const val BILD = "fotoErkennung.bild"
+        const val HINWEIS = "fotoErkennung.hinweis"
         const val FOTO = "fotoErkennung.kamera"
         const val MELDUNG = "fotoErkennung.meldung"
         const val ANFRAGE = "fotoErkennung.kameraAnfrage"
@@ -126,6 +135,14 @@ object ErkennungTexte {
     const val GALERIE = "Aus der Galerie"
     const val LAEUFT = "Erkennt das Foto … (meist unter einer Minute)"
     const val ABBRECHEN = "Abbrechen"
+
+    /** Feld und Knopf neben dem Foto: Was der Nutzer sagt, verbessert die Schätzung am meisten (ADR 0017). */
+    const val HINWEIS_FELD = "Was ist drauf? (optional)"
+    const val HINWEIS_BEISPIEL = "z. B. Reis, Hähnchen, Brokkoli"
+    const val MIT_HINWEIS = "Mit Hinweis erkennen"
+
+    /** Unter der geschätzten Menge. */
+    const val GEWOGEN = "Gewogen? Hier eintragen, die kcal rechnen mit."
     const val BITTE_PRUEFEN = "Geschätzt aus dem Foto – bitte prüfen"
     const val WIE_LETZTES_MAL = "Wie beim letzten Mal – bitte prüfen"
 

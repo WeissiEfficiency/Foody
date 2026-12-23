@@ -159,7 +159,8 @@ Fotoerkennung auf dem Handy (ADR 0017), ohne Server und ohne Netz.
   neu bauen mit `./gradlew :core:erkennung:nativUebernehmen "-Pfoody.nativ"`. Auf dem Emulator (x86_64) keine Erkennung.
 - `ModellDateien`: zwei GGUF-Dateien per SAF importiert nach `filesDir/modell/`, Kopf und SHA-256 geprüft; nicht im
   Sync. `ModellVerwaltung`, `ErkennungEinstellung` (an/aus je Gerät).
-- `ErkennungLauf` hält den Ablauf im ViewModel (wie `ScanLauf`). `FotoGedaechtnis` merkt eigene Korrekturen unter dem
+- `ErkennungLauf` hält den Ablauf im ViewModel (wie `ScanLauf`); `mitHinweis` löst eine laufende Erkennung ab und fragt
+  mit dem Text des Nutzers neu (`FotoAuftrag`). `FotoGedaechtnis` merkt eigene Korrekturen unter dem
   Namen des Modells (`filesDir/fotoerkennung/`, höchstens 300).
 
 ## `:core:healthconnect`

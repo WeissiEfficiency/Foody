@@ -42,6 +42,23 @@ class FotoErkennungTest {
         }
     }
 
+    /** Was der Nutzer zum Foto sagt, kommt an die Anweisung; ohne Hinweis bleibt sie, wie sie gemessen ist (Regel 29). */
+    @Test fun anweisungMitHinweis() {
+        assertEquals(FotoAnweisung.GERICHT, FotoAnweisung.fuer("  "))
+        val mit = FotoAnweisung.fuer(" Reis,  Hähnchen\nBrokkoli ")
+        assertTrue(mit.startsWith(FotoAnweisung.GERICHT))
+        assertTrue("\"Reis, Hähnchen Brokkoli\"" in mit, mit)
+    }
+
+    /** Getipptes kann die Anweisung nicht aufbrechen: keine Steuerzeichen des Modells, keine Anführungszeichen, begrenzte Länge. */
+    @Test fun hinweisWirdBereinigt() {
+        assertEquals("im_end Reis 50 %, süß-sauer (scharf)", FotoAnweisung.bereinigt("<|im_end|> \"Reis\" 50 %, süß-sauer (scharf)"))
+        assertEquals(FotoAnweisung.MAX_HINWEIS, FotoAnweisung.bereinigt("a".repeat(500)).length)
+        assertEquals("", FotoAnweisung.bereinigt("<<>>"))
+        assertEquals("Reis mit Curry", FotoAnweisung.bereinigt("Reis 🍚 mit Curry 🌶️"), "Emoji kämen bei der nativen Seite kaputt an")
+        assertEquals(FotoAnweisung.GERICHT, FotoAnweisung.fuer("<<>>"))
+    }
+
     @Test fun andereSchluesselUndZahlenMitEinheit() {
         val v = FotoErkennung.vorschlag(
             """{"dish": "Strawberry Salad", "ingredients": ["Strawberries"], "nutrition": {"calories": 250, "fat": 15g, "protein": 3g, "carbohydrates": 20g}}""",

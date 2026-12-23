@@ -158,7 +158,7 @@ internal fun FreieFelder(e: Eingaben, vm: EintragenViewModel) {
     FoodyTextfeld("Name", e.freiName, vorausgefuellt = ausFoto(e.freiName, f?.name), onWert = vm::freiName)
     Zahlfeld(
         if (menge != null && !gemerkt) "Menge (geschätzt)" else "Menge", e.freiMenge, einheit = "g", vorausgefuellt = menge,
-        hinweis = zumAnlegen(e.freiMenge), onWert = vm::freiMenge,
+        hinweis = if (menge != null && !gemerkt) ErkennungTexte.GEWOGEN else zumAnlegen(e.freiMenge), onWert = vm::freiMenge,
     )
     Zahlfeld(STUECK_FELD, e.freiStueckG, einheit = "g", onWert = vm::freiStueckG)
     zahlAus(e.freiMenge)?.takeIf { it.signum() > 0 }?.let {

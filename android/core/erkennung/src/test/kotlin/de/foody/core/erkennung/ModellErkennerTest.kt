@@ -69,7 +69,7 @@ class ModellErkennerTest {
         )
     }
 
-    private fun erkennen(e: ModellErkenner) = runBlocking { e.erkennen("content://foto") }
+    private fun erkennen(e: ModellErkenner) = runBlocking { e.erkennen(FotoAuftrag("content://foto")) }
 
     @Test fun nameUndKcalAusDerTrainingsanweisung() {
         val s = FakeSitzung({ """{"dish_name": "Leberkässemmel", "nutritional_summary": {"calories_kcal": 480, "fat_g": 27}}""" })
@@ -79,6 +79,12 @@ class ModellErkennerTest {
         assertEquals(listOf(FotoAnweisung.GERICHT), s.fragen, "genau eine Frage")
         assertTrue(s.geschlossen)
         assertFalse(bild.exists(), "Foto wird danach gelöscht")
+    }
+
+    @Test fun hinweisGehtInDieAnweisung() {
+        val s = FakeSitzung({ """{"dish_name": "Reis mit Hähnchen", "calories_kcal": 520}""" })
+        runBlocking { erkenner(s).erkennen(FotoAuftrag("content://foto", "Reis, Hähnchen")) }
+        assertEquals(listOf(FotoAnweisung.fuer("Reis, Hähnchen")), s.fragen)
     }
 
     @Test fun ohneModellKeinModell() {
@@ -108,7 +114,7 @@ class ModellErkennerTest {
         val s = FakeSitzung({ null }, blockieren = true)
         val e = erkenner(s)
         runBlocking {
-            val lauf = async { e.erkennen("content://foto") }
+            val lauf = async { e.erkennen(FotoAuftrag("content://foto")) }
             withTimeout(5_000) { while (synchronized(s.fragen) { s.fragen.isEmpty() }) delay(10) }
             lauf.cancel()
             lauf.join()
@@ -130,7 +136,7 @@ class ModellErkennerTest {
         })
         val e = erkenner(s)
         runBlocking {
-            List(3) { async(Dispatchers.Default) { e.erkennen("content://foto") } }.forEach { it.await() }
+            List(3) { async(Dispatchers.Default) { e.erkennen(FotoAuftrag("content://foto")) } }.forEach { it.await() }
         }
         assertEquals(1, hoechstens)
         assertEquals(3, s.fragen.size)

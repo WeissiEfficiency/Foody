@@ -2,6 +2,7 @@ package de.foody.feature.heute.tagebuch
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -27,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.FoodyChip
 import de.foody.core.designsystem.komponenten.FoodyKnopf
+import de.foody.core.designsystem.komponenten.FoodyTextfeld
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
@@ -114,11 +117,32 @@ private fun PackungBestaetigen(z: EintragenZustand, vm: EintragenViewModel, aufn
     PackungEingabe(z.eingaben, z.packungsMengen, vm)
 }
 
-/** Mahlzeitfoto: Vorschaubild, Fortschritt der Erkennung mit „Abbrechen“ bzw. ihre Meldung und die Felder. */
+/**
+ * Mahlzeitfoto: Vorschaubild, daneben „Was ist drauf?“ mit „Mit Hinweis erkennen“ (nur, wenn dieses Gerät erkennen kann),
+ * Fortschritt der Erkennung mit „Abbrechen“ bzw. ihre Meldung und die Felder. Die Erkennung läuft schon ab dem Foto; der
+ * Hinweis startet sie neu.
+ */
 @Composable
 private fun FotoBestaetigen(e: Eingaben, vm: EintragenViewModel) {
-    Box(Modifier.size(96.dp).clip(FoodyTheme.formen.mittel).semantics { contentDescription = "Foto der Mahlzeit" }) {
-        rezeptBild(e.fotoBild)?.invoke()
+    val erkennbar by vm.fotoKnopf.collectAsStateWithLifecycle()
+    val tastatur = LocalSoftwareKeyboardController.current
+    val erkennen = {
+        tastatur?.hide()
+        vm.mitHinweisErkennen()
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
+        Box(Modifier.size(96.dp).clip(FoodyTheme.formen.mittel).semantics { contentDescription = "Foto der Mahlzeit" }) {
+            rezeptBild(e.fotoBild)?.invoke()
+        }
+        if (erkennbar == true) {
+            Column(Modifier.weight(1f)) {
+                FoodyTextfeld(
+                    ErkennungTexte.HINWEIS_FELD, e.fotoAngabe, onFertig = erkennen, satzanfangGross = true,
+                    hinweis = ErkennungTexte.HINWEIS_BEISPIEL, onWert = vm::fotoAngabe,
+                )
+                FoodyKnopf(ErkennungTexte.MIT_HINWEIS, erkennen, art = KnopfArt.TEXT, aktiv = e.fotoAngabe.isNotBlank())
+            }
+        }
     }
     FotoErkennungStand(vm.fotoLauf)
     FreieFelder(e, vm)

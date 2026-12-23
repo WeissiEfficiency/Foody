@@ -14,7 +14,7 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * Ablauf einer Erkennung (Spec Phase 2): Modell und Speicher prüfen, Bild vorbereiten, dann auf [ablauf] (ein eigener
- * Thread) das Modell mit der Trainingsanweisung fragen, was auf dem Foto ist und wie viele kcal es hat. Alles zusammen
+ * Thread) das Modell fragen, was auf dem Foto ist und wie viele kcal es hat ([FotoAnweisung.fuer]). Alles zusammen
  * höchstens [ZEITLIMIT_MS]; Abbrechen und Zeitlimit stoppen auch die native Seite. Eine Erkennung zur Zeit.
  */
 class ModellErkenner @Inject constructor(
@@ -26,14 +26,14 @@ class ModellErkenner @Inject constructor(
 ) : MahlzeitErkenner {
     private val einzeln = Mutex()
 
-    override suspend fun erkennen(bildUri: String): ErkennungStatus = einzeln.withLock {
+    override suspend fun erkennen(auftrag: FotoAuftrag): ErkennungStatus = einzeln.withLock {
         val pfade = dateien.pfade() ?: return ErkennungStatus.KeinModell
         if (speicher.bytes() < MIN_FREIER_SPEICHER) return ErkennungStatus.ZuWenigSpeicher
-        val bild = bilder.vorbereiten(bildUri) ?: return ErkennungStatus.Fehler
+        val bild = bilder.vorbereiten(auftrag.bildUri) ?: return ErkennungStatus.Fehler
         try {
             modell.sitzung().use { sitzung ->
                 val start = System.nanoTime()
-                val status = withTimeoutOrNull(ZEITLIMIT_MS) { abbrechbar(sitzung) { befragen(sitzung, pfade, bild.path) } }
+                val status = withTimeoutOrNull(ZEITLIMIT_MS) { abbrechbar(sitzung) { befragen(sitzung, pfade, bild.path, auftrag.hinweis) } }
                 when (status) {
                     null -> ErkennungStatus.Zeitlimit
                     is Ergebnis.Vorschlag -> ErkennungStatus.Erkannt(status.vorschlag, (System.nanoTime() - start) / 1_000_000)
@@ -55,9 +55,9 @@ class ModellErkenner @Inject constructor(
     }
 
     /** Blockiert; läuft auf [ablauf]. */
-    private fun befragen(sitzung: ModellSitzung, pfade: ModellPfade, bild: String): Ergebnis {
+    private fun befragen(sitzung: ModellSitzung, pfade: ModellPfade, bild: String, hinweis: String): Ergebnis {
         if (!sitzung.laden(pfade, bild)) return Ergebnis.Fehler
-        val antwort = sitzung.fragen(FotoAnweisung.GERICHT) ?: return Ergebnis.Fehler
+        val antwort = sitzung.fragen(FotoAnweisung.fuer(hinweis)) ?: return Ergebnis.Fehler
         return FotoErkennung.vorschlag(antwort)?.let(Ergebnis::Vorschlag) ?: Ergebnis.Unlesbar
     }
 
