@@ -1,8 +1,8 @@
 # ADR 0015: Wählbare Farbwelten und Milchglas
 
 Status: angenommen (2026-10-31). Ersetzt in ADR 0012 die Farben „Ofenwarm“ und die Glaswerte; Haze, Glasstufen,
-Kontrast-Regel, Schrift und das Modul `:core:designsystem` gelten weiter. Farbwerte: `docs/design/milchglas/README.md`
-(die Entwurfsbilder sind gelöscht, Quelle ist `Farbwelt.kt` in `:core:designsystem`). Spec:
+Kontrast-Regel, Schrift und das Modul `:core:designsystem` gelten weiter. Farbwerte: `Farbwelt.kt` in
+`:core:designsystem` (die Entwurfsbilder sind gelöscht). Spec:
 `2026-10-31-farbwelten-milchglas-design.md` (Git-Verlauf).
 
 **Kontext:** Nach dem Umstieg wurde das Aussehen im Design-Canvas „Foody Design“ noch einmal ausprobiert: andere

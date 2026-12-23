@@ -5,8 +5,8 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * Wählbare Farbwelt (Einstellungen › Darstellung). Jede bringt eigene Farben, Verlauf, Glastönung und Platzhalter für
- * hell und dunkel mit; der Verlauf ist Ton in Ton aus der Hauptfarbe. Werte aus `docs/design/milchglas/README.md`,
- * nachgerechnet für Text direkt auf dem Verlauf; der [kontrastPaare]-Test prüft jede Farbwelt in beiden Modi.
+ * hell und dunkel mit; der Verlauf ist Ton in Ton aus der Hauptfarbe. Die Werte stehen nur hier, nachgerechnet für Text
+ * direkt auf dem Verlauf; der [kontrastPaare]-Test prüft jede Farbwelt in beiden Modi.
  */
 enum class Farbwelt(val anzeigename: String) {
     BEERE("Beere"),

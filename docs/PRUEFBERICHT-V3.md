@@ -339,10 +339,10 @@ Die Sicherheitswarnungen ergeben keine Muss-Aufgabe: Keine davon erreicht die Ap
 | A12 | Test-Hilfen an einer Stelle zusammenführen (`:core:testing`) |
 | A14 | Katalog-App überdenken (76 Bilder, überwiegend ruhende Stile) |
 | A15 | Feste Abstände und die Tippfläche 48 dp als Bausteine; feste Maße in `TimerBogen`, `TagBilanz`, `HeuteTablet`, `EinkaufHinzufuegen`, `RezeptDetailScreen` |
-| A16 | Farbtabellen in der Design-Doku durch einen Verweis auf den Code ersetzen (sonst laufen sie auseinander) |
+| A16 | Farbtabellen in der Design-Doku durch einen Verweis auf den Code ersetzen – erledigt (Etappe 5) |
 | A17 | Test `EinkaufNebenlaeufigTest` ohne feste Wartezeiten; veraltete Gradle-Funktionen klären |
 | A18 | Echtdaten-Tests sollen nicht still „bestanden“ melden, wenn sie nichts prüfen |
-| A19 | Fotoerkennungs-Plan abschließen; offene Verbesserungen in V28 überführen (Entscheidung 1) |
+| A19 | Fotoerkennungs-Plan abschließen – erledigt (Etappe 5): im Alltag abgenommen, Plan gelöscht; offen bleiben nur Ideen in `ToDoS/aufraeumliste.md` |
 | A20 | Erledigt über Mindestversionen (#477). Kommt das Android-Gradle-Plugin 9.6, können die für Bouncy Castle und Guava weg |
 | A21 | Erledigt (#477): jose4j 0.9.6, JDOM 2.0.6.1, Commons Lang 3.18.0, HttpClient 4.5.14 |
 | A22 | Erledigt (#477): Wire 6.4.5 |
