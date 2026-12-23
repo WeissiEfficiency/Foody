@@ -101,11 +101,15 @@ Stand: 23.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
   „Was ist drauf?“ neben dem Foto erkennt es mit diesem Hinweis neu, eine gewogene Menge bleibt stehen (Regel 29,
   ADR 0017 Nachtrag, #480). Am PC sinkt der mittlere kcal-Fehler mit beidem von 120 auf 78. Der Adapter „Beforeat“ ist
   gemessen und nicht übernommen.
-- **Etappe 5 – Kann-Aufgaben** (ab 23.12.2026, Schritt 5):
+- **Version 4.3.0 (4300) – Kann-Aufgaben** (23.12.2026, kein Server-Rebuild): alles aus Etappe 5. Voller
+  Check grün; Prüf-Tests wie bei der Abnahme (10 Testlebensmittel und Beispieltag gleich, Suche 48/50 = 96 %).
+- **Etappe 5 – Kann-Aufgaben** (23.12.2026, Schritt 5):
   - V26: Tagebuch als CSV-Tabelle für Excel (Einstellungen, Regel 59), Zeitraum wählbar.
   - Widget „Kalorien“ zeigt im Ring auch das gegessene Eiweiß (Regel 43); kein Eiweißziel.
   - V25: Eintrag per Sprache (Regel 60, ADR 0031): Die Suche beim Eintragen versteht „200 Gramm Skyr“.
   - V20: gestrichen, Begründung in `docs/PRUEFBERICHT-V3.md`.
+  - V28: kurze Gerichteliste fürs Teller-Foto gemessen und gestrichen. Gerichte, die nicht darauf stehen, benennt das
+    Modell damit schlechter (12 statt 18 von 39 richtig, ADR 0017).
   - V24, A14: 13 Vergleichsbilder ergänzt (Eintragen dunkel und auf dem Tablet, Bestätigen nach BLS und Packung,
     Widgets Scannen und Foto); die Katalog-Bilder der ruhenden Stile laufen nur noch mit `-Pfoody.stile`.
   - V15 (Rest): Modus, Abteilung im Einkauf, Tag und Mahlzeit im Wochenplan sind für TalkBack Auswahlgruppen.
@@ -121,13 +125,11 @@ Stand: 23.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 - **Mit den echten V3-Daten nicht verglichen** (Entscheidung 22.12.).
 - **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Dazu
   ein Durchgang mit TalkBack auf einem Gerät.
-- **Übrige Kann-Aufgabe** (V28) läuft in Etappe 5. A12 (Test-Hilfen)
-  bleibt so (Entscheidung 22.12.); es ist der einzige orange Punkt im Struktur-Check.
-- **Teller-Foto:** Dauer der Erkennung mit Hinweis auf dem Handy messen; danach entscheiden, ob eine kurze
-  Gerichteliste die geschätzt 10 s mehr je Foto wert ist (ADR 0017).
-- **Nicht geprüft:** Docker-Image, Genauigkeit der Teller-Fotoerkennung, Verhalten am echten Gerät,
-  Android 17.
+- **A12 (Test-Hilfen)** bleibt so (Entscheidung 22.12.); es ist der einzige orange Punkt im Struktur-Check.
+- **Nicht geprüft:** Docker-Image, Genauigkeit der Teller-Fotoerkennung, Dauer der Erkennung mit Hinweis auf dem Handy,
+  Verhalten am echten Gerät, Android 17.
 
 ## Nächste Session startet mit
 
-1. Rückmeldung aus dem Alltag mit V4; danach die Kann-Aufgaben, die du willst, oder die Sport-App.
+1. Rückmeldung aus dem Alltag mit V4; danach die Sport-App, Etappe 1 (Arbeitsname „Sport“, soll veröffentlicht
+   werden). Der Prompt dafür liegt im Konzeptordner (`prompt-sport-app-etappe-1.md`).

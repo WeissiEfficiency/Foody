@@ -398,4 +398,4 @@ Reihenfolge wie im Konzept: rote Punkte zuerst, dann die Wege zu Lebensmitteln, 
 | V24 | Fehlende Vergleichsbilder (Eintragen dunkel und Tablet, Bestätigen nach BLS und Packung, Widgets Scannen und Foto) – erledigt (Etappe 5) |
 | V25 | Eintrag per Sprache – erledigt (Regel 60, ADR 0031): die Suche versteht „200 Gramm Skyr“, gesprochen über die Tastatur |
 | V26 | Datenexport als CSV – erledigt (Regel 59): das Tagebuch, Zeitraum wählbar |
-| V28 | Teller-Foto auf dem Handy verbessern (schneller, genauer, kleineres Modell prüfen) – kein Cloud-Dienst (Entscheidung 1). **Modelle geprüft 23.12., heutiges bleibt** (ADR 0017) |
+| V28 | Teller-Foto auf dem Handy verbessern (schneller, genauer, kleineres Modell prüfen) – kein Cloud-Dienst (Entscheidung 1). **Modelle geprüft 23.12., heutiges bleibt** (ADR 0017); Hinweis zum Foto gebaut (4.2.0). Kurze Gerichteliste gemessen und gestrichen (23.12.) – erledigt |
