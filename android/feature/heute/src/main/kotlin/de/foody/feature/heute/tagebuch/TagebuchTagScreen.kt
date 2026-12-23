@@ -110,7 +110,7 @@ fun TagebuchTagRoute(
 private fun BoxScope.Fab(onKlick: () -> Unit) {
     FoodyFab(
         "Eintragen", Icons.Outlined.Add, onKlick,
-        Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = FoodyAbstaende.s4, bottom = 16.dp),
+        Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = FoodyAbstaende.s4, bottom = FoodyAbstaende.s4),
     )
 }
 

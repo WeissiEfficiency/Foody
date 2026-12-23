@@ -199,7 +199,7 @@ Einzige Quelle für das Aussehen (ADR 0012, 0015). Ohne Abhängigkeit zu `:core:
 
 - `token/`: `Farbwelt` (acht Paletten, Standard Mango), `glasWerte` (Milchglas: Unschärfe 40 dp, Korn 0,08 hell bzw.
   0,05 dunkel), `FoodyTypografie` (Fraunces für Überschriften, Figtree für Text), `FoodyFormen.Rund` (14/23/32 dp),
-  `FoodyAbstaende` (4-dp-Raster), `FoodyBreiten`, `MakroFarben`, `Kontrast.kt`.
+  `FoodyAbstaende` (4-dp-Raster), `FoodyMasse` (Berührfläche 48 dp), `FoodyBreiten`, `MakroFarben`, `Kontrast.kt`.
 - `FoodyTheme(…)` füllt Material 3 (keine Dynamic Color); Unschärfe entfällt, wenn das System Animationen abschaltet.
 - `glas/`: `FoodyHintergrund`, `GlasFlaeche` (Haze), `GlasBlatt` (Bottom Sheet aller Features).
 - `komponenten/`: unter anderem `Kapitelmarke` (die vier Bereiche, „Eintragen“, Zahnrad; ADR 0023), `seitenUebergang`,

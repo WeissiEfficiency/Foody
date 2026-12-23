@@ -41,6 +41,7 @@ import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 import de.foody.core.designsystem.token.GlasStufe
 import de.foody.domain.Nutrient
 import de.foody.domain.TagArt
@@ -96,7 +97,7 @@ private fun TagZeile(t: UeberblickTag, heute: LocalDate, voll: Int, ziel: Int?, 
     val beschreibung = t.satz(ziel, heute)
     val istHeute = t.datum == heute
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "im Tagebuch öffnen", onClick = onKlick)
+        Modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).clickable(onClickLabel = "im Tagebuch öffnen", onClick = onKlick)
             .semantics(mergeDescendants = true) { contentDescription = beschreibung },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),

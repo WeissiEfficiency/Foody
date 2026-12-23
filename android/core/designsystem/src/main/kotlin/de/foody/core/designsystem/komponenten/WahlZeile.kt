@@ -56,6 +56,7 @@ import de.foody.core.designsystem.stil.kreuzer.KreuzerMono
 import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.kreuzer.kreuzerAmber
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 
 /**
  * Auswählbare Zeile für Treffer und Listen: [titel], darunter [info], rechts [wert]. Mit [knopf] = false eine Auswahl
@@ -89,7 +90,7 @@ fun WahlZeile(
     val a = zeilenAussehen(gewaehlt)
     if (a == null) {
         Row(
-            modifier.fillMaxWidth().heightIn(min = 48.dp).then(klick).padding(vertical = FoodyAbstaende.s1),
+            modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).then(klick).padding(vertical = FoodyAbstaende.s1),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2),
         ) {

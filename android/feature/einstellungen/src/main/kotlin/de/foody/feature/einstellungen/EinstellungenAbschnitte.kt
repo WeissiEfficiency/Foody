@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import de.foody.core.data.Darstellung
 import de.foody.core.data.TAGESZIEL_MAX
 import de.foody.core.data.TAGESZIEL_MIN
@@ -59,6 +58,7 @@ import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.Farbwelt
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 import de.foody.core.designsystem.token.GlasStufe
 import java.time.format.DateTimeFormatter
 
@@ -119,7 +119,7 @@ internal fun Schalter(titel: String, info: String, an: Boolean, onWechsel: (Bool
         return
     }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(an, role = Role.Switch, onValueChange = onWechsel),
+        Modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).toggleable(an, role = Role.Switch, onValueChange = onWechsel),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3),
     ) {
@@ -171,7 +171,7 @@ internal fun KontoAbschnitt(
             anfang = if (verbunden != null) ({ stil.VerbundenMarke() }) else null,
         )
     } else Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onServer),
+        Modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).clickable(role = Role.Button, onClick = onServer),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -199,8 +199,8 @@ private fun KontoKnoepfe(onJetzt: () -> Unit, onTrennen: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
         val stil = einstellungenStil()
         if (stil != null) {
-            stil.Aktion(Konto.JETZT, onJetzt, Modifier.weight(1f).heightIn(min = 48.dp), voll = true)
-            stil.Aktion(Konto.TRENNEN, { fragen = true }, Modifier.weight(1f).heightIn(min = 48.dp), voll = false)
+            stil.Aktion(Konto.JETZT, onJetzt, Modifier.weight(1f).heightIn(min = FoodyMasse.tippflaeche), voll = true)
+            stil.Aktion(Konto.TRENNEN, { fragen = true }, Modifier.weight(1f).heightIn(min = FoodyMasse.tippflaeche), voll = false)
         } else {
             FoodyKnopf(Konto.JETZT, onJetzt, Modifier.weight(1f))
             FoodyKnopf(Konto.TRENNEN, { fragen = true }, Modifier.weight(1f), art = KnopfArt.UMRISS)
@@ -367,7 +367,7 @@ internal fun ZutatenAbschnitt(anzahl: Int?, onlineSuche: Boolean, onZutaten: () 
             anfang = null,
         )
     } else Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onZutaten),
+        Modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).clickable(role = Role.Button, onClick = onZutaten),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("Zutatenkatalog", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
@@ -483,7 +483,7 @@ internal fun VorlagenAbschnitt(vorlagen: List<VorlageZeile>, onUmbenennen: (Stri
         var loeschen by rememberSaveable { mutableStateOf<String?>(null) }
         if (vorlagen.isEmpty()) Klein("Noch keine. Im Tagebuch speichert das Menü ⋮ einer Mahlzeit sie als Vorlage.")
         vorlagen.forEach { v ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(v.name, style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
                     Klein("${v.mahlzeit} · ${v.anzahl} Lebensmittel")

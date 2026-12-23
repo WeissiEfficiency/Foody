@@ -110,6 +110,7 @@ Stand: 23.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
     Widgets Scannen und Foto); die Katalog-Bilder der ruhenden Stile laufen nur noch mit `-Pfoody.stile`.
   - V15 (Rest): Modus, Abteilung im Einkauf, Tag und Mahlzeit im Wochenplan sind für TalkBack Auswahlgruppen.
   - A17: `EinkaufNebenlaeufigTest` wartet auf Room statt auf die Uhr; veralteter Gradle-Aufruf ersetzt.
+  - A15: Berührfläche (`FoodyMasse`) und Abstände als Bausteine statt fester Zahlen; das Aussehen ist gleich.
   - A16, A19: Farbwerte stehen nur noch im Code; Teller-Foto im Alltag abgenommen, der Plan dazu ist gelöscht.
 
 ## Offen
@@ -119,7 +120,7 @@ Stand: 23.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 - **Mit den echten V3-Daten nicht verglichen** (Entscheidung 22.12.).
 - **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Dazu
   ein Durchgang mit TalkBack auf einem Gerät.
-- **Übrige Kann-Aufgaben** (V28, A15, A18) laufen in Etappe 5. A12 (Test-Hilfen)
+- **Übrige Kann-Aufgaben** (V28, A18) laufen in Etappe 5. A12 (Test-Hilfen)
   bleibt so (Entscheidung 22.12.); es ist der einzige orange Punkt im Struktur-Check.
 - **Teller-Foto:** Dauer der Erkennung mit Hinweis auf dem Handy messen; danach entscheiden, ob eine kurze
   Gerichteliste die geschätzt 10 s mehr je Foto wert ist (ADR 0017).

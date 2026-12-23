@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import de.foody.core.data.einkauf.Abteilung
 import de.foody.core.data.einkauf.EinkaufsArtikel
 import de.foody.core.data.einkauf.ZuletztArtikel
@@ -27,6 +26,7 @@ import de.foody.core.designsystem.komponenten.Augenbraue
 import de.foody.core.designsystem.komponenten.Kachel
 import de.foody.core.designsystem.komponenten.KachelEmoji
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 import de.foody.domain.ShoppingCatalog
 
 /** Schlüssel von „Zuletzt verwendet“ unter den aufklappbaren Abschnitten. */
@@ -86,7 +86,8 @@ internal val StandardKlappkopf: KlappkopfInhalt = { titel, offen, onKlick ->
 
 /** Ein Klappkopf über die ganze Breite: mindestens 48 dp hoch, für TalkBack ein Knopf „Aufklappen“ bzw. „Zuklappen“. */
 internal fun Modifier.klappbar(offen: Boolean, onKlick: () -> Unit): Modifier =
-    fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = if (offen) "Zuklappen" else "Aufklappen", onClick = onKlick)
+    fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche)
+        .clickable(role = Role.Button, onClickLabel = if (offen) "Zuklappen" else "Aufklappen", onClick = onKlick)
 
 /** Pfeil am Ende eines Klappkopfs in der Textfarbe: nach oben, wenn [offen]. Für TalkBack stumm (der Kopf sagt es). */
 @Composable

@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 
 /** Tablet: alle Seiten links zum Springen – „Bereitlegen“ und die Schritte, je auf eine Zeile gekürzt. */
 @Composable
@@ -31,7 +32,7 @@ internal fun SeitenListe(z: KochZustand.Da, aktuell: Int, onSeite: (Int) -> Unit
             val schritt = z.schritt(seite)
             val titel = if (schritt == null) "Bereitlegen" else "Schritt ${seite + if (z.hatBereitlegen) 0 else 1}"
             Column(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                Modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).clip(RoundedCornerShape(12.dp))
                     .background(if (seite == aktuell) FoodyTheme.farben.primaerBehaelter else Color.Transparent)
                     // Als Auswahl: TalkBack sagt, welche Seite gerade offen ist
                     .selectable(selected = seite == aktuell, role = Role.Tab) { onSeite(seite) }

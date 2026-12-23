@@ -15,6 +15,8 @@ import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.sage.SageKnopf
 import de.foody.core.designsystem.stil.stilKnopf
+import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 
 /** Primär (gefüllt), Umriss (sekundäre Aktion) oder Text (Link-artig). */
 enum class KnopfArt { PRIMAER, UMRISS, TEXT }
@@ -39,9 +41,9 @@ fun FoodyKnopf(
         return
     }
     if (stilKnopf(text, onKlick, modifier, art, aktiv)) return
-    val m = modifier.heightIn(min = 48.dp)
+    val m = modifier.heightIn(min = FoodyMasse.tippflaeche)
     val farben = FoodyTheme.farben
-    val innen = if (kompakt) PaddingValues(horizontal = 8.dp, vertical = 8.dp) else ButtonDefaults.ContentPadding
+    val innen = if (kompakt) PaddingValues(horizontal = FoodyAbstaende.s2, vertical = FoodyAbstaende.s2) else ButtonDefaults.ContentPadding
     when (art) {
         KnopfArt.PRIMAER -> Button(
             onClick = onKlick,

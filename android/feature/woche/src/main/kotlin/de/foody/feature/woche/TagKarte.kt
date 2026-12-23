@@ -37,6 +37,7 @@ import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
 import de.foody.core.designsystem.komponenten.slotName
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 import de.foody.core.designsystem.token.GlasStufe
 import de.foody.domain.Mahlzeit
 import java.time.LocalDate
@@ -109,7 +110,7 @@ internal fun TagKarte(
 @Composable
 private fun EintragZeile(e: PlanEintrag, onKlick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onKlick).padding(vertical = FoodyAbstaende.s1),
+        Modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).clickable(onClick = onKlick).padding(vertical = FoodyAbstaende.s1),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3),
     ) {
@@ -135,7 +136,7 @@ private fun Platz(text: String, onKlick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = FoodyMasse.tippflaeche)
             .drawBehind {
                 drawRoundRect(
                     color = kante,

@@ -26,6 +26,7 @@ import de.foody.core.designsystem.komponenten.BlattTitel
 import de.foody.core.designsystem.komponenten.WahlZeile
 import de.foody.core.designsystem.komponenten.zeilenImStil
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 
 /** Ziel fürs Zusammenführen wählen: Suche und Liste der übrigen Zutaten ([ziele] enthält die eigene nicht). */
 @Composable
@@ -56,7 +57,7 @@ internal fun ZielwahlBlatt(ziele: List<ZutatKurz>, onGewaehlt: (ZutatKurz) -> Un
                         return@items
                     }
                     Column(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { onGewaehlt(z) }
+                        Modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).clickable(role = Role.Button) { onGewaehlt(z) }
                             .padding(horizontal = FoodyAbstaende.s4, vertical = 10.dp),
                     ) {
                         z.kategorie?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = FoodyTheme.farben.nebentext) }

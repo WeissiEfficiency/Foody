@@ -31,11 +31,13 @@ import de.foody.core.data.heute.GeplanteMahlzeit
 import de.foody.core.designsystem.komponenten.FoodyFrage
 import de.foody.core.designsystem.komponenten.LeererZustandFlaeche
 import de.foody.core.designsystem.komponenten.anzeigename
+import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyBreiten
+import de.foody.core.designsystem.token.FoodyMasse
 import de.foody.domain.Mahlzeit
 
 /** Rand unter dem letzten Bereich, über der Systemleiste. */
-internal val PLATZ_UNTEN = 16.dp
+internal val PLATZ_UNTEN = FoodyAbstaende.s4
 
 /**
  * Rahmen der Stil-Szenen auf „Heute“: scrollt, mittig bis zur Inhaltsbreite, seitlich frei von Kamera und Gesten,
@@ -99,4 +101,5 @@ internal fun HeuteZustand.gericht(): HeuteGericht? =
 
 /** Titel als Link zum Rezept: volle Breite, mindestens 48 dp hoch, TalkBack hört „<Titel>, Rezept öffnen“. */
 internal fun Modifier.rezeptLink(titel: String, onKlick: () -> Unit): Modifier =
-    fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onKlick).semantics { contentDescription = "$titel, Rezept öffnen" }
+    fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).clickable(role = Role.Button, onClick = onKlick)
+        .semantics { contentDescription = "$titel, Rezept öffnen" }

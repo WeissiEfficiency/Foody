@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.foody.core.designsystem.FoodyTheme
@@ -68,7 +67,7 @@ private fun VerbindenInhalt(ui: VerbindenUi, vm: VerbindenViewModel, heimnetz: H
     val verbindung = ui.verbindung?.takeIf { it.verbunden }
     Column(
         Modifier.widthIn(max = FoodyBreiten.inhalt).fillMaxWidth().safeDrawingPadding()
-            .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2, bottom = 16.dp).testTag(Verbinden.INHALT),
+            .padding(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2, bottom = FoodyAbstaende.s4).testTag(Verbinden.INHALT),
         verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s4),
     ) {
         Seitenkopf("Server verbinden", ueberzeile = "Einstellungen", onZurueck = onZurueck)

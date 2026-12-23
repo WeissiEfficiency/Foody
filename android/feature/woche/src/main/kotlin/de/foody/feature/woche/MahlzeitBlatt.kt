@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import de.foody.core.data.woche.PlanEintrag
 import de.foody.core.data.wochentagKurz
 import de.foody.core.designsystem.FoodyTheme
@@ -39,6 +38,7 @@ import de.foody.core.designsystem.komponenten.zeilenImStil
 import de.foody.core.designsystem.stil.StilAktion
 import de.foody.core.designsystem.stil.stilText
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 import java.time.LocalDate
 
 /** Was das Mahlzeit-Blatt auslösen kann. */
@@ -112,11 +112,11 @@ internal fun PortionenNormal(portionen: Int, onPortionen: (Int) -> Unit) {
 @Composable
 internal fun PortionenStil(portionen: Int, onPortionen: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3)) {
-        StilAktion("−", { onPortionen(portionen - 1) }, Modifier.widthIn(min = 48.dp), beschreibung = "Weniger Portionen")
+        StilAktion("−", { onPortionen(portionen - 1) }, Modifier.widthIn(min = FoodyMasse.tippflaeche), beschreibung = "Weniger Portionen")
         Text(
             portionenText(portionen), Modifier.weight(1f),
             style = MaterialTheme.typography.titleMedium, color = FoodyTheme.farben.text, textAlign = TextAlign.Center,
         )
-        StilAktion("+", { onPortionen(portionen + 1) }, Modifier.widthIn(min = 48.dp), beschreibung = "Mehr Portionen")
+        StilAktion("+", { onPortionen(portionen + 1) }, Modifier.widthIn(min = FoodyMasse.tippflaeche), beschreibung = "Mehr Portionen")
     }
 }

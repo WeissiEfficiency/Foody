@@ -40,6 +40,8 @@ import de.foody.core.designsystem.stil.kreuzer.Kreuzer
 import de.foody.core.designsystem.stil.kreuzer.KreuzerTitel
 import de.foody.core.designsystem.stil.sage.Sage
 import de.foody.core.designsystem.stil.sage.SageTitel
+import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 import java.util.Locale
 
 /** Schrift der Reiter je Stil (wie in den Entwürfen); Milchglas in der Schrift der Knöpfe. */
@@ -83,7 +85,7 @@ fun Reiterleiste(
             val an = i == gewaehlt
             val form = FoodyTheme.formen.knopf
             Box(
-                Modifier.weight(1f).heightIn(min = 48.dp)
+                Modifier.weight(1f).heightIn(min = FoodyMasse.tippflaeche)
                     .then(
                         when {
                             pillen && an -> Modifier.background(akzent, form).border(2.dp, f.text, form)
@@ -96,7 +98,7 @@ fun Reiterleiste(
                     )
                     .selectable(an, role = Role.Tab) { onWahl(i) }
                     .semantics { contentDescription = beschreibungen.getOrElse(i) { wort } }
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                    .padding(horizontal = 6.dp, vertical = FoodyAbstaende.s2),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

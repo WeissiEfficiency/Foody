@@ -66,7 +66,7 @@ import de.foody.core.scan.ScanTexte
 import kotlinx.coroutines.launch
 
 /** Abstand zum unteren Rand für Knöpfe und Snackbars. */
-internal val RAND_UNTEN = 16.dp
+internal val RAND_UNTEN = FoodyAbstaende.s4
 
 private val FILTER = listOf(
     ZutatFilter.OHNE_NAEHRWERTE to "Ohne Nährwerte", ZutatFilter.EIGENE to "Eigene",

@@ -70,7 +70,7 @@ fun RezeptListeRoute(
         LazyVerticalGrid(
             // 140 dp: auch auf schmalen Handys (große Anzeigegröße) zwei Spalten wie im Entwurf
             columns = GridCells.Adaptive(minSize = 140.dp),
-            contentPadding = PaddingValues(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2, bottom = 16.dp),
+            contentPadding = PaddingValues(start = FoodyAbstaende.s4, end = FoodyAbstaende.s4, top = FoodyAbstaende.s2, bottom = FoodyAbstaende.s4),
             horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3),
             verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s3),
         ) {

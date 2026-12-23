@@ -59,6 +59,7 @@ import de.foody.core.designsystem.komponenten.kcalZahl
 import de.foody.core.designsystem.komponenten.makroSatz
 import de.foody.core.designsystem.komponenten.ueberschrift
 import de.foody.core.designsystem.token.FoodyAbstaende
+import de.foody.core.designsystem.token.FoodyMasse
 import de.foody.core.designsystem.token.GlasStufe
 import de.foody.domain.Mahlzeit
 import de.foody.domain.zielAnteil
@@ -97,9 +98,9 @@ internal fun TagBilanz(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s5),
             ) {
-                Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.size(128.dp)) {
-                        val strich = 14.dp.toPx()
+                Box(Modifier.size(RING), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(RING)) {
+                        val strich = RING_STRICH.toPx()
                         val stil = Stroke(strich, cap = StrokeCap.Round)
                         drawArc(f.balkenSpur, -90f, 360f, false, style = Stroke(strich))
                         if (anteil > 0f) drawArc(f.primaer, -90f, 360f * anteil, false, style = stil)
@@ -125,6 +126,11 @@ internal fun TagBilanz(
     }
 }
 
+/** Der Kalorienring (Durchmesser, Strichbreite) und die Höhe der Balken daneben. */
+private val RING = 128.dp
+private val RING_STRICH = 14.dp
+private val BALKEN = 6.dp
+
 @Composable
 private fun MakroBalken(name: String, gramm: String, anteil: Float, farbe: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(FoodyAbstaende.s1)) {
@@ -132,8 +138,8 @@ private fun MakroBalken(name: String, gramm: String, anteil: Float, farbe: Color
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = FoodyTheme.farben.text)
             Text(gramm, style = MaterialTheme.typography.labelMedium, color = FoodyTheme.farben.nebentext)
         }
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(FoodyTheme.farben.balkenSpur)) {
-            if (anteil > 0f) Box(Modifier.fillMaxWidth(anteil.coerceIn(0f, 1f)).height(6.dp).clip(CircleShape).background(farbe))
+        Box(Modifier.fillMaxWidth().height(BALKEN).clip(CircleShape).background(FoodyTheme.farben.balkenSpur)) {
+            if (anteil > 0f) Box(Modifier.fillMaxWidth(anteil.coerceIn(0f, 1f)).height(BALKEN).clip(CircleShape).background(farbe))
         }
     }
 }
@@ -228,12 +234,12 @@ private fun SchnellKnoepfe(a: TagAbschnitt, datum: LocalDate, heute: LocalDate, 
 internal fun EintragKartenZeile(e: TagebuchEintragEntity, onAendern: () -> Unit, onLoeschen: () -> Unit) {
     val zeit = e.uhrzeit()?.let(::uhrzeitText)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "ändern", onClick = onAendern)
+        Modifier.fillMaxWidth().heightIn(min = FoodyMasse.tippflaeche).clickable(onClickLabel = "ändern", onClick = onAendern)
             .semantics(mergeDescendants = true) { contentDescription = "${e.name}${zeit?.let { ", um $it" }.orEmpty()} ändern" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         zeit?.let {
-            Text(it, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext)
+            Text(it, Modifier.padding(end = FoodyAbstaende.s2), style = MaterialTheme.typography.bodyMedium, color = FoodyTheme.farben.nebentext)
         }
         Column(Modifier.weight(1f)) {
             Text(e.name, style = MaterialTheme.typography.bodyLarge, color = FoodyTheme.farben.text)
