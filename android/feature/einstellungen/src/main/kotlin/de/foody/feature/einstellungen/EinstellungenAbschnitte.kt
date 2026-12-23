@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -284,9 +285,9 @@ private fun DarstellungInhalt(
         FarbweltWahl(z.farbwelt, onFarbwelt)
         Klein("Gilt für Hauptfarbe, Verlauf und Glas.")
         Text("Modus", style = MaterialTheme.typography.titleSmall, color = FoodyTheme.farben.text, modifier = Modifier.padding(top = FoodyAbstaende.s1))
-        Row(horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(FoodyAbstaende.s2)) {
             listOf(Darstellung.SYSTEM to "System", Darstellung.HELL to "Hell", Darstellung.DUNKEL to "Dunkel").forEach { (d, text) ->
-                FoodyChip(text, ausgewaehlt = d == z.darstellung, onKlick = { onWahl(d) })
+                FoodyChip(text, ausgewaehlt = d == z.darstellung, onKlick = { onWahl(d) }, rolle = Role.RadioButton)
             }
         }
     } else {

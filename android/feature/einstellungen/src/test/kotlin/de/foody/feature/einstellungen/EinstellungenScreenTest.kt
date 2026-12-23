@@ -3,13 +3,17 @@ package de.foody.feature.einstellungen
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -211,6 +215,16 @@ class EinstellungenScreenTest {
         compose.warteAufText("7 Einträge nicht vollständig übertragen")
         compose.onNodeWithText("Rezept „Rezept 1“: ohne Foto übertragen (zu groß oder kein JPEG)").assertExists()
         compose.onNodeWithText("… und 2 weitere").assertExists()
+    }
+
+    /** V15: System, Hell und Dunkel sind für TalkBack eine Gruppe, aus der genau eins gilt. */
+    @Test
+    fun modusAlsAuswahlgruppe() {
+        zeigen()
+        compose.warteAufText("Dunkel")
+        val option = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        val gruppe = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+        for (t in listOf("System", "Hell", "Dunkel")) compose.onNode(hasText(t) and option and gruppe).assertExists()
     }
 
     @Test

@@ -1,10 +1,15 @@
 package de.foody.feature.woche
 
 import android.content.Context
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -243,6 +248,18 @@ class WocheScreenTest {
         compose.onNodeWithText("Übernehmen (4)").performClick()
         compose.waitUntil(5_000) { runBlocking { db.planEintragDao().alle().size == 4 } }
         assertTrue(runBlocking { db.planEintragDao().alle() }.none { it.date == MITTWOCH })
+    }
+
+    /** V15: Die Mahlzeiten sind für TalkBack eine Gruppe, aus der genau eine gilt. */
+    @Test
+    fun fuellenMahlzeitAlsAuswahlgruppe() {
+        zeigen()
+        compose.warteAufText("KW 44 · 26.10.–1.11.")
+        compose.onNodeWithText("Leere Tage füllen").performScrollTo().performClick()
+        compose.warteAufText("Neu mischen")
+        val option = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        val gruppe = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+        compose.onNode(hasText("Frühstück") and option and gruppe).assertExists()
     }
 
     @Test

@@ -340,7 +340,7 @@ Die Sicherheitswarnungen ergeben keine Muss-Aufgabe: Keine davon erreicht die Ap
 | A14 | Katalog-App überdenken – erledigt (Etappe 5): die 44 Bilder der ruhenden Stile laufen nur noch mit `-Pfoody.stile`, gelöscht ist nichts |
 | A15 | Feste Abstände und die Tippfläche 48 dp als Bausteine; feste Maße in `TimerBogen`, `TagBilanz`, `HeuteTablet`, `EinkaufHinzufuegen`, `RezeptDetailScreen` |
 | A16 | Farbtabellen in der Design-Doku durch einen Verweis auf den Code ersetzen – erledigt (Etappe 5) |
-| A17 | Test `EinkaufNebenlaeufigTest` ohne feste Wartezeiten; veraltete Gradle-Funktionen klären |
+| A17 | Test `EinkaufNebenlaeufigTest` ohne feste Wartezeiten; veraltete Gradle-Funktionen klären – erledigt (Etappe 5): die einzige Stelle ist ersetzt, Gradle meldet nichts Veraltetes mehr |
 | A18 | Echtdaten-Tests sollen nicht still „bestanden“ melden, wenn sie nichts prüfen |
 | A19 | Fotoerkennungs-Plan abschließen – erledigt (Etappe 5): im Alltag abgenommen, Plan gelöscht; offen bleiben nur Ideen in `ToDoS/aufraeumliste.md` |
 | A20 | Erledigt über Mindestversionen (#477). Kommt das Android-Gradle-Plugin 9.6, können die für Bouncy Castle und Guava weg |
