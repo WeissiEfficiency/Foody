@@ -1,6 +1,7 @@
 # ADR 0017: Fotoerkennung auf dem Gerät mit Qwen3-VL (seit 2026-11-08: 4B, vorher 2B „food-analysis“)
 
-Status: angenommen (2026-11-01). Ergebnis von Phase 0 in `ToDoS/foto-erkennung-plan.md`. Ergänzt ADR 0011.
+Status: angenommen (2026-11-01), im Alltag abgenommen (Nutzer, 2026-12-23). Der Plan `ToDoS/foto-erkennung-plan.md` ist
+erledigt und gelöscht (Git-Verlauf). Ergänzt ADR 0011.
 
 **Kontext:** Nach dem Essen soll ein Foto genügen, und Foody schlägt den Tagebucheintrag vor: ein eigenes Rezept mit
 Portionen, etwas Gekauftes mit geschätzten Werten oder einen Teller aus Zutaten. Der Nutzer will, dass das nur auf dem

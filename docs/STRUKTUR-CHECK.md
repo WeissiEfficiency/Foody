@@ -44,8 +44,6 @@ Steht als Kann-Aufgabe A12 im Prüfbericht.
   nennt jetzt alle vier mit Zweck. Erst bei einem Umbau trennen.
 - **N4** `[Repo-Hygiene]` Eingecheckte Binärdatei `libfoody_erkennung.so` (5,4 MB) – bewusst so (`CLAUDE.md`), wächst
   aber mit jedem Neubau im Git-Verlauf.
-- **N5** `[Doku]` `ToDoS/foto-erkennung-plan.md` (245 Zeilen) ist ein laufender Plan (Abnahme Phase 5 offen); wird mit
-  A19 abgeschlossen und dann gelöscht.
 
 Die 115 vom Skript gemeldeten „Verweise ins Leere“ sind keine Funde: relative Pfade innerhalb eines Moduls
 (`src/stile/`, `cache/kamera/`), Laufzeit-Pfade (`filesDir/modell/`, `/data/photos`), Dateien, die man erst anlegt
