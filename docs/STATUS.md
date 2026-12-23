@@ -97,13 +97,14 @@ Stand: 23.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
   - A20–A23: Mindestversionen für Bauwerkzeuge mit bekannten Lücken (#477); GitHub meldet keine offene Warnung mehr.
 - **V28 Teller-Foto** (23.12.2026): Qwen3.5-4B, Qwen3.5-9B und Gemma 4 E4B am PC mit denselben 122 Fotos gemessen. Keines
   ist klar besser, das heutige Modell bleibt (ADR 0017, Nachtrag).
-- **Hinweis zum Teller-Foto** (23.12.2026, noch in keiner Version, kein Server-Rebuild): „Was ist drauf?“ neben dem Foto
-  erkennt es mit diesem Hinweis neu, eine gewogene Menge bleibt stehen (Regel 29, ADR 0017 Nachtrag). Am PC sinkt der
-  mittlere kcal-Fehler mit beidem von 120 auf 78. Der Adapter „Beforeat“ ist gemessen und nicht übernommen.
+- **Version 4.2.0 (4200) – Hinweis zum Teller-Foto** (23.12.2026, kein Server-Rebuild; seit 23.12. auf dem Handy):
+  „Was ist drauf?“ neben dem Foto erkennt es mit diesem Hinweis neu, eine gewogene Menge bleibt stehen (Regel 29,
+  ADR 0017 Nachtrag, #480). Am PC sinkt der mittlere kcal-Fehler mit beidem von 120 auf 78. Der Adapter „Beforeat“ ist
+  gemessen und nicht übernommen.
 
 ## Offen
 
-- **Umstieg:** Der Server läuft auf dem Stand von 4.0.0 (Protokoll 6), das Handy auf 4.1.0. Das Tablet
+- **Umstieg:** Der Server läuft auf dem Stand von 4.0.0 (Protokoll 6), das Handy auf 4.2.0. Das Tablet
   aktualisiert der Nutzer; bis dahin synchronisiert es nicht. Danach zwei Wochen Alltag, dann V3 abschließen.
 - **Mit den echten V3-Daten nicht verglichen** (Entscheidung 22.12.).
 - **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Dazu
