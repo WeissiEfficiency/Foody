@@ -65,7 +65,8 @@ import kotlin.coroutines.EmptyCoroutineContext
 /**
  * Referenzbilder der Seite Eintragen auf einem kleinen Handy (360 × 800 dp), in jedem Stil (immersiv, hell): Erfassen
  * mit Foto, Scannen, Suche und Geplantem, Bestätigen nach einem Foto (Fake-Erkenner, Hinweis „bitte prüfen“) und
- * Bestätigen mit einem Rezept, dazu Erfassen mit „Zuletzt“. Bilder `eintragen_<stil>_<zustand>.png`.
+ * Bestätigen mit einem Rezept, dazu Erfassen mit „Zuletzt“. Bilder `eintragen_<stil>_<zustand>.png`. Dazu nur in
+ * Milchglas ([milchglas]): dunkel, auf dem Tablet und Bestätigen nach BLS und Packung.
  */
 @OptIn(ExperimentalRoborazziApi::class, DelicateCoilApi::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -82,6 +83,7 @@ class EintragenScreenshotTest {
 
     /** Der Stil des Themes; ein Wechsel setzt den Inhalt nicht neu. */
     private var stil by mutableStateOf(FoodyStil.MILCHGLAS)
+    private var dunkel by mutableStateOf(false)
 
     private val erkenner = MahlzeitErkenner {
         ErkennungStatus.Erkannt(FotoVorschlag("Leberkässemmel", 480, BigDecimal("18"), BigDecimal("40"), BigDecimal("27"), gramm = 180), 20_000)
@@ -108,21 +110,26 @@ class EintragenScreenshotTest {
         SingletonImageLoader.reset()
     }
 
-    private fun zeigen(bls: BlsNachschlag = testBls()): EintragenViewModel {
+    /** Mit [modell] der Fotoerkennung wie auf dem Handy; das Tablet hat keins. */
+    private fun zeigen(bls: BlsNachschlag = testBls(), modell: Boolean = true): EintragenViewModel {
         val vm = halter.behalten(
             EintragenViewModel(
                 SavedStateHandle(), HeuteRepository(db, EmptyCoroutineContext), TagebuchRepository(db) { 1L }, db, testScan(), erkenner,
-                testErkennung(modell = true), testGedaechtnis(), bls, ZutatenRepository(db) { 1L },
+                testErkennung(modell = modell), testGedaechtnis(), bls, ZutatenRepository(db) { 1L },
             ),
         )
         val start = EintragenStart(tag, Mahlzeit.MITTAGESSEN)
         compose.setContent {
-            FoodyTheme(dunkel = false, stil = stil, variante = StilVariante.IMMERSIV, unschaerfe = false) {
+            FoodyTheme(dunkel = dunkel, stil = stil, variante = StilVariante.IMMERSIV, unschaerfe = false) {
                 FoodyHintergrund { EintragenRoute(start, "auftrag-1", {}, vm) }
             }
         }
-        // Erfassen steht, sobald die Einstellung gelesen ist („Foto“ statt des leeren Platzes)
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag(ERFASSEN_FOTO).fetchSemanticsNodes().isNotEmpty() }
+        // Erfassen steht, sobald die Einstellung gelesen ist („Foto“ bzw. „Frei eintragen“ statt des leeren Platzes)
+        if (modell) {
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag(ERFASSEN_FOTO).fetchSemanticsNodes().isNotEmpty() }
+        } else {
+            compose.warteAufText("Frei eintragen")
+        }
         return vm
     }
 
@@ -135,11 +142,23 @@ class EintragenScreenshotTest {
         }
     }
 
+    /** Der jetzige Zustand nur in Milchglas, hell und dunkel. */
+    private fun milchglas(zustand: String, modi: List<Boolean> = listOf(false, true)) {
+        stil = FoodyStil.MILCHGLAS
+        modi.forEach {
+            dunkel = it
+            compose.waitForIdle()
+            val datei = "eintragen_milchglas_$zustand${if (it) "_dunkel" else ""}.png"
+            captureScreenRoboImage("src/test/screenshots/$datei", roborazziOptions = FoodyBildvergleich)
+        }
+    }
+
     @Test
     fun erfassen() {
         zeigen()
         compose.warteAufText("Geplant")
         jeStil("erfassen")
+        milchglas("erfassen", modi = listOf(true))
     }
 
     /** „Zuletzt & oft“ (Regel 38) mit einer Zutat und einem freien Eintrag von gestern, über den Rezepten. */
@@ -182,6 +201,7 @@ class EintragenScreenshotTest {
         compose.warteAufText("Reis, parboiled, roh")
         compose.warteAufText("Reiswaffeln Natur")
         jeStil("erfassen_suche")
+        milchglas("erfassen_suche", modi = listOf(true))
     }
 
     /** Ein Satz (Regel 60): gesucht ist „Reis“, die erkannte Menge steht unter dem Suchfeld. */
@@ -212,6 +232,7 @@ class EintragenScreenshotTest {
         compose.runOnIdle { vm.fotoGemacht("content://foto", null) }
         compose.warteAufText(ErkennungTexte.BITTE_PRUEFEN)
         jeStil("bestaetigen_foto")
+        milchglas("bestaetigen_foto", modi = listOf(true))
     }
 
     @Test
@@ -248,4 +269,51 @@ class EintragenScreenshotTest {
         compose.warteAufText("Packung · 500 g")
         jeStil("bestaetigen_zutat")
     }
+
+    /** Ein Treffer aus dem BLS: gerade in den Katalog übernommen, mit Menge und Einheiten. */
+    @Test
+    fun bestaetigenBls() {
+        val vm = zeigen(testBls("X999000	Milchreis, gekocht	490	3.1	18	2.8			"))
+        compose.runOnIdle { vm.suche("Milchreis") }
+        compose.warteAufText("Milchreis, gekocht")
+        compose.runOnIdle { vm.blsWaehlen(vm.zustand.value.bls.single()) }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(EINTRAGEN_SPEICHERN).fetchSemanticsNodes().isNotEmpty() }
+        milchglas("bestaetigen_bls")
+    }
+
+    /** Ein Produkt aus Open Food Facts: Werte je 100 g zum Prüfen, Menge und Packungsgröße. */
+    @Test
+    fun bestaetigenPackung() {
+        val vm = zeigen()
+        compose.runOnIdle { vm.offWaehlen(skyr) }
+        compose.warteAufText("Packung · 450 g")
+        milchglas("bestaetigen_packung")
+    }
+
+    /** Tablet quer, ohne Modell für die Fotoerkennung. */
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp")
+    fun erfassenTablet() {
+        zeigen(modell = false)
+        compose.warteAufText("Geplant")
+        milchglas("erfassen_tablet")
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp")
+    fun bestaetigenTablet() {
+        val vm = zeigen(modell = false)
+        compose.runOnIdle { vm.offWaehlen(skyr) }
+        compose.warteAufText("Packung · 450 g")
+        milchglas("bestaetigen_tablet")
+    }
+
+    private val skyr = Packungswerte(
+        "Skyr Natur", NutrientBasis.PER_100_G,
+        mapOf(
+            Nutrient.ENERGY_KJ to BigDecimal(264), Nutrient.PROTEIN_G to BigDecimal("11"), Nutrient.CARBS_G to BigDecimal("4"),
+            Nutrient.SUGAR_G to BigDecimal("4"), Nutrient.FAT_G to BigDecimal("0.2"),
+        ),
+        "4000000000031", Packungswerte.QUELLE_OFF, marke = "Almhof", packungsgroesse = "450 g",
+    )
 }

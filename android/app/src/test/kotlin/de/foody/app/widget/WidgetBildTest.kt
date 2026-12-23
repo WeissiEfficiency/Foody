@@ -29,9 +29,9 @@ import kotlin.test.assertContentEquals
 
 /**
  * Referenzbilder der Widgets mit Beispieldaten im Stil Milchglas, in voller Auflösung und mit gerundeten Ecken. Sie sind
- * zugleich die Vorschaubilder in der Widget-Auswahl (`res/drawable-nodpi/widget_vorschau_*.png`, `android:previewImage`):
- * Nach einer gewollten Änderung erst `recordRoborazziDebug`, dann die Bilder dorthin kopieren; [vorschauGleichReferenz]
- * merkt, wenn das vergessen wurde.
+ * zugleich die Vorschaubilder in der Widget-Auswahl (`res/drawable-nodpi/widget_vorschau_*.png`, `android:previewImage`),
+ * außer bei „Scannen“ und „KI-Foto“ (dort ist das Layout die Vorschau): Nach einer gewollten Änderung erst
+ * `recordRoborazziDebug`, dann die Bilder dorthin kopieren; [vorschauGleichReferenz] merkt, wenn das vergessen wurde.
  */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(AndroidJUnit4::class)
@@ -78,8 +78,10 @@ class WidgetBildTest {
     private fun bilder() = mapOf(
         "einkauf" to bild(einkaufAnsicht(kontext, einkauf(), milchglas), 160, 160),
         "eintragen" to bild(eintragenAnsicht(kontext, milchglas), 160, 160),
+        "foto" to bild(FotoWidget().ansicht(kontext), 160, 72),
         "heute" to bild(heuteAnsicht(kontext, heute(), milchglas), 320, 160),
         "kalorien" to bild(kalorienAnsicht(kontext, heute(), milchglas), 160, 160),
+        "scan" to bild(ScanWidget().ansicht(kontext), 160, 72),
         "woche" to bild(wocheAnsicht(kontext, woche(), milchglas), 320, 90),
     )
 

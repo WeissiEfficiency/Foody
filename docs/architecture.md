@@ -214,7 +214,8 @@ Einzige Quelle für das Aussehen (ADR 0012, 0015). Ohne Abhängigkeit zu `:core:
   Farbpaar für jede Farbwelt hell und dunkel nach. Fehlertext (`colorScheme.error`) kommt aus `StilWerte.fehler`, je
   Farbwelt angeglichen; die ruhenden Stile behalten das Rot von Material.
 - `:katalog`: kleine App mit allen Komponenten, nie ausgeliefert; ihre Referenzbilder liegen in
-  `android/katalog/src/test/screenshots/`.
+  `android/katalog/src/test/screenshots/` (32 in Milchglas; die 44 Bilder `stil_*` prüfen Tests in `src/testStile/`,
+  also nur mit `-Pfoody.stile`).
 
 ## `:core:testing`
 
