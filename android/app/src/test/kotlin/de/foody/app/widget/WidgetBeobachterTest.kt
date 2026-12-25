@@ -10,10 +10,18 @@ import de.foody.core.data.DarstellungSpeicher
 import de.foody.core.data.TageszielSpeicher
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.heute.HeuteRepository
+import de.foody.core.data.sanitas.SanitasAntwort
+import de.foody.core.data.sanitas.SanitasLage
+import de.foody.core.data.sanitas.SanitasZiele
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.domain.Mahlzeit
+import de.foody.domain.Wochenziel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +39,9 @@ class WidgetBeobachterTest {
     private val kontext = ApplicationProvider.getApplicationContext<Application>()
     private val db = Room.inMemoryDatabaseBuilder(kontext, FoodyDatenbank::class.java).addCallback(FoodyDatenbank.CALLBACK).build()
     private val tagebuch = TagebuchRepository(db) { 1L }
-    private val quelle = WidgetDatenQuelle(db, HeuteRepository(db, EmptyCoroutineContext), tagebuch, TageszielSpeicher(kontext))
+    private var ausSanitas: suspend () -> SanitasAntwort = { SanitasAntwort(SanitasLage.VERALTET) }
+    private val sanitas = SanitasZiele(kontext, { ausSanitas() }, CoroutineScope(Dispatchers.Unconfined))
+    private val quelle = WidgetDatenQuelle(db, HeuteRepository(db, EmptyCoroutineContext), tagebuch, TageszielSpeicher(kontext, sanitas), sanitas)
     private val beobachter = WidgetBeobachter(quelle, DarstellungSpeicher(kontext))
 
     @After
@@ -45,6 +55,19 @@ class WidgetBeobachterTest {
         assertEquals(22 to true, quelle.heute().first().let { it.eiweiss to it.eiweissVollstaendig })
         tagebuch.frei(heute, Mahlzeit.SNACK, "Kuchen", 300, null, null, null)
         assertEquals(22 to false, quelle.heute().first().let { it.eiweiss to it.eiweissVollstaendig })
+    }
+
+    /** Vor dem Zeichnen liest das Widget das Ziel aus Sanitas neu (Regel 61); hängt Sanitas, gilt das gemerkte. */
+    @Test
+    fun zielAusSanitasVorDemZeichnen() = runTest {
+        TageszielSpeicher(kontext).setzen(2000)
+        val seit = LocalDate.now().minusDays(1)
+        assertEquals(2000, quelle.heuteJetzt().ziel)
+        sanitas.setzen(true)
+        ausSanitas = { SanitasAntwort(SanitasLage.GELESEN, listOf(Wochenziel(seit, 2150))) }
+        assertEquals(2150, quelle.heuteJetzt().ziel)
+        ausSanitas = { awaitCancellation() }
+        assertEquals(2150, quelle.heuteJetzt().ziel)
     }
 
     @Test

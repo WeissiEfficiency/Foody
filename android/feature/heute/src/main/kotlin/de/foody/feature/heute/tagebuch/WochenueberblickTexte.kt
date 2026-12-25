@@ -11,6 +11,7 @@ import de.foody.domain.UeberblickTag
 import de.foody.domain.WertStand
 import de.foody.domain.WochenWert
 import de.foody.domain.Wochenueberblick
+import de.foody.domain.ZielSchnitt
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
@@ -173,9 +174,19 @@ internal fun kcalSchnittText(kcal: Int?, untergrenze: Boolean): String =
     kcal?.let { "${mind(untergrenze)}${ganzzahlDeutsch(it)} kcal" } ?: WochenueberblickTexte.UNBEKANNT
 
 /** Die Energie des Durchschnitts als ein Satz für den Bildschirmleser. */
-internal fun kcalSchnittSatz(kcal: Int?, untergrenze: Boolean, ziel: Int?): String {
+internal fun kcalSchnittSatz(kcal: Int?, untergrenze: Boolean, ziel: ZielSchnitt?): String {
     val menge = kcal?.let { "${mindestens(untergrenze)}${ganzzahlDeutsch(it)} kcal pro Tag" } ?: WochenueberblickTexte.UNBEKANNT
-    return "Energie: $menge" + ziel?.let { ", Tagesziel ${ganzzahlDeutsch(it)} kcal" }.orEmpty()
+    return listOfNotNull("Energie: $menge", ziel?.text()).joinToString()
+}
+
+/** „Tagesziel 2.000 kcal“; galten an den Tagen verschiedene (Ziele aus Sanitas), „Tagesziel im Schnitt 2.050 kcal“. */
+internal fun ZielSchnitt.text(): String = "Tagesziel ${if (einheitlich) "" else "im Schnitt "}${ganzzahlDeutsch(kcal)} kcal"
+
+/** Was der Strich in den Balken der Woche bedeutet, aus dem Ziel jedes Tages; `null`, wenn kein Tag eins hat. */
+internal fun strichText(ziele: List<Int?>): String? {
+    if (ziele.all { it == null }) return null
+    val eins = ziele.distinct().singleOrNull()
+    return "Strich im Balken: Tagesziel ${eins?.let { "${ganzzahlDeutsch(it)} kcal" } ?: "des Tages"}"
 }
 
 /** Was rechts neben dem Tag steht: kcal („mind.“ bei Lücken), „unbekannt“, „keine Einträge“ oder „kommt noch“. */

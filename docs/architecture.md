@@ -88,7 +88,9 @@ Transaktionen. Hängt per `api` an `:domain` und `:api-protocol` (Entities zeige
   `ausZutat`, `ausPackung`, `frei`, `wieAm`; alle Nährwerte, Herkunft und „geschätzt“, Regel 43), `RezeptRepository`, `RezeptImportDienst`, `KochenRepository`, `WocheRepository`,
   `EinkaufRepository` (Liste, Vorschau, Abgleich gegen den Plan, ADR 0004), `ZutatenRepository` (Katalog, Zusammenführen,
   `produktAnlegen`, `ausBls`). Speicher in den Prefs: `DarstellungSpeicher` (Modus, Farbwelt, Stilwahl),
-  `TageszielSpeicher`, `NichtGegessenSpeicher`. `SuchLuecken` zählt erfolglose Suchen in `suche_ohne_treffer`
+  `TageszielSpeicher` (eigenes Ziel und mit `ziele()` das Ziel je Tag, Regel 61), `NichtGegessenSpeicher`. Paket `sanitas`
+  (ADR 0032): `SanitasLeser` prüft und liest den Provider von Sanitas, `SanitasZiele` hält Schalter, Lage und die
+  gemerkten Ziele. `SuchLuecken` zählt erfolglose Suchen in `suche_ohne_treffer`
   (Regel 45). `VorlagenRepository` (Paket `vorlagen`, Regel 52): Vorlage aus einer Mahlzeit anlegen (nicht
   Rechenbares als freie Position), umbenennen, löschen und in einer Transaktion eintragen (Zutaten und Rezepte über
   `TagebuchRepository.ausZutat`/`ausRezept`; `nurInLeere` für die Mahlzeitkarte). „Rückgängig“ danach über
@@ -183,12 +185,13 @@ Ernährung nach Health Connect (ADR 0028), aufgebaut auf `:core:healthconnect`. 
 - `GesundheitAbbildung`: Tag → `NutritionRecord`s über `Gesundheitsdaten` (Regel 53), Offset des Tages aus der
   Systemzone, `Metadata.manualEntry` mit Tagebuch-ID und `updatedAt`, Gerät Handy (`TYPE_PHONE`) bzw. Tablet
   (`TYPE_UNKNOWN`, Health Connect kennt keinen Tablet-Typ).
-- `GesundheitSchreiber` (ein Lauf: offene Tage älter als 30 Tage verwerfen, dann je Runde alle offenen Tage löschen,
-  alle schreiben, je Tag erledigen), `GesundheitAuftrag` (`@HiltWorker`, bis 5 Versuche, danach ein später Lauf in
+- `GesundheitSchreiber` (ein Lauf: offene Tage älter als 30 Tage verwerfen, warten, solange die letzte Änderung keine
+  Minute her ist, dann je Runde alle offenen Tage löschen, alle schreiben, je Tag erledigen), `GesundheitAuftrag` (`@HiltWorker`, bis 5 Versuche, danach ein später Lauf in
   6 h) und `GesundheitPlaner` (eindeutiger Auftrag `foody-health-connect` etwa 60 s nach jedem Schreiben im Tagebuch,
   beim Start beobachtet; ein wartender wird ersetzt, hinter einen laufenden kommt einer mit `APPEND_OR_REPLACE`).
-  Einträge, deren feste Uhrzeit noch bevorsteht, warten: Ihr Tag bleibt offen, der nächste Lauf ist direkt danach
-  geplant.
+  Einträge, deren feste Uhrzeit heute noch bevorsteht, stehen vorerst mit der aktuellen Zeit da
+  (`Gesundheitsdaten.zeitraeume`): Ihr Tag bleibt offen, der nächste Lauf ist direkt nach der Uhrzeit geplant und
+  schreibt ihn neu. Einträge für spätere Tage warten ganz.
 - `GesundheitEinstellung`: Schalter, letzter Lauf und Fehler in den Prefs `gesundheit` (nur dieses Gerät, nicht in
   Sync und Sicherung). `GesundheitSteuerung`/`GesundheitDienst` für die Einstellungen: Status, Einschalten (die letzten
   30 Tage vormerken), Ausschalten (ein laufender Auftrag läuft zu Ende), Foody-Daten löschen.
@@ -230,7 +233,7 @@ Hülle mit Hilt, Navigation, Deep Links und Widgets. Varianten „Foody“ (`de.
 „Foody Vorschau“ (`.vorschau`, R8 wie ein Release); siehe `docs/installation.md`.
 
 - `FoodyApp`: `HiltWorkerFactory`, beim Start `SyncAusloeser.beimStart()` und `GesundheitPlaner.beimStart()`, Startdaten und Nachträge, `ruhendeStileAus`
-  (ein gespeicherter ruhender Stil wird Milchglas); `AppOffen` und Sync beim Wechsel in den Vordergrund.
+  (ein gespeicherter ruhender Stil wird Milchglas); `AppOffen`, Sync und `SanitasZiele.anstossen()` beim Wechsel in den Vordergrund.
 - `MainActivity` (`singleTask`): Links aus `onNewIntent` gehen über `LinkEingang` an `deepLinkOeffnen`
   (`launchSingleTop`, nicht `handleDeepLink`, das ungespeicherte Eingaben verwürfe).
 - **Navigation** (`navigation/`, typisierte Routen in `Ziele.kt`): Die Wurzel `Heute` trägt `Hauptseiten`, einen
@@ -269,7 +272,7 @@ Heute, Tagebuch und Eintragen.
   ab) und melden das Ergebnis über `meldungen`; `TagSteuerung` zeigt es als Snackbar.
 - **Wochenüberblick** (`tagebuch/Wochenueberblick*`, Regel 55): eigene Seite hinter dem Knopf unter der Tagesleiste (auf
   dem Tablet über „Alle Einträge“). `WochenueberblickViewModel` hält die Woche im `SavedStateHandle` und verbindet
-  `TagebuchRepository.zwischen`, Tagesziel und Profil. Karten: Tage, Durchschnitt, Vitamine und Mineralstoffe, Weitere;
+  `TagebuchRepository.zwischen`, die Ziele je Tag und Profil. Karten: Tage, Durchschnitt, Vitamine und Mineralstoffe, Weitere;
   ab 840 dp zwei Spalten. Texte und Sätze für den Bildschirmleser in `WochenueberblickTexte.kt`. Ohne vollständiges
   Profil nur Mengen, mit Knopf in die Einstellungen (Callback, Navigation in `:app`). „Heute“ kommt aus dem `Zeitgeber`
   und wechselt um Mitternacht. Ein Tipp auf einen Tag legt ihn über den Überblick (`zumTagebuchTag`), „Zurück“ führt wieder
@@ -311,7 +314,8 @@ Heute, Tagebuch und Eintragen.
   Details; Vorschau beim Anlegen aus dem Plan (höchstens 28 Tage), „Mit Plan abgleichen“ (ADR 0004, Regel 10),
   frühere Listen. Abgewählte Plan-Artikel merkt `IgnorierteSchluessel` je Liste lokal.
 - **`:feature:einstellungen`:** Konto und Sync („Server verbinden“, ab Android 17 vorher die Erlaubnis fürs Heimnetz,
-  `Heimnetz.kt`), Darstellung (Modus, Farbwelt), Tagesziel mit Zucker-Richtwert, „Für die Referenzwerte (DGE)“
+  `Heimnetz.kt`), Darstellung (Modus, Farbwelt), Tagesziel mit Zucker-Richtwert und dem Schalter
+  „Tagesziel aus Sanitas“ (`SanitasAnzeige`, ADR 0032), „Für die Referenzwerte (DGE)“
   (Geschlecht und Altersgruppe als Chips, synchronisiert; `ReferenzwerteAbschnitt`, ADR 0029), Zutaten (Katalog, Online-Produktsuche,
   BLS-Quellenangabe), Fotoerkennung (Modell importieren), Health Connect (Schalter mit Erlaubnis-Anfrage, Status,
   Erklärung, Foody-Daten löschen; ADR 0028), Rezepte (Markdown importieren), Mahlzeit-Vorlagen

@@ -12,8 +12,8 @@ import androidx.health.connect.client.units.Mass
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.tagebuch.naehrwerte
-import de.foody.domain.GesundheitsDatensatz
 import de.foody.domain.GesundheitsEintrag
+import de.foody.domain.GesundheitsZeitraum
 import de.foody.domain.Gesundheitsdaten
 import de.foody.domain.Mahlzeit
 import de.foody.domain.NaehrstoffEinheit
@@ -22,7 +22,6 @@ import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZonedDateTime
 import javax.inject.Inject
 
 /** Ab dieser kleinsten Bildschirmbreite ist das Gerät ein Tablet. */
@@ -44,41 +43,41 @@ fun mahlzeitTyp(m: Mahlzeit): Int = when (m) {
     Mahlzeit.SNACK -> MealType.MEAL_TYPE_SNACK
 }
 
-/** Ein Tag für Health Connect: was sich jetzt schreiben lässt; [wartetBis] = wann der nächste Eintrag so weit ist. */
+/** Ein Tag für Health Connect: was sich jetzt schreiben lässt; [wartetBis] = wann der nächste Eintrag seine feste Uhrzeit bekommt. */
 data class Tagesdaten(val datensaetze: List<NutritionRecord>, val wartetBis: Instant?)
 
 /**
  * Die Datensätze von [datum] für Health Connect (Regel 53): je Eintrag mit bekannten Werten ein [NutritionRecord] mit
- * Name, Mahlzeit, fester Uhrzeit im Offset von [zone] an diesem Tag (Sommer- oder Winterzeit) und
+ * Name, Mahlzeit, Uhrzeit im Offset von [zone] an diesem Tag (Sommer- oder Winterzeit) und
  * `Metadata.manualEntry(clientRecordId = Tagebuch-ID, clientRecordVersion = updatedAt, device = [geraet])`. Energie in
  * kJ, Massen in der Einheit des Nährstoffs (g, mg, µg). Ein Datensatz, den Health Connect trotzdem ablehnte, fällt weg,
- * statt den ganzen Tag scheitern zu lassen. Was erst nach [jetzt] endet, wartet ([Gesundheitsdaten.schreibbarAb]).
+ * statt den ganzen Tag scheitern zu lassen. Die Uhrzeit ist die feste der Mahlzeit, solange sie heute noch bevorsteht
+ * vorerst die von [jetzt]; Einträge für spätere Tage warten ([Gesundheitsdaten.zeitraeume]).
  */
 fun tagesdaten(datum: LocalDate, eintraege: List<TagebuchEintragEntity>, zone: ZoneId, geraet: Device, jetzt: Instant): Tagesdaten {
     val nachId = eintraege.associateBy { it.id }
-    val (faellig, wartend) = Gesundheitsdaten.tag(eintraege.map { GesundheitsEintrag(it.id, it.mahlzeit, it.createdAt, it.naehrwerte()) })
-        .partition { Gesundheitsdaten.schreibbarAb(datum, it, zone) <= jetzt }
-    val datensaetze = faellig.mapNotNull { d ->
-        val eintrag = nachId.getValue(d.id)
+    val saetze = Gesundheitsdaten.tag(eintraege.map { GesundheitsEintrag(it.id, it.mahlzeit, it.createdAt, it.naehrwerte()) })
+    val tag = Gesundheitsdaten.zeitraeume(datum, saetze, zone, jetzt)
+    val datensaetze = tag.schreibbar.mapNotNull { z ->
+        val eintrag = nachId.getValue(z.datensatz.id)
         try {
-            datensatz(datum, d, eintrag, zone, geraet)
+            datensatz(z, eintrag, geraet)
         } catch (e: IllegalArgumentException) {
-            Log.w("FoodyGesundheit", "Eintrag ${d.id} nicht nach Health Connect: ${e.message}")
+            Log.w("FoodyGesundheit", "Eintrag ${eintrag.id} nicht nach Health Connect: ${e.message}")
             null
         }
     }
-    return Tagesdaten(datensaetze, wartend.minOfOrNull { Gesundheitsdaten.schreibbarAb(datum, it, zone) })
+    return Tagesdaten(datensaetze, tag.wartetBis)
 }
 
-private fun datensatz(datum: LocalDate, d: GesundheitsDatensatz, e: TagebuchEintragEntity, zone: ZoneId, geraet: Device): NutritionRecord {
-    val beginn = ZonedDateTime.of(datum, d.beginn, zone)
-    val ende = ZonedDateTime.of(datum, d.ende, zone)
+private fun datensatz(z: GesundheitsZeitraum, e: TagebuchEintragEntity, geraet: Device): NutritionRecord {
+    val d = z.datensatz
     fun masse(n: Nutrient): Mass? = d.werte[n]?.let { masse(n, it) }
     return NutritionRecord(
-        startTime = beginn.toInstant(),
-        startZoneOffset = beginn.offset,
-        endTime = ende.toInstant(),
-        endZoneOffset = ende.offset,
+        startTime = z.beginn.toInstant(),
+        startZoneOffset = z.beginn.offset,
+        endTime = z.ende.toInstant(),
+        endZoneOffset = z.ende.offset,
         metadata = Metadata.manualEntry(clientRecordId = e.id, clientRecordVersion = e.updatedAt, device = geraet),
         energy = d.werte[Nutrient.ENERGY_KJ]?.let { Energy.kilojoules(it.toDouble()) },
         protein = masse(Nutrient.PROTEIN_G),

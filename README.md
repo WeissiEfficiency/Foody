@@ -43,7 +43,10 @@ gleich, ab 840 dp mit zwei Spalten.
 - **Markensuche** (ADR 0026): Die Suche beim Eintragen fragt nach einer Tipp-Pause auch Open Food Facts (derselbe
   Schalter). Gescannte und gewählte Produkte merkt sich Foody; sie sind danach offline auffindbar, auf beiden Geräten.
 - **Health Connect** (ADR 0028, abschaltbar, anfangs aus): schreibt das Tagebuch mit allen bekannten Nährstoffen nach
-  Health Connect, zu festen Uhrzeiten je Mahlzeit. Foody liest dort nichts.
+  Health Connect, zu festen Uhrzeiten je Mahlzeit; was früher eingetragen ist, steht bis dahin mit der aktuellen da.
+  Foody liest dort nichts.
+- **Tagesziel aus Sanitas** (ADR 0032, anfangs aus): übernimmt das Wochenziel der Sport-App, jeder Tag behält seines. Ohne
+  Sanitas gilt das eigene Ziel.
 - **Rezepte:** Liste mit Suche und Filtern, Detail mit Portionen und Nährwerten, Editor, **Import aus Markdown**
   (einzelne Dateien oder ein Ordner; schon importierte Quellen werden übersprungen).
 - **Kochen:** ein Schritt je Seite mit den Teilmengen, Zeitangaben als Timer (auch im Hintergrund), danach
@@ -127,7 +130,8 @@ Kein Konto bei Dritten, keine Werbung, keine Analyse. Alle Daten liegen lokal in
 - die **Google Play-Dienste** beim Scannen: Strichcode-Scanner und Texterkennung laufen auf dem Gerät, die Dienste
   laden ihre Module nach und melden Nutzungsdaten an Google.
 
-Nach **Health Connect** (auf dem Gerät) schreibt Foody nur, wenn du es einschaltest und erlaubst.
+Nach **Health Connect** (auf dem Gerät) schreibt Foody nur, wenn du es einschaltest und erlaubst. Aus
+**Sanitas** (auf demselben Gerät) liest Foody nur das Tagesziel, und nur mit eingeschaltetem Schalter.
 
 Die Fotoerkennung läuft ganz auf dem Gerät. Fotos aus der Kamera kommen über die System-Kamera, Bilder über den Photo
 Picker, Dateien über den Dateidialog – dafür braucht die App keine Berechtigung.
@@ -142,6 +146,7 @@ der Tastatur die Offline-Spracherkennung für Deutsch.
 | `INTERNET` | Sync, Online-Produktsuche |
 | `ACCESS_LOCAL_NETWORK` | Sync mit einem Server im Heimnetz (Android 17); erst beim Anmelden abgefragt |
 | `android.permission.health.WRITE_NUTRITION` | Ernährung nach Health Connect schreiben; erst beim Einschalten abgefragt |
+| `de.gesundheit.training.permission.TAGESZIEL_LESEN` | Tagesziel aus Sanitas lesen; vergibt Sanitas ohne Rückfrage |
 | `ACCESS_NETWORK_STATE` | WorkManager: Sync erst, wenn Netz da ist |
 | `RECEIVE_BOOT_COMPLETED` | WorkManager: geplante Aufträge nach einem Neustart |
 | `POST_NOTIFICATIONS` | Meldung der Kochtimer (abgefragt, ablehnbar) |

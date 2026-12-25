@@ -7,6 +7,7 @@ import de.foody.domain.Naehrwerte
 import de.foody.domain.Nutrient
 import de.foody.domain.NutritionResult
 import de.foody.domain.Profil
+import de.foody.domain.Tagesziele
 import de.foody.domain.Wochenueberblick
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -61,5 +62,5 @@ internal fun beispielWoche(profil: Profil = Profil(Geschlecht.FRAU, Altersgruppe
         ),
         BEISPIEL_MONTAG, BEISPIEL_FREITAG, profil,
     ),
-    ziel = 2000, heute = BEISPIEL_FREITAG,
+    ziele = Tagesziele(2000), heute = BEISPIEL_FREITAG,
 )

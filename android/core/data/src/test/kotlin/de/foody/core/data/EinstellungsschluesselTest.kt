@@ -18,4 +18,11 @@ class EinstellungsschluesselTest {
         assertEquals("fotosVerkleinert", Einstellungsschluessel.FOTOS_VERKLEINERT)
         assertEquals("recipe_images", Einstellungsschluessel.FOTO_ORDNER)
     }
+
+    /** Neu in 4.4.0; auch sie müssen das nächste Update überstehen. */
+    @Test
+    fun schluesselFuerDasTageszielAusSanitas() {
+        assertEquals("tageszielAusSanitas", Einstellungsschluessel.TAGESZIEL_AUS_SANITAS)
+        assertEquals("sanitasZiele", Einstellungsschluessel.SANITAS_ZIELE)
+    }
 }

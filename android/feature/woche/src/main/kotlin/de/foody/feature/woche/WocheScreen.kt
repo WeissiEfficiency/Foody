@@ -81,7 +81,7 @@ fun WocheRoute(
     vm: WocheViewModel = hiltViewModel(),
 ) {
     val woche by vm.woche.collectAsStateWithLifecycle()
-    val ziel by vm.tagesziel.collectAsStateWithLifecycle()
+    val ziele by vm.ziele.collectAsStateWithLifecycle()
     val zeigtHeute by vm.zeigtHeute.collectAsStateWithLifecycle()
     val karten by vm.rezeptAuswahl.collectAsStateWithLifecycle()
     val fuellen by vm.fuellen.collectAsStateWithLifecycle()
@@ -181,7 +181,7 @@ fun WocheRoute(
                 }
                 val karte = @Composable { i: Int, tag: WochenTag ->
                     TagKarte(
-                        tag, tag.datum == vm.heuteDatum, ziel,
+                        tag, tag.datum == vm.heuteDatum, ziele.am(tag.datum),
                         onEintrag = { offen = it.id },
                         onPlus = { plus(tag.datum) },
                         modifier = Modifier.onPlaced { lagen[i] = it.positionInParent().y.toInt() },

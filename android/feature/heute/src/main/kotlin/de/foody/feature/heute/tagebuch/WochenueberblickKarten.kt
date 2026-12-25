@@ -45,6 +45,7 @@ import de.foody.core.designsystem.token.FoodyMasse
 import de.foody.core.designsystem.token.GlasStufe
 import de.foody.domain.Nutrient
 import de.foody.domain.TagArt
+import de.foody.domain.Tagesziele
 import de.foody.domain.UeberblickTag
 import de.foody.domain.WertStand
 import de.foody.domain.WochenWert
@@ -75,17 +76,16 @@ private fun Karte(titel: String, unterzeile: String? = null, inhalt: @Composable
 private fun Klein(text: String, modifier: Modifier = Modifier, farbe: Color = FoodyTheme.farben.nebentext) =
     Text(text, modifier, style = MaterialTheme.typography.labelMedium, color = farbe)
 
-/** Sieben Tage mit ihren kcal als Balken; der Strich darin ist das Tagesziel. Antippen (Pfeil rechts) öffnet den Tag im Tagebuch. */
+/** Sieben Tage mit ihren kcal als Balken; der Strich darin ist das Ziel des Tages. Antippen (Pfeil rechts) öffnet den Tag im Tagebuch. */
 @Composable
-internal fun TageKarte(w: Wochenueberblick, ziel: Int?, heute: LocalDate, onTag: (LocalDate) -> Unit) {
-    val tagesziel = ziel?.takeIf { it > 0 }
-    // Der längste Balken bzw. das Ziel füllt die Breite
-    val voll = maxOf(w.tage.maxOf { it.kcal ?: 0 }, tagesziel ?: 0).coerceAtLeast(1)
-    Karte(WochenueberblickTexte.TAGE, tagesziel?.let { "Strich im Balken: Tagesziel ${ganzzahlDeutsch(it)} kcal" }) {
+internal fun TageKarte(w: Wochenueberblick, ziele: Tagesziele, heute: LocalDate, onTag: (LocalDate) -> Unit) {
+    // Der längste Balken bzw. das höchste Ziel füllt die Breite
+    val voll = w.tage.maxOf { maxOf(it.kcal ?: 0, ziele.am(it.datum) ?: 0) }.coerceAtLeast(1)
+    Karte(WochenueberblickTexte.TAGE, strichText(w.tage.map { ziele.am(it.datum) })) {
         Column {
             w.tage.forEachIndexed { i, t ->
                 if (i > 0) HorizontalDivider(color = FoodyTheme.farben.balkenSpur)
-                TagZeile(t, heute, voll, tagesziel) { onTag(t.datum) }
+                TagZeile(t, heute, voll, ziele.am(t.datum)) { onTag(t.datum) }
             }
         }
     }
@@ -145,16 +145,17 @@ private fun Balken(anteil: Float, farbe: Color, modifier: Modifier = Modifier) {
 
 /** Energie und Makros im Durchschnitt über die Tage mit Einträgen; zählt der laufende Tag mit, steht es dabei. */
 @Composable
-internal fun DurchschnittKarte(w: Wochenueberblick, ziel: Int?, heute: LocalDate) = Karte(
+internal fun DurchschnittKarte(w: Wochenueberblick, ziele: Tagesziele, heute: LocalDate) = Karte(
     WochenueberblickTexte.DURCHSCHNITT, schnittText(w.tageMitEintraegen, mitHeute = w.tage.any { it.datum == heute && it.art == TagArt.EINTRAEGE }),
 ) {
     val f = FoodyTheme.farben
-    val tagesziel = ziel?.takeIf { it > 0 }
+    // Verglichen wird mit dem Ziel derselben Tage, aus denen der Durchschnitt kommt
+    val ziel = ziele.ueber(w.tage.filter { it.art == TagArt.EINTRAEGE }.map { it.datum })
     val untergrenze = w.werte[Nutrient.ENERGY_KJ]?.untergrenze == true
-    val beschreibung = kcalSchnittSatz(w.kcalProTag, untergrenze, tagesziel)
+    val beschreibung = kcalSchnittSatz(w.kcalProTag, untergrenze, ziel)
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = beschreibung }) {
         Text(kcalSchnittText(w.kcalProTag, untergrenze), style = MaterialTheme.typography.headlineSmall, color = f.text)
-        Klein(if (tagesziel == null) "pro Tag" else "pro Tag, Tagesziel ${ganzzahlDeutsch(tagesziel)} kcal")
+        Klein(listOfNotNull("pro Tag", ziel?.text()).joinToString())
     }
     listOf(Nutrient.PROTEIN_G, Nutrient.CARBS_G, Nutrient.FAT_G).forEach { NaehrstoffZeile(w.werte.getValue(it)) }
 }

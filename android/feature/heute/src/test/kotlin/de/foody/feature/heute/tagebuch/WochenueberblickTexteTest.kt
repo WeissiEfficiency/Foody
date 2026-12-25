@@ -8,6 +8,7 @@ import de.foody.domain.Nutrient
 import de.foody.domain.NutritionResult
 import de.foody.domain.Profil
 import de.foody.domain.Wochenueberblick
+import de.foody.domain.ZielSchnitt
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -140,6 +141,16 @@ class WochenueberblickTexteTest {
         assertEquals("Montag, 14. Dezember: Energie unbekannt", unbekannt.satz(2000, BEISPIEL_FREITAG))
     }
 
+    /** Ziele aus Sanitas können sich in der Woche ändern (Regel 61). */
+    @Test
+    fun verschiedeneZieleInDerWoche() {
+        assertEquals("Tagesziel im Schnitt 2.050 kcal", ZielSchnitt(2050, einheitlich = false).text())
+        assertEquals("Strich im Balken: Tagesziel 2.000 kcal", strichText(List(7) { 2000 }))
+        assertEquals("Strich im Balken: Tagesziel des Tages", strichText(List(3) { 2000 } + List(4) { 2100 }))
+        assertEquals("Strich im Balken: Tagesziel des Tages", strichText(List(3) { null } + List(4) { 2100 }))
+        assertEquals(null, strichText(List(7) { null }))
+    }
+
     @Test
     fun durchschnitt() {
         assertEquals("Ø über 5 Tage mit Einträgen", schnittText(5, mitHeute = false))
@@ -147,6 +158,7 @@ class WochenueberblickTexteTest {
         assertEquals("Ø über 4 Tage mit Einträgen, heute mitgezählt", schnittText(4, mitHeute = true))
         assertEquals("mind. 1.610 kcal", kcalSchnittText(1610, true))
         assertEquals("unbekannt", kcalSchnittText(null, true))
-        assertEquals("Energie: mindestens 1.610 kcal pro Tag, Tagesziel 2.000 kcal", kcalSchnittSatz(1610, true, 2000))
+        assertEquals("Energie: mindestens 1.610 kcal pro Tag, Tagesziel 2.000 kcal", kcalSchnittSatz(1610, true, ZielSchnitt(2000, einheitlich = true)))
+        assertEquals("Energie: 1.610 kcal pro Tag", kcalSchnittSatz(1610, false, null))
     }
 }

@@ -144,6 +144,80 @@ class GesundheitsdatenTest {
         assertEquals(Instant.parse("2026-07-01T17:01:00Z"), Gesundheitsdaten.schreibbarAb(LocalDate.of(2026, 7, 1), abendessen, berlin))
     }
 
+    private val berlin = ZoneId.of("Europe/Berlin")
+    private val tag = LocalDate.of(2026, 12, 21)
+
+    /** Zeiträume um [uhr] Ortszeit als „id 18:59:30-19:00:30“, in der Reihenfolge des Schreibens. */
+    private fun zeitraeume(uhr: String, vararg eintraege: GesundheitsEintrag, datum: LocalDate = tag): Pair<List<String>, Instant?> {
+        val jetzt = datum.atTime(LocalTime.parse(uhr)).atZone(berlin).toInstant()
+        val t = Gesundheitsdaten.zeitraeume(tag, Gesundheitsdaten.tag(eintraege.toList()), berlin, jetzt)
+        for (z in t.schreibbar) {
+            assertTrue(z.beginn < z.ende, "$uhr: ${z.datensatz.id} ohne Dauer")
+            assertTrue(z.ende.toInstant() <= jetzt, "$uhr: ${z.datensatz.id} endet in der Zukunft")
+            assertEquals(tag, z.beginn.toLocalDate(), "$uhr: ${z.datensatz.id} beginnt an einem anderen Tag")
+        }
+        return t.schreibbar.map { "${it.datensatz.id} ${it.beginn.toLocalTime()}-${it.ende.toLocalTime()}" } to t.wartetBis
+    }
+
+    @Test
+    fun vorDerFestenUhrzeitGiltVorerstDieAktuelle() {
+        val abend = eintrag("abend", "ABENDESSEN", 1)
+        assertEquals(listOf("abend 12:09:30-12:10:30") to Instant.parse("2026-12-21T18:01:00Z"), zeitraeume("12:10:30.750", abend))
+        // Während seiner eigenen Minute noch die aktuelle, danach die feste, und der Tag ist fertig
+        assertEquals(listOf("abend 18:59:59-19:00:59"), zeitraeume("19:00:59", abend).first)
+        assertEquals(listOf("abend 19:00-19:01") to null, zeitraeume("19:01", abend))
+    }
+
+    @Test
+    fun mehrereFrueheEintraegeEndenNacheinanderVorJetzt() {
+        val (zeiten, bis) = zeitraeume(
+            "10:00:00",
+            eintrag("a1", "ABENDESSEN", 1), eintrag("f", "FRUEHSTUECK", 2), eintrag("m", "MITTAGESSEN", 3), eintrag("a2", "ABENDESSEN", 4),
+        )
+        // Das Frühstück ist vorbei; Mittagessen vor Abendessen, auch wenn das Abendessen zuerst eingetragen wurde
+        assertEquals(listOf("a1 09:58-09:59", "f 08:00-08:01", "m 09:57-09:58", "a2 09:59-10:00"), zeiten)
+        assertEquals(Instant.parse("2026-12-21T11:31:00Z"), bis)
+    }
+
+    @Test
+    fun kurzNachMitternachtNieImVortag() {
+        val drei = arrayOf(eintrag("f", "FRUEHSTUECK", 1), eintrag("m", "MITTAGESSEN", 2), eintrag("a", "ABENDESSEN", 3))
+        assertEquals(listOf("f 00:00-00:00:30", "m 00:00-00:00:30", "a 00:00-00:00:30"), zeitraeume("00:00:30", *drei).first)
+        assertEquals(listOf("f 00:00-00:01", "m 00:00:30-00:01:30", "a 00:01:30-00:02:30"), zeitraeume("00:02:30", *drei).first)
+        // In der ersten Sekunde des Tages ist noch kein Platz: Alles wartet
+        assertEquals(emptyList<String>() to Instant.parse("2026-12-21T07:01:00Z"), zeitraeume("00:00:00.500", *drei))
+    }
+
+    @Test
+    fun eintraegeFuerMorgenWartenGanz() {
+        val morgen = eintrag("f", "FRUEHSTUECK", 1)
+        assertEquals(emptyList<String>() to Instant.parse("2026-12-21T07:01:00Z"), zeitraeume("23:59:59", morgen, datum = tag.minusDays(1)))
+        assertEquals(listOf("f 08:00-08:01") to null, zeitraeume("00:00", morgen, datum = tag.plusDays(1)))
+    }
+
+    /** In der Nacht zur Sommerzeit folgt 3:00 auf 1:59: Eine Minute vor 3:00:30 ist 1:59:30, nicht 3:59:30. */
+    @Test
+    fun umstellungAufSommerzeit() {
+        val nacht = LocalDate.of(2026, 3, 29)
+        val jetzt = Instant.parse("2026-03-29T01:00:30Z")
+        val z = Gesundheitsdaten.zeitraeume(nacht, Gesundheitsdaten.tag(listOf(eintrag("a", "ABENDESSEN", 1))), berlin, jetzt).schreibbar.single()
+        assertEquals(jetzt, z.ende.toInstant())
+        assertEquals(jetzt.minusSeconds(60), z.beginn.toInstant())
+        assertEquals(LocalTime.of(1, 59, 30), z.beginn.toLocalTime())
+    }
+
+    @Test
+    fun ersteMinuteNachEinerAenderungWartet() {
+        val jetzt = Instant.parse("2026-12-21T12:00:00Z")
+        fun vor(sekunden: Long) = jetzt.minusSeconds(sekunden).toEpochMilli()
+        assertNull(Gesundheitsdaten.ruhigAb(emptyList(), jetzt))
+        assertNull(Gesundheitsdaten.ruhigAb(listOf(vor(60), vor(5000)), jetzt))
+        assertEquals(jetzt.plusSeconds(50), Gesundheitsdaten.ruhigAb(listOf(vor(5000), vor(10), vor(40)), jetzt))
+        // Die Uhr des anderen Geräts geht vor: hält nichts auf, verdeckt aber auch nichts
+        assertNull(Gesundheitsdaten.ruhigAb(listOf(vor(-3600)), jetzt))
+        assertEquals(jetzt.plusSeconds(50), Gesundheitsdaten.ruhigAb(listOf(vor(-3600), vor(10)), jetzt))
+    }
+
     @Test
     fun rueckwirkend30TageVorHeute() {
         assertEquals(LocalDate.of(2026, 11, 21), Gesundheitsdaten.rueckwirkendAb(LocalDate.of(2026, 12, 21)))

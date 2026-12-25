@@ -18,11 +18,14 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.foody.core.data.db.ZutatEntity
+import de.foody.core.data.sanitas.SanitasLage
+import de.foody.core.data.sanitas.SanitasStand
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.glas.FoodyHintergrund
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.gesundheit.GesundheitStatus
 import de.foody.core.testing.FoodyBildvergleich
+import de.foody.domain.Wochenziel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -38,8 +41,8 @@ import kotlin.test.assertEquals
 
 /**
  * Referenzbilder der Einstellungsseite: nicht verbunden und verbunden (gesperrt) – hell/dunkel × Handy/Tablet –, dazu
- * die Rückfrage „Alle Daten löschen?“ als ganzer Bildschirm und die Abschnitte „Health Connect“ (aus, Erlaubnis fehlt)
- * und „Tagebuch als Tabelle“. Drei Zutaten im Katalog (Zeile „Zutatenkatalog 3“).
+ * die Rückfrage „Alle Daten löschen?“ als ganzer Bildschirm und die Abschnitte „Health Connect“ (aus, Erlaubnis fehlt),
+ * „Tagesziel“ mit Sanitas und „Tagebuch als Tabelle“. Drei Zutaten im Katalog (Zeile „Zutatenkatalog 3“).
  */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(AndroidJUnit4::class)
@@ -120,6 +123,24 @@ class EinstellungenScreenshotTest {
                         Box(Modifier.padding(16.dp)) {
                             HealthConnectAbschnitt(z, {}, {}, { true }, {})
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Tagesziel aus Sanitas (Regel 61): ein Ziel von dort (hell und dunkel) und Sanitas 0.1.0 ohne Schnittstelle, der Abschnitt allein. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun tageszielAusSanitas() {
+        val heute = LocalDate.of(2026, 12, 25)
+        val gelesen = SanitasStand(true, SanitasLage.GELESEN, listOf(Wochenziel(LocalDate.of(2026, 12, 21), 2150)))
+        val ohne = SanitasStand(true, SanitasLage.VERALTET)
+        for ((name, dunkel, stand) in listOf(Triple("an_hell", false, gelesen), Triple("an_dunkel", true, gelesen), Triple("veraltet_hell", false, ohne))) {
+            captureRoboImage("src/test/screenshots/tagesziel_sanitas_${name}_handy.png", roborazziOptions = vergleich) {
+                FoodyTheme(dunkel = dunkel, unschaerfe = false) {
+                    FoodyHintergrund {
+                        Box(Modifier.padding(16.dp)) { TageszielAbschnitt("2000", false, sanitasAnzeige(stand, 2000, heute), {}, {}) {} }
                     }
                 }
             }

@@ -221,6 +221,42 @@ class GesundheitPlanerTest {
         assertEquals(TimeUnit.SECONDS.toMillis(60), wartend().single().initialDelayMillis)
     }
 
+    /** Innerhalb der Minute gelöscht: Der geplante Lauf findet den Tag ohne den Eintrag, nach Health Connect kam er nie. */
+    @Test
+    fun innerhalbDerMinuteGeloeschtGehtNieHinaus() = runBlocking {
+        einstellung.setzen(true)
+        planer.beimStart()
+        // Es ist 20:00, der Snack von heute ginge sofort
+        eintrag("versehen")
+        warteBis { wartend().isNotEmpty() }
+        assertEquals(emptyList(), zugang.aufrufe)
+        val erster = wartend().single().id
+        db.tagebuchDao().loeschen("versehen")
+        // Das Löschen plant neu; der Lauf danach schreibt nichts
+        warteBis { wartend().singleOrNull()?.let { it.id != erster } == true }
+        WorkManagerTestInitHelper.getTestDriver(context)!!.setInitialDelayMet(wartend().single().id)
+        warteBis { auftraege().single().state == WorkInfo.State.SUCCEEDED }
+        assertEquals(listOf("löschen $heute", "schreiben []"), zugang.aufrufe)
+        assertEquals(emptyList(), db.hcOffenDao().alle())
+    }
+
+    /** Heute vor der festen Uhrzeit: schreibt gleich und plant den Lauf danach, nur einen (keine Schleife). */
+    @Test
+    fun frueherEintragWirdGeschriebenUndPlantGenauEinenLauf() = runBlocking {
+        einstellung.setzen(true)
+        db.tagebuchDao().upsert(
+            TagebuchEintragEntity(id = "a", datum = heute, mahlzeit = "ABENDESSEN", art = TagebuchArt.FREI, name = "a", energieKj = BigDecimal("100"), createdAt = 1, updatedAt = 1),
+        )
+        val mittags = Clock.fixed(Instant.parse("2026-12-21T12:00:00Z"), ZoneOffset.UTC)
+        planer = GesundheitPlaner(context, einstellung, OffeneTage(db), mittags, bereich)
+        schreiber = GesundheitSchreiber(einstellung, zugang, OffeneTage(db), GesundheitAbbildung({ ZoneOffset.UTC }, { geraet(411, null, null) }), mittags)
+        TestListenableWorkerBuilder<GesundheitAuftrag>(context).setWorkerFactory(fabrik).build().doWork()
+        assertEquals(mittags.instant(), zugang.inHealthConnect.getValue(heute).single().endTime)
+        assertEquals(TimeUnit.MINUTES.toMillis(7 * 60 + 1) + 1000, wartend().single().initialDelayMillis)
+        assertEquals(1, auftraege().size)
+        assertEquals(listOf("löschen $heute", "schreiben [a]"), zugang.aufrufe)
+    }
+
     @Test
     fun statusInDerRangfolge() = runBlocking {
         zugang.verfuegbar = false

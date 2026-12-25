@@ -124,6 +124,18 @@ class WocheScreenTest {
         compose.warteAufText("717 / 2.000 kcal")
     }
 
+    /** Jeder Tag gegen das Ziel, das an ihm gilt (Regel 61). */
+    @Test
+    fun tageszielJeTag() {
+        prefs().edit().putInt(Einstellungsschluessel.TAGESZIEL, 2000).putBoolean(Einstellungsschluessel.TAGESZIEL_AUS_SANITAS, true)
+            .putString(Einstellungsschluessel.SANITAS_ZIELE, "$MITTWOCH=2150").commit()
+        planen(1, "ABENDESSEN")
+        planen(2, "ABENDESSEN")
+        zeigen()
+        compose.warteAufText("717 / 2.000 kcal")
+        compose.warteAufText("717 / 2.150 kcal")
+    }
+
     @Test
     fun hinzufuegenMitEigenemNamen() {
         zeigen()

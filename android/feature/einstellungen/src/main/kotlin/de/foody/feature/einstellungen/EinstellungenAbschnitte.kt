@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +53,7 @@ import de.foody.core.designsystem.komponenten.FoodyTextfeld
 import de.foody.core.designsystem.komponenten.KnopfArt
 import de.foody.core.designsystem.komponenten.OPEN_FOOD_FACTS_LIZENZ
 import de.foody.core.designsystem.komponenten.ganzzahlDeutsch
+import de.foody.core.designsystem.komponenten.zuckerHinweis
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilAkzent
 import de.foody.core.designsystem.stil.StilVariante
@@ -60,6 +62,7 @@ import de.foody.core.designsystem.token.Farbwelt
 import de.foody.core.designsystem.token.FoodyAbstaende
 import de.foody.core.designsystem.token.FoodyMasse
 import de.foody.core.designsystem.token.GlasStufe
+import de.foody.domain.zuckerRichtwert
 import java.time.format.DateTimeFormatter
 
 /**
@@ -315,9 +318,20 @@ internal fun variantenHinweis(stil: FoodyStil, variante: StilVariante): String =
 /** Hinweis bei ungültigem Tagesziel: „500 bis 10.000 kcal“, aus den Grenzen des Speichers. */
 internal val ZIEL_HINWEIS = "${ganzzahlDeutsch(TAGESZIEL_MIN)} bis ${ganzzahlDeutsch(TAGESZIEL_MAX)} kcal"
 
-/** Tagesziel als Zahlenfeld; [fehler] zeigt [ZIEL_HINWEIS] am Feld. */
+/**
+ * Tagesziel als Zahlenfeld ([text] = das eigene; [fehler] zeigt [ZIEL_HINWEIS] am Feld), darunter der Schalter
+ * „Tagesziel aus Sanitas“ mit seinem Stand. Gilt heute wirklich ein Ziel aus Sanitas, zeigt das Feld dessen Zahl und ist
+ * gesperrt; das eigene bleibt gespeichert. Liefert Sanitas nichts, bleibt das eigene Feld bedienbar.
+ */
 @Composable
-internal fun TageszielAbschnitt(text: String, fehler: Boolean, onFertig: () -> Unit, onText: (String) -> Unit) = Abschnitt(
+internal fun TageszielAbschnitt(
+    text: String,
+    fehler: Boolean,
+    sanitas: SanitasAnzeige,
+    onSanitas: (Boolean) -> Unit,
+    onFertig: () -> Unit,
+    onText: (String) -> Unit,
+) = Abschnitt(
     "Tagesziel",
     sage = "Vitalität · Tagesziel",
     ohneKopfImStil = FoodyTheme.stil.stil != FoodyStil.ANIME,
@@ -326,6 +340,36 @@ internal fun TageszielAbschnitt(text: String, fehler: Boolean, onFertig: () -> U
         stil.Ziel(text, fehler, onText, onFertig)
         return@Abschnitt
     }
+    if (sanitas.kcal != null) SanitasZielFeld(sanitas.kcal) else EigenesZielFeld(text, fehler, onFertig, onText)
+    Schalter(SanitasTexte.SCHALTER, SanitasTexte.INFO, sanitas.an, onSanitas)
+    sanitas.text?.let { Klein(it) }
+}
+
+/** Das Ziel aus Sanitas: gesperrt, aber in lesbaren Farben, denn die Zahl gilt. */
+@Composable
+private fun SanitasZielFeld(kcal: Int) {
+    val f = FoodyTheme.farben
+    OutlinedTextField(
+        kcal.toString(), {}, Modifier.fillMaxWidth(),
+        enabled = false,
+        label = { Text("Tagesziel") },
+        suffix = { Text("kcal") },
+        singleLine = true,
+        supportingText = {
+            Column {
+                Text(SanitasTexte.AM_FELD)
+                Text(zuckerHinweis(zuckerRichtwert(kcal)))
+            }
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            disabledTextColor = f.text, disabledLabelColor = f.nebentext, disabledSuffixColor = f.nebentext,
+            disabledSupportingTextColor = f.nebentext,
+        ),
+    )
+}
+
+@Composable
+private fun EigenesZielFeld(text: String, fehler: Boolean, onFertig: () -> Unit, onText: (String) -> Unit) {
     OutlinedTextField(
         text, onText, Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) onFertig() },
         label = { Text("Tagesziel") },

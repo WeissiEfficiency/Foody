@@ -21,7 +21,9 @@ import de.foody.domain.EintragAmTag
 import de.foody.domain.Geschlecht
 import de.foody.domain.Profil
 import de.foody.domain.Tagebuch
+import de.foody.domain.Tagesziele
 import de.foody.domain.Wochenueberblick
+import de.foody.domain.Wochenziel
 import de.foody.feature.heute.pruefeNichtsAbgeschnitten
 import org.junit.Rule
 import org.junit.Test
@@ -104,6 +106,17 @@ class WochenueberblickScreenTest {
         compose.onNodeWithText("14.–20. Dezember 2026").assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
+    /** Ab Donnerstag gilt ein anderes Ziel aus Sanitas (Regel 61): jeder Tag mit seinem, der Durchschnitt über die mit Einträgen. */
+    @Test
+    fun zielJeTag() {
+        zeigen(beispielWoche().copy(ziele = Tagesziele(2000, listOf(Wochenziel(BEISPIEL_MONTAG.plusDays(3), 2200)))))
+        compose.onNodeWithContentDescription("Dienstag, 15. Dezember: 2.170 kcal von 2.000 kcal Tagesziel").assertExists()
+        compose.onNodeWithContentDescription("Donnerstag, 17. Dezember: mindestens 1.800 kcal von 2.200 kcal Tagesziel").assertExists()
+        assertTrue(gibtEs("Strich im Balken: Tagesziel des Tages"))
+        assertTrue(gibtEs("pro Tag, Tagesziel im Schnitt 2.100 kcal"))
+        compose.pruefeNichtsAbgeschnitten()
+    }
+
     /** Eine vergangene Woche: „heute mitgezählt“ gilt dort nie. */
     @Test
     fun vergangeneWocheOhneHeute() {
@@ -117,7 +130,7 @@ class WochenueberblickScreenTest {
     fun wocheOhneVitamineUndMineralstoffe() {
         val eintrag = EintragAmTag(BEISPIEL_MONTAG, Tagebuch.freiWerte(500, BigDecimal("10"), null, null))
         val w = Wochenueberblick.berechnen(listOf(eintrag), BEISPIEL_MONTAG, BEISPIEL_FREITAG, Profil(Geschlecht.FRAU, Altersgruppe.AB_25))
-        zeigen(WochenueberblickZustand(w, null, BEISPIEL_FREITAG))
+        zeigen(WochenueberblickZustand(w, Tagesziele(null), BEISPIEL_FREITAG))
         assertTrue(gibtEs(WochenueberblickTexte.MIKROS))
         assertTrue(gibtEs(WochenueberblickTexte.KEINE_MIKROS))
         assertTrue(!gibtEs(WochenueberblickTexte.VERGLEICH))
@@ -130,7 +143,7 @@ class WochenueberblickScreenTest {
     @Test
     fun leereWoche() {
         val montag = LocalDate.of(2026, 11, 30)
-        zeigen(WochenueberblickZustand(Wochenueberblick.berechnen(emptyList(), montag, BEISPIEL_FREITAG, Profil()), null, BEISPIEL_FREITAG))
+        zeigen(WochenueberblickZustand(Wochenueberblick.berechnen(emptyList(), montag, BEISPIEL_FREITAG, Profil()), Tagesziele(null), BEISPIEL_FREITAG))
         compose.onNodeWithText(WochenueberblickTexte.LEER_TITEL).assertExists()
         assertEquals(7, compose.onAllNodesWithText("keine Einträge", useUnmergedTree = true).fetchSemanticsNodes().size)
         assertTrue(compose.onAllNodes(hasText("0 kcal", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())

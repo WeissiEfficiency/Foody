@@ -5,10 +5,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.foody.core.data.Darstellung
 import de.foody.core.data.Einstellungsschluessel
 import de.foody.core.data.db.RezeptEntity
+import de.foody.core.data.sanitas.SanitasAntwort
+import de.foody.core.data.sanitas.SanitasLage
 import de.foody.core.data.sicherung.ImportErgebnis
 import de.foody.core.designsystem.stil.FoodyStil
 import de.foody.core.designsystem.stil.StilVariante
 import de.foody.core.designsystem.token.Farbwelt
+import de.foody.domain.Wochenziel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -28,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
+import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.zip.ZipInputStream
 import kotlin.test.assertEquals
@@ -159,6 +163,27 @@ class EinstellungenViewModelTest {
         assertEquals(2000, u.ziel.tagesziel().first())
         assertTrue(vm.tageszielSpeichern(""))
         assertNull(u.ziel.tagesziel().first())
+    }
+
+    /** „Tagesziel aus Sanitas“ (Regel 61): Der Stand folgt Sanitas, das eigene Ziel bleibt, wie es ist. */
+    @Test
+    fun tageszielAusSanitas() = runTest {
+        u.ziel.setzen(2000)
+        val vm = u.vm()
+        assertEquals(SanitasAnzeige(), vm.zustand.value.sanitas)
+        // 0.1.0 hat noch keine Schnittstelle: kein Fehler, das eigene Ziel gilt weiter
+        vm.sanitasSetzen(true)
+        assertEquals(SanitasAnzeige(an = true, kcal = null, text = SanitasTexte.VERALTET), vm.zustand.value.sanitas)
+        u.sanitasAntwort = SanitasAntwort(SanitasLage.GELESEN, listOf(Wochenziel(LocalDate.of(2026, 10, 26), 2150)))
+        vm.sanitasAuffrischen()
+        assertEquals(2150, vm.zustand.value.sanitas.kcal)
+        assertEquals("Ändern kannst du es in Sanitas. Dein eigenes Ziel (2.000 kcal) bleibt gespeichert.", vm.zustand.value.sanitas.text)
+        assertEquals(2000, vm.zustand.value.tagesziel)
+        // Ein neues ViewModel zeigt es sofort, schon vor dem ersten Lesen
+        assertEquals(2150, u.vm().zustand.value.sanitas.kcal)
+        vm.sanitasSetzen(false)
+        assertEquals(SanitasAnzeige(), vm.zustand.value.sanitas)
+        assertEquals(2000, u.ziel.tagesziel().first())
     }
 
     @Test

@@ -120,8 +120,8 @@ private fun Karten(z: WochenueberblickZustand, aktionen: WochenueberblickAktione
     val w = z.ueberblick
     val leer = w.tageMitEintraegen == 0
     val links = @Composable {
-        TageKarte(w, z.ziel, z.heute, aktionen.onTag)
-        if (!leer) DurchschnittKarte(w, z.ziel, z.heute)
+        TageKarte(w, z.ziele, z.heute, aktionen.onTag)
+        if (!leer) DurchschnittKarte(w, z.ziele, z.heute)
     }
     val rechts = @Composable {
         if (leer) {

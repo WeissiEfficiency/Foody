@@ -14,6 +14,12 @@ object Einstellungsschluessel {
     /** Tagesziel in kcal. */
     const val TAGESZIEL = "dailyKcalGoal"
 
+    /** Ob das Tagesziel aus Sanitas kommt (ADR 0032); fehlt = aus. */
+    const val TAGESZIEL_AUS_SANITAS = "tageszielAusSanitas"
+
+    /** Die zuletzt aus Sanitas gelesenen Ziele (`2026-12-21=2100,2026-12-28=2200`). */
+    const val SANITAS_ZIELE = "sanitasZiele"
+
     /** Hell/Dunkel/System. */
     const val DARSTELLUNG = "themeMode"
 

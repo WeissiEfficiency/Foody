@@ -121,7 +121,7 @@
     beim Ändern von Portionen oder Menge skaliert. Fehlt er bei einem Teil der Zutaten, zählt der bekannte Teil und der
     Eintrag gilt beim Zucker als unvollständig; freie Einträge haben ihn nur, wenn er eingegeben wurde. Die Summe ist
     unvollständig („mind.“), sobald ein Eintrag keinen oder nur teilweise Zucker hat. Richtwert = 10 % des kcal-Ziels
-    (WHO 2015, DGE/DAG/DDG 2018: freie Zucker unter 10 % der Energie), 4 kcal je g, kaufmännisch auf ganze g; ohne
+    des Tages (Regel 61; WHO 2015, DGE/DAG/DDG 2018: freie Zucker unter 10 % der Energie), 4 kcal je g, kaufmännisch auf ganze g; ohne
     Ziel 2.000 kcal, also 50 g. Weil Gesamtzucker daran gemessen wird, ist er bewusst streng und heißt „Richtwert“.
     Angezeigt wird der Tag als „32 / 50 g“ (bei Lücken „mind. 32 / 50 g“); erst über dem Richtwert (nicht genau
     daran) in der Warnfarbe. Mahlzeit und Eintrag zeigen „12 g Zucker“, bei Lücken „≥ 12 g Zucker“ wie ihre kcal; ist
@@ -328,9 +328,13 @@
     scheitern zu lassen. Ein Eintrag ganz ohne bekannte Werte wird nicht geschrieben und belegt keine Minute. Uhrzeit
     je Mahlzeit fest: Frühstück 8:00, Mittagessen 12:30, Snack 15:30, Abendessen 19:00, eine unbekannte Mahlzeit gilt
     als Snack; jeder Eintrag dauert eine Minute, die Einträge einer Mahlzeit folgen Minute für Minute in der
-    Reihenfolge des Tages (angelegt, dann ID), spätestens bis 23:59. Geschrieben wird ein Eintrag erst, wenn seine
-    Minute vorbei ist (Health Connect lehnt Zeiten in der Zukunft ab); bis dahin bleibt sein Tag offen. Beim Einschalten werden die Tage mit Einträgen ab
-    30 Tage vor heute geschrieben. Ältere offene Tage verwirft jeder Lauf ohne Schreiben: Was von ihnen in Health
+    Reihenfolge des Tages (angelegt, dann ID), spätestens bis 23:59. Health Connect lehnt Zeiten in der Zukunft ab: Ist
+    die Minute eines Eintrags heute noch nicht vorbei, gilt vorerst die aktuelle Zeit. Der letzte frühe Eintrag endet
+    jetzt, die davor Minute für Minute früher (Reihenfolge der festen Uhrzeiten), keiner beginnt vor Mitternacht. Sein Tag
+    bleibt offen und wird nach der festen Uhrzeit mit ihr neu geschrieben, ohne Doppelte. Einträge für spätere Tage warten
+    ganz. Solange die letzte Änderung an einem offenen Tag keine Minute her ist, schreibt kein Lauf etwas: Was man gleich
+    wieder löscht, geht nie hinaus, später Gelöschtes verschwindet auch dort. Beim Einschalten werden die Tage mit
+    Einträgen ab 30 Tage vor heute geschrieben. Ältere offene Tage verwirft jeder Lauf ohne Schreiben: Was von ihnen in Health
     Connect steht, bleibt, und ein Eintrag, der an einem Tag älter als 30 Tage gelöscht oder geändert wird, wird dort
     nicht nachgezogen; „Foody-Daten aus Health Connect löschen“ räumt alles.
 54. Profil und Referenzwerte (V12, ADR 0029, `Referenzwerte`): Das Profil hat ein Geschlecht (Mann, Frau) und eine
@@ -347,7 +351,8 @@
     spätere Tage gelten als künftig, auch wenn schon etwas eingetragen ist. Je Tag die Summe wie im Tagebuch
     (`Tagebuch.summe`); ein Tag ohne Einträge ist „keine Einträge“ und einer, dessen Einträge keine Energie kennen,
     „unbekannt“, nie 0 kcal. Der Durchschnitt teilt durch die Tage mit Einträgen (Energie aus den Tagessummen, bei „mind.“
-    abgerundet); hat heute schon Einträge, steht „heute mitgezählt“ dabei. Um Mitternacht rückt „heute“ von selbst weiter.
+    abgerundet); hat heute schon Einträge, steht „heute mitgezählt“ dabei. Daneben steht das Tagesziel derselben Tage
+    (Regel 61), bei verschiedenen „im Schnitt“; der Strich im Balken ist das Ziel des jeweiligen Tages. Um Mitternacht rückt „heute“ von selbst weiter.
     - **Bekannt** ist ein Wert nur, wenn er da ist und keine Lücke hat (`Naehrwerte.kennt`: `luecken`, bei der Energie
       dazu `vollstaendig`, beim Zucker `zuckerVollstaendig`). Teilweise bekannte Werte zählen in der Summe mit. „mind.“
       steht, sobald ein Eintrag den Wert nicht oder nur teilweise kennt. Ob er seine Energie kennt, zählt nur für die
@@ -416,6 +421,14 @@
     - Lässt sich die Menge für den Treffer nicht umrechnen (ml ohne Dichte, Packung unbekannter Größe, „zwei Becher“ von
       einem Produkt aus Open Food Facts), bleibt die vorbelegte, und Bestätigen sagt es. Ein freier Eintrag unter „Zuletzt &
       oft“ rechnet seine Werte mit, wenn er eine Menge in g hat (Regel 39).
+61. Tagesziel je Tag (ADR 0032, `Tagesziele`): Ist „Tagesziel aus Sanitas“ eingeschaltet, gilt für einen Tag das jüngste
+    Ziel aus Sanitas, dessen `ab` nicht nach ihm liegt; davor, ohne Ziele und bei ausgeschaltetem Schalter das eigene. So
+    behält jeder vergangene Tag das Ziel, das damals galt. Das eigene Ziel geht dabei nie verloren.
+    - Eine Zeile zählt nur mit `ab` als echtem Kalendertag genau in der Form `yyyy-MM-dd` und ganzen kcal von 500 bis
+      10.000; andere fallen einzeln weg. Höchstens 1.000 Zeilen, Reihenfolge egal, je Datum gilt die letzte.
+    - Gelesenes ersetzt die gemerkten Ziele. Ist Sanitas nicht installiert oder nicht mit seinem Schlüssel signiert, gilt
+      das eigene; lässt es sich gerade nicht lesen, gelten die gemerkten.
+    - Über mehrere Tage zählt der Durchschnitt ihrer Ziele, kaufmännisch gerundet; fehlt einem Tag das Ziel, gibt es keinen.
 
 ## Tests je Regel
 
@@ -483,3 +496,4 @@ Jede Regel ist durch mindestens einen Test belegt (Domain: `shared/domain/src/te
 | 58 | `ShoppingCatalogTest.kategorieWieDieEinkaufsliste`, `ShoppingCatalogTest.geratenIstWaehlbar`, `IngredientCatalogTest` |
 | 59 | `TagebuchCsvTest`, `TabelleTest`, `EinstellungenScreenTest.tabelleSpeichern`, `EinstellungenScreenTest.tabelleOhneEintraege` |
 | 60 | `MengensatzTest`, `EintragenSatzTest`, `BlsNachschlagTest.namenSindKeineMengensaetze` |
+| 61 | `TageszieleTest`, `SanitasLeserTest`, `SanitasZieleTest`, `SanitasAnzeigeTest`, `WochenueberblickTexteTest.verschiedeneZieleInDerWoche`, `WochenueberblickViewModelTest.zieleJeTagAusSanitas`, `TagebuchTagScreenTest.zielDesGezeigtenTages`, `WocheScreenTest.tageszielJeTag`, `WidgetBeobachterTest.zielAusSanitasVorDemZeichnen`, `EinstellungenScreenTest.tageszielAusSanitasSperrtDasFeld`, `ManifestTest.darfDasTageszielAusSanitasLesen` |

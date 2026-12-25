@@ -49,11 +49,13 @@ suspend fun FoodyDatenbank.hauptspeisen() = listOf(
 class WocheTestUmgebung(val db: FoodyDatenbank, val uhr: TestUhr = TestUhr(Instant.EPOCH).apply { auf(MITTWOCH) }) {
     private val app = RuntimeEnvironment.getApplication()
     val repo = WocheRepository(db, RezeptRepository(db, FotoAblage(app), EmptyCoroutineContext) { 1_000L }, { uhr.millis() }, EmptyCoroutineContext)
-    val ziel = TageszielSpeicher(app)
+
+    /** Erst beim ersten Zugriff: Er liest die gemerkten Ziele beim Anlegen aus den Prefs, die ein Test vorher setzt. */
+    val ziel by lazy { TageszielSpeicher(app) }
 
     /** Hält die ViewModels; `viewModels.schliessen()` gehört in `@After` vor `db.close()` ([ViewModelHalter]). */
     val viewModels = ViewModelHalter()
 
     fun vm(saved: SavedStateHandle = SavedStateHandle()) = viewModels.behalten(WocheViewModel(saved, repo, ziel, uhr))
-        .also { viewModels.zusehen(it.woche, it.tagesziel, it.zeigtHeute, it.rezeptAuswahl) }
+        .also { viewModels.zusehen(it.woche, it.ziele, it.zeigtHeute, it.rezeptAuswahl) }
 }

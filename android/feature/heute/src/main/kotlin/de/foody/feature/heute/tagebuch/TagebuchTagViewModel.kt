@@ -95,13 +95,13 @@ class TagebuchTagViewModel @Inject constructor(
     val zustand: StateFlow<TagZustand?> = datum.filterNotNull().flatMapLatest { tag ->
         val heute = LocalDate.now(uhr)
         val quellen = if (WieAm.angeboten(tag, heute)) tagebuch.wieAmQuellen(tag) else flowOf(emptyMap())
-        combine(tagebuch.amTag(tag), ziel.tagesziel(), quellen, vorlagen.alle()) { eintraege, kcalZiel, wieAm, alleVorlagen ->
+        combine(tagebuch.amTag(tag), ziel.ziele(), quellen, vorlagen.alle()) { eintraege, ziele, wieAm, alleVorlagen ->
             // Eine unbekannte Mahlzeit (neuere App) gilt als Snack, wie bei den Einträgen
             val jeMahlzeit = alleVorlagen.groupBy({ Mahlzeit.ausText(it.mahlzeit) ?: Mahlzeit.SNACK }, { VorlageKurz(it.id, it.name) })
             TagZustand(
                 datum = tag,
                 summe = Tagebuch.bilanz(eintraege.map { EintragWerte(it.eintragMahlzeit(), it.werte()) }).tag,
-                ziel = kcalZiel,
+                ziel = ziele.am(tag),
                 heute = heute,
                 abschnitte = MAHLZEITEN.map { m -> TagAbschnitt(m, eintraege.filter { it.eintragMahlzeit() == m }, wieAm[m], jeMahlzeit[m].orEmpty()) },
             )
