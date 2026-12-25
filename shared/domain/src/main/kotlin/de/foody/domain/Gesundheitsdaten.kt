@@ -7,6 +7,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 
 /** Ein Tagebucheintrag, wie Regel 53 ihn liest: [mahlzeit] als gespeicherter Text, [angelegtUm] in Millisekunden. */
 data class GesundheitsEintrag(val id: String, val mahlzeit: String, val angelegtUm: Long, val werte: Naehrwerte)
@@ -23,9 +24,18 @@ data class GesundheitsDatensatz(
     val werte: Map<Nutrient, BigDecimal>,
 )
 
+/** Ein Datensatz mit der Zeit, unter der ihn Health Connect jetzt annimmt: der festen oder vorerst der aktuellen. */
+data class GesundheitsZeitraum(val datensatz: GesundheitsDatensatz, val beginn: ZonedDateTime, val ende: ZonedDateTime)
+
 /**
- * Ernährung nach Health Connect (Regel 53, ADR 0028): Werte, feste Uhrzeiten je Mahlzeit und wie weit Foody beim
- * Einschalten zurückschreibt.
+ * Ein Tag für Health Connect zu einem Zeitpunkt: was sich schreiben lässt; [wartetBis] = wann der nächste Eintrag, der
+ * noch wartet oder vorerst mit der aktuellen Zeit dasteht, seine feste Uhrzeit bekommt (`null` = der Tag ist fertig).
+ */
+data class GesundheitsTag(val schreibbar: List<GesundheitsZeitraum>, val wartetBis: Instant?)
+
+/**
+ * Ernährung nach Health Connect (Regel 53, ADR 0028): Werte, feste Uhrzeiten je Mahlzeit, was vor seiner Uhrzeit
+ * eingetragen wurde, und wie weit Foody beim Einschalten zurückschreibt.
  */
 object Gesundheitsdaten {
     /** Die 26 Nährstoffe, die Health Connect kennt: alle außer Salz und Alkohol. */
@@ -33,6 +43,9 @@ object Gesundheitsdaten {
 
     /** So viele Tage vor heute schreibt Foody beim Einschalten nach. */
     const val RUECKWIRKEND_TAGE = 30L
+
+    /** So lange nach der letzten Änderung im Tagebuch wartet Foody mit dem Schreiben. */
+    const val RUHE_SEKUNDEN = 60L
 
     /** Jeder Eintrag dauert eine Minute. */
     private const val DAUER_MINUTEN = 1L
@@ -110,10 +123,42 @@ object Gesundheitsdaten {
     }
 
     /**
-     * Wann [d] am Tag [datum] zu Ende ist. Erst dann lässt er sich schreiben: Health Connect lehnt Zeiten in der Zukunft
-     * ab, und wer das Abendessen um 18 Uhr einträgt, liegt vor dessen fester Uhrzeit.
+     * Wann [d] am Tag [datum] zu Ende ist. Erst dann lässt er sich mit seiner festen Uhrzeit schreiben: Health Connect
+     * lehnt Zeiten in der Zukunft ab, und wer das Abendessen um 18 Uhr einträgt, liegt vor dessen fester Uhrzeit.
      */
     fun schreibbarAb(datum: LocalDate, d: GesundheitsDatensatz, zone: ZoneId): Instant = ZonedDateTime.of(datum, d.ende, zone).toInstant()
+
+    /**
+     * Was von den Datensätzen [tag] des Tages [datum] um [jetzt] nach Health Connect kann. Was seine feste Uhrzeit hinter
+     * sich hat, steht mit ihr da. Liegt sie heute noch bevor, gilt vorerst die aktuelle Zeit: Der letzte frühe Eintrag endet
+     * jetzt, die davor Minute für Minute früher, in der Reihenfolge ihrer festen Zeiten; keiner beginnt vor dem Beginn
+     * des Tages. In der ersten Sekunde des Tages ist dafür noch kein Platz, und Einträge für spätere Tage warten ganz.
+     */
+    fun zeitraeume(datum: LocalDate, tag: List<GesundheitsDatensatz>, zone: ZoneId, jetzt: Instant): GesundheitsTag {
+        val (faellig, frueh) = tag.partition { schreibbarAb(datum, it, zone) <= jetzt }
+        val tagesbeginn = datum.atStartOfDay(zone)
+        val ende = jetzt.atZone(zone).truncatedTo(ChronoUnit.SECONDS)
+        // Nur heute: Vor dem Tag liegt sein Beginn in der Zukunft, nach dem Tag sind alle fällig
+        val vorerst = if (ende <= tagesbeginn) emptyMap() else frueh.sortedBy { it.beginn }.reversed().mapIndexed { i, d ->
+            // Zu viele für die Minuten seit Mitternacht: Die übrigen teilen sich die erste
+            val bis = maxOf(ende.minusMinutes(i * DAUER_MINUTEN), minOf(ende, tagesbeginn.plusMinutes(DAUER_MINUTEN)))
+            d.id to GesundheitsZeitraum(d, maxOf(bis.minusMinutes(DAUER_MINUTEN), tagesbeginn), bis)
+        }.toMap()
+        val fertig = faellig.mapTo(mutableSetOf()) { it.id }
+        val schreibbar = tag.mapNotNull { d ->
+            if (d.id in fertig) GesundheitsZeitraum(d, ZonedDateTime.of(datum, d.beginn, zone), ZonedDateTime.of(datum, d.ende, zone)) else vorerst[d.id]
+        }
+        return GesundheitsTag(schreibbar, frueh.minOfOrNull { schreibbarAb(datum, it, zone) })
+    }
+
+    /**
+     * Wann ein Lauf um [jetzt] frühestens schreiben darf, wenn die offenen Tage zuletzt um [geaendert] (Millisekunden)
+     * geändert wurden: [RUHE_SEKUNDEN] nach der jüngsten Änderung, `null` = sofort. So geht ein Eintrag, den man gleich wieder
+     * löscht, nie hinaus, auch wenn gerade ein Lauf für eine Mahlzeit fällig ist. Zeiten in der Zukunft (die Uhr des
+     * anderen Geräts geht vor) halten nichts auf.
+     */
+    fun ruhigAb(geaendert: List<Long>, jetzt: Instant): Instant? =
+        geaendert.map(Instant::ofEpochMilli).filter { it <= jetzt }.maxOrNull()?.plusSeconds(RUHE_SEKUNDEN)?.takeIf { it > jetzt }
 
     /** Erster Tag, den Foody beim Einschalten nachschreibt: 30 Tage vor [heute]. */
     fun rueckwirkendAb(heute: LocalDate): LocalDate = heute.minusDays(RUECKWIRKEND_TAGE)

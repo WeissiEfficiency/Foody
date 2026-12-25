@@ -31,10 +31,13 @@ import de.foody.core.data.Darstellung
 import de.foody.core.data.db.MahlzeitVorlageEntity
 import de.foody.core.data.db.RezeptEntity
 import de.foody.core.data.db.SyncProblemMitName
+import de.foody.core.data.sanitas.SanitasAntwort
+import de.foody.core.data.sanitas.SanitasLage
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.designsystem.FoodyTheme
 import de.foody.core.designsystem.komponenten.zuckerHinweis
 import de.foody.domain.Mahlzeit
+import de.foody.domain.Wochenziel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -280,6 +283,37 @@ class EinstellungenScreenTest {
         compose.onNode(hasSetTextAction()).performTextReplacement("2000")
         compose.onNode(hasSetTextAction()).performImeAction()
         compose.waitUntil(5_000) { runBlocking { u.ziel.tagesziel().first() } == 2000 }
+    }
+
+    /** Sanitas 0.1.0 kann noch nichts liefern: Satz statt Fehler, das eigene Feld bleibt bedienbar (Regel 61). */
+    @Test
+    fun sanitasOhneTageszielLaesstDasEigeneBedienbar() {
+        u.ziel.setzen(2000)
+        zeigen()
+        compose.warteAufText("TAGESZIEL")
+        compose.onNodeWithText(SanitasTexte.SCHALTER).performScrollTo().assertIsOff().performClick()
+        compose.warteAufText(SanitasTexte.VERALTET)
+        compose.onNodeWithText(SanitasTexte.SCHALTER).assertIsOn()
+        compose.onNode(hasSetTextAction()).assertIsEnabled().performTextReplacement("1900")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        compose.waitUntil(5_000) { u.ziel.aktuell() == 1900 }
+    }
+
+    /** Liefert Sanitas ein Ziel, ist das Feld gesperrt und zeigt es; ausgeschaltet steht das eigene wieder da. */
+    @Test
+    fun tageszielAusSanitasSperrtDasFeld() {
+        u.ziel.setzen(2000)
+        u.sanitasAntwort = SanitasAntwort(SanitasLage.GELESEN, listOf(Wochenziel(LocalDate.of(2026, 10, 26), 2150)))
+        zeigen()
+        compose.warteAufText("TAGESZIEL")
+        compose.onNodeWithText(SanitasTexte.SCHALTER).performScrollTo().performClick()
+        compose.warteAufText(SanitasTexte.AM_FELD)
+        compose.onNode(hasText("2150")).assertIsNotEnabled()
+        compose.onNodeWithText(zuckerHinweis(54)).assertExists()
+        assertEquals(2000, u.ziel.aktuell())
+        compose.onNodeWithText(SanitasTexte.SCHALTER).performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("2000").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasSetTextAction()).assertIsEnabled()
     }
 
     /** Beim Tippen wird nichts gespeichert, erst mit „Fertig“ (E3: keine Zwischenstände wie „500“ auf dem Weg zu „5000“). */

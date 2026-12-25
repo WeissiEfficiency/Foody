@@ -1,7 +1,8 @@
 # ADR 0028: Ernährung nach Health Connect
 
 Status: angenommen (2026-12-21, V4, V11; Uhrzeiten und 30 Tage rückwirkend vom Nutzer bestätigt). Baut auf ADR 0007 (festgehaltene
-Nährwerte) und 0026 (Nährstoffe und Lücken) auf.
+Nährwerte) und 0026 (Nährstoffe und Lücken) auf. Punkte 3 und 4 geändert mit 4.4.0 (2026-12-26): Was heute vor seiner
+Uhrzeit eingetragen wird, wartet nicht mehr.
 
 **Kontext:** Foody soll die Ernährung nach Health Connect schreiben. Dort sollen die Sport-App und andere Apps sie
 lesen können (Konzept V4, Ziel 4). Das Tagebuch hält jeden Eintrag mit seinen Werten fest (ADR 0007) und kennt
@@ -43,8 +44,10 @@ Gerät. Handy und Tablet bekommen dieselben Einträge über den Foody-Sync.
 
    Jeder Eintrag dauert eine Minute, die Einträge einer Mahlzeit folgen in ihrer Reihenfolge Minute für Minute.
    Rechenlogik (Uhrzeit, Werte, Natrium aus Salz) liegt in `:domain`, Regel 53 mit Tests.
-   Health Connect lehnt Zeiten in der Zukunft ab. Wer vor der festen Uhrzeit einträgt (Abendessen um 18 Uhr) oder für
-   morgen, dessen Eintrag wartet: Der Tag bleibt offen, ein Lauf direkt nach dieser Uhrzeit schreibt ihn.
+   Health Connect lehnt Zeiten in der Zukunft ab. Wer heute vor der festen Uhrzeit einträgt (Abendessen um 18 Uhr), dessen
+   Eintrag bekommt vorerst die aktuelle Zeit, damit Sanitas ihn gleich mitzählt: Der letzte frühe endet jetzt, die davor
+   Minute für Minute früher, keiner beginnt vor Mitternacht. Der Tag bleibt offen, und ein Lauf direkt nach der festen
+   Uhrzeit schreibt ihn neu, dann mit ihr. Einträge für morgen warten bis zu ihrer Uhrzeit.
 4. **Wann geschrieben wird.**
    - SQLite-Trigger auf `tagebuch_eintrag` merken jeden geänderten Tag in einer neuen Tabelle `hc_offen(datum)`. Das gilt
      für neue, geänderte und gelöschte Einträge, auch solche, die der Sync bringt.
@@ -55,6 +58,9 @@ Gerät. Handy und Tablet bekommen dieselben Einträge über den Foody-Sync.
      Erst alle löschen, weil ein auf einen anderen Tag verschobener Eintrag seine `clientRecordId` behält: Sonst wäre
      sein Insert ein Upsert auf den alten Datensatz, den Health Connect bei nicht größerer `clientRecordVersion` still
      verwirft und den das Löschen des alten Tages danach mitnähme.
+   - Ist die letzte Änderung an einem offenen Tag noch keine Minute alt, schreibt kein Lauf etwas, auch nicht der nach einer
+     Mahlzeit: Ein Eintrag, den man gleich wieder löscht, geht so nie hinaus. Es wartet der ganze Lauf, nicht nur der
+     geänderte Tag, weil erst alle offenen Tage gelöscht sein müssen (voriger Punkt).
    - Läuft gerade ein Auftrag, kommt ein neuer hinter ihn (`APPEND_OR_REPLACE`); ein wartender wird ersetzt. Nach dem
      letzten von fünf Versuchen plant die Aufgabe einen späten Lauf in 6 Stunden.
    - Offene Tage älter als 30 Tage (vor heute − 30) verwirft der Lauf, ohne sie zu schreiben. So schreiben

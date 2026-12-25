@@ -35,18 +35,22 @@ class GesundheitAbbildungTest {
         )
 
     private fun datensaetze(datum: LocalDate, eintraege: List<TagebuchEintragEntity>, zone: ZoneId, geraet: Device) =
-        tagesdaten(datum, eintraege, zone, geraet, Instant.MAX).datensaetze
+        tagesdaten(datum, eintraege, zone, geraet, datum.plusDays(1).atStartOfDay(zone).toInstant()).datensaetze
 
     @Test
-    fun wasNochBevorstehtWartet() {
+    fun wasNochBevorstehtStehtVorerstMitDerAktuellenZeitDa() {
         val tag = LocalDate.of(2026, 7, 1)
         val eintraege = listOf(eintrag("a", "ABENDESSEN", 1), eintrag("s", "SNACK", 2), eintrag("f", "FRUEHSTUECK", 3))
         // 14:00 in Berlin: Das Frühstück ist vorbei, als Nächstes ist der Snack um 15:31 so weit
-        val nachmittag = tagesdaten(tag, eintraege, berlin, handy, Instant.parse("2026-07-01T12:00:00Z"))
-        assertEquals(listOf("f"), nachmittag.datensaetze.map { it.metadata.clientRecordId })
+        val jetzt = Instant.parse("2026-07-01T12:00:00Z")
+        val nachmittag = tagesdaten(tag, eintraege, berlin, handy, jetzt)
+        assertEquals(listOf("a", "s", "f"), nachmittag.datensaetze.map { it.metadata.clientRecordId })
+        assertEquals(listOf(jetzt, jetzt.minusSeconds(60), Instant.parse("2026-07-01T06:01:00Z")), nachmittag.datensaetze.map { it.endTime })
+        assertEquals(MealType.MEAL_TYPE_DINNER, nachmittag.datensaetze.first().mealType)
+        assertEquals(ZoneOffset.ofHours(2), nachmittag.datensaetze.first().endZoneOffset)
         assertEquals(Instant.parse("2026-07-01T13:31:00Z"), nachmittag.wartetBis)
         val abends = tagesdaten(tag, eintraege, berlin, handy, Instant.parse("2026-07-01T17:01:00Z"))
-        assertEquals(3, abends.datensaetze.size)
+        assertEquals(listOf("17:01", "13:31", "06:01").map { Instant.parse("2026-07-01T$it:00Z") }, abends.datensaetze.map { it.endTime })
         assertEquals(null, abends.wartetBis)
     }
 

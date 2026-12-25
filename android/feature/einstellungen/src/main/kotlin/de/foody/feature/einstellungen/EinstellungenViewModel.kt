@@ -16,6 +16,7 @@ import de.foody.core.data.TAGESZIEL_MAX
 import de.foody.core.data.TAGESZIEL_MIN
 import de.foody.core.data.TageszielSpeicher
 import de.foody.core.data.profil.ProfilRepository
+import de.foody.core.data.sanitas.SanitasZiele
 import de.foody.core.data.sicherung.LoeschErgebnis
 import de.foody.core.data.sicherung.Sicherung
 import de.foody.core.data.suche.SuchLuecken
@@ -84,6 +85,7 @@ data class VorlageZeile(val id: String, val name: String, val mahlzeit: String, 
 /** Zustand der Einstellungsseite; [gesperrt]: Wiederherstellen und Löschen nicht erlaubt (Sync verbunden). */
 data class EinstellungenZustand(
     val darstellung: Darstellung = Darstellung.SYSTEM,
+    /** Das eigene Tagesziel, auch wenn gerade das aus Sanitas gilt ([sanitas]). */
     val tagesziel: Int? = null,
     val konto: VerbindungsZustand? = null,
     val laeuft: Aktion? = null,
@@ -117,6 +119,8 @@ data class EinstellungenZustand(
     val profil: Profil = Profil(),
     /** Zeitraum und Umfang der CSV-Tabelle (Regel 59). */
     val tabelle: TabelleZustand = TabelleZustand(),
+    /** Schalter „Tagesziel aus Sanitas“ (ADR 0032), nur dieses Gerät. */
+    val sanitas: SanitasAnzeige = SanitasAnzeige(),
 ) {
     val gesperrt: Boolean get() = konto?.verbunden == true
 }
@@ -133,6 +137,7 @@ class EinstellungenViewModel @Inject constructor(
     @ApplicationContext private val kontext: Context,
     private val darstellungen: DarstellungSpeicher,
     private val ziel: TageszielSpeicher,
+    private val sanitas: SanitasZiele,
     private val sicherung: Sicherung,
     zutaten: ZutatenRepository,
     private val konto: KontoZugriff,
@@ -183,6 +188,7 @@ class EinstellungenViewModel @Inject constructor(
             .combine(abgelehnt) { z, a -> z.copy(gesundheitAbgelehnt = a) }
             .combine(profile.profil()) { z, p -> z.copy(profil = p) }
             .combine(tabelle) { z, t -> z.copy(tabelle = t) }
+            .combine(sanitas.stand) { z, s -> z.copy(sanitas = sanitasAnzeige(s, z.tagesziel, LocalDate.now(clock))) }
             .stateIn(
                 viewModelScope, SolangeAppOffen,
                 // Startwerte sofort aus den Prefs: kein Umspringen, bis der Kontostand da ist
@@ -191,6 +197,7 @@ class EinstellungenViewModel @Inject constructor(
                     tagesziel = ziel.aktuell(), onlineSuche = scan.onlineSuche.value,
                     fotoErkennung = erkennung.an.value, modellBytes = modell.stand.value.bytes(),
                     shamisen = darstellungen.shamisenAktuell(),
+                    sanitas = sanitasAnzeige(sanitas.stand.value, ziel.aktuell(), LocalDate.now(clock)),
                 ).mitStil(darstellungen.stilAktuell()),
             )
 
@@ -267,6 +274,14 @@ class EinstellungenViewModel @Inject constructor(
         "Modell entfernt"
     }
 
+    /** Schalter „Tagesziel aus Sanitas“; das eigene Ziel bleibt gespeichert. */
+    fun sanitasSetzen(an: Boolean) = sanitas.setzen(an)
+
+    /** Die Seite kommt nach vorn (etwa nach einem Update von Sanitas): neu lesen, wenn eingeschaltet. */
+    fun sanitasAuffrischen() {
+        sanitas.anstossen()
+    }
+
     /** Prüft die Eingabe beim Tippen, ohne zu speichern. Leer = kein Ziel; Tausenderpunkte und Leerzeichen erlaubt. */
     fun tageszielEingabe(text: String): Boolean = tageszielLesen(text) != null
 
@@ -280,7 +295,7 @@ class EinstellungenViewModel @Inject constructor(
         viewModelScope.launch { profile.altersgruppeSetzen(a) }
     }
 
-    /** Speichert bei „Fertig“ oder beim Verlassen der Seite; `false` = ungültig, nichts gespeichert. */
+    /** Speichert das eigene Ziel bei „Fertig“ oder beim Verlassen der Seite; `false` = ungültig, nichts gespeichert. */
     fun tageszielSpeichern(text: String): Boolean {
         val gelesen = tageszielLesen(text) ?: return false
         ziel.setzen(gelesen.kcal)

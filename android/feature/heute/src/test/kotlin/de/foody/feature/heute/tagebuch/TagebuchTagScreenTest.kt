@@ -207,6 +207,18 @@ class TagebuchTagScreenTest {
         compose.onNodeWithText("Apfel").assertExists()
     }
 
+    /** Beim Blättern gilt das Ziel des gezeigten Tages (Regel 61): gestern noch das eigene, ab heute das aus Sanitas. */
+    @Test
+    fun zielDesGezeigtenTages() {
+        RuntimeEnvironment.getApplication().getSharedPreferences(Einstellungsschluessel.PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(Einstellungsschluessel.TAGESZIEL, 2000).putBoolean(Einstellungsschluessel.TAGESZIEL_AUS_SANITAS, true)
+            .putString(Einstellungsschluessel.SANITAS_ZIELE, "$heute=2150").commit()
+        zeigen()
+        compose.warteAufText("von 2.150 kcal")
+        compose.onNodeWithContentDescription("Vorheriger Tag").performClick()
+        compose.warteAufText("von 2.000 kcal")
+    }
+
     // Ohne Breitenangabe: Unter Robolectric läuft ein Textfeld in einem Dialog mit `w…dp`-Qualifier endlos (Testumgebung,
     // nicht die App – Prüfung auf dem Emulator in der Sichtprüfung)
     @Test

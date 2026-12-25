@@ -2,6 +2,7 @@ package de.foody.app
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.foody.core.data.sanitas.SANITAS_PAKET
 import de.foody.core.sync.TokenSpeicher
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +56,14 @@ class ManifestTest {
         assertEquals("de.foody.app.MainActivity", alias.targetActivity)
         assertEquals(true, alias.exported)
         assertEquals("android.permission.START_VIEW_PERMISSION_USAGE", alias.permission)
+    }
+
+    /** Tagesziel aus Sanitas (ADR 0032): genau die eine Erlaubnis von dort. */
+    @Test
+    fun darfDasTageszielAusSanitasLesen() {
+        val paket = kontext.packageManager.getPackageInfo(kontext.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+        val sanitas = paket.requestedPermissions.orEmpty().filter { it.startsWith(SANITAS_PAKET) }
+        assertEquals(listOf("de.gesundheit.training.permission.TAGESZIEL_LESEN"), sanitas)
     }
 
     /** Regeln aus `data_extraction_rules.xml` je Abschnitt als „domain:path“. */

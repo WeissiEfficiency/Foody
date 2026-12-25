@@ -7,6 +7,13 @@
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Health Connect (ADR 0028): nur Ernährung schreiben, gelesen wird nichts; erfragt in Einstellungen › Health Connect -->
     <uses-permission android:name="android.permission.health.WRITE_NUTRITION" />
+    <!-- Tagesziel aus Sanitas lesen (ADR 0032), nur mit dem Schalter in den Einstellungen; die Erlaubnis vergibt Sanitas -->
+    <uses-permission android:name="de.gesundheit.training.permission.TAGESZIEL_LESEN" />
+
+    <!-- Ohne den Eintrag sähe Foody nicht, ob Sanitas installiert ist und wessen Schlüssel es trägt -->
+    <queries>
+        <package android:name="de.gesundheit.training" />
+    </queries>
 
     <application
         android:name=".FoodyApp"

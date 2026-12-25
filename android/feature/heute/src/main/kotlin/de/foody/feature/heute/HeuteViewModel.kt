@@ -94,11 +94,11 @@ class HeuteViewModel @Inject constructor(
         }
     }
 
-    private val umfeld = combine(sync.lage(), ziel.tagesziel(), erkennung.sichtbar, ::Triple)
+    private val umfeld = combine(sync.lage(), ziel.ziele(), erkennung.sichtbar, ::Triple)
 
     val zustand: StateFlow<HeuteZustand?> =
-        combine(jetzt, tag, heute.rezeptVorschlaege(rezepte), heute.offenerEinkauf(), umfeld) { j, t, rezepte, einkauf, (lage, kcalZiel, foto) ->
-            heuteZustand(j, t, rezepte, einkauf, lage, kcalZiel, foto)
+        combine(jetzt, tag, heute.rezeptVorschlaege(rezepte), heute.offenerEinkauf(), umfeld) { j, t, rezepte, einkauf, (lage, ziele, foto) ->
+            heuteZustand(j, t, rezepte, einkauf, lage, ziele.am(t.datum), foto)
         }.stateIn(viewModelScope, SolangeAppOffen, null)
 
     /** „Gegessen?“ – „Ja“: trägt den Plan-Eintrag mit einer Portion ein (höchstens einmal). */

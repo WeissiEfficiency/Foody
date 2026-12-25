@@ -71,7 +71,8 @@ fun rememberModellwahl(onGewaehlt: (List<Uri>) -> Unit): () -> Unit {
  * Entwürfen erst nach der Fotoerkennung.
  * Wiederherstellen, Löschen und „Modell entfernen“ fragen nach; bei verbundenem Sync sind die ersten beiden gesperrt.
  * [gesundheitErlaubnis] fragt die Erlaubnis von Health Connect an, [gesundheitRechte] öffnet dessen Rechteverwaltung (`false`: ließ sich nicht öffnen; in
- * Tests ersetzbar); kommt die Seite nach vorn, wird die Erlaubnis neu geprüft.
+ * Tests ersetzbar); kommt die Seite nach vorn, werden die Erlaubnis neu geprüft und das Tagesziel aus Sanitas neu
+ * gelesen.
  */
 @Composable
 fun EinstellungenRoute(
@@ -105,7 +106,10 @@ fun EinstellungenRoute(
     val modellDialog = modellwahl { vm.modellInstallieren(it) }
     val erlaubnisAnfragen = gesundheitErlaubnis { vm.gesundheitErlaubnis(it) }
     val rechteOeffnen = gesundheitRechte()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.gesundheitPruefen() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        vm.gesundheitPruefen()
+        vm.sanitasAuffrischen()
+    }
     // Ohne „Fertig“ verlassen: die letzte gültige Eingabe trotzdem speichern
     val letzteEingabe by rememberUpdatedState(zielText)
     DisposableEffect(vm) { onDispose { letzteEingabe?.let(vm::tageszielSpeichern) } }
@@ -132,7 +136,7 @@ fun EinstellungenRoute(
                     vm::shamisenSetzen,
                 )
                 TageszielAbschnitt(
-                    zielText ?: z.tagesziel?.toString().orEmpty(), zielFehler,
+                    zielText ?: z.tagesziel?.toString().orEmpty(), zielFehler, z.sanitas, vm::sanitasSetzen,
                     onFertig = {
                         zielFehler = zielUngueltig
                         zielText?.let(vm::tageszielSpeichern)

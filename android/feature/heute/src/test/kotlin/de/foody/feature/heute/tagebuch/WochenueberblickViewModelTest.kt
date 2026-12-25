@@ -1,7 +1,9 @@
 package de.foody.feature.heute.tagebuch
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.foody.core.data.Einstellungsschluessel
 import de.foody.core.data.TageszielSpeicher
 import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.profil.ProfilRepository
@@ -153,6 +155,18 @@ class WochenueberblickViewModelTest {
         val neu = vm(h.nachProzessende())
         neu.oeffnen(BEISPIEL_MONTAG)
         assertEquals(BEISPIEL_MONTAG.minusWeeks(2), neu.zustand.value!!.ueberblick.montag)
+    }
+
+    /** Jeder Tag behält das Ziel, das damals galt (Regel 61): vor dem ersten aus Sanitas das eigene. */
+    @Test
+    fun zieleJeTagAusSanitas() = runTest {
+        RuntimeEnvironment.getApplication().getSharedPreferences(Einstellungsschluessel.PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(Einstellungsschluessel.TAGESZIEL, 1800).putBoolean(Einstellungsschluessel.TAGESZIEL_AUS_SANITAS, true)
+            .putString(Einstellungsschluessel.SANITAS_ZIELE, "${BEISPIEL_MONTAG.plusDays(2)}=2100").commit()
+        val vm = vm()
+        vm.oeffnen(BEISPIEL_MONTAG)
+        val z = vm.zustand.value!!
+        assertEquals(listOf(1800, 1800, 2100, 2100, 2100, 2100, 2100), z.ueberblick.tage.map { z.ziele.am(it.datum) })
     }
 
     @Test

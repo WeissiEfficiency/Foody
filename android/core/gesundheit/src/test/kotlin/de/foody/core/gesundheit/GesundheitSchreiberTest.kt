@@ -93,21 +93,81 @@ class GesundheitSchreiberTest {
         assertFalse(sonntag in zugang.inHealthConnect)
     }
 
+    /** Ein Lauf zu einer anderen Zeit am selben Bestand. */
+    private fun schreiberUm(zeit: String) = GesundheitSchreiber(einstellung, zugang, offen, abbildung, Clock.fixed(Instant.parse(zeit), ZoneOffset.UTC))
+
+    /** Was am Montag in Health Connect steht, als „id Ende“. */
+    private fun amMontag() = zugang.inHealthConnect[montag].orEmpty().map { "${it.metadata.clientRecordId} ${it.endTime}" }.sorted()
+
     @Test
-    fun eintragVorSeinerUhrzeitWartetUndDerTagBleibtOffen() = runTest {
+    fun fruehEingetragenStehtVorerstMitDerAktuellenZeitDa() = runTest {
         einstellung.setzen(true)
         eintrag("f")
         eintrag("abend", mahlzeit = "ABENDESSEN")
         eintrag("morgen", tag = montag.plusDays(1))
-        // Mittags: Health Connect lehnt Zeiten in der Zukunft ab; geschrieben wird nur das Frühstück, und nur einmal
+        // Mittags: das Abendessen vorerst um 12:00, der Eintrag für morgen noch gar nicht; geschrieben wird nur einmal
         assertEquals(Lauf.Fertig(2, nochOffen = false, wartetBis = Instant.parse("2026-12-21T19:01:00Z")), schreiber.ausfuehren())
-        assertEquals(listOf("löschen $montag", "löschen ${montag.plusDays(1)}", "schreiben [f]"), zugang.aufrufe)
+        assertEquals(listOf("löschen $montag", "löschen ${montag.plusDays(1)}", "schreiben [abend, f]"), zugang.aufrufe)
+        assertEquals(listOf("abend 2026-12-21T12:00:00Z", "f 2026-12-21T08:01:00Z"), amMontag())
+        assertEquals(setOf(montag), zugang.inHealthConnect.keys)
         assertEquals(listOf(montag, montag.plusDays(1)), offen.alle())
-        // Nach 19:01 folgt das Abendessen, der Tag ist fertig; der nächste wartet weiter
-        val abends = GesundheitSchreiber(einstellung, zugang, offen, abbildung, Clock.fixed(Instant.parse("2026-12-21T19:01:00Z"), ZoneOffset.UTC))
-        assertEquals(Lauf.Fertig(2, nochOffen = false, wartetBis = Instant.parse("2026-12-22T08:01:00Z")), abends.ausfuehren())
-        assertEquals("schreiben [abend, f]", zugang.aufrufe.last())
+        // Nach 19:01 steht es mit der festen Uhrzeit da, nicht doppelt, und der Tag ist fertig; morgen wartet weiter
+        assertEquals(Lauf.Fertig(2, nochOffen = false, wartetBis = Instant.parse("2026-12-22T08:01:00Z")), schreiberUm("2026-12-21T19:01:00Z").ausfuehren())
+        assertEquals(listOf("abend 2026-12-21T19:01:00Z", "f 2026-12-21T08:01:00Z"), amMontag())
         assertEquals(listOf(montag.plusDays(1)), offen.alle())
+    }
+
+    @Test
+    fun frueherEintragSpaeterGeloeschtVerschwindet() = runTest {
+        einstellung.setzen(true)
+        eintrag("f")
+        eintrag("abend", mahlzeit = "ABENDESSEN")
+        schreiber.ausfuehren()
+        assertEquals(2, amMontag().size)
+        db.tagebuchDao().loeschen("abend")
+        assertEquals(Lauf.Fertig(1, nochOffen = false), schreiberUm("2026-12-21T13:00:00Z").ausfuehren())
+        assertEquals(listOf("f 2026-12-21T08:01:00Z"), amMontag())
+        assertEquals(emptyList(), offen.alle())
+    }
+
+    /** Vom frühen Abendessen heute auf morgen verschoben: Der vorläufige Datensatz verschwindet, morgen wartet. */
+    @Test
+    fun frueherEintragAufMorgenVerschoben() = runTest {
+        einstellung.setzen(true)
+        eintrag("abend", mahlzeit = "ABENDESSEN")
+        schreiber.ausfuehren()
+        eintrag("abend", tag = montag.plusDays(1), version = 2, mahlzeit = "ABENDESSEN")
+        schreiber.ausfuehren()
+        assertEquals(emptySet(), zugang.inHealthConnect.keys)
+        assertEquals(listOf(montag.plusDays(1)), offen.alle())
+    }
+
+    /** Eine Änderung, die noch keine Minute alt ist, hält den ganzen Lauf auf; gleich wieder gelöscht geht sie nie hinaus. */
+    @Test
+    fun inDerErstenMinuteGehtNichtsHinaus() = runTest {
+        einstellung.setzen(true)
+        eintrag("alt", tag = sonntag)
+        val ebenEingetragen = Instant.parse("2026-12-21T11:59:30Z")
+        eintrag("eben", version = ebenEingetragen.toEpochMilli(), mahlzeit = "ABENDESSEN")
+        assertEquals(Lauf.Fertig(0, nochOffen = false, wartetBis = ebenEingetragen.plusSeconds(60)), schreiber.ausfuehren())
+        assertEquals(emptyList(), zugang.aufrufe)
+        assertEquals(listOf(sonntag, montag), offen.alle())
+        db.tagebuchDao().loeschen("eben")
+        assertEquals(Lauf.Fertig(2, nochOffen = false), schreiberUm("2026-12-21T12:00:30Z").ausfuehren())
+        assertEquals("schreiben [alt]", zugang.aufrufe.last())
+        assertEquals(emptyList(), offen.alle())
+    }
+
+    /** Eingetragen, während ein Lauf schreibt: nicht noch im selben Lauf, sondern nach der Minute. */
+    @Test
+    fun eintragWaehrendDesLaufsWartetSeineMinute() = runTest {
+        einstellung.setzen(true)
+        eintrag("f")
+        zugang.waehrendDesSchreibens = { eintrag("neu", version = uhr.millis()) }
+        assertEquals(Lauf.Fertig(1, nochOffen = false, wartetBis = uhr.instant().plusSeconds(60)), schreiber.ausfuehren())
+        assertEquals(listOf("f 2026-12-21T08:01:00Z"), amMontag())
+        assertEquals(listOf(montag), offen.alle())
+        assertEquals(uhr.millis(), einstellung.zuletztGeschrieben.value)
     }
 
     @Test
@@ -118,7 +178,7 @@ class GesundheitSchreiberTest {
             eintrag("f")
         }
         assertEquals(Lauf.Fertig(2, nochOffen = false, wartetBis = Instant.parse("2026-12-21T19:01:00Z")), schreiber.ausfuehren())
-        assertEquals("schreiben [f]", zugang.aufrufe.last())
+        assertEquals("schreiben [abend, f]", zugang.aufrufe.last())
         assertEquals(listOf(montag), offen.alle())
     }
 

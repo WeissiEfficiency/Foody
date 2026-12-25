@@ -13,6 +13,7 @@ import de.foody.core.designsystem.SolangeAppOffen
 import de.foody.core.designsystem.komponenten.anzeigename
 import de.foody.domain.LeereTageFuellen
 import de.foody.domain.Mahlzeit
+import de.foody.domain.Tagesziele
 import de.foody.domain.montagVon
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -56,7 +57,7 @@ class WocheViewModel @Inject constructor(
     val woche: StateFlow<WochenAnsicht?> = montag.flatMapLatest { repo.woche(LocalDate.ofEpochDay(it)) }
         .stateIn(viewModelScope, SolangeAppOffen, null)
 
-    val tagesziel: StateFlow<Int?> = ziel.tagesziel().stateIn(viewModelScope, SolangeAppOffen, null)
+    val ziele: StateFlow<Tagesziele> = ziel.ziele().stateIn(viewModelScope, SolangeAppOffen, Tagesziele(null))
 
     val zeigtHeute: StateFlow<Boolean> = montag.map { it == montagVon(LocalDate.now(clock)).toEpochDay() }
         .stateIn(viewModelScope, SolangeAppOffen, true)

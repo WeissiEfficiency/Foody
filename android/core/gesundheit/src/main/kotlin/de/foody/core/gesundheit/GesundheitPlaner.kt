@@ -8,6 +8,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.foody.core.data.gesundheit.OffeneTage
+import de.foody.domain.Gesundheitsdaten
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -79,7 +80,8 @@ class GesundheitPlaner @Inject constructor(
     }
 
     /**
-     * Einträge warten auf ihre feste Uhrzeit: ein Lauf bei [bis] hinter dem laufenden. Folgt schon einer, genügt der: Er
+     * Einträge warten auf ihre feste Uhrzeit (oder eine Änderung ist noch keine Minute alt): ein Lauf bei [bis] hinter
+     * dem laufenden. Folgt schon einer, genügt der: Er
      * schreibt den Tag auch und plant selbst weiter. Eine Änderung im Tagebuch ersetzt den wartenden.
      */
     suspend fun warten(bis: Instant) {
@@ -102,7 +104,7 @@ class GesundheitPlaner @Inject constructor(
         const val AUFTRAG = "foody-health-connect"
 
         /** Abstand nach einer Änderung im Tagebuch. */
-        const val VERZOEGERUNG_SEKUNDEN = 60L
+        const val VERZOEGERUNG_SEKUNDEN = Gesundheitsdaten.RUHE_SEKUNDEN
 
         /** Abstand des späten Laufs nach dem letzten gescheiterten Versuch: 6 Stunden. */
         const val SPAETER_SEKUNDEN = 6 * 60 * 60L

@@ -19,6 +19,7 @@ import de.foody.core.data.db.PlanEintragEntity
 import de.foody.core.data.db.TagebuchEintragEntity
 import de.foody.core.data.heute.HeuteRepository
 import de.foody.core.data.heute.OffenerEinkauf
+import de.foody.core.data.sanitas.SanitasZiele
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.data.tagebuch.naehrwerte
 import de.foody.domain.EintragWerte
@@ -92,13 +93,25 @@ internal fun wochenTage(montag: LocalDate, plan: List<PlanEintragEntity>, namen:
 /** Abstand der Uhr für die Widgets: Die nächste Mahlzeit wechselt mit ihrem Zeitfenster, der Tag um Mitternacht. */
 private const val UHR_TAKT_MS = 5 * 60_000L
 
+/** So lange wartet ein Widget auf Sanitas; bleibt genug von [EMPFAENGER_MS] für das eigene Laden. */
+private const val SANITAS_MS = 3_000L
+
 /** Was die Daten-Widgets zeigen, aus den Repositories der App (nur lesen). */
 class WidgetDatenQuelle @Inject constructor(
     private val db: FoodyDatenbank,
     private val heute: HeuteRepository,
     private val tagebuch: TagebuchRepository,
     private val ziel: TageszielSpeicher,
+    private val sanitas: SanitasZiele,
 ) {
+    /**
+     * Liest das Tagesziel aus Sanitas neu und wartet höchstens [SANITAS_MS] darauf; dann gilt das gemerkte. Das Widget
+     * ist oft das Einzige, was in einer neuen Woche von Foody läuft.
+     */
+    suspend fun zielAuffrischen() {
+        withTimeoutOrNull(SANITAS_MS) { sanitas.anstossen().join() }
+    }
+
     /** Offene Artikel der jüngsten Einkaufsliste; `null` = nichts offen. */
     fun einkauf(): Flow<OffenerEinkauf?> = heute.offenerEinkauf()
 
@@ -115,9 +128,9 @@ class WidgetDatenQuelle @Inject constructor(
     fun heute(): Flow<HeuteDaten> {
         val uhr = uhr()
         return uhr.map { it.toLocalDate() }.distinctUntilChanged().flatMapLatest { datum ->
-            combine(heute.planHeuteUndMorgen(datum), tagebuch.amTag(datum), ziel.tagesziel(), uhr) { plan, eintraege, z, jetzt ->
+            combine(heute.planHeuteUndMorgen(datum), tagebuch.amTag(datum), ziel.ziele(), uhr) { plan, eintraege, ziele, jetzt ->
                 val s = tagesSumme(eintraege)
-                HeuteDaten(datum, naechsteMahlzeit(plan, jetzt), s.kcal, z, s.vollstaendig, s.eiweiss, s.eiweissVollstaendig)
+                HeuteDaten(datum, naechsteMahlzeit(plan, jetzt), s.kcal, ziele.am(datum), s.vollstaendig, s.eiweiss, s.eiweissVollstaendig)
             }
         }
     }
@@ -251,6 +264,9 @@ private const val KEIN_WIDGET = "Kein Widget mehr auf dem Homescreen"
 /** Einmal laden, etwa für [AppWidgetProvider.onUpdate]. */
 internal suspend fun WidgetDatenQuelle.einkaufJetzt(): OffenerEinkauf? = einkauf().first()
 
-internal suspend fun WidgetDatenQuelle.heuteJetzt(): HeuteDaten = heute().first()
+internal suspend fun WidgetDatenQuelle.heuteJetzt(): HeuteDaten {
+    zielAuffrischen()
+    return heute().first()
+}
 
 internal suspend fun WidgetDatenQuelle.wocheJetzt(): WocheDaten = woche().first()

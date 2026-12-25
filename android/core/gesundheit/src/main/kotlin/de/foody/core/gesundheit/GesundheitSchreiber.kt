@@ -18,8 +18,9 @@ sealed interface Lauf {
 
     /**
      * Alle offenen Tage geschrieben ([tage], verworfene alte zählen nicht); [nochOffen]: Während des Laufs kam immer
-     * wieder etwas dazu. [wartetBis]: Einträge, deren feste Uhrzeit noch bevorsteht, sind noch nicht in Health Connect;
-     * ihre Tage bleiben offen, der erste Eintrag ist dann so weit.
+     * wieder etwas dazu. [wartetBis]: Dann ist der nächste Lauf nötig, die Tage bleiben bis dahin offen. Entweder
+     * bekommt ein Eintrag seine feste Uhrzeit (heute steht er vorerst mit der aktuellen da, für später noch gar nicht),
+     * oder eine Änderung ist noch keine Minute alt.
      */
     data class Fertig(val tage: Int, val nochOffen: Boolean, val wartetBis: Instant? = null) : Lauf
 
@@ -30,9 +31,14 @@ sealed interface Lauf {
 /**
  * Ein Lauf der Aufgabe (ADR 0028, Punkt 4): Erst prüfen, ob eingeschaltet, Health Connect verfügbar und die Erlaubnis
  * da ist; fehlt etwas, schreibt er nichts. Offene Tage vor [Gesundheitsdaten.rueckwirkendAb] verwirft er ohne
- * Schreiben. Die übrigen ersetzt er in Runden: erst die Einträge aller Tage lesen, dann **alle** Tage in Ortszeit
- * löschen, dann alle Einträge schreiben, dann jeden Tag erledigen, aber nur, wenn sich seine Einträge dabei nicht
- * geändert haben. Bricht der Lauf ab, bleiben die Tage offen und kommen beim nächsten wieder dran.
+ * Schreiben. Ist die letzte Änderung an den übrigen noch keine Minute alt ([Gesundheitsdaten.ruhigAb]), schreibt er noch
+ * nichts, auch keinen anderen Tag (siehe unten); so geht ein Eintrag, den man gleich wieder löscht, nie hinaus. Sonst
+ * ersetzt er sie in Runden: erst die Einträge aller Tage lesen, dann **alle** Tage in Ortszeit löschen, dann alle
+ * Einträge schreiben, dann jeden Tag erledigen, aber nur, wenn sich seine Einträge dabei nicht geändert haben. Bricht der
+ * Lauf ab, bleiben die Tage offen und kommen beim nächsten wieder dran.
+ *
+ * Was heute vor seiner festen Uhrzeit eingetragen ist, steht vorerst mit der aktuellen Zeit da
+ * ([Gesundheitsdaten.zeitraeume]). Sein Tag bleibt offen, und der Lauf nach dieser Uhrzeit ersetzt ihn wie jeden anderen.
  *
  * Warum erst alle löschen: Ein Eintrag, der von Tag A auf einen früheren Tag B wechselt, behält seine Tagebuch-ID als
  * `clientRecordId`. Health Connect behandelt ein Insert mit einer schon vorhandenen `clientRecordId` als Upsert und
@@ -64,6 +70,10 @@ class GesundheitSchreiber @Inject constructor(
             var tage = offeneTage(wartend)
             // Ein Tag, der sich beim Schreiben ändert, bleibt offen: noch ein Durchlauf, aber nicht endlos
             while (tage.isNotEmpty() && durchlauf < DURCHLAEUFE) {
+                ruhigAb(tage)?.let { bis ->
+                    if (geschrieben > 0) einstellung.geschrieben(uhr.millis())
+                    return Lauf.Fertig(geschrieben, nochOffen = false, wartetBis = bis)
+                }
                 runde(tage, wartend)
                 geschrieben += tage.size
                 durchlauf++
@@ -84,7 +94,11 @@ class GesundheitSchreiber @Inject constructor(
         }
     }
 
-    /** Ein in diesem Lauf geschriebener Tag, der wegen eines künftigen Eintrags bis [bis] offen bleibt. */
+    /** Wann seit der letzten Änderung an [tage] eine Minute vergangen ist; `null` = schon jetzt. */
+    private suspend fun ruhigAb(tage: List<LocalDate>): Instant? =
+        Gesundheitsdaten.ruhigAb(tage.flatMap { offen.eintraege(it) }.map { it.updatedAt }, uhr.instant())
+
+    /** Ein in diesem Lauf geschriebener Tag, der bis [bis] offen bleibt: Dann bekommt ein Eintrag seine feste Uhrzeit. */
     private class Wartend(val eintraege: List<TagebuchEintragEntity>, val bis: Instant)
 
     /**

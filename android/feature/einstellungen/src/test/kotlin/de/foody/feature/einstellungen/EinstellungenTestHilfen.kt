@@ -11,6 +11,9 @@ import de.foody.core.data.db.FoodyDatenbank
 import de.foody.core.data.fotos.FotoAblage
 import de.foody.core.data.fotos.FotoIndex
 import de.foody.core.data.profil.ProfilRepository
+import de.foody.core.data.sanitas.SanitasAntwort
+import de.foody.core.data.sanitas.SanitasLage
+import de.foody.core.data.sanitas.SanitasZiele
 import de.foody.core.data.sicherung.Sicherung
 import de.foody.core.data.startdaten.StartdatenLader
 import de.foody.core.data.suche.SuchLuecken
@@ -28,6 +31,8 @@ import de.foody.core.scan.ScanEinstellung
 import de.foody.core.sync.Ergebnis
 import de.foody.core.sync.ErsterSync
 import de.foody.core.testing.ViewModelHalter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.robolectric.RuntimeEnvironment
 import java.io.ByteArrayOutputStream
@@ -121,12 +126,16 @@ internal class EinstellungenTestUmgebung {
     private val ablage = FotoAblage(kontext)
     val konto = ErsatzKonto()
     val darstellung = DarstellungSpeicher(kontext)
-    val ziel = TageszielSpeicher(kontext)
     val sicherung = Sicherung(kontext, db, ablage, SyncSpeicher(db, ablage, FotoIndex(db.syncDao(), ablage)), StartdatenLader(db, kontext, BlsNachschlag({ emptySequence() }, EmptyCoroutineContext)))
 
     init {
         kontext.getSharedPreferences(Einstellungsschluessel.PREFS, Context.MODE_PRIVATE).edit().clear().commit()
     }
+
+    /** Was Sanitas antwortet; Schalter aus, bis ein Test ihn einschaltet. */
+    var sanitasAntwort = SanitasAntwort(SanitasLage.VERALTET)
+    val sanitas = SanitasZiele(kontext, { sanitasAntwort }, CoroutineScope(Dispatchers.Unconfined))
+    val ziel = TageszielSpeicher(kontext, sanitas)
 
     val zutaten = ZutatenRepository(db) { 1L }
     val luecken = SuchLuecken(db) { TEST_UHR.millis() }
@@ -150,7 +159,7 @@ internal class EinstellungenTestUmgebung {
     private val viewModels = ViewModelHalter()
 
     fun vm(kontoZugriff: KontoZugriff = konto, saved: SavedStateHandle = SavedStateHandle()) = viewModels.behalten(
-        EinstellungenViewModel(kontext, darstellung, ziel, sicherung, zutaten, kontoZugriff, scan, modell, erkennung, luecken, vorlagen, profile, tagebuch, gesundheit, TEST_UHR, saved),
+        EinstellungenViewModel(kontext, darstellung, ziel, sanitas, sicherung, zutaten, kontoZugriff, scan, modell, erkennung, luecken, vorlagen, profile, tagebuch, gesundheit, TEST_UHR, saved),
     )
         .also { viewModels.zusehen(it.zustand) }
 

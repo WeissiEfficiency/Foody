@@ -9,6 +9,7 @@ import de.foody.core.data.profil.ProfilRepository
 import de.foody.core.data.tagebuch.TagebuchRepository
 import de.foody.core.designsystem.SolangeAppOffen
 import de.foody.domain.EintragAmTag
+import de.foody.domain.Tagesziele
 import de.foody.domain.Wochenueberblick
 import de.foody.domain.montagVon
 import de.foody.feature.heute.Zeitgeber
@@ -23,8 +24,8 @@ import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import javax.inject.Inject
 
-/** Die gezeigte Woche mit dem kcal-Tagesziel ([ziel], `null` ohne); [heute] ist der heutige Tag. */
-data class WochenueberblickZustand(val ueberblick: Wochenueberblick, val ziel: Int?, val heute: LocalDate) {
+/** Die gezeigte Woche mit dem kcal-Ziel jedes Tages ([ziele]); [heute] ist der heutige Tag. */
+data class WochenueberblickZustand(val ueberblick: Wochenueberblick, val ziele: Tagesziele, val heute: LocalDate) {
     /** Gibt es eine spätere Woche zu sehen? Nie eine in der Zukunft. */
     val weiter: Boolean get() = ueberblick.montag < montagVon(heute)
 }
@@ -50,9 +51,9 @@ class WochenueberblickViewModel @Inject constructor(
     val zustand: StateFlow<WochenueberblickZustand?> = combine(montag.filterNotNull(), heute) { gewaehlt, heute ->
         hoechstensLaufende(LocalDate.ofEpochDay(gewaehlt), heute) to heute
     }.flatMapLatest { (mo, heute) ->
-        combine(tagebuch.zwischen(mo, mo.plusDays(6)), ziel.tagesziel(), profil.profil()) { eintraege, kcalZiel, p ->
+        combine(tagebuch.zwischen(mo, mo.plusDays(6)), ziel.ziele(), profil.profil()) { eintraege, ziele, p ->
             val ueberblick = Wochenueberblick.berechnen(eintraege.map { EintragAmTag(it.datum, it.werte()) }, mo, heute, p)
-            WochenueberblickZustand(ueberblick, kcalZiel, heute)
+            WochenueberblickZustand(ueberblick, ziele, heute)
         }
     }.stateIn(viewModelScope, SolangeAppOffen, null)
 

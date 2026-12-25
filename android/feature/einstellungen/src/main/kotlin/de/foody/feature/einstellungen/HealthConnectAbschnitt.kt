@@ -97,7 +97,8 @@ internal fun HealthConnectAbschnitt(
     )
     Klein(
         "Als Uhrzeit stehen feste Mahlzeitzeiten: Frühstück 8:00, Mittagessen 12:30, Snack 15:30, Abendessen 19:00. " +
-            "Was du früher einträgst, erscheint dort erst nach dieser Uhrzeit.",
+            "Was du heute früher einträgst, steht dort bis dahin mit der aktuellen Uhrzeit. Einträge für morgen " +
+            "erscheinen erst nach ihrer Uhrzeit.",
     )
     Klein("Foody liest nichts aus Health Connect.")
     FoodyKnopf(HealthConnect.LOESCHEN, { loeschen = true }, Modifier.fillMaxWidth(), art = KnopfArt.UMRISS)
