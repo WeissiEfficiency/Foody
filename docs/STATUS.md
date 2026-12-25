@@ -117,7 +117,7 @@ Stand: 26.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
   - A15: Berührfläche (`FoodyMasse`) und Abstände als Bausteine statt fester Zahlen; das Aussehen ist gleich.
   - A18: Die zwei Echtdaten-Tests zum Umstieg von V1 sind gelöscht; `:core:sync` hat keine Gerätetests mehr.
   - A16, A19: Farbwerte stehen nur noch im Code; Teller-Foto im Alltag abgenommen, der Plan dazu ist gelöscht.
-- **Version 4.4.0 (4400) – Gleiche Zahlen wie Sanitas** (26.12.2026, kein Server-Rebuild):
+- **Version 4.4.0 (4400) – Gleiche Zahlen wie Sanitas** (26.12.2026, kein Server-Rebuild; seit 26.12. auf dem Handy):
   - Schalter „Tagesziel aus Sanitas“ (Regel 61, ADR 0032): Ziel je Tag statt einer festen Zahl in Heute, Tagebuch,
     Wochenüberblick, Wochenplan, Widgets und beim Zucker-Richtwert. Datenbank, Sicherung und Protokoll unverändert.
   - Was heute vor seiner Uhrzeit eingetragen ist, steht nach etwa einer Minute in Health Connect, vorerst mit der
@@ -127,7 +127,7 @@ Stand: 26.12.2026. Konzepte und Abhaklisten: `C:\Dev\Ernährung und Fitness Plan
 
 - **Sanitas 0.2.0:** Erst mit dieser Version gibt Sanitas ein Tagesziel weiter. Dann prüfen: Lesen über den fremden
   Schlüssel, Foody vor Sanitas installiert und umgekehrt. Bis dahin sagt der Schalter, dass das eigene Ziel gilt.
-- **Umstieg:** Der Server läuft auf dem Stand von 4.0.0 (Protokoll 6), das Handy auf 4.2.0. Das Tablet
+- **Umstieg:** Der Server läuft auf dem Stand von 4.0.0 (Protokoll 6), das Handy auf 4.4.0. Das Tablet
   aktualisiert der Nutzer; bis dahin synchronisiert es nicht. Danach zwei Wochen Alltag, dann V3 abschließen.
 - **Mit den echten V3-Daten nicht verglichen** (Entscheidung 22.12.).
 - **Nicht im Alltag erprobt:** Toleranzen der Werteprüfung, Markensuche online, die neuen Wege auf Heute. Dazu
